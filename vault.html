@@ -102,6 +102,28 @@
   body.in .inside { display: block; }
   .inside p { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0 0 20px; }
 
+  /* Vault: megválaszolatlan levelek */
+  .dash { text-align: left; margin: 0 0 18px; }
+  .dh { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+  .dh b { font-size: 13px; font-weight: 600; letter-spacing: .04em; }
+  .dh span { font-size: 12px; color: var(--accent1); font-weight: 600; }
+  .dh .lnk { margin-left: auto; font-size: 12px; color: var(--muted); }
+  #mails { list-style: none; margin: 0; padding: 0; max-height: 56vh; overflow-y: auto; display: grid; gap: 8px; }
+  #mails li { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 11px 12px; border-radius: 12px; background: rgba(20, 6, 8, .32); border: 1px solid var(--line); }
+  #mails .who { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #mails .age { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  #mails .age.old { color: var(--warm); font-weight: 600; }
+  #mails .sub { grid-column: 1 / -1; font-size: 12.5px; color: var(--ink); }
+  #mails .snip { grid-column: 1 / -1; font-size: 11.5px; color: var(--faint); line-height: 1.4; }
+  #mails .act { grid-column: 1 / -1; display: flex; gap: 8px; margin-top: 4px; }
+  #mails .act a, #mails .act button { font: 600 12px Inter, sans-serif; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 200, 185, .06); color: var(--ink); cursor: pointer; text-decoration: none; }
+  #mails .act a { background: linear-gradient(90deg, var(--accent1), var(--accent2)); color: #3a0f12; border: 0; }
+  #mails .empty { display: block; text-align: center; color: var(--muted); font-size: 13px; }
+  .stamp { display: block; margin-top: 8px; font-size: 10.5px; color: var(--faint); }
+  #apiset { display: grid; gap: 8px; margin-bottom: 10px; }
+  #apiset[hidden] { display: none; }
+  #apiset input { height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(20, 6, 8, .38); color: var(--ink); font: 13px Inter, sans-serif; }
+
   @media (max-width: 860px) {
     .stage { grid-template-columns: 1fr; padding: 18px 18px 40px; gap: 0; }
     .lampwrap { height: 300px; }
@@ -195,6 +217,12 @@
 
     <div class="inside" id="inside">
       <p id="hello"></p>
+      <div class="dash">
+        <div class="dh"><b>Megválaszolatlan levelek</b><span id="cnt"></span><button type="button" class="lnk" id="refresh">Frissítés</button></div>
+        <div id="apiset" hidden><input id="apiurl" type="url" placeholder="A Vault szkript …/exec címe"><button type="button" class="go" id="apisave">Mentés</button></div>
+        <ul id="mails"></ul>
+        <small class="stamp" id="stamp"></small>
+      </div>
       <button class="go" id="out" type="button">Kilépés</button>
     </div>
   </section>
@@ -276,6 +304,7 @@
     if (C.user === OWNER) {
       body.classList.add("in");
       $("hello").textContent = "Szia " + ((C.name || "").split(" ").pop() || "") + "! Bent vagy a Vaultban.";
+      levelek(false);
     } else {
       body.classList.remove("in");
       if (C.user) msg("Ez a Vault csak a tulajdonosé. Más fiókkal nem lehet belépni.");
@@ -295,6 +324,50 @@
   $("form").addEventListener("submit", function (e) { e.preventDefault(); signIn(); });
   $("google").onclick = signIn;
   $("out").onclick = function () { ready().then(function (C) { return C && C.signOut(); }).then(function () { location.reload(); }); };
+
+  /* Megválaszolatlan levelek (apps-script/vault-levelek.gs) */
+  var API = "";   /* a Vault szkript …/exec címe; amíg üres, az oldal egyszer elkéri és megjegyzi */
+  function apiUrl() { try { return localStorage.getItem("vault_api") || API; } catch (e) { return API; } }
+  function hivas(o) {
+    return ready().then(function (C) { return C.auth.currentUser.getIdToken(); })
+      .then(function (t) { o.t = t; return fetch(apiUrl(), { method: "POST", body: JSON.stringify(o) }); })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (!j.ok) throw new Error(j.err || "Hiba"); return j; });
+  }
+  function napja(d) { var n = Math.floor((Date.now() - d) / 864e5); return n < 1 ? "ma" : n + " napja"; }
+  function el(tag, cls, txt) { var x = document.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; }
+  function rajzol(j) {
+    var ul = $("mails"); ul.textContent = "";
+    $("cnt").textContent = j.items.length ? j.items.length + " db" : "";
+    if (!j.items.length) { ul.appendChild(el("li", "empty", "Nincs megválaszolatlan levél. 🎉")); }
+    j.items.forEach(function (it) {
+      var li = el("li");
+      li.appendChild(el("div", "who", it.n));
+      var n = Math.floor((Date.now() - it.d) / 864e5);
+      li.appendChild(el("div", "age" + (n >= 3 ? " old" : ""), napja(it.d)));
+      li.appendChild(el("div", "sub", it.s));
+      if (it.r) li.appendChild(el("div", "snip", it.r));
+      var act = el("div", "act");
+      var a = el("a", "", "Megnyitás"); a.href = "https://mail.google.com/mail/u/?authuser=" + OWNER + "#all/" + it.id; a.target = "_blank"; a.rel = "noopener";
+      var k = el("button", "", "✓ Kész"); k.type = "button";
+      k.onclick = function () { k.disabled = true; hivas({ a: "kesz", id: it.id, d: it.d }).then(function () { li.remove(); var m = ul.querySelectorAll("li:not(.empty)").length; $("cnt").textContent = m ? m + " db" : ""; if (!m) ul.appendChild(el("li", "empty", "Nincs megválaszolatlan levél. 🎉")); }).catch(function (e) { k.disabled = false; msg("Nem sikerült: " + e.message); }); };
+      act.appendChild(a); act.appendChild(k); li.appendChild(act); ul.appendChild(li);
+    });
+    var t = new Date(j.at); $("stamp").textContent = "Frissítve: " + t.toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+  function levelek(friss) {
+    if (!apiUrl()) { $("apiset").hidden = false; $("mails").textContent = ""; return; }
+    $("apiset").hidden = true;
+    var ul = $("mails"); if (!ul.children.length || friss) { ul.textContent = ""; ul.appendChild(el("li", "empty", friss ? "Átnézem a leveleidet… (fél perc is lehet)" : "Betöltés…")); }
+    hivas({ a: "lista", friss: !!friss }).then(rajzol).catch(function (e) { ul.textContent = ""; ul.appendChild(el("li", "empty", "Nem sikerült betölteni: " + e.message)); });
+  }
+  $("refresh").onclick = function () { levelek(true); };
+  $("apisave").onclick = function () {
+    var u = $("apiurl").value.trim();
+    if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)) { msg("Ez nem egy Apps Script …/exec cím."); return; }
+    try { localStorage.setItem("vault_api", u); } catch (e) {}
+    levelek(false);
+  };
 
   ready().then(show);
 })();
