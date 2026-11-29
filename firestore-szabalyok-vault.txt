@@ -1,0 +1,9 @@
+// Vault – Blackjack Trainer (vault-blackjack.html) statisztikája.
+// Ezt a blokkot kell beilleszteni a meglévő Firestore szabályok közé,
+// a "match /databases/{database}/documents { ... }" belsejébe. A meglévő részeket NE töröld.
+// A csk_email() függvényt a firestore-szabalyok-bovites.txt már létrehozta.
+
+    match /vault_bj/{e} {
+      allow read, write: if request.auth != null && request.auth.token.email != null
+        && csk_email() == e && e == 'csikos.mate.ovb@gmail.com';
+    }
