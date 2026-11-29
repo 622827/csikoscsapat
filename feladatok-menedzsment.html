@@ -264,6 +264,7 @@
   html body .pg .as-lb { flex-wrap: wrap; }
   html body .pg .as-lb input, html body .pg .as-lb select { flex: 1 1 11.5em; min-width: 0; }
 </style>
+<script src="fb-auth.js?v=1"></script>
 </head>
 <body>
 <div class="ldbar" aria-hidden="true"></div>
@@ -704,7 +705,7 @@
     sha("csk-perf|" + PW).then(function (h) { ID = h; return fetch("firebase-config.json").then(function (r) { return r.json(); }); }).then(function (cfg) {
       CFG = cfg;
       var V = "https://www.gstatic.com/firebasejs/10.14.1/";
-      return Promise.all([import(V + "firebase-app.js"), import(V + "firebase-firestore.js")]);
+      return cskFire(CFG);
     }).then(function (m) {
       var app = m[0].initializeApp(CFG), F = m[1], db;
       try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache() }); } catch (e) { db = F.getFirestore(app); }
