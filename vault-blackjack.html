@@ -65,14 +65,14 @@
     30% { box-shadow: inset 0 0 0 1px rgba(255, 220, 160, .3), inset 0 0 0 7px rgba(10, 30, 20, .55), inset 0 0 0 8px rgba(111, 211, 160, .9), inset 0 0 90px rgba(111, 211, 160, .45), 0 18px 50px rgba(111, 211, 160, .25); } }
   @keyframes shake { 10%, 90% { transform: translateX(-1px); } 20%, 80% { transform: translateX(3px); } 30%, 50%, 70% { transform: translateX(-6px); } 40%, 60% { transform: translateX(6px); } }
   .lbl { font: 400 13px "Instrument Serif", serif; letter-spacing: .28em; text-transform: uppercase; color: rgba(240, 214, 160, .7); margin-bottom: 10px; }
-  .hand { display: flex; justify-content: center; min-height: 112px; perspective: 900px; }
+  .hand { display: flex; justify-content: center; min-height: calc(var(--cw, 80px) * 1.4); perspective: 900px; }
   .hand .pc + .pc { margin-left: 10px; }
   .hands { display: flex; justify-content: center; align-items: flex-start; gap: 22px; flex-wrap: wrap; min-height: 150px; }
   .ph { display: flex; flex-direction: column; align-items: center; transition: opacity .35s, transform .35s; }
   .ph .tot { margin-top: 10px; }
   .ph.crowd .hand .pc + .pc { margin-left: -34px; }
-  .hands.multi .pc { --w: 58px; }
-  .hands.multi .hand { min-height: 82px; }
+  .hands.multi .pc { --w: calc(var(--cw, 80px) * .74); }
+  .hands.multi .hand { min-height: calc(var(--cw, 80px) * .74 * 1.4); }
   .hands.multi .ph.crowd .hand .pc + .pc { margin-left: -28px; }
   .hands.multi:not(.over) .ph:not(.act) { opacity: .5; transform: scale(.96); }
   .hands.multi .ph.act .tot { border-color: #f0d48a; box-shadow: 0 0 0 1px rgba(240, 212, 138, .5), 0 0 18px rgba(240, 212, 138, .35); }
@@ -81,7 +81,10 @@
   .pc.still .in { transition: none; }
   .pc.dbl { transform: rotate(90deg) translateX(-8px); margin-left: 14px !important; }
   .tot.bust { color: #fff; background: rgba(200, 40, 50, .75); border-color: rgba(255, 140, 140, .6); }
-  .res { margin-top: 8px; padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; animation: pop .45s cubic-bezier(.3, 1.6, .5, 1) both; }
+  .ph { position: relative; }
+  .res { position: absolute; z-index: 6; left: 50%; top: calc(var(--cw, 80px) * .7); transform: translate(-50%, -50%) rotate(-7deg); white-space: nowrap; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); border: 2px solid rgba(255, 255, 255, .55); padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; animation: stamp .45s cubic-bezier(.3, 1.6, .5, 1) both; }
+  .hands.multi .res { top: calc(var(--cw, 80px) * .52); font-size: 10px; padding: 4px 8px; }
+  @keyframes stamp { from { opacity: 0; transform: translate(-50%, -50%) rotate(-7deg) scale(1.8); } }
   .res.w { background: rgba(111, 211, 160, .9); color: #0b2a1c; } .res.l { background: rgba(255, 107, 107, .85); color: #2a0b0b; } .res.p { background: rgba(240, 212, 138, .85); color: #2a220b; }
   .fb .round { display: block; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); font-weight: 700; }
   .fb .round.w { color: var(--ok); } .fb .round.l { color: var(--bad); } .fb .round.p { color: #f0d48a; }
@@ -95,7 +98,7 @@
   .timer.low i { background: var(--bad); }
 
   /* ---------- playing cards ---------- */
-  .pc { --w: 80px; width: var(--w); height: calc(var(--w) * 1.4); position: relative; flex: none; transform-style: preserve-3d; will-change: transform;
+  .pc { --w: var(--cw, 80px); width: var(--w); height: calc(var(--w) * 1.4); position: relative; flex: none; transform-style: preserve-3d; will-change: transform;
     animation: fly .55s cubic-bezier(.18, .9, .22, 1.04) both; animation-delay: var(--d, 0s); }
   .pc .in { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateY(180deg); transition: transform .5s cubic-bezier(.3, 1.3, .5, 1); transition-delay: calc(var(--d, 0s) + .32s); }
   .pc.up .in { transform: rotateY(0); }
@@ -103,8 +106,10 @@
   .hand.many .pc:first-child .face { box-shadow: 0 0 0 2px #f0d48a, 0 10px 22px rgba(0, 0, 0, .38); }
   .hand.many .tag { opacity: 0 !important; }
   .hand .pc + .pc { transition: margin .35s ease; }
-  .tot.dtot { display: block; width: max-content; margin: 30px auto 0; opacity: 0; min-height: 0; }
-  .tot.dtot:empty { display: none; }
+  .tot.dtot { display: block; width: max-content; margin: 8px auto 0; opacity: 0; min-height: 26px; }
+  .tot.dtot:empty { visibility: hidden; min-width: 60px; }
+  .pc .tag { display: none; }
+  .revealed .pc:first-child .face { box-shadow: 0 0 0 2px #f0d48a, 0 10px 22px rgba(0, 0, 0, .38); }
   .tot.dtot.on { opacity: 1; transform: none; transition: opacity .3s, transform .3s; }
   .tot.dtot.bust { color: #fff; background: rgba(200, 40, 50, .75); border-color: rgba(255, 140, 140, .6); }
   .pc .tag { position: absolute; left: 50%; bottom: -22px; transform: translateX(-50%); white-space: nowrap; font-size: 9.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #f0d48a; opacity: 0; transition: opacity .3s .5s; }
@@ -136,7 +141,6 @@
   @keyframes fly { from { transform: translate3d(180px, -150px, 0) rotate(28deg) scale(.7); opacity: 0; } 60% { opacity: 1; } }
   .win .player .pc .face { animation: glow 1s ease-out .05s; }
   @keyframes glow { 30% { box-shadow: 0 0 0 2px rgba(111, 211, 160, .9), 0 0 28px rgba(111, 211, 160, .6), 0 10px 22px rgba(0, 0, 0, .38); } }
-  @media (max-width: 420px) { .pc { --w: 70px; } .hand { min-height: 100px; } }
   canvas.fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 40; }
 
   /* actions */
@@ -158,7 +162,7 @@
   .fb { margin-top: 14px; padding: 13px 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(20, 6, 8, .32); min-height: 62px; font-size: 13.5px; line-height: 1.5; }
   .fb b.ok { color: var(--ok); } .fb b.no { color: var(--bad); }
   .fb .why { color: var(--muted); display: block; margin-top: 3px; }
-  .reason { display: block; margin-top: 7px; padding: 8px 10px; border-radius: 10px; background: rgba(240, 212, 138, .08); border-left: 3px solid #f0d48a; color: var(--ink); font-size: 13px; line-height: 1.5; }
+  .reason { display: block; margin-top: 6px; padding: 6px 9px; border-radius: 10px; background: rgba(240, 212, 138, .08); border-left: 3px solid #f0d48a; color: var(--ink); font-size: .96em; line-height: 1.5; }
   .reason b { color: #f0d48a; }
   .fb.idle { color: var(--faint); display: grid; place-items: center; text-align: center; }
   .next { margin-top: 10px; width: 100%; height: 46px; border: 0; border-radius: 12px; cursor: pointer; font-weight: 600; font-size: 14px; color: #3a0f12; background: linear-gradient(90deg, var(--accent1), var(--accent2)); box-shadow: 0 10px 30px rgba(240, 100, 94, .3); }
@@ -200,6 +204,37 @@
   .foot { display: flex; align-items: center; gap: 10px; margin-top: 18px; font-size: 12px; color: var(--faint); }
   .ghost { margin-left: auto; border: 1px solid var(--line); background: none; border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; }
   .ghost.arm { border-color: var(--bad); color: var(--bad); }
+
+  /* ---------- one-screen game layout (Practice / Timed): nothing scrolls ---------- */
+  body.game { height: 100dvh; overflow: hidden; overscroll-behavior: none; }
+  body.game .wrap { height: 100dvh; display: flex; flex-direction: column; padding: max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom)); }
+  body.game header { margin-bottom: 8px; flex: none; }
+  body.game header h1 { font-size: 22px; }
+  body.game .app { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  body.game .app > .card { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px; border-radius: 20px; }
+  body.game .tabs { margin-bottom: 8px; flex: none; }
+  body.game .tabs button { padding: 7px 4px; }
+  body.game #v-play.on { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  body.game .bar { margin-bottom: 8px; gap: 6px; flex: none; }
+  body.game .seg button { padding: 5px 9px; font-size: 11.5px; }
+  body.game .score { font-size: 11px; }
+  body.game .table { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; padding: 10px 8px 12px; }
+  body.game .table .arc { position: absolute; left: 50%; top: 50%; width: 82%; max-width: 420px; margin: 0; transform: translate(-50%, -46%); opacity: .3; z-index: 0; }
+  body.game .table > :not(.arc):not(.timer) { position: relative; z-index: 1; }
+  body.game .table .arc { display: none; }
+  body.game .lbl { margin-bottom: 4px; font-size: 12px; }
+  body.game .hands { min-height: 0; gap: 14px; }
+  body.game .ph .tot { margin-top: 6px; }
+  body.game .tot { padding: 3px 10px; font-size: 11.5px; min-height: 22px; }
+  body.game .tot.dtot { min-height: 24px; margin-top: 6px; }
+  body.game .acts { margin-top: 8px; flex: none; gap: 6px; }
+  body.game .acts button { padding: 11px 2px 9px; font-size: 13.5px; }
+  .acts.hide { display: none; }
+  body.game .next { margin-top: 8px; flex: none; height: 47px; }
+  .next .rr { display: inline-block; margin-right: 10px; padding: 3px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: rgba(58, 15, 18, .18); }
+  body.game .fb { flex: none; height: clamp(112px, 20dvh, 170px); overflow: hidden; margin-top: 8px; padding: 9px 11px; font-size: 13px; line-height: 1.42; min-height: 0; }
+  body.game .fb.idle { display: grid; }
+  body.game .keys { display: none; }
 
   /* lock */
   .lock { text-align: center; padding: 40px 20px; }
@@ -269,8 +304,8 @@
           <button data-a="R" type="button">Surrender<small>R</small></button>
         </div>
 
-        <div class="fb idle" id="fb">Pick the basic-strategy move.</div>
         <button class="next" id="next" type="button" hidden>Next round →</button>
+        <div class="fb idle" id="fb">Pick the basic-strategy move.</div>
         <div class="keys">Keys: H · S · D · P · R &nbsp;·&nbsp; Space / Enter = next round</div>
       </section>
 
@@ -285,6 +320,7 @@
         </div>
         <div id="charts"></div>
         <div class="cellinfo" id="cellinfo">Tap a cell to see why.</div>
+        <p class="rules">Rules: dealer hits soft 17 (H17) · late surrender · double after split · any number of decks</p>
       </section>
 
       <!-- STATS -->
@@ -301,7 +337,6 @@
         <div class="foot"><span id="sync">–</span><button class="ghost" id="reset" type="button">Reset stats</button></div>
       </section>
 
-      <p class="rules">Rules: dealer hits soft 17 (H17) · late surrender · double after split · any number of decks</p>
     </div>
   </div>
 </div>
@@ -653,7 +688,14 @@
     if (!cur.hadFb) { var fb = $("fb"); fb.className = "fb idle"; fb.textContent = mode === "timed" ? "Quick! " + secs + " seconds." : (cur.hands.length > 1 ? "Hand " + (cur.idx + 1) + " of " + cur.hands.length + ": your move." : "Pick the basic-strategy move."); }
     if (mode === "timed") startTimer();
   }
-  function note(t) { var fb = $("fb"); fb.appendChild(el("span", "why", t)); }
+  function note(t) { var fb = $("fb"); fb.appendChild(el("span", "why", t)); fitFb(); }
+  /* the feedback box never grows: long text is set slightly smaller instead */
+  function fitFb() {
+    var fb = $("fb"); fb.style.fontSize = "";
+    if (!document.body.classList.contains("game")) return;
+    var fs = parseFloat(getComputedStyle(fb).fontSize);
+    while (fb.scrollHeight > fb.clientHeight + 1 && fs > 10) { fs -= .5; fb.style.fontSize = fs + "px"; }
+  }
   function act(a) {
     if (!cur || cur.locked || cur.over) return;
     var h = cur.hands[cur.idx], L = legal(h);
@@ -677,7 +719,7 @@
     fb.appendChild(document.createTextNode(" " + (cur.hands.length > 1 ? "Hand " + (cur.idx + 1) + ": " : "") + handLabel(h) + (h.cards.length > 2 ? " (" + h.cards.length + " cards)" : "") + " vs dealer " + upName(cur.u) + "."));
     fb.appendChild(el("span", "why", B.why));
     var rz = el("span", "reason"); rz.appendChild(el("b", "", "Why: ")); rz.appendChild(document.createTextNode(B.rs)); fb.appendChild(rz);
-    score();
+    fitFb(); score();
     a = a || B.a;                                      /* on a timeout the correct move is played for you */
     if (a === "H") {
       addCard(h);
@@ -709,7 +751,7 @@
     revealHole(dh);
     function show(final) {
       var r = dTotal(hand);
-      dt.textContent = r.t > 21 ? "Dealer busts · " + r.t : (final ? "Dealer stands · " : "Dealer · ") + (r.soft && r.t < 21 && !final ? "soft " : "") + r.t;
+      dt.textContent = r.t > 21 ? "Dealer busts · " + r.t : (final && live ? "Dealer stands · " : "Dealer · ") + (r.soft && r.t < 21 && !final ? "soft " : "") + r.t;
       dt.classList.toggle("bust", r.t > 21); dt.classList.add("on");
     }
     later(function step() {
@@ -734,9 +776,10 @@
       h.res = el("div", "res " + cls, txt); h.ph.appendChild(h.res);
     });
     sess.units += net; S.units = (S.units || 0) + net; S.rounds = (S.rounds || 0) + 1; save();
-    var fb = $("fb"); fb.classList.remove("idle"); if (fb.textContent === "") fb.textContent = "";
-    var line = el("span", "round " + (net > 0 ? "w" : net < 0 ? "l" : "p"), "Round " + (net > 0 ? "+" : net < 0 ? "−" : "±") + Math.abs(net) + (Math.abs(net) === 1 ? " unit" : " units") + (cur.allRight ? " · every decision correct" : ""));
-    fb.appendChild(line);
+    var nb = $("next"); nb.textContent = "";
+    nb.appendChild(el("span", "rr " + (net > 0 ? "w" : net < 0 ? "l" : "p"), (net > 0 ? "+" : net < 0 ? "−" : "±") + Math.abs(net) + (Math.abs(net) === 1 ? " unit" : " units") + (cur.allRight ? " ✓" : "")));
+    nb.appendChild(document.createTextNode("Next round →"));
+    $("acts").classList.add("hide");
     if (net > 0) buzz(15);
     score();
     $("next").hidden = false; $("next").focus({ preventScroll: true });
@@ -757,8 +800,8 @@
     h.tot = el("div", "tot", handLabel(h)); box.appendChild(h.tot);
     later(function () { h.tot.classList.add("on"); }, 500);
     setButtons(null);
-    $("fb").className = "fb idle"; $("fb").textContent = "Dealing…";
-    $("next").hidden = true;
+    $("fb").className = "fb idle"; $("fb").textContent = "Dealing…"; $("fb").style.fontSize = "";
+    $("next").hidden = true; $("acts").classList.remove("hide");
   }
   /* lightweight confetti on a single canvas (transform-free, ~60fps, removes itself) */
   function confetti(scale) {
@@ -828,6 +871,7 @@
   function tab(v) {
     [].forEach.call(document.querySelectorAll(".tabs button"), function (b) { b.classList.toggle("on", b.dataset.v === v); });
     var game = v === "play" || v === "timed";
+    document.body.classList.toggle("game", game); if (game) requestAnimationFrame(sizeCards);
     $("v-play").classList.toggle("on", game); $("v-chart").classList.toggle("on", v === "chart"); $("v-stats").classList.toggle("on", v === "stats");
     stopTimer();
     if (game) {
@@ -911,6 +955,17 @@
     S = blank(); sess = { n: 0, ok: 0, streak: 0, units: 0 }; timedRun = 0; save(); stats(); score(); msg("Stats reset.");
   };
 
+  /* card size follows the table's real height, so the whole game fits one screen */
+  function sizeCards() {
+    var t = $("table"); if (!t || !t.clientHeight) return;
+    var h = t.clientHeight, w = t.clientWidth;
+    t.classList.toggle("tight", h < 400);           /* small screens: drop the table print */
+    var cw = Math.max(30, Math.min(88, (h - 128) / 2.8, (w - 40) / 3.4));
+    t.style.setProperty("--cw", cw.toFixed(1) + "px");
+    while (t.scrollHeight > t.clientHeight + 1 && cw > 30) { cw -= 2; t.style.setProperty("--cw", cw + "px"); }
+  }
+  if (window.ResizeObserver) new ResizeObserver(sizeCards).observe($("table")); else window.addEventListener("resize", sizeCards);
+
   /* ================= START ================= */
   var local = loadLocal(); if (local) S = local;
   function ready() { return (window.CSK && window.CSK.ready) || new Promise(function (r) { var n = 0, t = setInterval(function () { if ((window.CSK && window.CSK.ready) || ++n > 100) { clearInterval(t); r(window.CSK && window.CSK.ready); } }, 50); }); }
@@ -922,7 +977,7 @@
       var a = el("a", "", "Go to the Vault →"); a.href = "vault.html"; $("lockmsg").appendChild(a);
       return;
     }
-    document.body.classList.add("in");
+    document.body.classList.add("in", "game"); sizeCards();
     score(); deal();
     cloudInit(C);
   });
