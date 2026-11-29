@@ -66,6 +66,10 @@
       radial-gradient(120% 90% at 50% 18%, #1f7a55 0%, #135a3e 45%, #0b3a28 100%);
     box-shadow: inset 0 0 0 1px rgba(255, 220, 160, .14), inset 0 0 0 7px rgba(10, 30, 20, .55), inset 0 0 0 8px rgba(214, 177, 106, .35), inset 0 20px 60px rgba(0, 0, 0, .35), inset 0 -30px 60px rgba(0, 0, 0, .45), 0 18px 40px rgba(0, 0, 0, .35);
     transition: box-shadow .5s; }
+  /* half-moon table: straight dealer edge on top, round player side below */
+  .table { border-radius: 20px 20px 50% 50% / 20px 20px 42% 42%; }
+  body.game .table { padding-bottom: 6%; }
+  .table .timer { left: 18%; right: 18%; bottom: 10px; }
   .table .arc { display: block; width: 100%; max-width: 440px; margin: 2px auto 4px; pointer-events: none; opacity: .55; }
   .table.win { animation: tablewin .9s ease-out; }
   .table.lose { animation: shake .45s cubic-bezier(.36, .07, .19, .97); }
@@ -189,6 +193,11 @@
   .grid .c[data-a=H] { background: var(--cH); } .grid .c[data-a=S] { background: var(--cS); } .grid .c[data-a=D] { background: var(--cD); }
   .grid .c[data-a=P] { background: var(--cP); } .grid .c[data-a=R] { background: var(--cR); }
   .grid .c.miss { outline: 2px solid #fff; outline-offset: -2px; }
+  .grid .c { transition: transform .15s, box-shadow .15s, filter .15s; }
+  .grid.has-sel .c:not(.sel) { filter: saturate(.55) brightness(.75); }
+  .grid .c.sel { z-index: 3; transform: scale(1.22); filter: none; box-shadow: 0 0 0 2.5px #fff, 0 0 0 5px #f0d48a, 0 8px 20px rgba(0, 0, 0, .55); }
+  .grid .h.hl, .grid .rh.hl { color: #f0d48a; text-shadow: 0 0 10px rgba(240, 212, 138, .5); }
+  .cellinfo { position: sticky; bottom: 0; z-index: 5; padding: 10px 12px; border-radius: 14px; background: rgba(40, 14, 17, .94); border: 1px solid var(--line); box-shadow: 0 -10px 30px rgba(0, 0, 0, .35); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
   .grid .c.miss::after { content: attr(data-m); position: absolute; top: -5px; right: -4px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; background: var(--bad); color: #fff; font-size: 9.5px; line-height: 15px; }
   .cellinfo { margin-top: 12px; font-size: 13px; color: var(--muted); min-height: 38px; line-height: 1.45; }
   .cellinfo b { color: var(--ink); }
@@ -288,6 +297,8 @@
   .mini .pc + .pc { margin-left: calc(var(--cw, 80px) * -.36); }
   .tdealer .mini .pc + .pc { margin-left: 6px; }
   body.game .table > .chud { position: absolute; }
+  body.game #ktable > #kseats { position: absolute; inset: 0; z-index: 1; }
+  body.game #ktable > .kdealer { position: absolute; z-index: 2; }
   .tray { display: flex; align-items: flex-end; gap: 10px; justify-content: center; }
   .tray .bin { width: 34px; height: 78px; border-radius: 4px 4px 6px 6px; border: 2px solid rgba(214, 177, 106, .55); background: rgba(5, 25, 16, .45); position: relative; overflow: hidden; }
   .tray .bin i { position: absolute; left: 2px; right: 2px; bottom: 2px; border-radius: 2px; background: repeating-linear-gradient(0deg, #fbf4ea 0 2px, #d9cbb8 2px 3px); transition: height .5s; }
@@ -300,7 +311,7 @@
   .tabs.t6 button { font-size: 12px; padding-left: 2px; padding-right: 2px; }
   .pill { border: 1px solid var(--line); background: rgba(20, 6, 8, .3); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; color: var(--ink); }
   .kt { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
-  .kdealer { display: flex; flex-direction: column; align-items: center; position: relative; padding-top: 14px; }
+  .kdealer { display: flex; flex-direction: column; align-items: center; position: absolute; z-index: 2; left: 50%; top: 16px; transform: translateX(-50%); }
   .kdealer .tot.dtot { position: absolute; left: calc(50% + var(--kw, 50px) * 1.25); top: 50%; transform: translateY(-50%); margin: 0; white-space: nowrap; font-size: 10.5px; padding: 2px 8px; min-height: 0; }
   .khud { justify-content: flex-start; gap: 6px; text-transform: none; letter-spacing: .02em; font-size: 10.5px; }
   .khud b { color: #fff; } .khud b.up { color: var(--ok); } .khud b.dn { color: var(--bad); }
@@ -309,8 +320,10 @@
   .kt .mini .pc + .pc { margin-left: calc(var(--kw, 50px) * -.52); }
   .kt .mini.crowd .pc + .pc { margin-left: calc(var(--kw, 50px) * -.66); }
   .kdealer .mini .pc + .pc { margin-left: calc(var(--kw, 50px) * -.2); }
-  .kseats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 6px; }
-  .seat { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px 5px; border-radius: 12px; border: 1px dashed rgba(240, 214, 160, .18); min-width: 0; transition: background .25s, border-color .25s, opacity .25s; }
+  .kseats { position: absolute; inset: 0; }
+  .karc { position: absolute; pointer-events: none; border: 1.5px solid rgba(240, 212, 138, .2); border-top: 0; border-radius: 0 0 50% 50% / 0 0 100% 100%; }
+  .kseats .seat { position: absolute; transform: translate(-50%, -50%); transition: left .35s, top .35s, background .25s, border-color .25s, opacity .25s; }
+  .seat { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 5px 4px; min-width: calc(var(--kw, 50px) * 1.25); border-radius: 12px; border: 1px dashed rgba(240, 214, 160, .18); min-width: 0; transition: background .25s, border-color .25s, opacity .25s; }
   .seat.empty { opacity: .35; }
   .seat.me { border: 1px solid rgba(240, 212, 138, .45); background: rgba(240, 212, 138, .06); }
   .seat.turn { border-color: #f0d48a; background: rgba(240, 212, 138, .14); box-shadow: 0 0 0 1px rgba(240, 212, 138, .5), 0 0 18px rgba(240, 212, 138, .25); }
@@ -357,7 +370,6 @@
     body.game .acts { gap: 4px; } body.game .acts button { padding: 9px 1px 7px; font-size: 12.5px; }
     body.game .next, body.game .cctl > button { height: 42px; }
     body.game .fb, body.game #cfb, body.game #kfb { height: auto; min-height: 0; margin-top: 0; align-self: stretch; grid-row: 4; }
-    body.game .kseats { grid-template-columns: repeat(6, 1fr); }
     body.game .stepper button { width: 40px; height: 40px; } body.game .stepper output { font-size: 36px; min-width: 70px; }
     body.game .chip { width: 44px; height: 44px; font-size: 13px; }
   }
@@ -1415,6 +1427,8 @@
       s.appendChild(el("small", "", (i + 1) + " · " + (t === "m" ? "You" : t === "b" ? "Bot" : "Empty")));
       box.appendChild(s); K.dom[i] = { s: s, row: row };
     });
+    var arc = el("div", "karc"); arc.id = "karc"; box.insertBefore(arc, box.firstChild);
+    kSize();
   }
   function kHandDom(i, k) {
     var H = K.hands[i][k], d = el("div", "hh" + (K.hands[i].length > 1 ? " split" : "")), m = el("div", "mini");
@@ -1441,12 +1455,29 @@
     K.dom.forEach(function (d, j) { d.s.classList.toggle("turn", j === i); });
     (K.hands[i] || []).forEach(function (H, j) { H.d && H.d.classList.toggle("act", j === k); });
   }
+  /* seats sit on an arc around the dealer, seat 1 on the dealer's left (your right), as at a real table */
+  var ARC = [15, 45, 75, 105, 135, 165];
   function kSize() {
     var t = $("ktable"); if (!t || !t.clientHeight) return;
-    var cols = getComputedStyle($("kseats")).gridTemplateColumns.split(" ").length, one = cols >= 6;
-    var w = Math.max(22, Math.min(70, (t.clientHeight - (one ? 64 : 92)) / (one ? 2.85 : 4.25), ((t.clientWidth - 30) / cols) / 2.05));
-    t.style.setProperty("--kw", w.toFixed(1) + "px");
-    while (t.scrollHeight > t.clientHeight + 1 && w > 22) { w -= 2; t.style.setProperty("--kw", w + "px"); }
+    var W = t.clientWidth, Hh = t.clientHeight, best = 22, geo = null;
+    for (var w = 72; w >= 22; w -= 1) {
+      var sw = 2.15 * w + 10, sh = 1.4 * w + 22, cy = 16 + 0.7 * w;
+      var rx = W / 2 - sw / 2 - 4, ry = Hh - cy - sh / 2 - Math.max(16, Hh * .075);   /* keep the lowest seats inside the round edge */
+      if (rx <= 0 || ry <= 0) continue;
+      var mid = 2 * rx * Math.cos(75 * Math.PI / 180) - sw;                              /* seats 3 and 4 side by side */
+      var end = Math.max(rx * (Math.cos(15 * Math.PI / 180) - Math.cos(45 * Math.PI / 180)) - sw, ry * (Math.sin(45 * Math.PI / 180) - Math.sin(15 * Math.PI / 180)) - sh);
+      var nxt = Math.max(rx * (Math.cos(45 * Math.PI / 180) - Math.cos(75 * Math.PI / 180)) - sw, ry * (Math.sin(75 * Math.PI / 180) - Math.sin(45 * Math.PI / 180)) - sh);
+      var clear = ry * Math.sin(15 * Math.PI / 180) - sh / 2 - 0.7 * w + 6;            /* outer seats below the dealer's cards */
+      if (mid >= -4 && end >= -2 && nxt >= -4 && (clear >= 0 || rx * Math.cos(15 * Math.PI / 180) - sw / 2 > 2.2 * w)) { best = w; geo = { cx: W / 2, cy: cy, rx: rx, ry: ry }; break; }
+    }
+    if (!geo) { var w0 = 22, cy0 = 16 + 0.7 * w0; geo = { cx: W / 2, cy: cy0, rx: W / 2 - 34, ry: Math.max(40, Hh - cy0 - 40) }; }
+    t.style.setProperty("--kw", best + "px");
+    var arc = $("karc"); if (arc) { arc.style.left = (geo.cx - geo.rx) + "px"; arc.style.top = (geo.cy - geo.ry * .02) + "px"; arc.style.width = (2 * geo.rx) + "px"; arc.style.height = (geo.ry * 1.02) + "px"; }
+    (K.dom || []).forEach(function (d, i) {
+      var a = ARC[i] * Math.PI / 180;
+      d.s.style.left = (geo.cx + geo.rx * Math.cos(a)) + "px";
+      d.s.style.top = (geo.cy + geo.ry * Math.sin(a)) + "px";
+    });
   }
   if (window.ResizeObserver) new ResizeObserver(kSize).observe($("ktable"));
 
@@ -1786,7 +1817,13 @@
           var st = S.cells[key + "|" + u];
           if (showM && st && st[1]) { c.classList.add("miss"); c.dataset.m = st[1]; }
           c.title = longLabel(key) + " vs " + upName(u) + ": " + NAME[a];
+          c.dataset.u = u; c.dataset.key = key;
           c.onclick = function () {
+            [].forEach.call(document.querySelectorAll("#charts .sel, #charts .hl"), function (x) { x.classList.remove("sel", "hl"); });
+            [].forEach.call(document.querySelectorAll("#charts .grid"), function (x) { x.classList.toggle("has-sel", x === g); });
+            c.classList.add("sel");
+            var cells = g.children, idx = [].indexOf.call(cells, c), col = (idx % 11), rowStart = idx - col;
+            if (cells[col]) cells[col].classList.add("hl"); if (cells[rowStart]) cells[rowStart].classList.add("hl");
             var info = $("cellinfo"); info.textContent = "";
             info.appendChild(el("b", "", longLabel(key) + " vs " + upName(u) + " → " + NAME[a] + ". "));
             info.appendChild(document.createTextNode(why(key, u)));
