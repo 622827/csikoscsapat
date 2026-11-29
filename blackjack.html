@@ -224,6 +224,10 @@
   body.game .tabs button { padding: 7px 4px; }
   body.game #v-play.on { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   body.game #v-count.on { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  body.game #v-casino.on { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  body.game .kt { flex: 1; min-height: 0; padding: 8px 6px 10px; }
+  body.game #kfb { flex: none; height: clamp(100px, 18dvh, 150px); overflow: hidden; margin-top: 8px; padding: 9px 11px; font-size: 13px; line-height: 1.42; }
+  body.game #kctl { min-height: 52px; align-items: center; justify-content: center; }
   body.game .cstage { flex: 1; min-height: 0; padding: 26px 8px 12px; }
   body.game #cfb { flex: none; height: clamp(104px, 19dvh, 160px); overflow: hidden; margin-top: 8px; padding: 9px 11px; font-size: 13px; line-height: 1.42; }
   body.game .bar { margin-bottom: 8px; gap: 6px; flex: none; }
@@ -272,7 +276,9 @@
   .cctl > button { flex: 1; height: 47px; border-radius: 12px; border: 1px solid var(--line); background: rgba(20, 6, 8, .3); font-weight: 700; font-size: 14px; cursor: pointer; }
   .cctl > button.primary { border: 0; color: #3a0f12; background: linear-gradient(90deg, var(--accent1), var(--accent2)); box-shadow: 0 10px 30px rgba(240, 100, 94, .3); }
   .cctl > button[disabled] { opacity: .45; cursor: default; }
-  .cctl .acts { margin-top: 0; flex: 1; }
+  .cctl .rr { display: inline-block; margin-right: 10px; padding: 3px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: rgba(58, 15, 18, .18); }
+  .cctl .acts { margin-top: 0; flex: 1; min-width: 0; }
+  .cctl .acts button { min-width: 0; font-size: 12.5px; padding-left: 0; padding-right: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* table drill */
   .tdealer, .tspots { display: flex; justify-content: center; gap: 12px; width: 100%; }
   .tspots .sp { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
@@ -289,6 +295,72 @@
   .tray small { display: block; text-align: center; font-size: 10px; color: rgba(240, 214, 160, .7); margin-top: 3px; letter-spacing: .08em; text-transform: uppercase; }
   .tcbadge { padding: 4px 12px; border-radius: 999px; background: rgba(240, 212, 138, .9); color: #2a220b; font-weight: 800; font-size: 13px; }
   .fb .ok2 { color: var(--ok); } .fb .no2 { color: var(--bad); }
+  /* ---------- casino ---------- */
+  .tabs.t6 { grid-template-columns: repeat(6, 1fr); }
+  .tabs.t6 button { font-size: 12px; padding-left: 2px; padding-right: 2px; }
+  .pill { border: 1px solid var(--line); background: rgba(20, 6, 8, .3); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; color: var(--ink); }
+  .kt { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+  .kdealer { display: flex; flex-direction: column; align-items: center; position: relative; padding-top: 14px; }
+  .kdealer .tot.dtot { position: absolute; left: calc(50% + var(--kw, 50px) * 1.25); top: 50%; transform: translateY(-50%); margin: 0; white-space: nowrap; font-size: 10.5px; padding: 2px 8px; min-height: 0; }
+  .khud { justify-content: flex-start; gap: 6px; text-transform: none; letter-spacing: .02em; font-size: 10.5px; }
+  .khud b { color: #fff; } .khud b.up { color: var(--ok); } .khud b.dn { color: var(--bad); }
+  .kdealer .mini { min-height: calc(var(--kw, 50px) * 1.4); }
+  .kt .pc { --w: var(--kw, 50px); }
+  .kt .mini .pc + .pc { margin-left: calc(var(--kw, 50px) * -.52); }
+  .kt .mini.crowd .pc + .pc { margin-left: calc(var(--kw, 50px) * -.66); }
+  .kdealer .mini .pc + .pc { margin-left: calc(var(--kw, 50px) * -.2); }
+  .kseats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 6px; }
+  .seat { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px 5px; border-radius: 12px; border: 1px dashed rgba(240, 214, 160, .18); min-width: 0; transition: background .25s, border-color .25s, opacity .25s; }
+  .seat.empty { opacity: .35; }
+  .seat.me { border: 1px solid rgba(240, 212, 138, .45); background: rgba(240, 212, 138, .06); }
+  .seat.turn { border-color: #f0d48a; background: rgba(240, 212, 138, .14); box-shadow: 0 0 0 1px rgba(240, 212, 138, .5), 0 0 18px rgba(240, 212, 138, .25); }
+  .seat small { font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: rgba(240, 214, 160, .7); white-space: nowrap; }
+  .seat .hrow { display: flex; gap: 4px; justify-content: center; min-height: calc(var(--kw, 50px) * 1.4); align-items: flex-start; }
+  .seat .hh { display: flex; flex-direction: column; align-items: center; position: relative; }
+  .seat .hh.act .mini { filter: drop-shadow(0 0 6px rgba(240, 212, 138, .9)); }
+  .seat .hh.split .pc { --w: calc(var(--kw, 50px) * .78); }
+  .seat .tt { position: absolute; z-index: 4; bottom: -4px; right: -6px; font-size: 10px; line-height: 1.3; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: rgba(5, 25, 16, .6); color: #f4e5c4; border: 1px solid rgba(214, 177, 106, .3); }
+  .seat .tt.bust { background: rgba(200, 40, 50, .75); color: #fff; }
+  .seat .betc { position: absolute; top: -6px; right: 2px; width: 22px; height: 22px; border-radius: 50%; font-size: 10.5px; font-weight: 800; color: #fff; display: grid; place-items: center; background: radial-gradient(circle, var(--c, #c9545a) 0 50%, #fff 51% 58%, var(--c, #c9545a) 59%); box-shadow: 0 3px 8px rgba(0, 0, 0, .4); z-index: 3; }
+  .seat .rs { position: absolute; z-index: 6; left: 50%; top: 42%; transform: translate(-50%, -50%) rotate(-8deg); white-space: nowrap; font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; padding: 3px 7px; border-radius: 999px; border: 2px solid rgba(255, 255, 255, .55); box-shadow: 0 4px 12px rgba(0, 0, 0, .45); animation: stamp .4s cubic-bezier(.3, 1.6, .5, 1) both; }
+  .rs.w { background: rgba(111, 211, 160, .95); color: #0b2a1c; } .rs.l { background: rgba(255, 107, 107, .92); color: #2a0b0b; } .rs.p { background: rgba(240, 212, 138, .92); color: #2a220b; } .rs.bj { background: linear-gradient(90deg, #f0d48a, #ffe9a8); color: #2a220b; }
+  .sheet { position: fixed; inset: 0; z-index: 60; background: rgba(10, 3, 4, .7); display: grid; place-items: end center; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+  .sheet[hidden] { display: none; }
+  .sheetbox { width: min(520px, 100%); max-height: 92dvh; overflow: auto; padding: 18px 16px max(16px, env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: linear-gradient(160deg, #4a1c21, #2a0f12); border: 1px solid var(--line); animation: viewin .3s ease-out; }
+  .pill.info { width: 30px; height: 30px; padding: 0; border-radius: 50%; font: italic 600 15px "Instrument Serif", serif; color: #f0d48a; border-color: rgba(240, 212, 138, .45); }
+  .info-box h4 { margin: 14px 0 4px; font-size: 13.5px; color: #f0d48a; letter-spacing: .02em; }
+  .info-box p, .info-box li { font-size: 13.5px; line-height: 1.5; color: var(--ink); }
+  .info-box p { margin: 0 0 8px; } .info-box ul { margin: 0 0 8px; padding-left: 20px; } .info-box li { margin-bottom: 3px; }
+  .info-box table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 4px 0 10px; }
+  .info-box td, .info-box th { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; } .info-box th { color: var(--muted); font-weight: 600; }
+  .subnote { font-size: 12.5px; color: var(--muted); margin: 4px 0 12px; }
+  .scfg { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; font-weight: 600; }
+  .scfg .seg button { padding: 6px 11px; }
+  .lb { margin-top: 10px; }
+  .lb ol { margin: 8px 0 0; padding-left: 22px; } .lb li { font-size: 13px; color: var(--muted); margin-bottom: 4px; } .lb li b { color: var(--ink); } .lb li.me b { color: #f0d48a; }
+  .lb .seg { margin-top: 4px; }
+
+  /* ---------- landscape phones: table on the left, controls and explanation on the right ---------- */
+  @media (orientation: landscape) and (max-height: 520px) {
+    body.game .wrap { max-width: none; padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+    body.game header { position: absolute; top: max(6px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); margin: 0; z-index: 5; gap: 10px; }
+    body.game header h1 { display: none; }
+    body.game .app > .card { padding: 6px 8px 8px; }
+    body.game .tabs { margin: 0 170px 6px 0; padding: 3px; }
+    body.game .tabs button { padding: 5px 2px; font-size: 12px; }
+    body.game #v-play.on, body.game #v-count.on, body.game #v-casino.on {
+      display: grid; grid-template-columns: minmax(0, 1fr) clamp(250px, 38%, 380px); grid-template-rows: auto auto auto minmax(0, 1fr); column-gap: 10px; align-content: stretch; }
+    body.game #v-play > *, body.game #v-count > *, body.game #v-casino > * { grid-column: 2; }
+    body.game #v-play > .table, body.game #v-count > .table, body.game #v-casino > .table { grid-column: 1; grid-row: 1 / -1; min-height: 0; }
+    body.game .bar { margin-bottom: 6px; }
+    body.game .acts, body.game .next, body.game .cctl { margin-top: 0; margin-bottom: 6px; }
+    body.game .acts { gap: 4px; } body.game .acts button { padding: 9px 1px 7px; font-size: 12.5px; }
+    body.game .next, body.game .cctl > button { height: 42px; }
+    body.game .fb, body.game #cfb, body.game #kfb { height: auto; min-height: 0; margin-top: 0; align-self: stretch; grid-row: 4; }
+    body.game .kseats { grid-template-columns: repeat(6, 1fr); }
+    body.game .stepper button { width: 40px; height: 40px; } body.game .stepper output { font-size: 36px; min-width: 70px; }
+    body.game .chip { width: 44px; height: 44px; font-size: 13px; }
+  }
   /* lock */
   .lock { text-align: center; padding: 40px 20px; }
   .lock p { color: var(--muted); }
@@ -330,9 +402,10 @@
 
   <div class="app">
     <div class="card">
-      <nav class="tabs t5" role="tablist">
+      <nav class="tabs t6" role="tablist">
         <button class="on" data-v="play" type="button">Practice</button>
         <button data-v="timed" type="button">Timed</button>
+        <button data-v="casino" type="button">Casino</button>
         <button data-v="chart" type="button">Chart</button>
         <button data-v="count" type="button">Count</button>
         <button data-v="stats" type="button">Stats</button>
@@ -398,6 +471,36 @@
       </section>
 
       <!-- STATS -->
+      <!-- CASINO: real shoe, bets, counting and deviations together -->
+      <section class="view" id="v-casino">
+        <div class="bar">
+          <button class="pill" id="seatsbtn" type="button">Seats</button>
+          <button class="pill info" id="kinfo" type="button" aria-label="Rules and how it works">i</button>
+          <div class="seg" id="kshow">
+            <button class="on" data-k="0" type="button">Count hidden</button>
+            <button data-k="1" type="button">Shown</button>
+          </div>
+        </div>
+        <div class="table kt" id="ktable">
+          <div class="chud khud" id="khud"></div>
+          <div class="kdealer">
+            <div class="mini" id="kdm"></div>
+            <div class="tot dtot" id="kdt"></div>
+          </div>
+          <div class="kseats" id="kseats"></div>
+        </div>
+        <div class="cctl" id="kctl"></div>
+        <div class="fb idle" id="kfb">Set up the table with Seats, then place your bets.</div>
+        <div class="sheet" id="ksheet" hidden>
+          <div class="sheetbox">
+            <div class="gtitle">Table seats</div>
+            <p class="subnote">Seat 1 is dealt first. You can play several seats; bots play basic strategy, and you count their cards too.</p>
+            <div id="kseatcfg"></div>
+            <button class="next" id="ksheetok" type="button">Done</button>
+          </div>
+        </div>
+      </section>
+
       <!-- CARD COUNTING (Hi-Lo) -->
       <section class="view" id="v-count">
         <div class="bar">
@@ -407,6 +510,7 @@
             <button data-m="tc" type="button">True count</button>
             <button data-m="dev" type="button">Deviations</button>
           </div>
+          <button class="pill info" id="cinfo" type="button" aria-label="Rules and how it works">i</button>
           <div class="seg" id="cspeed">
             <button data-s="1100" type="button">Slow</button>
             <button class="on" data-s="750" type="button">Med</button>
@@ -433,6 +537,11 @@
         <div class="net" id="net"></div>
         <div class="gtitle">Card counting</div>
         <div class="rows" id="crows"></div>
+        <div class="gtitle">Casino</div>
+        <div class="rows" id="krows"></div>
+        <div class="lb"><div class="gtitle">Leaderboard</div>
+          <div class="seg" id="lbtabs"><button class="on" data-l="basic" type="button">Basic strategy</button><button data-l="deck" type="button">Deck speed</button><button data-l="cas" type="button">Casino</button></div>
+          <div id="lbody"></div></div>
         <div class="worst"><div class="gtitle">Most missed</div><ol id="worst"></ol></div>
         <div class="foot"><span id="sync">–</span><button class="ghost" id="reset" type="button">Reset stats</button></div>
       </section>
@@ -440,6 +549,13 @@
     </div>
   </div>
 </div>
+<div class="sheet" id="isheet" hidden>
+          <div class="sheetbox info-box">
+            <div class="gtitle" id="ititle"></div>
+            <div id="ibody"></div>
+            <button class="next" id="iok" type="button">Got it</button>
+          </div>
+        </div>
 <div class="msg" id="msg" role="status"></div>
 
 <script>
@@ -669,7 +785,7 @@
     if (navigator.onLine === false) { offlineNote(); return Promise.resolve(); }
     var at = S.at;
     return cloud.C.Fs.setDoc(cloud.ref, { json: JSON.stringify(Object.assign({}, S, { synced: at })), at: at, email: cloud.C.email || "" })
-      .then(function () { S.synced = Math.max(S.synced || 0, at); saveLocal(); setSync("Synced to cloud · " + new Date(at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })); })
+      .then(function () { S.synced = Math.max(S.synced || 0, at); saveLocal(); pushBoard(); setSync("Synced to cloud · " + new Date(at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })); })
       .catch(function (e) { if (navigator.onLine === false) offlineNote(); else setSync("Cloud save failed (" + (e.code || e.message) + "), kept on this device"); });
   }
   function refreshViews() { if (mode === "stats") stats(); else if (mode === "chart") chart(); score(); }
@@ -1260,12 +1376,383 @@
     else if (e.key === "Enter") { var p = $("cctl").querySelector("button.primary:not([disabled])"); if (p) { e.preventDefault(); p.click(); } }
   });
 
+  /* ================= CASINO: real 6-deck shoe, bets, count checks, deviations ================= */
+  function KS() { var c = S.casino || (S.casino = {}); ["rounds", "units", "betN", "betOk", "rcN", "rcOk", "tcN", "tcOk", "decN", "decOk", "devN", "devOk", "insN", "insOk"].forEach(function (k) { c[k] = c[k] || 0; }); return c; }
+  var K = { seats: null, shoe: [], cut: 78, rc: 0, rounds: 0, nextCheck: 3, show: false, units: 0, gen: 0, T: [], phase: "", wait: null };
+  try { K.seats = JSON.parse(localStorage.getItem("bj_seats") || "null"); } catch (e) {}
+  if (!Array.isArray(K.seats) || K.seats.length !== 6) K.seats = ["b", "e", "m", "e", "b", "e"];
+  var CHIPC = { 1: "#c9545a", 2: "#4a86c9", 4: "#3fa877", 6: "#8a5ab8", 8: "#1d1a1c" };
+  function kLater(fn, ms) { var my = K.gen; K.T.push(setTimeout(function () { if (my === K.gen) fn(); }, ms)); }
+  function kStop() { K.gen++; K.T.forEach(clearTimeout); K.T = []; }
+  function kSpd() { return 420; }
+  function kNewShoe() { K.shoe = shoe(6); K.cut = 78; K.rc = 0; K.shoe.pop(); /* burn card, not seen */ K.nextCheck = K.rounds + 3 + rnd(3); }
+  function kLeft() { return Math.max(.5, Math.round(K.shoe.length / 26) / 2); }
+  function kTC() { return Math.floor(K.rc / kLeft()); }
+  function kDraw(up) { var c = K.shoe.pop(); if (up) K.rc += HL(c); kHud(); return c; }
+  function kHud() {
+    var t = "Shoe " + kLeft() + " decks";
+    if (K.show) t += " · RC <b>" + signed(K.rc) + "</b> · TC <b>" + signed(kTC()) + "</b>";
+    var u = K.units; t += " · Units <b class=\"" + (u > 0 ? "up" : u < 0 ? "dn" : "") + "\">" + signed(u) + "</b>";
+    $("khud").innerHTML = t;
+  }
+  function kfb(head, ok, rest, why) {
+    var fb = $("kfb"); fb.className = "fb"; fb.textContent = ""; fb.style.fontSize = "";
+    if (head) fb.appendChild(el("b", ok ? "ok" : "no", head));
+    if (rest) fb.appendChild(document.createTextNode(" " + rest));
+    if (why) { var rz = el("span", "reason"); rz.appendChild(el("b", "", "Why: ")); rz.appendChild(document.createTextNode(why)); fb.appendChild(rz); }
+    fitBox(fb);
+  }
+  function kidle(t) { var fb = $("kfb"); fb.className = "fb idle"; fb.textContent = t; fb.style.fontSize = ""; }
+  function kctl(btns) { var c = $("kctl"); c.textContent = ""; btns.forEach(function (b) { var x = el("button", b.primary ? "primary" : "", b.t); x.type = "button"; x.onclick = b.on; c.appendChild(x); }); }
+  function mySeats() { var a = []; K.seats.forEach(function (t, i) { if (t === "m") a.push(i); }); return a; }
+
+  /* ---------- table drawing ---------- */
+  function kSeatsDom() {
+    var box = $("kseats"); box.textContent = ""; K.dom = [];
+    K.seats.forEach(function (t, i) {
+      var s = el("div", "seat" + (t === "e" ? " empty" : t === "m" ? " me" : ""));
+      var row = el("div", "hrow"); s.appendChild(row);
+      s.appendChild(el("small", "", (i + 1) + " · " + (t === "m" ? "You" : t === "b" ? "Bot" : "Empty")));
+      box.appendChild(s); K.dom[i] = { s: s, row: row };
+    });
+  }
+  function kHandDom(i, k) {
+    var H = K.hands[i][k], d = el("div", "hh" + (K.hands[i].length > 1 ? " split" : "")), m = el("div", "mini");
+    d.appendChild(m); H.m = m; H.d = d;
+    H.tt = el("span", "tt", ""); d.appendChild(H.tt);
+    if (K.seats[i] === "m") { H.chip = el("span", "betc", String(H.bet)); H.chip.style.setProperty("--c", CHIPC[H.bet] || "#c9545a"); d.appendChild(H.chip); }
+    return d;
+  }
+  function kRenderSeat(i) {
+    var r = K.dom[i].row; r.textContent = "";
+    (K.hands[i] || []).forEach(function (H, k) {
+      var d = kHandDom(i, k); r.appendChild(d);
+      H.cards.forEach(function (c) { var ce = cardEl(c, 0); ce.classList.add("still"); H.m.appendChild(ce); });
+      kTot(H); if (H.res) d.appendChild(H.res);
+    });
+  }
+  function kTot(H) {
+    if (!H.tt) return; var r = dTotal(H.cards);
+    H.tt.textContent = H.bj ? "BJ" : r.t > 21 ? "Bust" : (r.soft && r.t < 21 ? "S" : "") + r.t;
+    H.tt.classList.toggle("bust", r.t > 21);
+    if (H.m) H.m.classList.toggle("crowd", H.cards.length > 2);
+  }
+  function kTurn(i, k) {
+    K.dom.forEach(function (d, j) { d.s.classList.toggle("turn", j === i); });
+    (K.hands[i] || []).forEach(function (H, j) { H.d && H.d.classList.toggle("act", j === k); });
+  }
+  function kSize() {
+    var t = $("ktable"); if (!t || !t.clientHeight) return;
+    var cols = getComputedStyle($("kseats")).gridTemplateColumns.split(" ").length, one = cols >= 6;
+    var w = Math.max(22, Math.min(70, (t.clientHeight - (one ? 64 : 92)) / (one ? 2.85 : 4.25), ((t.clientWidth - 30) / cols) / 2.05));
+    t.style.setProperty("--kw", w.toFixed(1) + "px");
+    while (t.scrollHeight > t.clientHeight + 1 && w > 22) { w -= 2; t.style.setProperty("--kw", w + "px"); }
+  }
+  if (window.ResizeObserver) new ResizeObserver(kSize).observe($("ktable"));
+
+  /* ---------- seats sheet ---------- */
+  function kSheet() {
+    var box = $("kseatcfg"); box.textContent = "";
+    K.seats.forEach(function (t, i) {
+      var r = el("div", "scfg"); r.appendChild(el("span", "", "Seat " + (i + 1)));
+      var sg = el("div", "seg");
+      [["e", "Empty"], ["m", "You"], ["b", "Bot"]].forEach(function (o) {
+        var b = el("button", t === o[0] ? "on" : "", o[1]); b.type = "button";
+        b.onclick = function () { K.seats[i] = o[0]; [].forEach.call(sg.children, function (x) { x.classList.toggle("on", x === b); }); };
+        sg.appendChild(b);
+      });
+      r.appendChild(sg); box.appendChild(r);
+    });
+    $("ksheet").hidden = false;
+  }
+  $("seatsbtn").onclick = function () { if (K.phase === "play" || K.phase === "deal") { msg("Finish this round first."); return; } kSheet(); };
+  $("ksheetok").onclick = function () { $("ksheet").hidden = true; try { localStorage.setItem("bj_seats", JSON.stringify(K.seats)); } catch (e) {} kRound(); };
+  $("kshow").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; K.show = b.dataset.k === "1"; [].forEach.call($("kshow").children, function (x) { x.classList.toggle("on", x === b); }); kHud(); });
+
+  /* ---------- a round ---------- */
+  function kEnter() { requestAnimationFrame(kSize); if (!K.shoe.length) kNewShoe(); if (!K.phase || K.phase === "done") kRound(); kHud(); }
+  function kRound() {
+    kStop(); K.phase = "pre"; K.hands = []; K.ins = null; $("kdm").textContent = ""; var dt = $("kdt"); dt.className = "tot dtot"; dt.textContent = "";
+    kSeatsDom(); kHud();
+    if (!mySeats().length) { kidle("No seat is yours yet. Tap Seats and choose You for at least one seat."); kctl([{ t: "Seats", primary: true, on: kSheet }]); return; }
+    if (K.shoe.length <= K.cut) { kNewShoe(); msg("Shuffle! New shoe, the count starts again at 0."); kHud(); }
+    if (K.rounds >= K.nextCheck) kCheck(kBets); else kBets();
+  }
+  function kCheck(done) {
+    K.phase = "check"; K.nextCheck = K.rounds + 3 + rnd(3);
+    var c = $("kctl"); c.textContent = "";
+    var st = stepper(0, "running count"); STEP = st; c.appendChild(st);
+    var go = el("button", "primary", "Check RC"); go.type = "button"; c.appendChild(go);
+    kidle("Count check: what's the running count?");
+    go.onclick = function () {
+      var right = st.val === K.rc, cs = KS(); cs.rcN++; if (right) cs.rcOk++; save();
+      kfb(right ? "Running count " + signed(K.rc) + ": correct." : "Running count is " + signed(K.rc) + " (you said " + signed(st.val) + ").", right, "Now the true count: about " + kLeft() + " decks are left.");
+      var c2 = $("kctl"); c2.textContent = ""; var st2 = stepper(0, "true count"); STEP = st2; c2.appendChild(st2);
+      var go2 = el("button", "primary", "Check TC"); go2.type = "button"; c2.appendChild(go2);
+      go2.onclick = function () {
+        var ex = K.rc / kLeft(), want = Math.floor(ex), alt = ex < 0 ? Math.ceil(ex) : want, ok2 = st2.val === want || st2.val === alt;
+        cs.tcN++; if (ok2) cs.tcOk++; save(); STEP = null;
+        kfb(ok2 ? "True count " + signed(want) + ": correct." : "True count is " + signed(want) + " (you said " + signed(st2.val) + ").", ok2,
+          signed(K.rc) + " ÷ " + kLeft() + " decks = " + ex.toFixed(2) + " → " + signed(want) + ".", "The true count is what you bet and deviate on: the running count spread over the decks still to come.");
+        done();
+      };
+    };
+  }
+  function kBets() {
+    K.phase = "bet"; K.bet = {}; var seats = mySeats(), n = 0, tc = kTC();
+    (function next() {
+      if (n >= seats.length) return kDeal();
+      var i = seats[n]; K.dom.forEach(function (d, j) { d.s.classList.toggle("turn", j === i); });
+      var c = $("kctl"); c.textContent = ""; var ch = el("div", "chips");
+      [1, 2, 4, 6, 8].forEach(function (u) {
+        var x = el("button", "chip", String(u)); x.type = "button"; x.style.setProperty("--c", CHIPC[u]);
+        x.onclick = function () {
+          var w = betFor(tc), right = u === w, cs = KS(); cs.betN++; if (right) cs.betOk++; save();
+          K.bet[i] = u;
+          var chip = el("span", "betc", String(u)); chip.style.setProperty("--c", CHIPC[u]); K.dom[i].s.appendChild(chip);
+          kfb(right ? "Seat " + (i + 1) + ": " + u + " unit" + (u > 1 ? "s" : "") + ", correct." : "Seat " + (i + 1) + ": the count says " + w + " unit" + (w > 1 ? "s" : "") + ".", right,
+            K.show ? "TC " + signed(tc) + "." : "", "Ramp: TC ≤ +1 → 1 · +2 → 2 · +3 → 4 · +4 → 6 · +5 or more → 8. Bet more only when the remaining shoe is rich in 10s and aces.");
+          n++; kLater(next, 250);
+        };
+        ch.appendChild(x);
+      });
+      c.appendChild(ch);
+      if (!n) kidle("Seat " + (i + 1) + ": place your bet" + (seats.length > 1 ? " (" + seats.length + " seats to bet)" : "") + ".");
+    })();
+  }
+  function kDeal() {
+    K.phase = "deal"; K.dom.forEach(function (d) { d.s.classList.remove("turn"); [].forEach.call(d.s.querySelectorAll(":scope > .betc"), function (x) { x.remove(); }); });
+    $("kctl").textContent = ""; kidle("Dealing… keep counting.");
+    K.hands = []; K.seats.forEach(function (t, i) { K.hands[i] = t === "e" ? [] : [{ cards: [], bet: t === "m" ? K.bet[i] : 1, bot: t === "b", done: false }]; });
+    K.seats.forEach(function (t, i) { if (t !== "e") kRenderSeat(i); });
+    K.dealer = []; K.hole = null;
+    var steps = [];
+    [0, 1].forEach(function (pass) {
+      K.seats.forEach(function (t, i) { if (t === "e") return; steps.push(function () { var H = K.hands[i][0], c = kDraw(true); H.cards.push(c); H.m.appendChild(cardEl(c, 0)); kTot(H); }); });
+      steps.push(pass === 0 ? function () { var c = kDraw(true); K.dealer.push(c); $("kdm").appendChild(cardEl(c, 0)); }
+                            : function () { K.hole = kDraw(false); $("kdm").appendChild(cardEl(K.hole, 0, true)); });
+    });
+    (function run() { if (steps.length) { steps.shift()(); return kLater(run, kSpd()); } kAfterDeal(); })();
+  }
+  function kRevealHole() {
+    if (!K.hole) return; var h = $("kdm").children[1], c = K.hole;
+    fillFace(h.querySelector(".face"), c); h.classList.toggle("red", c.s === "♥" || c.s === "♦"); h.style.setProperty("--d", "-.32s"); h.classList.add("up");
+    K.dealer.push(c); K.rc += HL(c); K.hole = null; kHud();
+  }
+  function isBJ(cs) { return cs.length === 2 && dTotal(cs).t === 21; }
+  function kAfterDeal() {
+    var u = val(K.dealer[0]);
+    K.hands.forEach(function (hs) { hs.forEach(function (H) { if (isBJ(H.cards)) { H.bj = true; H.done = true; kTot(H); } }); });
+    function peek() {
+      if (u === 11 || u === 10) {
+        if (isBJ([K.dealer[0], K.hole])) { kRevealHole(); $("kdt").textContent = "Dealer blackjack"; $("kdt").classList.add("on", "bust"); K.dealerBJ = true; return kLater(kSettle, 700); }
+      }
+      K.dealerBJ = false; K.phase = "play"; K.pi = 0; K.pk = 0; kNext();
+    }
+    if (u === 11) {             /* insurance, judged by the true count */
+      K.phase = "ins"; var tc = kTC();
+      kidle("The dealer shows an ace: insurance?");
+      kctl([{ t: "Take insurance", on: function () { insAns(true); } }, { t: "No insurance", primary: true, on: function () { insAns(false); } }]);
+      function insAns(y) {
+        var want = tc >= 3, right = y === want, cs = KS(); cs.insN++; if (right) cs.insOk++; save(); K.ins = y;
+        kfb((right ? "Correct: " : "Wrong: ") + (want ? "take insurance." : "no insurance."), right, "TC " + signed(tc) + (want ? " is +3 or more." : " is below +3."),
+          "Insurance pays 2:1, so it only breaks even when about a third of the unseen cards are 10s. That happens around TC +3; below that it loses money.");
+        kLater(peek, 500);
+      }
+      return;
+    }
+    peek();
+  }
+  function kLegal(i, H) { var two = H.cards.length === 2, hs = K.hands[i]; return { H: true, S: true, D: two, P: two && val(H.cards[0]) === val(H.cards[1]) && hs.length < 4, R: two && hs.length === 1 && !H.split }; }
+  /* basic strategy first, then the count may override it (Illustrious 18 + Fab 4) */
+  function kStrat(i, H) {
+    var L = kLegal(i, H), r = dTotal(H.cards), u = val(K.dealer[0]), tc = kTC(), key, note = "";
+    if (L.P) key = "P" + val(H.cards[0]);
+    else if (r.soft && r.t >= 13 && r.t <= 20) key = "S" + (r.t - 11);
+    else if (r.soft && r.t === 12) return { a: "H", why: "Soft 12: always hit.", rs: "No card can bust you and 12 is too weak to stand on.", L: L };
+    else key = "H" + (r.t <= 8 ? 8 : r.t >= 17 ? 17 : r.t);
+    var a = best(key, u);
+    if (a === "D" && !L.D) { a = key === "S7" ? "S" : "H"; note = " You can only double on your first two cards."; }
+    if (a === "R" && !L.R) { a = "H"; note = " Surrender is only allowed on your first two cards."; }
+    var base = { a: a, why: why(key, u) + note, rs: reason(key, u), L: L };
+    for (var k = 0; k < DEV.length; k++) {
+      var d = DEV[k]; if (d.k !== key || d.u !== u) continue;
+      if (d.a === "R" && !L.R) continue;
+      if (/no surrender/.test(d.n) && L.R) continue;
+      if (d.a === "D" && !L.D) continue;
+      if (d.a === "P" && !L.P) continue;
+      var dv = tc >= d.i ? d.a : d.b;
+      var rule = d.n + ": " + DNAME[d.a].toLowerCase() + " at TC " + signed(d.i) + " or higher, otherwise " + DNAME[d.b].toLowerCase() + ".";
+      if (dv !== base.a) return { a: dv, dev: true, why: "Deviation at TC " + signed(tc) + ". " + rule, rs: d.why, L: L };
+      return { a: base.a, devSpot: true, why: base.why + " (Count check: " + rule + " TC is " + signed(tc) + ", so no deviation.)", rs: base.rs, L: L };
+    }
+    return base;
+  }
+  function kNext() {
+    for (; K.pi < 6; K.pi++, K.pk = 0) {
+      var hs = K.hands[K.pi]; if (!hs || !hs.length) continue;
+      for (; K.pk < hs.length; K.pk++) {
+        var H = hs[K.pk]; if (H.done) continue;
+        if (H.cards.length === 1) { var c = kDraw(true); H.cards.push(c); H.m.appendChild(cardEl(c, 0)); kTot(H); return kLater(kNext, kSpd()); }
+        var r = dTotal(H.cards);
+        if (r.t >= 21 || H.aces) { H.done = true; continue; }
+        kTurn(K.pi, K.pk);
+        if (H.bot) return kBot(K.pi, H);
+        return kAsk(K.pi, H);
+      }
+    }
+    kTurn(-1, -1); kDealer();
+  }
+  function kBot(i, H) {
+    var a = playerAct(H.cards, val(K.dealer[0]));
+    if (a === "H" || a === "D") { var c = kDraw(true); H.cards.push(c); H.m.appendChild(cardEl(c, 0)); kTot(H); if (a === "D" || dTotal(H.cards).t >= 21) H.done = true; }
+    else H.done = true;
+    kLater(kNext, kSpd());
+  }
+  function kAsk(i, H) {
+    K.phase = "play"; K.wait = { i: i, H: H };
+    var L = kLegal(i, H), c = $("kctl"); c.textContent = "";
+    var g = el("div", "acts"); g.style.gridTemplateColumns = "repeat(5, 1fr)";
+    ["H", "S", "D", "P", "R"].forEach(function (a) { var b = el("button", "", NAME[a]); b.type = "button"; b.dataset.a = a; b.disabled = !L[a]; b.onclick = function () { kAct(a); }; g.appendChild(b); });
+    c.appendChild(g);
+    if ($("kfb").classList.contains("idle")) kidle("Seat " + (i + 1) + (K.hands[i].length > 1 ? ", hand " + (K.pk + 1) : "") + ": your move.");
+  }
+  function kAct(a) {
+    var w = K.wait; if (!w || K.phase !== "play") return; var L = kLegal(w.i, w.H); if (!L[a]) return;
+    K.wait = null; var H = w.H, i = w.i, B = kStrat(i, H), right = a === B.a, cs = KS();
+    cs.decN++; if (right) cs.decOk++; if (B.dev || B.devSpot) { cs.devN++; if (right) cs.devOk++; } save();
+    [].forEach.call($("kctl").querySelectorAll("button"), function (x) { x.disabled = true; if (x.dataset.a === B.a) x.classList.add("right"); else if (x.dataset.a === a) x.classList.add("wrong"); });
+    buzz(right ? 10 : [30, 40, 30]);
+    kfb((right ? "Correct: " : "Wrong. Correct move: ") + NAME[B.a] + "." + (B.dev ? " (count deviation)" : ""), right,
+      "Seat " + (i + 1) + ": " + handLabel(H) + " vs dealer " + upName(val(K.dealer[0])) + ". " + B.why, B.rs);
+    if (a === "H") { var c = kDraw(true); H.cards.push(c); H.m.appendChild(cardEl(c, 0)); kTot(H); if (dTotal(H.cards).t >= 21) H.done = true; }
+    else if (a === "S") H.done = true;
+    else if (a === "D") { H.bet *= 2; if (H.chip) { H.chip.textContent = H.bet; } var c2 = kDraw(true); H.cards.push(c2); var ce = cardEl(c2, 0); ce.classList.add("dbl"); H.m.appendChild(ce); kTot(H); H.done = true; }
+    else if (a === "R") { H.surr = true; H.done = true; H.d.style.opacity = ".45"; }
+    else if (a === "P") {
+      var aces = val(H.cards[0]) === 11, nh = { cards: [H.cards.pop()], bet: H.bet, split: true, aces: aces, done: false };
+      H.split = true; H.aces = aces; K.hands[i].splice(K.pk + 1, 0, nh); kRenderSeat(i);
+    }
+    kLater(kNext, Math.round(kSpd() * 1.3));
+  }
+  function kDealer() {
+    K.phase = "dealer"; kRevealHole();
+    var live = K.hands.some(function (hs) { return hs.some(function (H) { return !H.surr && !H.bj && dTotal(H.cards).t <= 21; }); });
+    var dt = $("kdt");
+    (function step() {
+      var r = dTotal(K.dealer);
+      dt.textContent = r.t > 21 ? "Dealer busts · " + r.t : "Dealer · " + r.t; dt.classList.toggle("bust", r.t > 21); dt.classList.add("on");
+      if (live && (r.t < 17 || (r.t === 17 && r.soft))) { var c = kDraw(true); K.dealer.push(c); $("kdm").appendChild(cardEl(c, 0)); return kLater(step, kSpd() + 150); }
+      kLater(kSettle, 500);
+    })();
+  }
+  function kSettle() {
+    K.phase = "done"; if (K.hole) kRevealHole();
+    var d = dTotal(K.dealer).t, dBJ = !!K.dealerBJ, net = 0, cs = KS();
+    K.hands.forEach(function (hs, i) {
+      if (K.seats[i] !== "m") return;
+      hs.forEach(function (H) {
+        var p = dTotal(H.cards).t, u, txt, cls;
+        if (H.surr) { u = -H.bet / 2; txt = "Surr " + signed(u); cls = "l"; }
+        else if (H.bj && !dBJ) { u = H.bet * 1.5; txt = "BJ " + signed(u); cls = "bj"; }
+        else if (H.bj && dBJ) { u = 0; txt = "Push"; cls = "p"; }
+        else if (dBJ) { u = -H.bet; txt = "Lose " + signed(u); cls = "l"; }
+        else if (p > 21) { u = -H.bet; txt = "Bust " + signed(u); cls = "l"; }
+        else if (d > 21 || p > d) { u = H.bet; txt = "Win " + signed(u); cls = "w"; }
+        else if (p < d) { u = -H.bet; txt = "Lose " + signed(u); cls = "l"; }
+        else { u = 0; txt = "Push"; cls = "p"; }
+        if (K.ins) { var ib = (K.bet[i] || 1) / 2; u += dBJ ? ib * 2 : -ib; }
+        net += u; H.res = el("span", "rs " + cls, txt); H.d.appendChild(H.res);
+      });
+    });
+    K.units += net; cs.units += net; cs.rounds++; K.rounds++; save(); kHud();
+    if (net > 0) buzz(15);
+    var c = $("kctl"); c.textContent = ""; var nb = el("button", "primary", ""); nb.type = "button";
+    nb.appendChild(el("span", "rr " + (net > 0 ? "w" : net < 0 ? "l" : "p"), signed(net) + (Math.abs(net) === 1 ? " unit" : " units")));
+    nb.appendChild(document.createTextNode("Next round →")); nb.onclick = kRound; c.appendChild(nb);
+    if ($("kfb").classList.contains("idle")) kidle(dBJ ? "Dealer blackjack." : "Round over.");
+  }
+  document.addEventListener("keydown", function (e) {
+    if (mode !== "casino" || e.metaKey || e.ctrlKey || e.altKey || !$("ksheet").hidden) return;
+    var k = e.key.toUpperCase();
+    if (K.phase === "play" && K.wait && "HSDPR".indexOf(k) > -1 && k.length === 1) { e.preventDefault(); kAct(k); return; }
+    if (STEP && (e.key === "ArrowUp" || e.key === "ArrowRight" || e.key === "+")) { e.preventDefault(); STEP.set(STEP.val + 1); }
+    else if (STEP && (e.key === "ArrowDown" || e.key === "ArrowLeft" || e.key === "-")) { e.preventDefault(); STEP.set(STEP.val - 1); }
+    else if (e.key === "Enter") { var p = $("kctl").querySelector("button.primary:not([disabled])"); if (p) { e.preventDefault(); p.click(); } }
+  });
+
+  /* ================= LEADERBOARD (bj_board/<uid>: first name + three scores) ================= */
+  var LB = { tab: "basic", data: null, at: 0 };
+  function boardDoc() {
+    var C = CS(), ks = KS();
+    return { name: (cloud.C && cloud.C.name) || "Player", basic: [S.ok || 0, S.n || 0], deck: [C.deck.best || 0, C.deck.ok || 0], cas: [Math.round((ks.units || 0) * 2) / 2, ks.rounds || 0], at: Date.now() };
+  }
+  function pushBoard() {
+    if (!cloud.ok || !cloud.C || !cloud.C.uid || navigator.onLine === false) return;
+    try { cloud.C.Fs.setDoc(cloud.C.Fs.doc(cloud.C.db, "bj_board", cloud.C.uid), boardDoc()).catch(function () {}); } catch (e) {}
+  }
+  function loadBoard(force) {
+    var box = $("lbody"); if (!box) return;
+    if (!cloud.C) { box.textContent = "Sign in to see and join the leaderboard."; return; }
+    if (navigator.onLine === false) { box.textContent = "The leaderboard needs a connection."; return; }
+    if (LB.data && !force && Date.now() - LB.at < 60000) return drawBoard();
+    box.textContent = "Loading…";
+    cloud.C.Fs.getDocs(cloud.C.Fs.collection(cloud.C.db, "bj_board")).then(function (q) {
+      LB.data = []; q.forEach(function (d) { var x = d.data(); x.uid = d.id; LB.data.push(x); }); LB.at = Date.now(); drawBoard();
+    }).catch(function (e) { box.textContent = "Couldn't load the leaderboard (" + ((e && e.code) || "error") + ")."; });
+  }
+  function drawBoard() {
+    var box = $("lbody"); box.textContent = ""; var me = cloud.C && cloud.C.uid, rows, need;
+    var D = (LB.data || []).filter(function (x) { return x && x.name; });
+    if (LB.tab === "basic") { need = "100 decisions"; rows = D.filter(function (x) { return x.basic && x.basic[1] >= 100; }).map(function (x) { return { x: x, v: x.basic[0] / x.basic[1], t: Math.round(x.basic[0] / x.basic[1] * 100) + "% · " + x.basic[1] + " decisions" }; }).sort(function (a, b) { return b.v - a.v; }); }
+    else if (LB.tab === "deck") { need = "5 correct deck runs"; rows = D.filter(function (x) { return x.deck && x.deck[1] >= 5 && x.deck[0] > 0; }).map(function (x) { return { x: x, v: x.deck[0], t: x.deck[0] + " s best · " + x.deck[1] + " correct runs" }; }).sort(function (a, b) { return a.v - b.v; }); }
+    else { need = "50 casino rounds"; rows = D.filter(function (x) { return x.cas && x.cas[1] >= 50; }).map(function (x) { var p = x.cas[0] / x.cas[1] * 100; return { x: x, v: p, t: signed(Math.round(p * 10) / 10) + " units / 100 rounds · " + x.cas[1] + " rounds" }; }).sort(function (a, b) { return b.v - a.v; }); }
+    if (!rows.length) { box.textContent = "Nobody has qualified yet (minimum: " + need + ")."; return; }
+    var ol = el("ol");
+    rows.slice(0, 20).forEach(function (r) { var li = el("li", r.x.uid === me ? "me" : ""); li.appendChild(el("b", "", r.x.name)); li.appendChild(document.createTextNode(" · " + r.t)); ol.appendChild(li); });
+    box.appendChild(ol); box.appendChild(el("small", "subnote", "Minimum to appear: " + need + "."));
+  }
+
+  /* ================= RULES / HOW-IT-WORKS INFO (one per counting mode + casino) ================= */
+  function infoHTML(k) {
+    var HL_T = "<table><tr><th>Cards</th><th>Hi-Lo value</th><th>Why</th></tr><tr><td>2 3 4 5 6</td><td><b>+1</b></td><td>Low cards help the dealer, who must hit until 17.</td></tr><tr><td>7 8 9</td><td><b>0</b></td><td>Roughly neutral.</td></tr><tr><td>10 J Q K A</td><td><b>−1</b></td><td>High cards help you: more blackjacks (paid 3:2), better doubles, more dealer busts.</td></tr></table>";
+    var RAMP_T = "<table><tr><th>True count</th><th>Bet</th><th>Your edge (approx.)</th></tr><tr><td>+1 or less</td><td>1 unit</td><td>−0.5% to 0%</td></tr><tr><td>+2</td><td>2 units</td><td>+0.5%</td></tr><tr><td>+3</td><td>4 units</td><td>+1%</td></tr><tr><td>+4</td><td>6 units</td><td>+1.5%</td></tr><tr><td>+5 or more</td><td>8 units</td><td>+2% or more</td></tr></table>";
+    var devRows = DEV.map(function (d) { return "<tr><td>" + d.n + "</td><td>" + DNAME[d.a] + " at TC " + signed(d.i) + "+</td><td>" + DNAME[d.b] + "</td></tr>"; }).join("");
+    var DEV_T = "<table><tr><th>Hand</th><th>Deviation</th><th>Otherwise</th></tr>" + devRows + "</table>";
+    return ({
+      deck: ["Deck drill", "<p>The basic counting exercise: one deck is dealt card by card and you keep the <b>running count</b>.</p>" + HL_T +
+        "<h4>How the drill works</h4><ul><li>1–3 random cards are hidden before the start, so the deck doesn't end on 0 and you can't guess.</li><li>At the end enter the running count. The time is measured; your best time goes to the leaderboard.</li><li>Speed: Slow / Med / Fast / Pro sets how quickly the cards come.</li></ul>" +
+        "<h4>Tips</h4><ul><li>A full deck always sums to 0. If you're off, you missed a card.</li><li>Learn to cancel pairs: a low and a high card together are 0 (e.g. 5 + K).</li><li>Goal: a correct count in under 25 seconds per deck.</li></ul>"],
+      table: ["Table drill", "<p>A real 6-deck shoe at a table with three seats and the dealer, dealt in casino order: seat 1, 2, 3, dealer up card, then a second round, with the dealer's hole card face down.</p>" + HL_T +
+        "<h4>What to count</h4><ul><li>Every card you see: all players' cards, hits and doubles, the dealer's up card, the hole card when it's turned, and the dealer's draws.</li><li>The count carries over from round to round until the shoe is shuffled (at 75% penetration). After a shuffle it starts again at 0.</li></ul>" +
+        "<h4>Check-ins</h4><p>Every few rounds the game stops and asks for the running count. Pause asks at any time.</p>" +
+        "<h4>Why it works</h4><p>When many low cards have already been played, the rest of the shoe is rich in 10s and aces, and that favours the player. The running count tracks exactly that surplus.</p>"],
+      tc: ["True count & bet", "<p>The running count alone is misleading: +6 with 6 decks left is a small surplus of high cards, +6 with 1 deck left is a large one. So you convert it to a <b>true count</b>, the surplus per deck.</p>" +
+        "<h4>Formula</h4><p><b>True count = running count ÷ decks left</b>, rounded down (truncating toward 0 is also accepted). Estimate the decks left from the discard tray, to the nearest half deck.</p>" +
+        "<h4>Bet ramp (1–8 spread, 6 decks, H17)</h4>" + RAMP_T +
+        "<p>Off the top the house has about 0.5%. Every +1 of true count moves roughly 0.5% to you, so from around TC +2 you're the favourite. That's when you bet more; otherwise bet the minimum.</p>"],
+      dev: ["Deviations", "<p>At certain counts the best play differs from basic strategy. The <b>index</b> is the true count where the play changes: at the index or above, play the deviation; below it, play the other way.</p>" +
+        "<h4>Why they exist</h4><ul><li>A high count means more 10s left: hitting stiff hands busts more often, the dealer busts more often, and doubles land on 20–21 more often.</li><li>A low count means fewer 10s: hitting is safer, standing on 12–13 gets worse.</li><li>Insurance is a side bet that only pays when enough 10s remain (TC +3).</li></ul>" +
+        "<h4>Illustrious 18 + Fab 4 (this game: 6 decks, H17, late surrender)</h4>" + DEV_T +
+        "<p>Rows marked “no surrender” apply when you can't surrender (after a hit or a split). With surrender available, the Fab 4 rows decide.</p>"],
+      casino: ["Casino", "<p>Everything together, as in a real casino: a 6-deck shoe, bets, the count and deviations.</p>" +
+        "<h4>Table</h4><ul><li>Six seats. Under Seats choose for each one: Empty, You (you play it) or Bot (plays basic strategy). Seat 1 is dealt first.</li><li>You count every card at the table, the bots' cards too.</li></ul>" +
+        "<h4>A round</h4><ul><li><b>Bet:</b> a separate bet for each of your seats, checked against the bet ramp for the current true count.</li><li><b>Count check:</b> every 3–5 rounds it asks for the running count and the true count.</li><li><b>Insurance:</b> offered when the dealer shows an ace; correct only at TC +3 or higher.</li><li><b>Peek:</b> with an ace or 10 up, a dealer blackjack ends the round at once.</li><li><b>Play:</b> every decision is checked against basic strategy <i>and</i> the deviations for the current true count.</li><li><b>Payouts:</b> blackjack 3:2, double and split double the bet, surrender loses half.</li></ul>" +
+        "<h4>Rules</h4><p>Dealer hits soft 17 (H17), late surrender, double after split, up to 4 hands per seat, split aces get one card. The shoe is reshuffled at 75%.</p>" +
+        "<p>“Count: Shown” displays the running and true count while you learn; keep it hidden to practise.</p>" + "<h4>Hi-Lo values</h4>" + HL_T]
+    })[k];
+  }
+  function showInfo(k) { var x = infoHTML(k); $("ititle").textContent = x[0]; $("ibody").innerHTML = x[1]; $("isheet").hidden = false; $("isheet").querySelector(".sheetbox").scrollTop = 0; }
+  $("iok").onclick = function () { $("isheet").hidden = true; };
+  $("isheet").addEventListener("click", function (e) { if (e.target === $("isheet")) $("isheet").hidden = true; });
+  $("cinfo").onclick = function () { showInfo(cm); };
+  $("kinfo").onclick = function () { showInfo("casino"); };
   /* ================= TABS ================= */
   function tab(v) {
     [].forEach.call(document.querySelectorAll(".tabs button"), function (b) { b.classList.toggle("on", b.dataset.v === v); });
     var game = v === "play" || v === "timed";
-    document.body.classList.toggle("game", game || v === "count"); if (game) requestAnimationFrame(sizeCards);
-    $("v-play").classList.toggle("on", game); $("v-chart").classList.toggle("on", v === "chart"); $("v-stats").classList.toggle("on", v === "stats"); $("v-count").classList.toggle("on", v === "count");
+    document.body.classList.toggle("game", game || v === "count" || v === "casino"); if (game) requestAnimationFrame(sizeCards);
+    $("v-play").classList.toggle("on", game); $("v-chart").classList.toggle("on", v === "chart"); $("v-stats").classList.toggle("on", v === "stats"); $("v-count").classList.toggle("on", v === "count"); $("v-casino").classList.toggle("on", v === "casino");
     stopTimer(); if (v !== "count") cReset();
     if (game) {
       var changed = mode !== v; mode = v;
@@ -1273,7 +1760,8 @@
       if (changed) { timedRun = 0; sess.streak = 0; }
       score();
       if (changed || !cur || cur.over) deal(); else if (v === "timed" && !cur.locked) startTimer();
-    } else if (v === "count") { var was = mode; mode = v; if (was !== "count") cStart(); }
+    } else if (v === "casino") { mode = v; kEnter(); }
+    else if (v === "count") { var was = mode; mode = v; if (was !== "count") cStart(); }
     else { mode = v; if (v === "chart") chart(); else stats(); }
   }
   document.querySelector(".tabs").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) tab(b.dataset.v); });
@@ -1312,6 +1800,7 @@
     });
   }
   $("showmiss").onchange = chart;
+  $("lbtabs").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; LB.tab = b.dataset.l; [].forEach.call($("lbtabs").children, function (x) { x.classList.toggle("on", x === b); }); if (LB.data) drawBoard(); else loadBoard(true); });
 
   /* ================= STATS VIEW ================= */
   function count(node, to, suf) {          /* KPI count-up */
@@ -1334,6 +1823,13 @@
       var c = C[x[0]], r = el("div", "row"), m = el("div", "meter"), i = el("i"); m.appendChild(i);
       (function (i, w) { requestAnimationFrame(function () { requestAnimationFrame(function () { i.style.width = w + "%"; }); }); })(i, pct(c.ok, c.n));
       r.appendChild(el("span", "", x[1])); r.appendChild(m); r.appendChild(el("span", "", c.n ? pct(c.ok, c.n) + "% · " + c.n + (x[0] === "deck" && c.best ? " · " + c.best + "s" : "") : "–")); cr.appendChild(r); }); }
+    var ks = KS(), kr = $("krows"); kr.textContent = "";
+    [["dec", "Decisions"], ["dev", "Deviations"], ["bet", "Bets"], ["rc", "Running count"], ["tc", "True count"], ["ins", "Insurance"]].forEach(function (x) {
+      var n = ks[x[0] + "N"], ok = ks[x[0] + "Ok"], r = el("div", "row"), m = el("div", "meter"), i = el("i"); m.appendChild(i);
+      (function (i, w) { requestAnimationFrame(function () { requestAnimationFrame(function () { i.style.width = w + "%"; }); }); })(i, pct(ok, n));
+      r.appendChild(el("span", "", x[1])); r.appendChild(m); r.appendChild(el("span", "", n ? pct(ok, n) + "% · " + n : "–")); kr.appendChild(r); });
+    if (ks.rounds) kr.appendChild(el("div", "net", "Casino result: " + signed(ks.units) + " units over " + ks.rounds + " rounds."));
+    loadBoard(false);
     var un = S.units || 0; $("net").textContent = S.rounds ? "Net result: " + (un > 0 ? "+" : un < 0 ? "−" : "") + Math.abs(un) + " units over " + S.rounds + " rounds (flat 1-unit bets)." : "";
     var ol = $("worst"); ol.textContent = "";
     var list = Object.keys(S.cells).map(function (ck) { return { ck: ck, c: S.cells[ck] }; }).filter(function (x) { return x.c[1] > 0; })
@@ -1408,7 +1904,7 @@
     $("who").hidden = false; $("back").hidden = email !== OWNER;
     $("signout").textContent = "Sign out"; $("signout").onclick = function () { FBX.signOut().then(function () { location.reload(); }); };
     enter();
-    cloudInit({ Fs: FBX.Fs, db: FBX.db, uid: u.uid, email: email });
+    cloudInit({ Fs: FBX.Fs, db: FBX.db, uid: u.uid, email: email, name: (u.displayName || "Player").split(" ")[0] });
   }
   $("guest").onclick = startGuest;
   Promise.all([import(FBV + "firebase-app.js"), import(FBV + "firebase-auth.js"), import(FBV + "firebase-firestore.js"), fetch("firebase-config.json").then(function (r) { return r.json(); })])
