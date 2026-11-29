@@ -216,12 +216,15 @@
   body.game .tabs { margin-bottom: 8px; flex: none; }
   body.game .tabs button { padding: 7px 4px; }
   body.game #v-play.on { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  body.game #v-count.on { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  body.game .cstage { flex: 1; min-height: 0; padding: 26px 8px 12px; }
+  body.game #cfb { flex: none; height: clamp(104px, 19dvh, 160px); overflow: hidden; margin-top: 8px; padding: 9px 11px; font-size: 13px; line-height: 1.42; }
   body.game .bar { margin-bottom: 8px; gap: 6px; flex: none; }
   body.game .seg button { padding: 5px 9px; font-size: 11.5px; }
   body.game .score { font-size: 11px; }
   body.game .table { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; padding: 10px 8px 12px; }
   body.game .table .arc { position: absolute; left: 50%; top: 50%; width: 82%; max-width: 420px; margin: 0; transform: translate(-50%, -46%); opacity: .3; z-index: 0; }
-  body.game .table > :not(.arc):not(.timer) { position: relative; z-index: 1; }
+  body.game .table > :not(.arc):not(.timer):not(.chud) { position: relative; z-index: 1; }
   body.game .table .arc { display: none; }
   body.game .lbl { margin-bottom: 4px; font-size: 12px; }
   body.game .hands { min-height: 0; gap: 14px; }
@@ -237,6 +240,48 @@
   body.game .fb.idle { display: grid; }
   body.game .keys { display: none; }
 
+  /* ---------- card counting ---------- */
+  .tabs.t5 { grid-template-columns: repeat(5, 1fr); }
+  .cstage { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; }
+  .chud { position: absolute; top: 8px; left: 10px; right: 10px; display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: rgba(240, 214, 160, .75); z-index: 2; pointer-events: none; }
+  .cbody { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; }
+  .deckspot { position: relative; display: flex; gap: 10px; justify-content: center; min-height: calc(var(--cw, 80px) * 1.4 * 1.25); align-items: center; }
+  .deckspot .pc { --w: calc(var(--cw, 80px) * 1.25); }
+  .deckspot .pc.out { animation: out .25s ease-in forwards; }
+  @keyframes out { to { transform: translate3d(-120px, 40px, 0) rotate(-25deg); opacity: 0; } }
+  .bigq { font: 400 clamp(22px, 6vw, 30px) "Instrument Serif", serif; color: #f4e5c4; text-align: center; line-height: 1.2; }
+  .subq { font-size: 12.5px; color: rgba(244, 229, 196, .75); text-align: center; }
+  .stepper { display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .stepper button { width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgba(214, 177, 106, .45); background: rgba(5, 25, 16, .55); color: #f4e5c4; font-size: 24px; font-weight: 600; cursor: pointer; }
+  .stepper button:active { transform: scale(.94); }
+  .stepper output { min-width: 86px; text-align: center; font: 400 44px "Instrument Serif", serif; color: #fff; }
+  .chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .chip { width: 52px; height: 52px; border-radius: 50%; border: 0; cursor: pointer; font-weight: 800; font-size: 15px; color: #fff; position: relative;
+    background: radial-gradient(circle, var(--c) 0 52%, #fff 53% 58%, var(--c) 59%); box-shadow: 0 6px 14px rgba(0, 0, 0, .45), inset 0 0 0 3px rgba(255, 255, 255, .25); transition: transform .12s; }
+  .chip:hover:not([disabled]) { transform: translateY(-2px); }
+  .chip.right { outline: 3px solid var(--ok); outline-offset: 2px; } .chip.wrong { outline: 3px solid var(--bad); outline-offset: 2px; }
+  .chip[disabled] { cursor: default; }
+  .cctl { margin-top: 8px; display: flex; gap: 8px; flex: none; }
+  .cctl > button { flex: 1; height: 47px; border-radius: 12px; border: 1px solid var(--line); background: rgba(20, 6, 8, .3); font-weight: 700; font-size: 14px; cursor: pointer; }
+  .cctl > button.primary { border: 0; color: #3a0f12; background: linear-gradient(90deg, var(--accent1), var(--accent2)); box-shadow: 0 10px 30px rgba(240, 100, 94, .3); }
+  .cctl > button[disabled] { opacity: .45; cursor: default; }
+  .cctl .acts { margin-top: 0; flex: 1; }
+  /* table drill */
+  .tdealer, .tspots { display: flex; justify-content: center; gap: 12px; width: 100%; }
+  .tspots .sp { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+  .tspots .sp small, .tdealer small { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: rgba(240, 214, 160, .65); }
+  .mini { display: flex; justify-content: center; min-height: calc(var(--cw, 80px) * .62 * 1.4); }
+  .mini .pc { --w: calc(var(--cw, 80px) * .62); }
+  .mini .pc + .pc { margin-left: calc(var(--cw, 80px) * -.36); }
+  .tdealer .mini .pc + .pc { margin-left: 6px; }
+  body.game .table > .chud { position: absolute; }
+  .tray { display: flex; align-items: flex-end; gap: 10px; justify-content: center; }
+  .tray .bin { width: 34px; height: 78px; border-radius: 4px 4px 6px 6px; border: 2px solid rgba(214, 177, 106, .55); background: rgba(5, 25, 16, .45); position: relative; overflow: hidden; }
+  .tray .bin i { position: absolute; left: 2px; right: 2px; bottom: 2px; border-radius: 2px; background: repeating-linear-gradient(0deg, #fbf4ea 0 2px, #d9cbb8 2px 3px); transition: height .5s; }
+  .tray .bin::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, transparent 0 12px, rgba(240, 212, 138, .35) 12px 13px); }
+  .tray small { display: block; text-align: center; font-size: 10px; color: rgba(240, 214, 160, .7); margin-top: 3px; letter-spacing: .08em; text-transform: uppercase; }
+  .tcbadge { padding: 4px 12px; border-radius: 999px; background: rgba(240, 212, 138, .9); color: #2a220b; font-weight: 800; font-size: 13px; }
+  .fb .ok2 { color: var(--ok); } .fb .no2 { color: var(--bad); }
   /* lock */
   .lock { text-align: center; padding: 40px 20px; }
   .lock p { color: var(--muted); }
@@ -276,10 +321,11 @@
 
   <div class="app">
     <div class="card">
-      <nav class="tabs" role="tablist">
+      <nav class="tabs t5" role="tablist">
         <button class="on" data-v="play" type="button">Practice</button>
         <button data-v="timed" type="button">Timed</button>
         <button data-v="chart" type="button">Chart</button>
+        <button data-v="count" type="button">Count</button>
         <button data-v="stats" type="button">Stats</button>
       </nav>
 
@@ -343,6 +389,30 @@
       </section>
 
       <!-- STATS -->
+      <!-- CARD COUNTING (Hi-Lo) -->
+      <section class="view" id="v-count">
+        <div class="bar">
+          <div class="seg" id="cmode">
+            <button class="on" data-m="deck" type="button">Deck</button>
+            <button data-m="table" type="button">Table</button>
+            <button data-m="tc" type="button">True count</button>
+            <button data-m="dev" type="button">Deviations</button>
+          </div>
+          <div class="seg" id="cspeed">
+            <button data-s="1100" type="button">Slow</button>
+            <button class="on" data-s="750" type="button">Med</button>
+            <button data-s="450" type="button">Fast</button>
+            <button data-s="280" type="button">Pro</button>
+          </div>
+        </div>
+        <div class="table cstage" id="cstage">
+          <div class="chud" id="chud"></div>
+          <div class="cbody" id="cbody"></div>
+        </div>
+        <div class="cctl" id="cctl"></div>
+        <div class="fb idle" id="cfb"></div>
+      </section>
+
       <section class="view" id="v-stats">
         <div class="kpis">
           <div class="kpi"><small>DECISIONS</small><b id="k-n">0</b></div>
@@ -352,6 +422,8 @@
         </div>
         <div class="rows" id="cats"></div>
         <div class="net" id="net"></div>
+        <div class="gtitle">Card counting</div>
+        <div class="rows" id="crows"></div>
         <div class="worst"><div class="gtitle">Most missed</div><ol id="worst"></ol></div>
         <div class="foot"><span id="sync">–</span><button class="ghost" id="reset" type="button">Reset stats</button></div>
       </section>
@@ -894,20 +966,278 @@
     timedRun = 0; score(); deal();
   });
 
+  /* ================= CARD COUNTING (Hi-Lo) ================= */
+  function HL(c) { var v = val(c); return v <= 6 ? 1 : v >= 10 ? -1 : 0; }   /* 2–6 = +1 · 7–9 = 0 · 10–A = −1 */
+  function CS() { var c = S.count || (S.count = {}); ["deck", "table", "tc", "bet", "dev"].forEach(function (k) { c[k] = c[k] || { n: 0, ok: 0 }; }); return c; }
+  function cRec(k, right, extra) { var c = CS()[k]; c.n++; if (right) c.ok++; if (extra) extra(c); save(); }
+  function shoe(decks) { var a = []; for (var d = 0; d < decks; d++) for (var s = 0; s < 4; s++) for (var r = 0; r < 13; r++) a.push({ r: RANKS[r], s: SUITS[s] }); for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  var cm = "deck", cspd = 750, cgen = 0, CT = [];
+  function cLater(fn, ms) { var my = cgen; CT.push(setTimeout(function () { if (my === cgen) fn(); }, ms)); }
+  function cReset() { cgen++; CT.forEach(clearTimeout); CT = []; }
+  function signed(n) { return (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n); }
+  function cfb(head, ok, rest, why) {
+    var fb = $("cfb"); fb.className = "fb"; fb.textContent = ""; fb.style.fontSize = "";
+    if (head) fb.appendChild(el("b", ok ? "ok" : "no", head));
+    if (rest) fb.appendChild(document.createTextNode(" " + rest));
+    if (why) { var rz = el("span", "reason"); rz.appendChild(el("b", "", "Why: ")); rz.appendChild(document.createTextNode(why)); fb.appendChild(rz); }
+    fitBox(fb);
+  }
+  function cidle(t) { var fb = $("cfb"); fb.className = "fb idle"; fb.textContent = t; fb.style.fontSize = ""; }
+  function fitBox(fb) { fb.style.fontSize = ""; if (!document.body.classList.contains("game")) return; var fs = parseFloat(getComputedStyle(fb).fontSize); while (fb.scrollHeight > fb.clientHeight + 1 && fs > 10) { fs -= .5; fb.style.fontSize = fs + "px"; } }
+  function ctl(buttons) {
+    var c = $("cctl"); c.textContent = "";
+    buttons.forEach(function (b) { var x = el("button", b.primary ? "primary" : "", b.t); x.type = "button"; x.onclick = b.on; if (b.dis) x.disabled = true; if (b.id) x.id = b.id; c.appendChild(x); });
+  }
+  function stepper(start, label) {
+    var w = el("div", "stepper"), m = el("button", "", "−"), p = el("button", "", "+"), o = el("output", "", signed(start));
+    m.type = p.type = "button"; w.val = start;
+    function set(v) { w.val = v; o.textContent = signed(v); }
+    m.onclick = function () { set(w.val - 1); }; p.onclick = function () { set(w.val + 1); };
+    w.set = set; w.appendChild(m); w.appendChild(o); w.appendChild(p); if (label) w.setAttribute("aria-label", label);
+    return w;
+  }
+  var STEP = null;   /* the active stepper, for keyboard ← → / + − */
+  function hud(l, r) { var h = $("chud"); h.textContent = ""; h.appendChild(el("span", "", l || "")); h.appendChild(el("span", "", r || "")); }
+  function body() { var b = $("cbody"); b.textContent = ""; STEP = null; return b; }
+
+  /* ---------- 1) DECK: run a deck, give the running count ---------- */
+  function deckStart() {
+    cReset(); var d = shoe(1), hide = 1 + rnd(3), hidden = d.splice(0, hide), b = body();
+    hud("Deck drill", (52 - hide) + " cards");
+    var spot = el("div", "deckspot"); b.appendChild(spot);
+    b.appendChild(el("div", "subq", "Keep the running count. " + hide + " card" + (hide > 1 ? "s are" : " is") + " hidden, so the deck won't end at 0."));
+    cidle("Count each card: 2–6 = +1 · 7–9 = 0 · 10–A = −1.");
+    var i = 0, rc = 0, t0 = performance.now();
+    ctl([{ t: "Stop", on: function () { deckStart(); } }]);
+    (function next() {
+      if (i >= d.length) return deckAsk(rc, hidden, (performance.now() - t0) / 1000);
+      var old = spot.firstChild; if (old) { old.classList.add("out"); setTimeout(function () { old.remove(); }, 250); }
+      var c = d[i++]; rc += HL(c); var ce = cardEl(c, 0); ce.style.animationDuration = Math.min(.4, cspd / 1600) + "s"; spot.appendChild(ce);
+      hud("Deck drill", (d.length - i) + " left");
+      cLater(next, cspd);
+    })();
+  }
+  function deckAsk(rc, hidden, secs) {
+    var b = body(); hud("Deck drill", secs.toFixed(1) + " s");
+    b.appendChild(el("div", "bigq", "Running count?"));
+    var st = stepper(0, "running count"); STEP = st; b.appendChild(st);
+    cidle("Use − / + (or arrow keys), then Check.");
+    ctl([{ t: "Check", primary: true, on: function () {
+      var right = st.val === rc;
+      cRec("deck", right, function (c) { if (right && (!c.best || secs < c.best)) c.best = +secs.toFixed(1); });
+      var hs = hidden.map(function (c) { return c.r + c.s + " (" + signed(HL(c)) + ")"; }).join(", "), hsum = hidden.reduce(function (a, c) { return a + HL(c); }, 0);
+      cfb(right ? "Correct: " + signed(rc) + "." : "Not quite: it was " + signed(rc) + ", you said " + signed(st.val) + ".", right,
+        "Time: " + secs.toFixed(1) + " s" + (right && CS().deck.best === +secs.toFixed(1) ? " (new best!)" : "") + ".",
+        "A full deck adds up to exactly 0 in Hi-Lo (20 low cards +1, 20 high cards −1, 12 neutral). The hidden cards were " + hs + ", together " + signed(hsum) + ", so the deck had to end on " + signed(-hsum) + " = " + signed(rc) + ". Pros run a deck in under 25 seconds.");
+      if (right && secs < 25) confetti(.6);
+      ctl([{ t: "New deck →", primary: true, on: deckStart }]);
+    } }]);
+  }
+
+  /* ---------- 2) TABLE: three players and the dealer, casino order ---------- */
+  var TB = null;
+  function tableStart() { cReset(); TB = { shoe: shoe(6), cut: 0, rc: 0, rounds: 0, sinceAsk: 0 }; TB.cut = Math.round(312 * .25); tableRound(); }
+  function tDraw() { var c = TB.shoe.pop(); return c; }
+  function handT(cs) { return dTotal(cs); }
+  function playerAct(cs, u) {      /* quick basic-strategy play for the other seats (no splits) */
+    var r = handT(cs); if (r.t >= 21) return "S";
+    var key = r.soft && r.t <= 20 && r.t >= 13 ? "S" + (r.t - 11) : "H" + (r.t <= 8 ? 8 : r.t >= 17 ? 17 : r.t);
+    var a = best(key, u); if (a === "R") a = r.t >= 17 ? "S" : "H"; if (a === "D") a = cs.length === 2 ? "D" : (key === "S7" ? "S" : "H"); if (a === "P") a = "H";
+    return a;
+  }
+  function tableRound() {
+    cReset();
+    if (TB.shoe.length <= TB.cut) { TB = { shoe: shoe(6), cut: Math.round(312 * .25), rc: 0, rounds: 0, sinceAsk: 0 }; msg("Shuffle! New shoe, count starts at 0."); }
+    var b = body(), dealerRow = el("div", "tdealer"), spots = el("div", "tspots");
+    var dwrap = el("div", "sp"), dm = el("div", "mini"); dwrap.appendChild(dm); dwrap.appendChild(el("small", "", "Dealer")); dealerRow.appendChild(dwrap);
+    var P = [0, 1, 2].map(function (k) { var sp = el("div", "sp"), m = el("div", "mini"); sp.appendChild(m); sp.appendChild(el("small", "", "Seat " + (k + 1))); spots.appendChild(sp); return { m: m, cs: [] }; });
+    b.appendChild(dealerRow); b.appendChild(spots);
+    var decksLeft = Math.round(TB.shoe.length / 26) / 2;
+    hud("Round " + (TB.rounds + 1), "Shoe: " + decksLeft + " decks left");
+    cidle("Count every card you see, including the dealer's hole card when it's turned.");
+    ctl([{ t: "Pause", on: function () { cReset(); tableAsk(true); } }]);
+    var D = { cs: [] }, hole = null, steps = [];
+    function show(m, c, list) { list.push(c); TB.rc += HL(c); var ce = cardEl(c, 0); ce.style.animationDuration = Math.min(.45, cspd / 1500) + "s"; m.appendChild(ce); }
+    [0, 1].forEach(function (k) {
+      P.forEach(function (p) { steps.push(function () { show(p.m, tDraw(), p.cs); }); });
+      if (k === 0) steps.push(function () { show(dm, tDraw(), D.cs); });
+      else steps.push(function () { hole = tDraw(); dm.appendChild(cardEl(hole, 0, true)); });
+    });
+    var pi = 0;
+    function run() {
+      if (steps.length) { steps.shift()(); return cLater(run, cspd); }
+      var u = val(D.cs[0]);
+      if (pi < 3) {               /* each seat plays */
+        var p = P[pi], a = playerAct(p.cs, u);
+        if (a === "H" || a === "D") { show(p.m, tDraw(), p.cs); if (a === "D" || handT(p.cs).t >= 21) pi++; return cLater(run, cspd); }
+        pi++; return cLater(run, Math.round(cspd * .4));
+      }
+      if (hole) {                 /* turn the hole card */
+        var h = dm.children[1]; fillFace(h.querySelector(".face"), hole); h.classList.toggle("red", hole.s === "♥" || hole.s === "♦"); h.classList.add("up");
+        D.cs.push(hole); TB.rc += HL(hole); hole = null; return cLater(run, cspd);
+      }
+      var live = P.some(function (p) { return handT(p.cs).t <= 21; }), r = handT(D.cs);
+      if (live && (r.t < 17 || (r.t === 17 && r.soft))) { show(dm, tDraw(), D.cs); return cLater(run, cspd); }
+      TB.rounds++; TB.sinceAsk++;
+      var ask = TB.sinceAsk >= 3 || (TB.sinceAsk >= 1 && Math.random() < .4);
+      cLater(function () { ask ? tableAsk(false) : tableRound(); }, Math.round(cspd * 1.2));
+    }
+    cLater(run, 300);
+  }
+  function tableAsk(paused) {
+    TB.sinceAsk = 0;
+    var b = $("cbody"); var q = el("div", ""); q.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:8px";
+    b.textContent = ""; STEP = null;
+    q.appendChild(el("div", "bigq", "Running count?")); var st = stepper(0, "running count"); STEP = st; q.appendChild(st); b.appendChild(q);
+    cidle(paused ? "Paused. What's the running count right now?" : "Check-in after round " + TB.rounds + ".");
+    ctl([{ t: "Check", primary: true, on: function () {
+      var right = st.val === TB.rc; cRec("table", right);
+      cfb(right ? "Correct: " + signed(TB.rc) + "." : "It's " + signed(TB.rc) + " (you said " + signed(st.val) + ").", right,
+        "Keep counting from " + signed(TB.rc) + ".",
+        TB.rc >= 2 ? "Positive count: more 2–6s have left the shoe than 10s and aces, so what remains is rich in high cards. That's when the player has the edge." : TB.rc <= -2 ? "Negative count: many 10s and aces are already gone, so the rest of the shoe favours the dealer. Bet the minimum." : "Close to zero: the shoe is roughly neutral, the house keeps its usual small edge.");
+      ctl([{ t: "Continue →", primary: true, on: tableRound }, { t: "New shoe", on: tableStart }]);
+    } }]);
+  }
+
+  /* ---------- 3) TRUE COUNT + BET ---------- */
+  var RAMP = [[1, 1], [2, 2], [3, 4], [4, 6], [5, 8]];   /* TC ≤1 → 1 unit … TC 5+ → 8 units (1–8 spread, 6 decks) */
+  function betFor(tc) { if (tc <= 1) return 1; if (tc >= 5) return 8; for (var i = 0; i < RAMP.length; i++) if (RAMP[i][0] === tc) return RAMP[i][1]; return 1; }
+  function tray(left) {
+    var w = el("div", "tray"), played = 6 - left;
+    [["Discards", played], ["Shoe", left]].forEach(function (x) { var g = el("div", ""), bn = el("div", "bin"), f = el("i"); f.style.height = (x[1] / 6 * 100) + "%"; bn.appendChild(f); g.appendChild(bn); g.appendChild(el("small", "", x[0])); w.appendChild(g); });
+    return w;
+  }
+  function tcStart() {
+    cReset(); var b = body();
+    var left = 0.5 * (1 + rnd(11)), tc = -3 + rnd(11), rc = Math.round(tc * left + (Math.random() - .5) * left * .9);
+    var exact = rc / left, want = Math.floor(exact), alt = exact < 0 ? Math.ceil(exact) : want;   /* floor; truncation also accepted */
+    hud("True count", "6-deck shoe");
+    b.appendChild(el("div", "bigq", "Running count " + signed(rc)));
+    b.appendChild(tray(left));
+    b.appendChild(el("div", "subq", "About " + left + " deck" + (left === 1 ? "" : "s") + " left in the shoe. True count?"));
+    var st = stepper(0, "true count"); STEP = st; b.appendChild(st);
+    cidle("True count = running count ÷ decks left, rounded down.");
+    ctl([{ t: "Check", primary: true, on: function () {
+      var right = st.val === want || st.val === alt; cRec("tc", right);
+      cfb(right ? "Correct: TC " + signed(want) + "." : "TC is " + signed(want) + " (you said " + signed(st.val) + ").", right,
+        signed(rc) + " ÷ " + left + " = " + exact.toFixed(2) + " → " + signed(want) + ".",
+        "The same running count means more when fewer cards are left: +6 with 6 decks to go is a small surplus of high cards, +6 with 1 deck left is a big one. Dividing by the decks left turns it into a per-deck number you can bet on.");
+      betAsk(want);
+    } }]);
+  }
+  function betAsk(tc) {
+    var b = body(); hud("Bet", "TC " + signed(tc));
+    b.appendChild(el("div", "bigq", "True count " + signed(tc) + ": your bet?"));
+    var ch = el("div", "chips"), COLS = { 1: "#c9545a", 2: "#4a86c9", 4: "#3fa877", 6: "#8a5ab8", 8: "#1d1a1c" };
+    [1, 2, 4, 6, 8].forEach(function (u) {
+      var x = el("button", "chip", String(u)); x.type = "button"; x.style.setProperty("--c", COLS[u]); x.title = u + " unit" + (u > 1 ? "s" : "");
+      x.onclick = function () {
+        var w = betFor(tc), right = u === w; cRec("bet", right);
+        [].forEach.call(ch.children, function (y) { y.disabled = true; if (+y.textContent === w) y.classList.add("right"); else if (y === x) y.classList.add("wrong"); });
+        cfb(right ? "Correct: " + w + " unit" + (w > 1 ? "s" : "") + "." : "Bet " + w + " unit" + (w > 1 ? "s" : "") + " at TC " + signed(tc) + ".", right,
+          "Ramp: TC ≤ +1 → 1 · +2 → 2 · +3 → 4 · +4 → 6 · +5 or more → 8.",
+          "Off the top the house has about a 0.5% edge (H17). Each +1 of true count moves roughly 0.5% to you, so around TC +1 the game is even and from +2 you're the favourite. You bet big only when you have the edge, and the minimum when you don't.");
+        ctl([{ t: "Next →", primary: true, on: tcStart }]);
+      };
+      ch.appendChild(x);
+    });
+    b.appendChild(ch); b.appendChild(el("div", "subq", "Chips are in units (1 unit = your minimum bet)."));
+    ctl([{ t: "Skip", on: tcStart }]);
+  }
+
+  /* ---------- 4) DEVIATIONS: Illustrious 18 + Fab 4, adapted to this H17 + late-surrender chart ---------- */
+  /* t: player cards, u: upcard, i: index, a: move at TC >= i, b: move below, why */
+  var DEV = [
+    { k: "INS", u: 11, i: 3, a: "Y", b: "N", n: "Insurance", why: "Insurance pays 2:1, so it's a fair bet when a third of the remaining cards are 10s. At TC +3 and above there are enough 10s left; below that it loses money." },
+    { k: "H16", u: 10, i: 0, a: "S", b: "H", n: "16 vs 10 (no surrender)", why: "With a positive count the next card is more likely a 10 that would bust you, and the dealer's 10 is more likely to bust too. From TC 0, standing beats hitting. (If surrender is offered, surrender instead.)" },
+    { k: "H15", u: 10, i: 4, a: "S", b: "H", n: "15 vs 10 (no surrender)", why: "At TC +4 the shoe is so rich in 10s that hitting 15 busts too often; standing and hoping the dealer busts becomes the better bet." },
+    { k: "P10", u: 5, i: 5, a: "P", b: "S", n: "10,10 vs 5", why: "Normally 20 is too good to break. At TC +5 the dealer 5 busts very often and each 10 is likely to catch another high card, so two bets beat one." },
+    { k: "P10", u: 6, i: 4, a: "P", b: "S", n: "10,10 vs 6", why: "Same idea as vs 5: at TC +4 the dealer 6 busts so often that two hands starting at 10 earn more than one 20." },
+    { k: "H10", u: 10, i: 4, a: "D", b: "H", n: "10 vs 10", why: "A high count makes a 10 on your double more likely (20), so at TC +4 doubling against a 10 becomes profitable." },
+    { k: "H12", u: 3, i: 2, a: "S", b: "H", n: "12 vs 3", why: "More 10s left means more risk of busting your 12 and more chance the dealer busts. From TC +2, stand." },
+    { k: "H12", u: 2, i: 3, a: "S", b: "H", n: "12 vs 2", why: "The dealer 2 busts less often than a 3, so it takes a higher count (TC +3) before standing on 12 pays." },
+    { k: "H11", u: 11, i: -1, a: "D", b: "H", n: "11 vs A (H17)", why: "In H17 the base play is to double. Only when the count is clearly negative (below −1), with few 10s left, is your double too weak, so hit." },
+    { k: "H9", u: 2, i: 1, a: "D", b: "H", n: "9 vs 2", why: "Doubling 9 vs 2 is borderline. A slightly positive count (TC +1) adds enough 10s to make it pay." },
+    { k: "H10", u: 11, i: 3, a: "D", b: "H", n: "10 vs A (H17)", why: "At TC +3 your double is likely to make 20, and the ace is weaker in H17. Then doubling beats hitting." },
+    { k: "H9", u: 7, i: 3, a: "D", b: "H", n: "9 vs 7", why: "Against a 7 you need a rich shoe (TC +3) before a one-card double on 9 is worth more than hitting freely." },
+    { k: "H16", u: 9, i: 5, a: "S", b: "H", n: "16 vs 9 (no surrender)", why: "Only at a very high count (TC +5) does the bust risk of hitting 16 outweigh the dealer's strong 9." },
+    { k: "H13", u: 2, i: -1, a: "S", b: "H", n: "13 vs 2", why: "Basic strategy stands. When the count drops below −1, few 10s are left, so hitting 13 rarely busts and the dealer rarely busts either: hit." },
+    { k: "H12", u: 4, i: 0, a: "S", b: "H", n: "12 vs 4", why: "Standing on 12 vs 4 is close. With a negative count (fewer 10s), hitting is safer and the dealer busts less, so hit below 0." },
+    { k: "H12", u: 5, i: -2, a: "S", b: "H", n: "12 vs 5", why: "The 5 is weak enough that you stand down to TC −2. Only when the shoe is very low on 10s should you hit." },
+    { k: "H12", u: 6, i: -1, a: "S", b: "H", n: "12 vs 6", why: "Like 12 vs 5, but the switch to hitting comes at TC −1." },
+    { k: "H13", u: 3, i: -2, a: "S", b: "H", n: "13 vs 3", why: "Stand by default; only a clearly negative count (below −2) makes hitting 13 the better play." },
+    { k: "H14", u: 10, i: 3, a: "R", b: "H", n: "14 vs 10", why: "Fab 4 surrender: at TC +3 hitting 14 busts too often and standing loses to the dealer's 10, so giving up half is cheapest." },
+    { k: "H15", u: 9, i: 2, a: "R", b: "H", n: "15 vs 9", why: "Fab 4 surrender: from TC +2 your 15 against a 9 loses more than half a bet on average, so surrender." },
+    { k: "H15", u: 10, i: 0, a: "R", b: "H", n: "15 vs 10", why: "Fab 4 surrender: at TC 0 or higher surrender; with a negative count there are fewer 10s, so hitting 15 is good enough." }
+  ];
+  var DNAME = { H: "Hit", S: "Stand", D: "Double", P: "Split", R: "Surrender", Y: "Take insurance", N: "No insurance" };
+  function devHand(d) {
+    if (d.k === "INS") { var x = handFor("H" + (12 + rnd(8))); return x; }
+    return handFor(d.k);
+  }
+  function devStart() {
+    cReset(); var b = body(), d = DEV[rnd(DEV.length)], tc = d.i + (rnd(7) - 3), p = devHand(d);
+    var want = tc >= d.i ? d.a : d.b;
+    hud("Deviations", "Illustrious 18 + Fab 4");
+    var dr = el("div", "tdealer"), dm = el("div", "mini"); dm.appendChild(cardEl(cardOfVal(d.u), 0)); dm.appendChild(cardEl(card(), .1, true));
+    var dw = el("div", "sp"); dw.appendChild(dm); dw.appendChild(el("small", "", "Dealer")); dr.appendChild(dw); b.appendChild(dr);
+    b.appendChild(el("span", "tcbadge", "True count " + signed(tc)));
+    var pr = el("div", "tdealer"), pm = el("div", "mini"); p.forEach(function (c, k) { pm.appendChild(cardEl(c, .2 + k * .1)); });
+    var pw = el("div", "sp"); pw.appendChild(pm); pw.appendChild(el("small", "", d.k === "INS" ? "You · dealer shows an ace" : "You")); pr.appendChild(pw); b.appendChild(pr);
+    cidle(d.k === "INS" ? "The dealer offers insurance." : "Basic strategy or deviation?");
+    var opts = d.k === "INS" ? ["Y", "N"] : (function () { var o = ["H", "S", "D", "P", "R"]; return o.filter(function (a) { return a !== "P" || d.k[0] === "P"; }); })();
+    var c = $("cctl"); c.textContent = "";
+    var g = el("div", "acts"); g.style.gridTemplateColumns = "repeat(" + opts.length + ", 1fr)";
+    opts.forEach(function (a) {
+      var x = el("button", "", DNAME[a]); x.type = "button"; x.dataset.a = a;
+      x.onclick = function () {
+        var right = a === want; cRec("dev", right);
+        [].forEach.call(g.children, function (y) { y.disabled = true; if (y.dataset.a === want) y.classList.add("right"); else if (y === x) y.classList.add("wrong"); });
+        cfb((right ? "Correct: " : "Wrong. Correct move: ") + DNAME[want] + ".", right,
+          d.n + ": " + DNAME[d.a].toLowerCase() + " at TC " + signed(d.i) + " or higher, otherwise " + DNAME[d.b].toLowerCase() + ".", d.why);
+        var c2 = $("cctl"); c2.textContent = ""; var nx = el("button", "primary", "Next →"); nx.type = "button"; nx.onclick = devStart; c2.appendChild(nx);
+      };
+      g.appendChild(x);
+    });
+    c.appendChild(g);
+  }
+
+  /* ---------- mode switching ---------- */
+  function cStart() {
+    $("cspeed").style.visibility = cm === "deck" || cm === "table" ? "visible" : "hidden";
+    ({ deck: deckStart, table: tableStart, tc: tcStart, dev: devStart })[cm]();
+    requestAnimationFrame(sizeCount);
+  }
+  function sizeCount() {
+    var t = $("cstage"); if (!t || !t.clientHeight) return;
+    var cw = Math.max(36, Math.min(80, (t.clientHeight - 90) / 2.6, (t.clientWidth - 40) / 4));
+    t.style.setProperty("--cw", cw.toFixed(1) + "px");
+  }
+  if (window.ResizeObserver) new ResizeObserver(sizeCount).observe($("cstage"));
+  $("cmode").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; cm = b.dataset.m; [].forEach.call($("cmode").children, function (x) { x.classList.toggle("on", x === b); }); cStart(); });
+  $("cspeed").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; cspd = +b.dataset.s; [].forEach.call($("cspeed").children, function (x) { x.classList.toggle("on", x === b); }); });
+  document.addEventListener("keydown", function (e) {
+    if (mode !== "count" || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (STEP && (e.key === "ArrowUp" || e.key === "ArrowRight" || e.key === "+")) { e.preventDefault(); STEP.set(STEP.val + 1); }
+    else if (STEP && (e.key === "ArrowDown" || e.key === "ArrowLeft" || e.key === "-")) { e.preventDefault(); STEP.set(STEP.val - 1); }
+    else if (e.key === "Enter") { var p = $("cctl").querySelector("button.primary:not([disabled])"); if (p) { e.preventDefault(); p.click(); } }
+  });
+
   /* ================= TABS ================= */
   function tab(v) {
     [].forEach.call(document.querySelectorAll(".tabs button"), function (b) { b.classList.toggle("on", b.dataset.v === v); });
     var game = v === "play" || v === "timed";
-    document.body.classList.toggle("game", game); if (game) requestAnimationFrame(sizeCards);
-    $("v-play").classList.toggle("on", game); $("v-chart").classList.toggle("on", v === "chart"); $("v-stats").classList.toggle("on", v === "stats");
-    stopTimer();
+    document.body.classList.toggle("game", game || v === "count"); if (game) requestAnimationFrame(sizeCards);
+    $("v-play").classList.toggle("on", game); $("v-chart").classList.toggle("on", v === "chart"); $("v-stats").classList.toggle("on", v === "stats"); $("v-count").classList.toggle("on", v === "count");
+    stopTimer(); if (v !== "count") cReset();
     if (game) {
       var changed = mode !== v; mode = v;
       $("speed").hidden = v !== "timed"; $("timer").hidden = v !== "timed";
       if (changed) { timedRun = 0; sess.streak = 0; }
       score();
       if (changed || !cur || cur.over) deal(); else if (v === "timed" && !cur.locked) startTimer();
-    } else { mode = v; if (v === "chart") chart(); else stats(); }
+    } else if (v === "count") { var was = mode; mode = v; if (was !== "count") cStart(); }
+    else { mode = v; if (v === "chart") chart(); else stats(); }
   }
   document.querySelector(".tabs").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) tab(b.dataset.v); });
 
@@ -962,6 +1292,11 @@
       r.appendChild(el("span", "", x[1])); r.appendChild(m); r.appendChild(el("span", "", c[0] ? pct(c[1], c[0]) + "% · " + c[0] : "–"));
       rows.appendChild(r);
     });
+    var C = CS(), cr = $("crows");
+    if (cr) { cr.textContent = ""; [["deck", "Deck count"], ["table", "Table count"], ["tc", "True count"], ["bet", "Bet sizing"], ["dev", "Deviations"]].forEach(function (x) {
+      var c = C[x[0]], r = el("div", "row"), m = el("div", "meter"), i = el("i"); m.appendChild(i);
+      (function (i, w) { requestAnimationFrame(function () { requestAnimationFrame(function () { i.style.width = w + "%"; }); }); })(i, pct(c.ok, c.n));
+      r.appendChild(el("span", "", x[1])); r.appendChild(m); r.appendChild(el("span", "", c.n ? pct(c.ok, c.n) + "% · " + c.n + (x[0] === "deck" && c.best ? " · " + c.best + "s" : "") : "–")); cr.appendChild(r); }); }
     var un = S.units || 0; $("net").textContent = S.rounds ? "Net result: " + (un > 0 ? "+" : un < 0 ? "−" : "") + Math.abs(un) + " units over " + S.rounds + " rounds (flat 1-unit bets)." : "";
     var ol = $("worst"); ol.textContent = "";
     var list = Object.keys(S.cells).map(function (ck) { return { ck: ck, c: S.cells[ck] }; }).filter(function (x) { return x.c[1] > 0; })
