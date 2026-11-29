@@ -8,6 +8,13 @@
 <meta property="og:title" content="Blackjack Trainer">
 <meta name="description" content="Learn blackjack basic strategy hand by hand.">
 <link rel="icon" href="favicon.ico">
+<link rel="manifest" href="bj-manifest.json">
+<link rel="apple-touch-icon" href="bj-icon-192.png">
+<meta name="theme-color" content="#3a1519">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Blackjack">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -294,6 +301,7 @@
   .lk-cards span.r { color: #c3202b; transform: rotate(8deg) translate(-10px, 6px); animation-delay: .12s; }
   .gbtn { display: inline-flex; align-items: center; gap: 10px; margin-top: 8px; padding: 12px 20px; border-radius: 12px; border: 0; background: #fff; color: #1f1f1f; font-weight: 600; font-size: 15px; cursor: pointer; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); transition: transform .15s; }
   .gbtn:hover { transform: translateY(-1px); } .gbtn[hidden] { display: none; }
+  .guestbtn { display: block; margin: 12px auto 0; border: 0; background: none; color: var(--accent1); font-size: 13.5px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   .who { font-size: 12px; color: var(--muted); }
   .who button { border: 0; background: none; padding: 0; color: var(--accent1); font-size: 12px; cursor: pointer; }
   .who[hidden], #back[hidden] { display: none; }
@@ -316,7 +324,8 @@
     <h2>Learn perfect basic strategy</h2>
     <p id="lockmsg">Loading…</p>
     <button class="gbtn" id="signin" type="button" hidden><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Sign in with Google</button>
-    <small class="lk-note">Your stats are private and saved to your account.</small>
+    <button class="guestbtn" id="guest" type="button">Play without signing in</button>
+    <small class="lk-note" id="lknote">Your stats are private and saved to your account. Works offline too.</small>
   </div>
 
   <div class="app">
@@ -613,30 +622,58 @@
   function saveLocal() { if (!UID) return; try { localStorage.setItem(LSKEY + UID, JSON.stringify(S)); } catch (e) {} }
   var cloud = { ok: false, ref: null, C: null }, saveT = 0;
   function setSync(t) { $("sync").textContent = t; }
-  function cloudInit(C) {
+  /* Offline-first sync: every change is saved on the device at once (localStorage) and marked unsynced
+     (S.at > S.synced). When there is a connection it goes to Firestore; if the device is offline it waits
+     and uploads by itself as soon as the connection is back (or the next time the page is opened). */
+  function dirty() { return (S.at || 0) > (S.synced || 0); }
+  function mergeMax(a, b) {     /* both sides changed since the last sync: keep the larger value of every counter */
+    function mx(x, y) {
+      if (typeof x === "number" || typeof y === "number") return Math.max(+x || 0, +y || 0);
+      if (Array.isArray(x) || Array.isArray(y)) { x = x || []; y = y || []; var r = []; for (var i = 0; i < Math.max(x.length, y.length); i++) r.push(mx(x[i], y[i])); return r; }
+      if (x && typeof x === "object" || y && typeof y === "object") { x = x || {}; y = y || {}; var o = {}; Object.keys(x).concat(Object.keys(y)).forEach(function (k) { o[k] = mx(x[k], y[k]); }); return o; }
+      return x !== undefined ? x : y;
+    }
+    var m = mx(a, b); m.v = 1; m.units = Math.abs(a.units || 0) >= Math.abs(b.units || 0) ? (a.units || 0) : (b.units || 0); return m;
+  }
+  function offlineNote() { setSync(dirty() ? "Offline · progress saved on this device, uploads when you're back online" : "Offline · everything is saved"); }
+  var syncing = false;
+  function syncNow() {
+    if (!cloud.C || syncing) return;
+    if (navigator.onLine === false) return offlineNote();
+    syncing = true; setSync("Syncing…");
+    cloudFetch().then(function () { syncing = false; }, function () { syncing = false; });
+  }
+  window.addEventListener("online", function () { syncNow(); });
+  window.addEventListener("offline", function () { offlineNote(); });
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && dirty()) syncNow(); });
+  function cloudInit(C) { cloud.C = C; cloud.ref = C.Fs.doc(C.db, COL, C.uid); syncNow(); }
+  function cloudFetch() {
+    var C = cloud.C;
     try {
-      cloud.C = C; cloud.ref = C.Fs.doc(C.db, COL, C.uid);
       return C.Fs.getDoc(cloud.ref).then(function (s) {
         cloud.ok = true; cloud.fresh = !s.exists();
         if (!s.exists() && C.email === OWNER)          /* one-time move of the owner's earlier stats */
           return C.Fs.getDoc(C.Fs.doc(C.db, OLD, OWNER)).then(function (o) { return o.exists() ? o : s; }, function () { return s; });
         return s;
       }).then(function (s) {
-        var r = s.exists() && s.data().json ? JSON.parse(s.data().json) : null;
-        if (r && r.v === 1 && (r.at || 0) > (S.at || 0)) { S = r; saveLocal(); }
-        else if (S.n) pushCloud();
-        if (cloud.fresh && S.n) pushCloud();      /* first save into the new per-player doc */
+        var r = s.exists() && s.data().json ? JSON.parse(s.data().json) : null, remoteAt = r && r.v === 1 ? (r.at || 0) : 0;
+        if (r && r.v === 1 && remoteAt > (S.at || 0) && !dirty()) { S = r; S.synced = remoteAt; saveLocal(); refreshViews(); setSync("Synced to cloud"); return; }
+        if (r && r.v === 1 && dirty() && remoteAt > (S.synced || 0)) { S = mergeMax(S, r); S.at = Date.now(); saveLocal(); refreshViews(); }
+        if (dirty() || cloud.fresh) return pushCloud();
         setSync("Synced to cloud");
-      }).catch(function (e) { cloud.ok = false; setSync("Saved on this device only (cloud: " + (e.code || e.message) + ")"); });
-    } catch (e) { setSync("Saved on this device only"); return Promise.resolve(); }
+      }).catch(function (e) { cloud.ok = false; if (navigator.onLine === false || (e && e.code === "unavailable")) offlineNote(); else setSync("Saved on this device (cloud: " + ((e && (e.code || e.message)) || "error") + ")"); });
+    } catch (e) { setSync("Saved on this device"); return Promise.resolve(); }
   }
   function pushCloud() {
-    if (!cloud.ok) return;
-    cloud.C.Fs.setDoc(cloud.ref, { json: JSON.stringify(S), at: S.at, email: cloud.C.email || "" })
-      .then(function () { setSync("Synced to cloud · " + new Date(S.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })); })
-      .catch(function (e) { setSync("Cloud save failed (" + (e.code || e.message) + "), kept on this device"); });
+    if (!cloud.ok || !cloud.C) return Promise.resolve();
+    if (navigator.onLine === false) { offlineNote(); return Promise.resolve(); }
+    var at = S.at;
+    return cloud.C.Fs.setDoc(cloud.ref, { json: JSON.stringify(Object.assign({}, S, { synced: at })), at: at, email: cloud.C.email || "" })
+      .then(function () { S.synced = Math.max(S.synced || 0, at); saveLocal(); setSync("Synced to cloud · " + new Date(at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })); })
+      .catch(function (e) { if (navigator.onLine === false) offlineNote(); else setSync("Cloud save failed (" + (e.code || e.message) + "), kept on this device"); });
   }
-  function save() { S.at = Date.now(); saveLocal(); clearTimeout(saveT); saveT = setTimeout(pushCloud, 1500); }
+  function refreshViews() { if (mode === "stats") stats(); else if (mode === "chart") chart(); score(); }
+  function save() { S.at = Date.now(); saveLocal(); clearTimeout(saveT); if (!cloud.C) return; saveT = setTimeout(pushCloud, 1500); }
   window.addEventListener("pagehide", function () { if (saveT) { clearTimeout(saveT); pushCloud(); } });
 
   function record(key, u, right, chosen) {
@@ -1314,7 +1351,7 @@
     var b = $("reset");
     if (!b.classList.contains("arm")) { b.classList.add("arm"); b.textContent = "Tap again to reset"; clearTimeout(armT); armT = setTimeout(function () { b.classList.remove("arm"); b.textContent = "Reset stats"; }, 3000); return; }
     clearTimeout(armT); b.classList.remove("arm"); b.textContent = "Reset stats";
-    S = blank(); sess = { n: 0, ok: 0, streak: 0, units: 0 }; timedRun = 0; save(); stats(); score(); msg("Stats reset.");
+    var keepSynced = S.synced || 0; S = blank(); S.synced = keepSynced; sess = { n: 0, ok: 0, streak: 0, units: 0 }; timedRun = 0; save(); stats(); score(); msg("Stats reset.");
   };
 
   /* card size follows the table's real height, so the whole game fits one screen */
@@ -1331,34 +1368,79 @@
   /* ================= START: any Google account may play; stats are per player ================= */
   /* A separate, named Firebase app keeps this sign-in independent of the team login (auth.js),
      so a guest Google account can use this page without getting any access to the team pages. */
-  var FBV = "https://www.gstatic.com/firebasejs/10.14.1/", started = false;
+  var FBV = "https://www.gstatic.com/firebasejs/10.14.1/", started = false, GUEST = "guest", FBX = null;
   function lockMsg(t, showBtn) { $("lockmsg").textContent = t; $("signin").hidden = !showBtn; }
+  /* offline support: the page, the Firebase SDK and the fonts are cached by bj-sw.js */
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("bj-sw.js", { scope: "./blackjack" }).catch(function () {});
+  function sumStats(a, b) {      /* guest progress added into an account (two separate histories) */
+    function add(x, y) {
+      if (typeof x === "number" || typeof y === "number") return (+x || 0) + (+y || 0);
+      if (Array.isArray(x) || Array.isArray(y)) { x = x || []; y = y || []; var r = []; for (var i = 0; i < Math.max(x.length, y.length); i++) r.push(add(x[i], y[i])); return r; }
+      if (x && typeof x === "object" || y && typeof y === "object") { x = x || {}; y = y || {}; var o = {}; Object.keys(x).concat(Object.keys(y)).forEach(function (k) { o[k] = add(x[k], y[k]); }); return o; }
+      return x !== undefined ? x : y;
+    }
+    var m = add(a, b); m.v = 1;
+    ["best", "tbest"].forEach(function (k) { m[k] = Math.max(a[k] || 0, b[k] || 0); });
+    if (a.count && b.count && a.count.deck && b.count.deck) m.count.deck.best = Math.min(a.count.deck.best || 1e9, b.count.deck.best || 1e9) === 1e9 ? 0 : Math.min(a.count.deck.best || 1e9, b.count.deck.best || 1e9);
+    m.at = Date.now(); m.synced = 0; return m;
+  }
+  function enter() {
+    if (document.body.classList.contains("in")) { refreshViews(); return; }
+    document.body.classList.add("in", "game"); sizeCards(); score(); deal();
+  }
+  function startGuest() {
+    UID = GUEST; S = loadLocal() || blank();
+    $("whoname").textContent = "Guest"; $("who").hidden = false; $("back").hidden = true;
+    $("signout").textContent = navigator.onLine === false ? "offline" : "Sign in to save";
+    $("signout").onclick = function () { if (FBX) FBX.signIn(); else location.reload(); };
+    setSync("Guest mode · saved on this device. Sign in to keep it in the cloud.");
+    enter();
+  }
+  function startUser(u) {
+    var email = (u.email || "").toLowerCase(), wasGuest = UID === GUEST, guestS = wasGuest ? S : null;
+    UID = u.uid;
+    var mine = loadLocal() || blank();
+    if (!wasGuest) { try { var g = JSON.parse(localStorage.getItem(LSKEY + GUEST) || "null"); if (g && g.v === 1 && g.n + ((g.count && g.count.deck && g.count.deck.n) || 0) > 0) guestS = g; } catch (e) {} }
+    S = guestS && (guestS.n || (guestS.count && Object.keys(guestS.count).length)) ? sumStats(mine, guestS) : mine;
+    if (guestS) { try { localStorage.removeItem(LSKEY + GUEST); } catch (e) {} msg("Your guest progress was added to your account."); }
+    saveLocal();
+    $("whoname").textContent = (u.displayName || email).split(" ")[0];
+    $("who").hidden = false; $("back").hidden = email !== OWNER;
+    $("signout").textContent = "Sign out"; $("signout").onclick = function () { FBX.signOut().then(function () { location.reload(); }); };
+    enter();
+    cloudInit({ Fs: FBX.Fs, db: FBX.db, uid: u.uid, email: email });
+  }
+  $("guest").onclick = startGuest;
   Promise.all([import(FBV + "firebase-app.js"), import(FBV + "firebase-auth.js"), import(FBV + "firebase-firestore.js"), fetch("firebase-config.json").then(function (r) { return r.json(); })])
     .then(function (m) {
       var A = m[0], Au = m[1], Fs = m[2], cfg = m[3];
       var app = A.getApps().filter(function (a) { return a.name === "bj"; })[0] || A.initializeApp(cfg, "bj");
       var auth = Au.getAuth(app), db = Fs.getFirestore(app);
-      $("signin").onclick = function () {
-        lockMsg("Opening Google sign-in…", false);
-        Au.signInWithPopup(auth, new Au.GoogleAuthProvider()).catch(function (e) {
-          lockMsg(e && e.code === "auth/popup-closed-by-user" ? "Sign-in was cancelled. Try again:" : "Sign-in failed (" + ((e && e.code) || "error") + "). Try again:", true);
-        });
-      };
-      $("signout").onclick = function () { Au.signOut(auth).then(function () { location.reload(); }); };
+      FBX = { Fs: Fs, db: db,
+        signOut: function () { return Au.signOut(auth); },
+        signIn: function () {
+          if (navigator.onLine === false) { msg("You're offline. Sign in when you have a connection."); return; }
+          lockMsg("Opening Google sign-in…", false);
+          return Au.signInWithPopup(auth, new Au.GoogleAuthProvider()).catch(function (e) {
+            var t = e && e.code === "auth/popup-closed-by-user" ? "Sign-in was cancelled. Try again:" : "Sign-in failed (" + ((e && e.code) || "error") + "). Try again:";
+            lockMsg(t, true); if (UID === GUEST) msg(t.replace(" Try again:", ""));
+          });
+        } };
+      $("signin").onclick = FBX.signIn;
       Au.onAuthStateChanged(auth, function (u) {
-        if (!u) { document.body.classList.remove("in", "game"); lockMsg("Sign in with your Google account to start playing.", true); return; }
+        if (!u) {
+          if (UID === GUEST) return;
+          document.body.classList.remove("in", "game");
+          lockMsg(navigator.onLine === false ? "You're offline. Sign in once while online, or play now: your progress stays on this device." : "Sign in with your Google account to start playing.", navigator.onLine !== false);
+          return;
+        }
         if (started) return; started = true;
-        UID = u.uid;
-        var email = (u.email || "").toLowerCase();
-        $("whoname").textContent = (u.displayName || email).split(" ")[0];
-        $("who").hidden = false; $("back").hidden = email !== OWNER;
-        var local = loadLocal(); if (local) S = local;
-        document.body.classList.add("in", "game"); sizeCards();
-        score(); deal();
-        cloudInit({ Fs: Fs, db: db, uid: u.uid, email: email });
+        startUser(u);
       });
     })
-    .catch(function () { lockMsg("Couldn't load. Check your connection and reload the page.", false); });
+    .catch(function () {
+      lockMsg(navigator.onLine === false ? "You're offline and the app isn't cached yet. You can still play: progress stays on this device." : "Couldn't load sign-in. You can still play: progress stays on this device.", false);
+    });
 })();
 </script>
 </body>
