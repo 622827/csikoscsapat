@@ -1,9 +1,19 @@
-// Vault – Blackjack Trainer (vault-blackjack.html) statisztikája.
-// Ezt a blokkot kell beilleszteni a meglévő Firestore szabályok közé,
-// a "match /databases/{database}/documents { ... }" belsejébe. A meglévő részeket NE töröld.
+// Blackjack Trainer (blackjack.html) – Firestore szabályok.
+// A meglévő szabályok közé kell illeszteni, a "match /databases/{database}/documents { ... }" belsejébe.
 // A csk_email() függvényt a firestore-szabalyok-bovites.txt már létrehozta.
 
+    // Régi, csak a tulajdonosé (az első verzió statisztikája; az új oldal egyszer átmásolja innen).
     match /vault_bj/{e} {
       allow read, write: if request.auth != null && request.auth.token.email != null
         && csk_email() == e && e == 'csikos.mate.ovb@gmail.com';
+    }
+
+    // Bármely Google-fiókkal belépett játékos: csak a saját dokumentuma (uid), méretkorláttal.
+    // Ez semmilyen más adathoz nem ad hozzáférést.
+    match /bj_users/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['json', 'at', 'email'])
+        && request.resource.data.json is string && request.resource.data.json.size() < 200000
+        && request.resource.data.at is number;
     }
