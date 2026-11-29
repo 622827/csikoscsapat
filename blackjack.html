@@ -83,7 +83,8 @@
   .ph { display: flex; flex-direction: column; align-items: center; transition: opacity .35s, transform .35s; }
   .ph .tot { margin-top: 10px; }
   .ph.crowd .hand .pc + .pc { margin-left: -34px; }
-  .hands.multi .pc { --w: calc(var(--cw, 80px) * .74); }
+  .hands .pc { --w: calc(var(--cw, 80px) * var(--hs, 1)); }
+  .hands.multi .pc { --w: calc(var(--cw, 80px) * .74 * var(--hs, 1)); }
   .hands.multi .hand { min-height: calc(var(--cw, 80px) * .74 * 1.4); }
   .hands.multi .ph.crowd .hand .pc + .pc { margin-left: -28px; }
   .hands.multi:not(.over) .ph:not(.act) { opacity: .5; transform: scale(.96); }
@@ -91,7 +92,7 @@
   .ph.gone { opacity: .35; filter: grayscale(.6); }
   .pc.still { animation: none; }
   .pc.still .in { transition: none; }
-  .pc.dbl { transform: rotate(90deg) translateX(-8px); margin-left: 14px !important; }
+  .pc.dbl { transform: rotate(90deg); margin-left: calc(var(--w) * .28) !important; margin-right: calc(var(--w) * .2); }
   .tot.bust { color: #fff; background: rgba(200, 40, 50, .75); border-color: rgba(255, 140, 140, .6); }
   .ph { position: relative; }
   .res { position: absolute; z-index: 6; left: 50%; top: calc(var(--cw, 80px) * .7); transform: translate(-50%, -50%) rotate(-7deg); white-space: nowrap; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); border: 2px solid rgba(255, 255, 255, .55); padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; animation: stamp .45s cubic-bezier(.3, 1.6, .5, 1) both; }
@@ -905,8 +906,10 @@
   function handLabel(h) {
     var r = dTotal(h.cards);
     if (r.t > 21) return "Bust · " + r.t;
-    if (h.cards.length === 2 && isPair(h)) return val(h.cards[0]) === 11 ? "Pair of Aces" : "Pair · " + r.t;
-    return (r.soft && r.t < 21 ? "Soft " : "Hard ") + r.t;
+    if (h.cards.length === 2 && isPair(h) && !h.split) return val(h.cards[0]) === 11 ? "Pair of Aces" : "Pair · " + r.t;
+    if (r.t === 21) return h.split && h.cards.length === 2 ? "21 · split, not BJ" : "21";
+    var t = (r.soft ? "Soft " : "Hard ") + r.t;
+    return h.aces && h.cards.length === 2 ? t + " · 1 card" : t;
   }
   function renderHands() {
     var box = $("player"); box.textContent = "";
@@ -919,11 +922,16 @@
       h.row = row; h.ph = ph;
       h.tot = el("div", "tot on", handLabel(h)); ph.appendChild(h.tot);
       if (h.res) ph.appendChild(h.res);
-      crowd(h); ph.classList.toggle("act", k === cur.idx && !cur.over);
-      box.appendChild(ph);
+      ph.classList.toggle("act", k === cur.idx && !cur.over);
+      box.appendChild(ph); crowd(h);
     });
   }
-  function crowd(h) { h.ph && h.ph.classList.toggle("crowd", h.cards.length > (cur.hands.length > 1 ? 2 : 3)); }
+  function crowd(h) { h.ph && h.ph.classList.toggle("crowd", h.cards.length > (cur.hands.length > 1 ? 2 : 3)); fitHands(); }
+  function fitHands() {           /* shrink the player's cards until every hand fits inside the round table edge */
+    var box = $("player"), t = $("table"); if (!box || !t || !t.clientWidth) return;
+    var max = t.clientWidth * .8, sc = 1; box.style.setProperty("--hs", 1);
+    while (box.scrollWidth > max && sc > .45) { sc -= .05; box.style.setProperty("--hs", sc.toFixed(2)); }
+  }
   function addCard(h, delay) {
     var c = card(); h.cards.push(c);
     var ce = cardEl(c, delay || 0); h.row.appendChild(ce); crowd(h);
@@ -945,7 +953,7 @@
     var r = dTotal(h.cards);
     if (r.t >= 21 || h.aces) {                        /* 21 stands itself; split aces get one card only */
       h.done = true;
-      if (h.aces && r.t < 21) note("Split aces get one card each.");
+      if (h.aces && r.t < 21) note("Split aces get one card each (standard casino rule), so this hand stands automatically.");
       later(function () { cur.idx++; nextDecision(); }, 350); return;
     }
     cur.locked = false; setButtons(legal(h));
@@ -989,7 +997,7 @@
       addCard(h);
       later(function () { if (dTotal(h.cards).t >= 21) h.done = true; nextDecision(); }, 700);
     } else if (a === "S") { h.done = true; later(nextDecision, 250); }
-    else if (a === "D") { h.doubled = true; h.done = true; addCard(h); h.row.lastChild.classList.add("dbl"); later(nextDecision, 800); }
+    else if (a === "D") { h.doubled = true; h.done = true; addCard(h); h.row.lastChild.classList.add("dbl"); fitHands(); later(nextDecision, 800); }
     else if (a === "R") { h.surr = true; h.done = true; h.ph.classList.add("gone"); later(nextDecision, 400); }
     else if (a === "P") {
       var aces = val(h.cards[0]) === 11;
@@ -1455,28 +1463,40 @@
     K.dom.forEach(function (d, j) { d.s.classList.toggle("turn", j === i); });
     (K.hands[i] || []).forEach(function (H, j) { H.d && H.d.classList.toggle("act", j === k); });
   }
-  /* seats sit on an arc around the dealer, seat 1 on the dealer's left (your right), as at a real table */
-  var ARC = [15, 45, 75, 105, 135, 165];
+  /* occupied seats sit on an arc around the dealer, seat 1 on the dealer's left (your right), as at a real table.
+     Empty seats are left out, so fewer players means bigger cards. */
   function kSize() {
     var t = $("ktable"); if (!t || !t.clientHeight) return;
-    var W = t.clientWidth, Hh = t.clientHeight, best = 22, geo = null;
-    for (var w = 72; w >= 22; w -= 1) {
-      var sw = 2.15 * w + 10, sh = 1.4 * w + 22, cy = 16 + 0.7 * w;
-      var rx = W / 2 - sw / 2 - 4, ry = Hh - cy - sh / 2 - Math.max(16, Hh * .075);   /* keep the lowest seats inside the round edge */
-      if (rx <= 0 || ry <= 0) continue;
-      var mid = 2 * rx * Math.cos(75 * Math.PI / 180) - sw;                              /* seats 3 and 4 side by side */
-      var end = Math.max(rx * (Math.cos(15 * Math.PI / 180) - Math.cos(45 * Math.PI / 180)) - sw, ry * (Math.sin(45 * Math.PI / 180) - Math.sin(15 * Math.PI / 180)) - sh);
-      var nxt = Math.max(rx * (Math.cos(45 * Math.PI / 180) - Math.cos(75 * Math.PI / 180)) - sw, ry * (Math.sin(75 * Math.PI / 180) - Math.sin(45 * Math.PI / 180)) - sh);
-      var clear = ry * Math.sin(15 * Math.PI / 180) - sh / 2 - 0.7 * w + 6;            /* outer seats below the dealer's cards */
-      if (mid >= -4 && end >= -2 && nxt >= -4 && (clear >= 0 || rx * Math.cos(15 * Math.PI / 180) - sw / 2 > 2.2 * w)) { best = w; geo = { cx: W / 2, cy: cy, rx: rx, ry: ry }; break; }
+    var W = t.clientWidth, Hh = t.clientHeight, used = [];
+    (K.dom || []).forEach(function (d, i) { if (K.seats[i] !== "e") used.push(d); });
+    var n = used.length, span = [0, 0, 110, 130, 140, 150, 150][n] || 150, D = Math.PI / 180;
+    var ang = used.map(function (_, k) { return n <= 1 ? 90 : 90 - span / 2 + span * k / (n - 1); });
+    function sy(a) { var v = Math.sin(a); return n <= 3 ? .5 + .5 * v : v; }   /* few seats: keep them low, near the players' edge */
+    var best = 24, geo = null;
+    for (var w = 84; w >= 24; w -= 1) {
+      var sw = (n <= 3 ? 1.95 : 1.55) * w + 10, sh = 1.4 * w + 24, cy = 18 + 0.7 * w;   /* fewer seats: room for 3–4 card hands */
+      var rx = Math.min(W / 2 - sw / 2 - 4, W * .4), ry = Hh - cy - sh / 2 - Math.max(14, Hh * .07);
+      if (rx <= 0 || ry <= sh * .6) continue;
+      var ok = true;
+      for (var k = 0; k < n; k++) {
+        var x = rx * Math.cos(ang[k] * D), y = ry * sy(ang[k] * D);
+        if (y - sh / 2 < 0.7 * w + 6 && Math.abs(x) - sw / 2 < 1.3 * w) { ok = false; break; }          /* clear of the dealer's cards */
+        if (Math.abs(x) + sw / 2 > W / 2 - 2) { ok = false; break; }
+        if (k < n - 1) {
+          var dx = rx * Math.abs(Math.cos(ang[k] * D) - Math.cos(ang[k + 1] * D)), dy = ry * Math.abs(sy(ang[k] * D) - sy(ang[k + 1] * D));
+          if (dx < sw * .94 && dy < sh * .96) { ok = false; break; }
+        }
+      }
+      if (ok) { best = w; geo = { cx: W / 2, cy: cy, rx: rx, ry: ry }; break; }
     }
-    if (!geo) { var w0 = 22, cy0 = 16 + 0.7 * w0; geo = { cx: W / 2, cy: cy0, rx: W / 2 - 34, ry: Math.max(40, Hh - cy0 - 40) }; }
+    if (!geo) { var c0 = 18 + 0.7 * 24; geo = { cx: W / 2, cy: c0, rx: W / 2 - 40, ry: Math.max(40, Hh - c0 - 46) }; }
     t.style.setProperty("--kw", best + "px");
     var arc = $("karc"); if (arc) { arc.style.left = (geo.cx - geo.rx) + "px"; arc.style.top = (geo.cy - geo.ry * .02) + "px"; arc.style.width = (2 * geo.rx) + "px"; arc.style.height = (geo.ry * 1.02) + "px"; }
-    (K.dom || []).forEach(function (d, i) {
-      var a = ARC[i] * Math.PI / 180;
+    (K.dom || []).forEach(function (d, i) { d.s.style.display = K.seats[i] === "e" ? "none" : ""; });
+    used.forEach(function (d, k) {
+      var a = ang[k] * D;
       d.s.style.left = (geo.cx + geo.rx * Math.cos(a)) + "px";
-      d.s.style.top = (geo.cy + geo.ry * Math.sin(a)) + "px";
+      d.s.style.top = (geo.cy + geo.ry * sy(a)) + "px";
     });
   }
   if (window.ResizeObserver) new ResizeObserver(kSize).observe($("ktable"));
