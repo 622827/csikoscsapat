@@ -67,6 +67,26 @@
   .lbl { font: 400 13px "Instrument Serif", serif; letter-spacing: .28em; text-transform: uppercase; color: rgba(240, 214, 160, .7); margin-bottom: 10px; }
   .hand { display: flex; justify-content: center; min-height: 112px; perspective: 900px; }
   .hand .pc + .pc { margin-left: 10px; }
+  .hands { display: flex; justify-content: center; align-items: flex-start; gap: 22px; flex-wrap: wrap; min-height: 150px; }
+  .ph { display: flex; flex-direction: column; align-items: center; transition: opacity .35s, transform .35s; }
+  .ph .tot { margin-top: 10px; }
+  .ph.crowd .hand .pc + .pc { margin-left: -34px; }
+  .hands.multi .pc { --w: 58px; }
+  .hands.multi .hand { min-height: 82px; }
+  .hands.multi .ph.crowd .hand .pc + .pc { margin-left: -28px; }
+  .hands.multi:not(.over) .ph:not(.act) { opacity: .5; transform: scale(.96); }
+  .hands.multi .ph.act .tot { border-color: #f0d48a; box-shadow: 0 0 0 1px rgba(240, 212, 138, .5), 0 0 18px rgba(240, 212, 138, .35); }
+  .ph.gone { opacity: .35; filter: grayscale(.6); }
+  .pc.still { animation: none; }
+  .pc.still .in { transition: none; }
+  .pc.dbl { transform: rotate(90deg) translateX(-8px); margin-left: 14px !important; }
+  .tot.bust { color: #fff; background: rgba(200, 40, 50, .75); border-color: rgba(255, 140, 140, .6); }
+  .res { margin-top: 8px; padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; animation: pop .45s cubic-bezier(.3, 1.6, .5, 1) both; }
+  .res.w { background: rgba(111, 211, 160, .9); color: #0b2a1c; } .res.l { background: rgba(255, 107, 107, .85); color: #2a0b0b; } .res.p { background: rgba(240, 212, 138, .85); color: #2a220b; }
+  .fb .round { display: block; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); font-weight: 700; }
+  .fb .round.w { color: var(--ok); } .fb .round.l { color: var(--bad); } .fb .round.p { color: #f0d48a; }
+  .score b.up { color: var(--ok); } .score b.dn { color: var(--bad); }
+  .net { margin-top: 14px; font-size: 13px; color: var(--muted); }
   .tot { display: inline-block; margin-top: 12px; min-height: 26px; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; letter-spacing: .04em; color: #f4e5c4; background: rgba(5, 25, 16, .55); border: 1px solid rgba(214, 177, 106, .3); opacity: 0; transform: translateY(4px); transition: opacity .3s .35s, transform .3s .35s; }
   .tot.on { opacity: 1; transform: none; }
   .gap { height: 14px; }
@@ -138,6 +158,8 @@
   .fb { margin-top: 14px; padding: 13px 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(20, 6, 8, .32); min-height: 62px; font-size: 13.5px; line-height: 1.5; }
   .fb b.ok { color: var(--ok); } .fb b.no { color: var(--bad); }
   .fb .why { color: var(--muted); display: block; margin-top: 3px; }
+  .reason { display: block; margin-top: 7px; padding: 8px 10px; border-radius: 10px; background: rgba(240, 212, 138, .08); border-left: 3px solid #f0d48a; color: var(--ink); font-size: 13px; line-height: 1.5; }
+  .reason b { color: #f0d48a; }
   .fb.idle { color: var(--faint); display: grid; place-items: center; text-align: center; }
   .next { margin-top: 10px; width: 100%; height: 46px; border: 0; border-radius: 12px; cursor: pointer; font-weight: 600; font-size: 14px; color: #3a0f12; background: linear-gradient(90deg, var(--accent1), var(--accent2)); box-shadow: 0 10px 30px rgba(240, 100, 94, .3); }
   .next[hidden] { display: none; }
@@ -235,8 +257,7 @@
             <text fill="#f0d48a" font-family="Inter, sans-serif" font-size="10.5" letter-spacing="3" text-anchor="middle" opacity=".8"><textPath href="#arcq" startOffset="50%">DEALER MUST HIT SOFT 17 · INSURANCE PAYS 2 TO 1</textPath></text>
           </svg>
           <div class="lbl">You</div>
-          <div class="hand player" id="player"></div>
-          <div class="tot" id="ptot"></div>
+          <div class="hands player" id="player"></div>
           <div class="timer" id="timer" hidden><i id="tbar"></i></div>
         </div>
 
@@ -249,8 +270,8 @@
         </div>
 
         <div class="fb idle" id="fb">Pick the basic-strategy move.</div>
-        <button class="next" id="next" type="button" hidden>Next hand →</button>
-        <div class="keys">Keys: H · S · D · P · R &nbsp;·&nbsp; Space / Enter = next hand</div>
+        <button class="next" id="next" type="button" hidden>Next round →</button>
+        <div class="keys">Keys: H · S · D · P · R &nbsp;·&nbsp; Space / Enter = next round</div>
       </section>
 
       <!-- CHART -->
@@ -269,12 +290,13 @@
       <!-- STATS -->
       <section class="view" id="v-stats">
         <div class="kpis">
-          <div class="kpi"><small>HANDS</small><b id="k-n">0</b></div>
+          <div class="kpi"><small>DECISIONS</small><b id="k-n">0</b></div>
           <div class="kpi"><small>ACCURACY</small><b id="k-acc">–</b></div>
           <div class="kpi"><small>BEST STREAK</small><b id="k-best">0</b></div>
           <div class="kpi"><small>BEST TIMED</small><b id="k-tbest">0</b></div>
         </div>
         <div class="rows" id="cats"></div>
+        <div class="net" id="net"></div>
         <div class="worst"><div class="gtitle">Most missed</div><ol id="worst"></ol></div>
         <div class="foot"><span id="sync">–</span><button class="ghost" id="reset" type="button">Reset stats</button></div>
       </section>
@@ -373,6 +395,49 @@
     if (v === 9) return "Hard 9: double vs 3–6, otherwise hit.";
     return "Hard 8 or less: always hit, you can't bust.";
   }
+  /* WHY the rule is the rule: dealer bust odds (H17, multi-deck, rounded) and your bust odds when hitting */
+  var DBUST = { 2: 35, 3: 37, 4: 40, 5: 42, 6: 44, 7: 26, 8: 24, 9: 23, 10: 21, 11: 17 };
+  function pBust(t) { return t < 12 ? 0 : Math.round(Math.min(13, t - 8) / 13 * 100); }
+  function dn(u) { return "dealer " + upName(u) + " busts only about " + DBUST[u] + "%"; }
+  function reason(key, u) {
+    var t = key[0], v = +key.slice(1), weak = u >= 2 && u <= 6, db = DBUST[u];
+    if (t === "H") {
+      if (v >= 17) return "Hitting " + (v === 17 ? "17" : "a total this high") + " busts you " + pBust(v) + "% or more of the time. Your total already beats or ties most dealer finishes, so take no risk.";
+      if (v === 16 && u >= 9) return "16 against a " + upName(u) + " wins only about 1 hand in 4: standing loses when the dealer makes 17+, and hitting busts you 62%. On average you'd lose more than half your bet, so giving up exactly half is the cheaper option.";
+      if (v === 15 && u === 10) return "Against a 10, hard 15 loses on average a bit more than half the bet whether you hit or stand, so surrendering for −0.5 is the smallest loss.";
+      if (v >= 12 && v <= 16) {
+        if (v === 12 && (u === 2 || u === 3)) return "With 12 only a 10-value card busts you (31%). The " + dn(u) + ", which isn't enough to justify standing, so hitting is slightly better.";
+        if (weak) return "The dealer must keep hitting until 17, and with a " + upName(u) + " up busts about " + db + "% of the time. Hitting your " + v + " busts you " + pBust(v) + "%. Let the dealer take the risk.";
+        return "With a " + upName(u) + " up the dealer usually finishes on 17–21 (" + dn(u).replace("dealer " + upName(u) + " ", "") + "). Standing on " + v + " only wins if the dealer busts, so you have to try to improve, even with a " + pBust(v) + "% bust risk.";
+      }
+      if (v === 11) return "No single card can bust you, and 4 of 13 cards (the 10-values) give you 21. 11 is the strongest doubling hand: getting twice the bet out in the best spot earns more in the long run.";
+      if (v === 10) return u <= 9 ? "One card turns 10 into a strong total (18–21) most of the time, and you can't bust. Against " + upName(u) + " you're the favourite, so put more money in." : "You're still in good shape, but a dealer " + upName(u) + " is too strong to risk a double bet with only one card to come. Hit and keep your options.";
+      if (v === 9) return weak && u >= 3 ? "Your edge with 9 is smaller than with 10 or 11, so it only pays to double when the dealer is weakest (3–6, busts about " + db + "%)." : "9 is a modest start. Against a " + upName(u) + " the extra bet doesn't pay for itself, so just hit.";
+      return "No card can bust you, and a total this low almost never wins as it is. Always take a card.";
+    }
+    if (t === "S") {
+      var ace = " An ace counts as 1 or 11, so a soft hand can't bust on one card.";
+      if (v === 9) return "Soft 20 wins the large majority of hands. Any change only makes it worse.";
+      if (v === 8) return u === 6 ? "19 is already strong, but a 6 is the dealer's weakest card in H17 (busts about 44%). Doubling here earns a little more than standing." : "Soft 19 is a winning hand against a " + upName(u) + ". Doubling would trade a near-certain win for a riskier one.";
+      if (v === 7) {
+        if (weak) return "Against a weak dealer (busts about " + db + "%) you want more money on the table, and soft 18 can take a card safely." + ace;
+        if (u <= 8) return "Against a 7 the dealer's most likely finish is 17, which your 18 beats. Against an 8 it's most often 18, a push. Standing is the best of the options.";
+        return "Against a " + upName(u) + " the dealer often finishes on 19–20, so 18 is an underdog. You can't bust by taking a card, so try to improve." + ace;
+      }
+      if (v === 6) return "Standing on soft 17 can never win against a dealer who finishes (they always stop on 17+). " + (u >= 3 && u <= 6 ? "Against a weak " + upName(u) + " doubling uses the dealer's high bust rate (about " + db + "%)." : "So take a card to improve.") + ace;
+      return "Soft " + (11 + v) + " is too weak to stand on." + ((v >= 4 ? u >= 4 && u <= 6 : u >= 5 && u <= 6) ? " Against a " + upName(u) + " the dealer busts about " + db + "%, so doubling earns more." : " Against a " + upName(u) + " doubling doesn't pay, so just hit.") + ace;
+    }
+    /* pairs */
+    if (v === 11) return "Together the aces are only 2 or soft 12. Split, and each ace starts at 11: about 31% of the time the next card is a 10-value for 21.";
+    if (v === 10) return "20 wins the large majority of hands. Splitting would turn one winning hand into two average ones.";
+    if (v === 9) return u === 7 ? "The dealer's most likely finish with a 7 is 17, and your 18 already beats that. Don't risk a second bet." : u >= 10 ? "Against a " + upName(u) + " both new hands starting at 9 would be underdogs. Splitting means putting double the money into a weak spot, so stand on 18." : "18 is only average against a " + upName(u) + ". Two hands starting at 9 win more in total than one 18.";
+    if (v === 8) return "16 is the worst total in blackjack. Two hands starting at 8 can still become 18–19. Even against strong cards splitting loses less than playing 16.";
+    if (v === 7) return u <= 7 ? "14 is weak, but against a " + upName(u) + " two hands starting at 7 do better, because the dealer often busts or stops low." : "Against a strong " + upName(u) + " two 7s would be two weak hands. Hit your 14 instead.";
+    if (v === 6) return u <= 6 ? "Hard 12 is a poor hand. Against a weak " + upName(u) + " (busts about " + db + "%) splitting gives you two hands in a good spot." : "Against a strong " + upName(u) + " splitting just doubles the money on weak hands. Play 12 normally (hit).";
+    if (v === 5) return "Two 5s are 10, one of the best doubling hands. Split them and you get two weak hands starting at 5.";
+    if (v === 4) return u === 5 || u === 6 ? "8 is a poor hand. Against the dealer's weakest cards, and with double after split allowed, two hands starting at 4 are worth a bit more." : "8 can't bust, so just hit. Splitting 4s only pays against a 5 or 6.";
+    return u <= 7 ? "A total of " + (2 * v) + " is weak. Against a " + upName(u) + ", with double after split, two small hands win more than one." : "Against a strong " + upName(u) + " splitting just puts double the money into two weak hands. Hit instead.";
+  }
   function cat(key) { return key[0] === "P" ? "pair" : key[0] === "S" ? "soft" : "hard"; }
   function label(key) {
     var t = key[0], v = +key.slice(1);
@@ -441,17 +506,16 @@
   window.addEventListener("pagehide", function () { if (saveT) { clearTimeout(saveT); pushCloud(); } });
 
   function record(key, u, right, chosen) {
-    var ck = key + "|" + u, c = S.cells[ck] || (S.cells[ck] = [0, 0]);
-    c[0]++; if (!right) c[1]++;
-    var k = cat(key); S.cats[k][0]++; if (right) S.cats[k][1]++;
-    if (best(key, u) === "R" || chosen === "R") { S.cats.surr[0]++; if (right) S.cats.surr[1]++; }
+    if (key) { var ck = key + "|" + u, c = S.cells[ck] || (S.cells[ck] = [0, 0]); c[0]++; if (!right) c[1]++; }
+    var k = key ? cat(key) : "soft"; S.cats[k][0]++; if (right) S.cats[k][1]++;
+    if ((key && best(key, u) === "R") || chosen === "R") { S.cats.surr[0]++; if (right) S.cats.surr[1]++; }
     S.n++; if (right) S.ok++;
     save();
   }
 
   /* ================= GAME ================= */
   var mode = "play", filter = "all", secs = 5;
-  var cur = null, done = false, sess = { n: 0, ok: 0, streak: 0 }, timedRun = 0, tStart = 0, tRaf = 0;
+  var cur = null, sess = { n: 0, ok: 0, streak: 0, units: 0 }, timedRun = 0, tStart = 0, tRaf = 0;
 
   function weakList() {
     var out = [];
@@ -459,28 +523,30 @@
     return out;
   }
   function deal() {
-    var p, key, d;
+    var p, d;
     if (filter === "weak") {
       var wl = weakList();
       if (!wl.length) { msg("No mistakes recorded yet. Dealing random hands."); setFilter("all"); return deal(); }
       var sum = 0; wl.forEach(function (x) { sum += x.w; });
       var r = Math.random() * sum, pick = wl[0];
       for (var i = 0; i < wl.length; i++) { r -= wl[i].w; if (r <= 0) { pick = wl[i]; break; } }
-      var parts = pick.ck.split("|"); key = parts[0];
-      p = handFor(key); d = cardOfVal(+parts[1]);
+      var parts = pick.ck.split("|");
+      p = handFor(parts[0]); d = cardOfVal(+parts[1]);
     } else {
       for (var g = 0; g < 500; g++) {
-        p = [card(), card()]; key = keyOf(p[0], p[1]);
+        p = [card(), card()];
         var bj = (val(p[0]) === 11 && val(p[1]) === 10) || (val(p[1]) === 11 && val(p[0]) === 10);
         if (bj) continue;
-        if (filter === "all" || cat(key) === filter) break;
+        if (filter === "all" || cat(keyOf(p[0], p[1])) === filter) break;
       }
       d = card();
     }
-    cur = { p: p, d: d, key: key, u: val(d) };
-    done = false;
+    var u = val(d), hole;
+    /* peek rule: with an A or 10 up the dealer would already have shown a blackjack, so the hole card can't make one */
+    do { hole = card(); } while ((u === 11 && val(hole) === 10) || (u === 10 && val(hole) === 11));
+    cur = { d: d, u: u, hole: hole, hands: [{ cards: p, done: false }], idx: 0, over: false, locked: true, allRight: true };
     paint();
-    if (mode === "timed") startTimer();
+    later(nextDecision, 800);
   }
   /* real card faces: corner indices, classic pip layouts, framed court cards */
   var PIPS = {
@@ -511,86 +577,189 @@
       var fg = el("div", "fig"); fg.appendChild(el("em", "a", c.s)); fg.appendChild(el("span", "", c.r)); fg.appendChild(el("em", "b", c.s)); f.appendChild(fg);
     }
   }
-  /* dealer plays the hand out: reveal hole card, then draw by H17 rules (hit soft 17) */
-  var gen = 0;
+  /* ---------- round engine ---------- */
+  var gen = 0, timers = [];
+  function later(fn, ms) { var my = gen; timers.push(setTimeout(function () { if (my === gen) fn(); }, ms)); }
   function dTotal(cs) {
     var t = 0, a = 0;
     cs.forEach(function (c) { var v = val(c); t += v; if (v === 11) a++; });
     while (t > 21 && a) { t -= 10; a--; }
     return { t: t, soft: a > 0 };
   }
-  function dealerPlay(cb) {
-    var my = gen, dh = $("dealer"), h = dh.children[1]; if (!h) return;
-    /* peek rule: with an A or 10 up the dealer would already have shown a blackjack, so the hole card can't make one */
-    var c; do { c = card(); } while ((cur.u === 11 && val(c) === 10) || (cur.u === 10 && val(c) === 11));
-    var hand = [cur.d, c];
-    fillFace(h.querySelector(".face"), c);
-    h.classList.toggle("red", c.s === "♥" || c.s === "♦");
-    h.style.setProperty("--d", "-.32s"); h.classList.add("up");
-    dh.children[0].appendChild(el("span", "tag", "Upcard")); h.appendChild(el("span", "tag", "Hole"));
-    dh.classList.add("revealed");
-    var dt = $("dtot");
-    function show(final) {
-      var r = dTotal(hand);
-      dt.textContent = r.t > 21 ? "Dealer busts · " + r.t : (final ? "Dealer stands · " : "Dealer · ") + (r.soft && r.t < 21 && !final ? "soft " : "") + r.t;
-      dt.classList.toggle("bust", r.t > 21); dt.classList.add("on");
+  function isPair(h) { return h.cards.length === 2 && val(h.cards[0]) === val(h.cards[1]); }
+  function legal(h) {
+    var two = h.cards.length === 2;
+    return { H: true, S: true, D: two, P: two && isPair(h) && cur.hands.length < 4, R: two && cur.hands.length === 1 && !h.split };
+  }
+  /* best move for any hand state: the chart decides, then the rules of the moment narrow it */
+  function bestFor(h) {
+    var L = legal(h), r = dTotal(h.cards), key, note = "";
+    if (L.P) key = "P" + val(h.cards[0]);
+    else if (r.soft && r.t >= 13 && r.t <= 20) key = "S" + (r.t - 11);
+    else if (r.soft && r.t === 12) return { a: "H", key: null, why: "Soft 12: always hit.", rs: "An ace counts as 1 or 11, so no card can bust you, and 12 is too weak to stand on." };
+    else key = "H" + (r.t <= 8 ? 8 : r.t >= 17 ? 17 : r.t);
+    var a = best(key, cur.u);
+    if (a === "D" && !L.D) { a = key === "S7" ? "S" : "H"; note = "You can only double on your first two cards, so " + (a === "S" ? "stand." : "hit."); }
+    if (a === "R" && !L.R) { a = "H"; note = "Surrender is only allowed on your first two cards" + (cur.hands.length > 1 ? " (not after a split)" : "") + ", so hit."; }
+    return { a: a, key: key, why: why(key, cur.u) + (note ? " " + note : ""), rs: note && a === "H" && key === "H16" ? "Without surrender, hitting 16 against a strong card loses less than standing: standing only wins if the dealer busts." : reason(key, cur.u) };
+  }
+  function handLabel(h) {
+    var r = dTotal(h.cards);
+    if (r.t > 21) return "Bust · " + r.t;
+    if (h.cards.length === 2 && isPair(h)) return val(h.cards[0]) === 11 ? "Pair of Aces" : "Pair · " + r.t;
+    return (r.soft && r.t < 21 ? "Soft " : "Hard ") + r.t;
+  }
+  function renderHands() {
+    var box = $("player"); box.textContent = "";
+    var multi = cur.hands.length > 1;
+    box.classList.toggle("multi", multi);
+    cur.hands.forEach(function (h, k) {
+      var ph = el("div", "ph"), row = el("div", "hand");
+      h.cards.forEach(function (c) { var ce = cardEl(c, 0); ce.classList.add("still"); row.appendChild(ce); });
+      ph.appendChild(row);
+      h.row = row; h.ph = ph;
+      h.tot = el("div", "tot on", handLabel(h)); ph.appendChild(h.tot);
+      if (h.res) ph.appendChild(h.res);
+      crowd(h); ph.classList.toggle("act", k === cur.idx && !cur.over);
+      box.appendChild(ph);
+    });
+  }
+  function crowd(h) { h.ph && h.ph.classList.toggle("crowd", h.cards.length > (cur.hands.length > 1 ? 2 : 3)); }
+  function addCard(h, delay) {
+    var c = card(); h.cards.push(c);
+    var ce = cardEl(c, delay || 0); h.row.appendChild(ce); crowd(h);
+    later(function () { h.tot.textContent = handLabel(h); h.tot.classList.toggle("bust", dTotal(h.cards).t > 21); }, 450);
+    return c;
+  }
+  function setActive() { cur.hands.forEach(function (h, k) { h.ph && h.ph.classList.toggle("act", k === cur.idx && !cur.over); }); }
+  function setButtons(L) {
+    [].forEach.call($("acts").children, function (b) { b.disabled = !L || !L[b.dataset.a]; b.classList.remove("right", "wrong"); });
+  }
+  function nextDecision() {
+    while (cur.idx < cur.hands.length && cur.hands[cur.idx].done) cur.idx++;
+    if (cur.idx >= cur.hands.length) return finishRound();
+    var h = cur.hands[cur.idx];
+    setActive();
+    if (h.cards.length === 1) {                       /* a split hand gets its second card */
+      addCard(h); later(nextDecision, 650); return;
     }
-    setTimeout(function step() {
-      if (my !== gen) return;
-      var r = dTotal(hand);
-      if (r.t < 17 || (r.t === 17 && r.soft)) {
-        show(false);
-        var n = card(); hand.push(n);
-        var ce = cardEl(n, 0); dh.appendChild(ce); dh.classList.toggle("many", hand.length > 3);
-        setTimeout(step, 750);
-      } else { show(true); if (cb) setTimeout(function () { if (my === gen) cb(); }, 500); }
-    }, 650);
+    var r = dTotal(h.cards);
+    if (r.t >= 21 || h.aces) {                        /* 21 stands itself; split aces get one card only */
+      h.done = true;
+      if (h.aces && r.t < 21) note("Split aces get one card each.");
+      later(function () { cur.idx++; nextDecision(); }, 350); return;
+    }
+    cur.locked = false; setButtons(legal(h));
+    if (!cur.hadFb) { var fb = $("fb"); fb.className = "fb idle"; fb.textContent = mode === "timed" ? "Quick! " + secs + " seconds." : (cur.hands.length > 1 ? "Hand " + (cur.idx + 1) + " of " + cur.hands.length + ": your move." : "Pick the basic-strategy move."); }
+    if (mode === "timed") startTimer();
   }
-  function buzz(p) { if (navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} }
-  function paint() {
-    var dh = $("dealer"), ph = $("player"), tb = $("table");
-    gen++; dh.textContent = ""; ph.textContent = ""; tb.classList.remove("win", "lose"); dh.classList.remove("revealed", "many"); $("dtot").className = "tot dtot";
-    /* real dealing order: player, dealer up, player, dealer hole */
-    ph.appendChild(cardEl(cur.p[0], 0));
-    dh.appendChild(cardEl(cur.d, .12));
-    ph.appendChild(cardEl(cur.p[1], .24));
-    dh.appendChild(cardEl(card(), .36, true));
-    var t = cur.key[0], v = +cur.key.slice(1);
-    var hv = val(cur.p[0]) + val(cur.p[1]);
-    var tot = $("ptot"); tot.classList.remove("on");
-    tot.textContent = t === "S" ? "Soft " + (11 + v) : t === "P" && v === 11 ? "Pair of Aces" : t === "P" ? "Pair · " + hv : "Hard " + hv;
-    requestAnimationFrame(function () { tot.classList.add("on"); });
-    [].forEach.call($("acts").children, function (b) { b.disabled = false; b.classList.remove("right", "wrong"); });
-    $("fb").className = "fb idle"; $("fb").textContent = mode === "timed" ? "Quick! " + secs + " seconds." : "Pick the basic-strategy move.";
-    $("next").hidden = true;
-  }
-  function answer(a) {
-    if (!cur || done) return;
-    done = true; stopTimer();
-    var b = best(cur.key, cur.u), right = a === b;
-    record(cur.key, cur.u, right, a);
+  function note(t) { var fb = $("fb"); fb.appendChild(el("span", "why", t)); }
+  function act(a) {
+    if (!cur || cur.locked || cur.over) return;
+    var h = cur.hands[cur.idx], L = legal(h);
+    if (a && !L[a]) return;
+    cur.locked = true; stopTimer();
+    var B = bestFor(h), right = a === B.a;
+    if (!right) cur.allRight = false;
+    record(B.key, cur.u, right, a);
     sess.n++; if (right) { sess.ok++; sess.streak++; } else sess.streak = 0;
     if (sess.streak > S.best) { S.best = sess.streak; save(); }
     if (mode === "timed") { if (right) timedRun++; else { if (timedRun > S.tbest) { S.tbest = timedRun; save(); msg("New timed record: " + timedRun + " in a row!"); confetti(); } timedRun = 0; } }
     [].forEach.call($("acts").children, function (x) {
       x.disabled = true;
-      if (x.dataset.a === b) x.classList.add("right");
-      else if (x.dataset.a === a) x.classList.add("wrong");
+      if (x.dataset.a === B.a) x.classList.add("right"); else if (x.dataset.a === a) x.classList.add("wrong");
     });
     var tb = $("table"); tb.classList.remove("win", "lose"); void tb.offsetWidth; tb.classList.add(right ? "win" : "lose");
     buzz(right ? 10 : [30, 40, 30]);
-    dealerPlay(function () { if (mode === "timed" && right && done) deal(); });
     if (right && sess.streak && sess.streak % 10 === 0) { confetti(); msg(sess.streak + " in a row! 🔥"); }
-    else if (right && sess.streak === S.best && sess.streak >= 5 && sess.streak % 5 === 0) confetti(.5);
-    var fb = $("fb"); fb.className = "fb"; fb.textContent = "";
-    var head = el("b", right ? "ok" : "no", right ? "Correct: " + NAME[b] + "." : (a ? "Wrong. " : "Time's up. ") + "Correct move: " + NAME[b] + ".");
-    fb.appendChild(head);
-    fb.appendChild(document.createTextNode(" " + longLabel(cur.key) + " vs dealer " + upName(cur.u) + "."));
-    fb.appendChild(el("span", "why", why(cur.key, cur.u)));
-    $("next").hidden = false; $("next").focus({ preventScroll: true });
+    var fb = $("fb"); fb.className = "fb"; fb.textContent = ""; cur.hadFb = true;
+    fb.appendChild(el("b", right ? "ok" : "no", right ? "Correct: " + NAME[B.a] + "." : (a ? "Wrong. " : "Time's up. ") + "Correct move: " + NAME[B.a] + "."));
+    fb.appendChild(document.createTextNode(" " + (cur.hands.length > 1 ? "Hand " + (cur.idx + 1) + ": " : "") + handLabel(h) + (h.cards.length > 2 ? " (" + h.cards.length + " cards)" : "") + " vs dealer " + upName(cur.u) + "."));
+    fb.appendChild(el("span", "why", B.why));
+    var rz = el("span", "reason"); rz.appendChild(el("b", "", "Why: ")); rz.appendChild(document.createTextNode(B.rs)); fb.appendChild(rz);
     score();
+    a = a || B.a;                                      /* on a timeout the correct move is played for you */
+    if (a === "H") {
+      addCard(h);
+      later(function () { if (dTotal(h.cards).t >= 21) h.done = true; nextDecision(); }, 700);
+    } else if (a === "S") { h.done = true; later(nextDecision, 250); }
+    else if (a === "D") { h.doubled = true; h.done = true; addCard(h); h.row.lastChild.classList.add("dbl"); later(nextDecision, 800); }
+    else if (a === "R") { h.surr = true; h.done = true; h.ph.classList.add("gone"); later(nextDecision, 400); }
+    else if (a === "P") {
+      var aces = val(h.cards[0]) === 11;
+      var nh = { cards: [h.cards.pop()], done: false, split: true, aces: aces };
+      h.split = true; h.aces = aces;
+      cur.hands.splice(cur.idx + 1, 0, nh);
+      renderHands();
+      later(nextDecision, 450);
+    }
   }
-
+  function revealHole(dh) {
+    var h = dh.children[1], c = cur.hole;
+    fillFace(h.querySelector(".face"), c);
+    h.classList.toggle("red", c.s === "♥" || c.s === "♦");
+    h.style.setProperty("--d", "-.32s"); h.classList.add("up");
+    dh.children[0].appendChild(el("span", "tag", "Upcard")); h.appendChild(el("span", "tag", "Hole"));
+    dh.classList.add("revealed");
+  }
+  function finishRound() {
+    cur.over = true; cur.locked = true; $("player").classList.add("over"); setActive(); setButtons(null); stopTimer(); $("timer").hidden = true;
+    var dh = $("dealer"), dt = $("dtot"), hand = [cur.d, cur.hole];
+    var live = cur.hands.some(function (h) { return !h.surr && dTotal(h.cards).t <= 21; });
+    revealHole(dh);
+    function show(final) {
+      var r = dTotal(hand);
+      dt.textContent = r.t > 21 ? "Dealer busts · " + r.t : (final ? "Dealer stands · " : "Dealer · ") + (r.soft && r.t < 21 && !final ? "soft " : "") + r.t;
+      dt.classList.toggle("bust", r.t > 21); dt.classList.add("on");
+    }
+    later(function step() {
+      var r = dTotal(hand);
+      if (live && (r.t < 17 || (r.t === 17 && r.soft))) {   /* H17: the dealer hits soft 17 */
+        show(false);
+        var n = card(); hand.push(n); dh.appendChild(cardEl(n, 0)); dh.classList.toggle("many", hand.length > 3);
+        later(step, 750);
+      } else { show(true); later(function () { settle(r.t); }, 450); }
+    }, 650);
+  }
+  function settle(dtot) {
+    var net = 0;
+    cur.hands.forEach(function (h) {
+      var p = dTotal(h.cards).t, bet = h.doubled ? 2 : 1, u, txt, cls;
+      if (h.surr) { u = -.5; txt = "Surrender −0.5"; cls = "l"; }
+      else if (p > 21) { u = -bet; txt = "Bust −" + bet; cls = "l"; }
+      else if (dtot > 21 || p > dtot) { u = bet; txt = "Win +" + bet; cls = "w"; }
+      else if (p < dtot) { u = -bet; txt = "Lose −" + bet; cls = "l"; }
+      else { u = 0; txt = "Push"; cls = "p"; }
+      net += u;
+      h.res = el("div", "res " + cls, txt); h.ph.appendChild(h.res);
+    });
+    sess.units += net; S.units = (S.units || 0) + net; S.rounds = (S.rounds || 0) + 1; save();
+    var fb = $("fb"); fb.classList.remove("idle"); if (fb.textContent === "") fb.textContent = "";
+    var line = el("span", "round " + (net > 0 ? "w" : net < 0 ? "l" : "p"), "Round " + (net > 0 ? "+" : net < 0 ? "−" : "±") + Math.abs(net) + (Math.abs(net) === 1 ? " unit" : " units") + (cur.allRight ? " · every decision correct" : ""));
+    fb.appendChild(line);
+    if (net > 0) buzz(15);
+    score();
+    $("next").hidden = false; $("next").focus({ preventScroll: true });
+    if (mode === "timed" && cur.allRight) later(deal, 1300);
+  }
+  function buzz(p) { if (navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} }
+  function paint() {
+    gen++; timers.forEach(clearTimeout); timers = []; stopTimer();
+    var dh = $("dealer"), ph = $("player"), tb = $("table");
+    dh.textContent = ""; ph.textContent = ""; ph.classList.remove("multi", "over"); tb.classList.remove("win", "lose"); dh.classList.remove("revealed", "many"); $("dtot").className = "tot dtot"; $("dtot").textContent = "";
+    var h = cur.hands[0], box = el("div", "ph act"), row = el("div", "hand");
+    box.appendChild(row); ph.appendChild(box); h.ph = box; h.row = row;
+    /* real dealing order: player, dealer up, player, dealer hole */
+    row.appendChild(cardEl(h.cards[0], 0));
+    dh.appendChild(cardEl(cur.d, .12));
+    row.appendChild(cardEl(h.cards[1], .24));
+    dh.appendChild(cardEl(card(), .36, true));
+    h.tot = el("div", "tot", handLabel(h)); box.appendChild(h.tot);
+    later(function () { h.tot.classList.add("on"); }, 500);
+    setButtons(null);
+    $("fb").className = "fb idle"; $("fb").textContent = "Dealing…";
+    $("next").hidden = true;
+  }
   /* lightweight confetti on a single canvas (transform-free, ~60fps, removes itself) */
   function confetti(scale) {
     if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -616,7 +785,8 @@
   }
   function score() {
     var extra = mode === "timed" ? " · Run <b>" + timedRun + "</b> (best " + S.tbest + ")" : " · Streak <b>" + sess.streak + "</b>";
-    $("sess").innerHTML = "Session <b>" + sess.ok + "/" + sess.n + "</b>" + extra;
+    var un = sess.units, us = (un > 0 ? "+" : un < 0 ? "−" : "") + Math.abs(un);
+    $("sess").innerHTML = "Decisions <b>" + sess.ok + "/" + sess.n + "</b>" + extra + " · Units <b class=\"" + (un > 0 ? "up" : un < 0 ? "dn" : "") + "\">" + us + "</b>";
   }
   var tWait = 0;
   function startTimer() {
@@ -626,7 +796,7 @@
       tStart = performance.now();
       (function step(now) {
         var f = 1 - (now - tStart) / (secs * 1000);
-        if (f <= 0) { bar.style.transform = "scaleX(0)"; answer(null); return; }
+        if (f <= 0) { bar.style.transform = "scaleX(0)"; act(null); return; }
         if (f < .3) tm.classList.add("low");
         bar.style.transform = "scaleX(" + f + ")"; tRaf = requestAnimationFrame(step);
       })(performance.now());
@@ -634,14 +804,14 @@
   }
   function stopTimer() { clearTimeout(tWait); cancelAnimationFrame(tRaf); }
 
-  [].forEach.call($("acts").children, function (b) { b.addEventListener("click", function () { answer(b.dataset.a); }); });
+  [].forEach.call($("acts").children, function (b) { b.addEventListener("click", function () { act(b.dataset.a); }); });
   $("next").onclick = deal;
   document.addEventListener("keydown", function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (!document.body.classList.contains("in") || (mode !== "play" && mode !== "timed")) return;
     var k = e.key.toUpperCase();
-    if (!done && "HSDPR".indexOf(k) > -1 && k.length === 1) { e.preventDefault(); answer(k); }
-    else if (done && (e.key === " " || e.key === "Enter")) { e.preventDefault(); deal(); }
+    if (cur && !cur.over && "HSDPR".indexOf(k) > -1 && k.length === 1) { e.preventDefault(); act(k); }
+    else if (cur && cur.over && (e.key === " " || e.key === "Enter")) { e.preventDefault(); deal(); }
   });
   function setFilter(f) {
     filter = f;
@@ -665,7 +835,7 @@
       $("speed").hidden = v !== "timed"; $("timer").hidden = v !== "timed";
       if (changed) { timedRun = 0; sess.streak = 0; }
       score();
-      if (changed || !cur || done) deal(); else if (v === "timed") startTimer();
+      if (changed || !cur || cur.over) deal(); else if (v === "timed" && !cur.locked) startTimer();
     } else { mode = v; if (v === "chart") chart(); else stats(); }
   }
   document.querySelector(".tabs").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) tab(b.dataset.v); });
@@ -694,6 +864,7 @@
             var info = $("cellinfo"); info.textContent = "";
             info.appendChild(el("b", "", longLabel(key) + " vs " + upName(u) + " → " + NAME[a] + ". "));
             info.appendChild(document.createTextNode(why(key, u)));
+            var rz = el("span", "reason"); rz.appendChild(el("b", "", "Why: ")); rz.appendChild(document.createTextNode(reason(key, u))); info.appendChild(rz);
             if (st) info.appendChild(document.createTextNode(" You: " + (st[0] - st[1]) + "/" + st[0] + " correct."));
           };
           g.appendChild(c);
@@ -720,6 +891,7 @@
       r.appendChild(el("span", "", x[1])); r.appendChild(m); r.appendChild(el("span", "", c[0] ? pct(c[1], c[0]) + "% · " + c[0] : "–"));
       rows.appendChild(r);
     });
+    var un = S.units || 0; $("net").textContent = S.rounds ? "Net result: " + (un > 0 ? "+" : un < 0 ? "−" : "") + Math.abs(un) + " units over " + S.rounds + " rounds (flat 1-unit bets)." : "";
     var ol = $("worst"); ol.textContent = "";
     var list = Object.keys(S.cells).map(function (ck) { return { ck: ck, c: S.cells[ck] }; }).filter(function (x) { return x.c[1] > 0; })
       .sort(function (a, b) { return b.c[1] - a.c[1] || (b.c[1] / b.c[0]) - (a.c[1] / a.c[0]); }).slice(0, 8);
@@ -736,7 +908,7 @@
     var b = $("reset");
     if (!b.classList.contains("arm")) { b.classList.add("arm"); b.textContent = "Tap again to reset"; clearTimeout(armT); armT = setTimeout(function () { b.classList.remove("arm"); b.textContent = "Reset stats"; }, 3000); return; }
     clearTimeout(armT); b.classList.remove("arm"); b.textContent = "Reset stats";
-    S = blank(); sess = { n: 0, ok: 0, streak: 0 }; timedRun = 0; save(); stats(); score(); msg("Stats reset.");
+    S = blank(); sess = { n: 0, ok: 0, streak: 0, units: 0 }; timedRun = 0; save(); stats(); score(); msg("Stats reset.");
   };
 
   /* ================= START ================= */
