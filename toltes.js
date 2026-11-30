@@ -11,7 +11,7 @@
     var lk = function (rel, href, x) { var l = document.createElement("link"); l.rel = rel; l.href = href; for (var k in (x || {})) l.setAttribute(k, x[k]); h.appendChild(l); };
     ["https://script.google.com", "https://script.googleusercontent.com", "https://www.gstatic.com", "https://firestore.googleapis.com"].forEach(function (u) { lk("preconnect", u, { crossorigin: "" }); });
     ["firebase-app.js", "firebase-auth.js", "firebase-firestore.js"].forEach(function (f) { lk("modulepreload", V + f); });
-    lk("modulepreload", "auth.js?v=10");
+    lk("modulepreload", "auth.js?v=11");
     lk("preload", "firebase-config.json", { as: "fetch", crossorigin: "anonymous" });
   } catch (e) {}
 })();

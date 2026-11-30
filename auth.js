@@ -75,6 +75,8 @@ function css() {
   @media (max-width: 640px) { .csk-u small { display: none; } }
   .csk-u button, #csk-lock button { font: inherit; font-weight: 700; cursor: pointer; border-radius: 999px; padding: 7px 14px; border: 1px solid currentColor; background: transparent; color: inherit; }
   .csk-u small { opacity: .75; font-weight: 600; }
+  .csk-u .csk-vault { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1px solid currentColor; color: inherit; text-decoration: none; transition: background .2s, color .2s, transform .15s; }
+  .csk-u .csk-vault:hover { background: #ff99cc; border-color: #ff99cc; color: #001f3d; transform: translateY(-1px); }
   .csk-u .csk-b { background: #003b95; border-color: #003b95; color: #fff; }
   #csk-lock { position: fixed; inset: 0; z-index: 99999; background: #001f3d; color: #fff; display: grid; place-items: center; padding: 20px; font-family: "Instrument Sans", system-ui, sans-serif; }
   #csk-lock .box { max-width: 420px; text-align: center; background: #003366; border: 3px solid #00305a; border-radius: 18px; padding: 28px 24px; }
@@ -99,7 +101,13 @@ function render() {
     if (CSK.role) {
       const sp = document.createElement("span"); sp.innerHTML = ""; const n = document.createElement("small"); n.textContent = (CSK.name.split(" ")[0] || CSK.user) + " · " + ROLES[CSK.role] + (CSK.modul ? " (" + MODULES[CSK.modul] + ")" : "") + (CSK.asszisztens && CSK.role !== "asszisztens" && CSK.role !== "bl" && CSK.role !== "gts" ? " + Asszisztens" : "") + (CSK.isAdmin ? " + Admin" : "");
       const b = document.createElement("button"); b.type = "button"; b.textContent = "Kilépés"; b.onclick = () => CSK.signOut().then(() => location.reload());
-      li.appendChild(n); li.appendChild(b);
+      li.appendChild(n);
+      if ((CSK.user || "").toLowerCase() === "csikos.mate.ovb@gmail.com") {   /* Vault: only for the owner's own account */
+        const v = document.createElement("a"); v.href = "vault.html"; v.className = "csk-vault"; v.title = "Vault"; v.setAttribute("aria-label", "Vault");
+        v.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="16" rx="2.5"/><circle cx="12" cy="11" r="4"/><path d="M12 7v1.2M12 13.8V15M8 11h1.2M14.8 11H16"/><path d="M6 19v2M18 19v2"/></svg>';
+        li.appendChild(v);
+      }
+      li.appendChild(b);
     } else {
       const b = document.createElement("button"); b.type = "button"; b.className = "csk-b"; b.textContent = "Belépés"; b.onclick = () => CSK.signIn().then(() => location.reload()).catch(e => toast("A belépés nem sikerült: " + (e && e.code || e)));
       li.appendChild(b);
