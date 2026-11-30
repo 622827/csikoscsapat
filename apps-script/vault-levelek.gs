@@ -11,7 +11,7 @@ var TULAJ = "csikos.mate.ovb@gmail.com";
 var API_KULCS = "AIzaSyDekvnHB2WjwfWg2PO_JK_P3z5FFTpWo4I";   // a Firebase nyilvános webes kulcsa (firebase-config.json), nem titok
 var SAJAT = ["csikos.mate.ovb@gmail.com", "csikosmate@ovb.hu", "csikosmateiroda@gmail.com"];
 var NAP = 90, MAX = 300, AI_KOR = 120, AI_CSOMAG = 15;
-var MODELLEK = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash"];
+var MODELLEK = ["gemini-4-hydrogen", "gemini-flash-latest", "gemini-2.5-flash"];   // az első elérhetőt használja
 var ROBOT = /(no-?reply|noreply|nevalaszolj|do-?not-?reply|donotreply|notification|ertesito|segito@|ugyfelszolgalat|service@|newsletter|hirlevel|mailer-daemon|postmaster|support@|billing|invoice|szamla@|news@|marketing|bounce|alerts?@|automat|info@)/i;
 var TEENDO_SZO = /(felsz[oó]l[ií]t|hat[aá]rid|tartoz[aá]s|fizet[eé]si eml[eé]keztet|esed[eé]kes|hi[aá]nyp[oó]tl|al[aá][ií]r|hozz[aá]j[aá]rul|k[eé]rj[uü]k|k[eé]rlek|s[uü]rg[oő]s|\bSOS\b|befizet|meghiúsul|felmond|v[eé]grehajt|behajt|lej[aá]r)/i;
 
