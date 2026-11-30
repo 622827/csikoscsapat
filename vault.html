@@ -120,6 +120,11 @@
   #mails .age { font-size: 11px; color: var(--muted); white-space: nowrap; }
   #mails .age.old { color: var(--warm); font-weight: 600; }
   #mails .sub { grid-column: 1 / -1; font-size: 12.5px; color: var(--ink); }
+  #mails .todo { grid-column: 1 / -1; font-size: 13.5px; font-weight: 600; color: var(--glow); line-height: 1.35; }
+  #mails .tags { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
+  #mails .tags i { font-style: normal; font-size: 10px; font-weight: 600; letter-spacing: .06em; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  #mails .tags i.p1 { color: #3a0f12; background: var(--warm); border-color: var(--warm); }
+  #mails .tags i.m { color: #ffe3a3; border-color: rgba(255, 227, 163, .4); }
   #mails .snip { grid-column: 1 / -1; font-size: 11.5px; color: var(--faint); line-height: 1.4; }
   #mails .act { grid-column: 1 / -1; display: flex; gap: 8px; margin-top: 4px; }
   #mails .act a, #mails .act button { font: 600 12px Inter, sans-serif; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 200, 185, .06); color: var(--ink); cursor: pointer; text-decoration: none; }
@@ -251,7 +256,7 @@
       <p id="hello"></p>
       <a class="tile" href="blackjack.html"><span class="ti">♠</span><span><b>Blackjack Trainer</b><small>Alapstratégia-gyakorló</small></span><span class="ar">→</span></a>
       <div class="dash">
-        <div class="dh"><b>Megválaszolatlan levelek</b><span id="cnt"></span><button type="button" class="lnk" id="refresh">Frissítés</button></div>
+        <div class="dh"><b>Teendős levelek</b><span id="cnt"></span><button type="button" class="lnk" id="refresh">Frissítés</button></div>
         <div id="apiset" hidden><input id="apiurl" type="url" placeholder="A Vault szkript …/exec címe"><button type="button" class="go" id="apisave">Mentés</button></div>
         <ul id="mails"></ul>
         <small class="stamp" id="stamp"></small>
@@ -450,21 +455,27 @@
   function rajzol(j) {
     var ul = $("mails"); ul.textContent = "";
     $("cnt").textContent = j.items.length ? j.items.length + " db" : "";
-    if (!j.items.length) { ul.appendChild(el("li", "empty", "Nincs megválaszolatlan levél. 🎉")); }
+    if (!j.items.length) { ul.appendChild(el("li", "empty", "Nincs teendős levél. 🎉")); }
     j.items.forEach(function (it) {
       var li = el("li");
       li.appendChild(el("div", "who", it.n));
       var n = Math.floor((Date.now() - it.d) / 864e5);
       li.appendChild(el("div", "age" + (n >= 3 ? " old" : ""), napja(it.d)));
+      if (it.t) li.appendChild(el("div", "todo", "→ " + it.t));
       li.appendChild(el("div", "sub", it.s));
       if (it.r) li.appendChild(el("div", "snip", it.r));
+      var tg = el("div", "tags");
+      if (it.p === 1) tg.appendChild(el("i", "p1", "SÜRGŐS"));
+      if (it.m) tg.appendChild(el("i", "m", "💰 PÉNZ"));
+      if (it.cc) tg.appendChild(el("i", "", "MÁSOLAT"));
+      if (tg.children.length) li.appendChild(tg);
       var act = el("div", "act");
       var a = el("a", "", "Megnyitás"); a.href = "https://mail.google.com/mail/u/?authuser=" + OWNER + "#all/" + it.id; a.target = "_blank"; a.rel = "noopener";
       var k = el("button", "", "✓ Kész"); k.type = "button";
-      k.onclick = function () { k.disabled = true; hivas({ a: "kesz", id: it.id, d: it.d }).then(function () { li.remove(); var m = ul.querySelectorAll("li:not(.empty)").length; $("cnt").textContent = m ? m + " db" : ""; if (!m) ul.appendChild(el("li", "empty", "Nincs megválaszolatlan levél. 🎉")); }).catch(function (e) { k.disabled = false; msg("Nem sikerült: " + e.message); }); };
+      k.onclick = function () { k.disabled = true; hivas({ a: "kesz", id: it.id, d: it.d }).then(function () { li.remove(); var m = ul.querySelectorAll("li:not(.empty)").length; $("cnt").textContent = m ? m + " db" : ""; if (!m) ul.appendChild(el("li", "empty", "Nincs teendős levél. 🎉")); }).catch(function (e) { k.disabled = false; msg("Nem sikerült: " + e.message); }); };
       act.appendChild(a); act.appendChild(k); li.appendChild(act); ul.appendChild(li);
     });
-    var t = new Date(j.at); $("stamp").textContent = "Frissítve: " + t.toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    var t = new Date(j.at); $("stamp").textContent = "Frissítve: " + t.toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) + (j.ai === false ? " · AI nélkül (egyszerű szűrés)" : j.ai ? " · AI-val válogatva" : "");
   }
   function levelek(friss) {
     if (!apiUrl()) { $("apiset").hidden = false; $("mails").textContent = ""; return; }

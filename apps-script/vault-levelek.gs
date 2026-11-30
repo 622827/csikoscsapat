@@ -1,16 +1,19 @@
-// Vault – megválaszolatlan levelek. Önálló Apps Script webalkalmazás (script.google.com → Új projekt, a csikos.mate.ovb@gmail.com fiókkal).
-// A vault.html hívja: kilistázza az elmúlt 90 nap leveleit, ahol valódi ember írt, és az utolsó üzenet nem tőled jött.
+// Vault – teendős levelek. Önálló Apps Script webalkalmazás (script.google.com, a csikos.mate.ovb@gmail.com fiókkal).
+// A vault.html hívja. Összegyűjti az elmúlt 90 nap levélváltásait, ahol az utolsó üzenet nem tőled jött,
+// és egy AI (Google Gemini) mindegyikről eldönti: kell-e neked tenned valamit (válasz, fizetés, aláírás, irat…), és mit, egy mondatban.
+// Az AI-döntést levélváltásonként egyszer kéri le és megjegyzi (új üzenet érkezésekor újra).
 // Védelem: a böngésző a Firebase belépési tokent küldi, a szkript a Google-lel ellenőrizteti, hogy a tulajdonos van-e belépve.
-// Titkos kulcs nincs, a fájl tehát nyugodtan lehet a repóban.
-// Telepítés: 1) Futtatás → „engedelyezes” (engedd meg a Gmail-hozzáférést)  2) Telepítés → Új telepítés → Webalkalmazás →
-//            Végrehajtás: Én → Hozzáférés: Bárki  3) a …/exec címet add meg a Vault oldalon (vagy írd be a vault.html API sorába).
-// A „reggeli” függvény naponta 6 óra körül előre összegyűjti a listát (az engedelyezes beállítja az időzítőt).
+// A Gemini-kulcs NEM a kódban van: Projektbeállítások → Szkripttulajdonságok → GEMINI_KULCS. Kulcs nélkül egyszerű kulcsszavas szűrés megy.
+// Telepítés: 1) Futtatás → „engedelyezes”  2) Bevezetés → Új bevezetés → Webalkalmazás → Végrehajtás: Én → Hozzáférés: Bárki.
+// Kódmódosítás után: Bevezetés → Bevezetések kezelése → ceruza → Verzió: Új verzió → Bevezetés (a cím ugyanaz marad).
 
 var TULAJ = "csikos.mate.ovb@gmail.com";
 var API_KULCS = "AIzaSyDekvnHB2WjwfWg2PO_JK_P3z5FFTpWo4I";   // a Firebase nyilvános webes kulcsa (firebase-config.json), nem titok
 var SAJAT = ["csikos.mate.ovb@gmail.com", "csikosmate@ovb.hu", "csikosmateiroda@gmail.com"];
-var NAP = 90, MAX = 300;
+var NAP = 90, MAX = 300, AI_KOR = 120, AI_CSOMAG = 15;
+var MODELLEK = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash"];
 var ROBOT = /(no-?reply|noreply|nevalaszolj|do-?not-?reply|donotreply|notification|ertesito|segito@|ugyfelszolgalat|service@|newsletter|hirlevel|mailer-daemon|postmaster|support@|billing|invoice|szamla@|news@|marketing|bounce|alerts?@|automat|info@)/i;
+var TEENDO_SZO = /(felsz[oó]l[ií]t|hat[aá]rid|tartoz[aá]s|fizet[eé]si eml[eé]keztet|esed[eé]kes|hi[aá]nyp[oó]tl|al[aá][ií]r|hozz[aá]j[aá]rul|k[eé]rj[uü]k|k[eé]rlek|s[uü]rg[oő]s|\bSOS\b|befizet|meghiúsul|felmond|v[eé]grehajt|behajt|lej[aá]r)/i;
 
 function doPost(e) {
   try {
@@ -21,9 +24,9 @@ function doPost(e) {
       if (!c) c = frissit();
       var k = kesz_();
       c.items = c.items.filter(function (x) { return !(k[x.id] >= x.d); });
-      return ki_({ ok: true, at: c.at, items: c.items });
+      return ki_({ ok: true, at: c.at, ai: c.ai, items: c.items });
     }
-    if (b.a === "kesz" && b.id) { var m = kesz_(); m[b.id] = +b.d || Date.now(); ment_(m); return ki_({ ok: true }); }
+    if (b.a === "kesz" && b.id) { var m = kesz_(); m[b.id] = +b.d || Date.now(); ment_("kesz", m); return ki_({ ok: true }); }
     return ki_({ ok: false, err: "Ismeretlen művelet." });
   } catch (x) { return ki_({ ok: false, err: String(x.message || x) }); }
 }
@@ -49,43 +52,110 @@ var SAJATN = SAJAT.map(norm_);
 function sajat_(a) { return SAJATN.indexOf(norm_(a)) > -1; }
 
 function frissit() {
+  var t0 = Date.now();
   var th = GmailApp.search("newer_than:" + NAP + "d -in:chats -category:promotions -category:social -category:forums", 0, MAX);
-  var all = GmailApp.getMessagesForThreads(th), items = [];
+  var all = GmailApp.getMessagesForThreads(th), jel = [];
   for (var i = 0; i < th.length; i++) {
     var ms = all[i], last = ms[ms.length - 1];
     var from = cimek_(last.getFrom())[0] || "";
-    if (!from || sajat_(from) || ROBOT.test(from)) continue;
-    if (!cimek_(last.getTo() + "," + last.getCc()).some(sajat_)) continue;   // csak ha neked szólt (nem titkos másolat)
-    try { if (last.getHeader("List-Unsubscribe")) continue; } catch (x) {}
-    var nev = String(last.getFrom()).replace(/<.*>/, "").replace(/"/g, "").trim() || from;
-    items.push({
-      id: th[i].getId(), d: last.getDate().getTime(), n: nev, e: from,
-      s: th[i].getFirstMessageSubject() || "(nincs tárgy)",
-      r: String(last.getPlainBody() || "").replace(/^>.*$/gm, "").replace(/\s+/g, " ").trim().slice(0, 140),
-      c: ms.length
+    if (!from || sajat_(from)) continue;
+    var to = cimek_(last.getTo()), cc = cimek_(last.getCc());
+    var kozvetlen = to.some(sajat_), masolat = !kozvetlen && cc.some(sajat_);
+    if (!kozvetlen && !masolat) continue;                       // titkos másolat / lista: kimarad
+    var targy = th[i].getFirstMessageSubject() || "(nincs tárgy)";
+    var szoveg = String(last.getPlainBody() || "").replace(/^>.*$/gm, "").replace(/\s+/g, " ").trim();
+    var robot = ROBOT.test(from);
+    if (!robot) { try { robot = !!last.getHeader("List-Unsubscribe"); } catch (x) {} }
+    var szo = TEENDO_SZO.test(targy + " " + szoveg.slice(0, 1500));
+    if (robot && !szo) continue;                                // automata levél, teendőre utaló szó nélkül
+    jel.push({
+      id: th[i].getId(), d: last.getDate().getTime(),
+      n: String(last.getFrom()).replace(/<.*>/, "").replace(/"/g, "").trim() || from, e: from,
+      s: targy, r: szoveg.slice(0, 140), c: ms.length, cc: masolat, robot: robot, szo: szo,
+      _t: szoveg.slice(0, 900)
     });
   }
-  items.sort(function (a, b) { return a.d - b.d; });   // a legrégebben váró van legfelül
-  var c = { at: Date.now(), items: items };
+
+  // AI-döntés (ami még nincs a tárban, vagy azóta új üzenet jött)
+  var kulcs = PropertiesService.getScriptProperties().getProperty("GEMINI_KULCS");
+  var tar = tar_("ai"), uj = jel.filter(function (x) { return !(tar[x.id] && tar[x.id].d >= x.d); }).slice(0, AI_KOR);
+  var aiOk = !!kulcs;
+  if (kulcs) {
+    for (var j = 0; j < uj.length && Date.now() - t0 < 240000; j += AI_CSOMAG) {
+      try { mitTegyek_(kulcs, uj.slice(j, j + AI_CSOMAG), tar); } catch (x) { aiOk = false; Logger.log("AI hiba: " + x); break; }
+    }
+    ment_("ai", tar);
+  }
+
+  var items = [];
+  jel.forEach(function (x) {
+    var a = tar[x.id] && tar[x.id].d >= x.d ? tar[x.id] : null;
+    if (a) { if (!a.k) return; x.t = a.t; x.p = a.p; x.m = a.m; }   // az AI szerint nincs teendő: kimarad
+    else if (kulcs) { if (x.cc && !x.szo) return; x.p = x.szo ? 1 : 2; }   // még nem ért oda az AI: becslés
+    else { if (x.cc && !x.szo) return; x.p = x.szo ? 1 : 2; }
+    delete x._t; delete x.robot; items.push(x);
+  });
+  items.sort(function (a, b) { return (a.p || 2) - (b.p || 2) || a.d - b.d; });   // fontosság, azon belül a legrégebben váró elöl
+  var c = { at: Date.now(), ai: aiOk, items: items };
   try { CacheService.getScriptCache().put("lista", JSON.stringify(c), 21600); } catch (x) {}
   return c;
 }
 
+// Egy csomag levélről megkérdezi a Geminit: kell-e tenni valamit, mit, mennyire fontos, van-e benne pénz.
+function mitTegyek_(kulcs, csomag, tar) {
+  var lev = csomag.map(function (x, i) {
+    return "#" + i + "\nFeladó: " + x.n + " <" + x.e + ">" + (x.cc ? " (Máté csak MÁSOLATBAN)" : "") +
+      "\nTárgy: " + x.s + "\nUtolsó üzenet: " + x._t;
+  }).join("\n\n");
+  var kerdes = "Csikós Máté pénzügyi tanácsadó (OVB), csapatvezető, saját cégei is vannak. Az alábbi levélváltásokban az utolsó üzenet nem tőle jött.\n" +
+    "Mindegyikről döntsd el: kell-e Máténak MOST tennie valamit (válaszolni, visszahívni, fizetni, aláírni, iratot küldeni, döntenie, továbbadnia)? " +
+    "Nem kell, ha csak tájékoztatás, visszaigazolás, köszönet, hírlevél, reklám, vagy ha a kérés másnak szól.\n" +
+    "Válasz JSON-tömbben, levelenként: {\"i\": sorszám, \"k\": true/false (kell-e tennie), \"t\": a teendő magyarul, felszólító módban, max 12 szó (ha k=false, üres), " +
+    "\"p\": 1 = sürgős vagy pénz/határidő/ügyfél, 2 = normál, 3 = ráér, \"m\": true ha pénz forog kockán (ügyfél, jutalék, fizetés, tartozás)}.\n\n" + lev;
+  var valasz = null, hiba = "";
+  for (var mi = 0; mi < MODELLEK.length && !valasz; mi++) {
+    var r = UrlFetchApp.fetch("https://generativelanguage.googleapis.com/v1beta/models/" + MODELLEK[mi] + ":generateContent?key=" + encodeURIComponent(kulcs), {
+      method: "post", contentType: "application/json", muteHttpExceptions: true,
+      payload: JSON.stringify({ contents: [{ role: "user", parts: [{ text: kerdes }] }], generationConfig: { temperature: 0.1, responseMimeType: "application/json" } })
+    });
+    if (r.getResponseCode() === 200) {
+      var j = JSON.parse(r.getContentText());
+      var txt = (((j.candidates || [])[0] || {}).content || {}).parts;
+      valasz = JSON.parse(txt && txt[0] && txt[0].text || "[]");
+    } else { hiba = r.getResponseCode() + " " + r.getContentText().slice(0, 200); if (r.getResponseCode() !== 404) break; }
+  }
+  if (!valasz) throw new Error("Gemini: " + hiba);
+  (Array.isArray(valasz) ? valasz : []).forEach(function (v) {
+    var x = csomag[+v.i]; if (!x) return;
+    tar[x.id] = { d: x.d, k: !!v.k, t: String(v.t || "").slice(0, 120), p: [1, 2, 3].indexOf(+v.p) > -1 ? +v.p : 2, m: !!v.m };
+  });
+}
+
 function olvas_() { var s = CacheService.getScriptCache().get("lista"); return s ? JSON.parse(s) : null; }
-function kesz_() { return JSON.parse(PropertiesService.getScriptProperties().getProperty("kesz") || "{}"); }
-function ment_(m) {
+// A szkript-tulajdonság értéke legfeljebb ~9 KB lehet, ezért a nagy tárakat darabokban mentjük (nev_db, nev_0, nev_1, …).
+function tar_(nev) {
+  var pr = PropertiesService.getScriptProperties(), db = +pr.getProperty(nev + "_db") || 0, s = "";
+  for (var i = 0; i < db; i++) s += pr.getProperty(nev + "_" + i) || "";
+  try { return JSON.parse(s || "{}"); } catch (x) { return {}; }
+}
+function kesz_() { return tar_("kesz"); }
+function ment_(nev, m) {
   var hatar = Date.now() - (NAP + 10) * 864e5;
-  Object.keys(m).forEach(function (k) { if (m[k] < hatar) delete m[k]; });
-  PropertiesService.getScriptProperties().setProperty("kesz", JSON.stringify(m));
+  Object.keys(m).forEach(function (k) { var v = m[k]; if ((typeof v === "number" ? v : v.d) < hatar) delete m[k]; });
+  var pr = PropertiesService.getScriptProperties(), s = JSON.stringify(m), reg = +pr.getProperty(nev + "_db") || 0, o = {}, db = 0;
+  for (var i = 0; i < s.length; i += 8000) o[nev + "_" + (db++)] = s.slice(i, i + 8000);
+  o[nev + "_db"] = String(db);
+  pr.setProperties(o);
+  for (var j = db; j < reg; j++) pr.deleteProperty(nev + "_" + j);
 }
 function ki_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 function reggeli() { frissit(); }
 
-// Egyszer futtasd le a szerkesztőben: engedélyt kér, beállítja a reggeli időzítőt, és kiírja, hány levél vár.
+// Egyszer futtasd le a szerkesztőben: engedélyt kér, beállítja a 2 óránkénti előkészítést, és kiírja, hány teendős levél van.
 function engedelyezes() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "reggeli") ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger("reggeli").timeBased().everyDays(1).atHour(6).create();
-  UrlFetchApp.fetch("https://www.google.com", { muteHttpExceptions: true });
-  Logger.log("Megválaszolatlan levelek: " + frissit().items.length);
+  ScriptApp.newTrigger("reggeli").timeBased().everyHours(2).create();
+  var c = frissit();
+  Logger.log("Teendős levelek: " + c.items.length + (c.ai ? " (AI-val válogatva)" : " (AI nélkül – nincs vagy hibás a GEMINI_KULCS)"));
 }
