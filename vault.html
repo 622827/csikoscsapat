@@ -40,10 +40,12 @@
 
   /* lámpa */
   .lampwrap { position: relative; height: min(78vh, 640px); display: flex; justify-content: center; }
-  .cone { position: absolute; top: 25%; left: 50%; width: 140%; height: 85%; transform: translateX(-50%); background: radial-gradient(60% 80% at 50% 0%, rgba(255, 180, 150, .38), rgba(255, 150, 130, .10) 55%, rgba(0, 0, 0, 0) 75%); clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%); opacity: var(--lit); transition: opacity .7s; pointer-events: none; }
   .halo { position: absolute; top: 4%; left: 50%; width: 360px; height: 260px; transform: translateX(-50%); background: radial-gradient(closest-side, rgba(255, 190, 160, .45), rgba(255, 190, 160, 0)); opacity: var(--lit); transition: opacity .7s; pointer-events: none; }
   svg.lamp { position: relative; height: 100%; width: auto; overflow: visible; }
-  .shade-lit { opacity: var(--lit); transition: opacity .7s; }
+  .shade-lit { opacity: var(--lit); }
+  .fil { opacity: var(--fil, 1); }
+  .halo, .bokeh i { transition: none !important; }
+  .lightcone { opacity: calc(var(--lit) * .95); mix-blend-mode: screen; }
   .chain { cursor: grab; }
   .chain:active { cursor: grabbing; }
   .chain:focus { outline: none; }
@@ -146,44 +148,70 @@
 <main class="stage">
   <div class="lampwrap">
     <div class="halo"></div>
-    <div class="cone"></div>
     <svg class="lamp" viewBox="0 0 300 640" aria-label="Állólámpa – a zsinór meghúzásával fel- és lekapcsolható">
       <defs>
-        <linearGradient id="shOff" x1="0" x2="1"><stop offset="0" stop-color="#6e3a38"/><stop offset=".5" stop-color="#8a4d48"/><stop offset="1" stop-color="#5a2e2d"/></linearGradient>
-        <linearGradient id="shOn" x1="0" x2="1"><stop offset="0" stop-color="#e9958a"/><stop offset=".5" stop-color="#ffc2b1"/><stop offset="1" stop-color="#d97c72"/></linearGradient>
-        <linearGradient id="brass" x1="0" x2="1"><stop offset="0" stop-color="#7a5a2c"/><stop offset=".45" stop-color="#d8b26a"/><stop offset="1" stop-color="#6b4c22"/></linearGradient>
-        <linearGradient id="wood" x1="0" x2="1"><stop offset="0" stop-color="#4a2516"/><stop offset=".5" stop-color="#8a4a2c"/><stop offset="1" stop-color="#3e1f12"/></linearGradient>
-        <radialGradient id="bulb"><stop offset="0" stop-color="#fff4e6"/><stop offset=".6" stop-color="#ffd2b8"/><stop offset="1" stop-color="#ffb59a" stop-opacity="0"/></radialGradient>
-        <pattern id="pleat" width="9" height="10" patternUnits="userSpaceOnUse"><rect width="9" height="10" fill="none"/><line x1="0" y1="0" x2="0" y2="10" stroke="rgba(80,20,20,.28)" stroke-width="1.4"/></pattern>
+        <linearGradient id="shOff" x1="0" x2="1"><stop offset="0" stop-color="#4e2826"/><stop offset=".45" stop-color="#7a4440"/><stop offset="1" stop-color="#3f2120"/></linearGradient>
+        <linearGradient id="shOn" x1="0" x2="1"><stop offset="0" stop-color="#d9837a"/><stop offset=".42" stop-color="#ffd0c0"/><stop offset=".6" stop-color="#ffc0ad"/><stop offset="1" stop-color="#c86c63"/></linearGradient>
+        <radialGradient id="shGlow" gradientUnits="userSpaceOnUse" cx="150" cy="128" r="120" fx="150" fy="134"><stop offset="0" stop-color="#fff6ea" stop-opacity=".95"/><stop offset=".35" stop-color="#ffe0cc" stop-opacity=".55"/><stop offset="1" stop-color="#ffb59a" stop-opacity="0"/></radialGradient>
+        <linearGradient id="shRim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset=".25" stop-color="#000" stop-opacity="0"/><stop offset=".85" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient>
+        <linearGradient id="inner" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7ee"/><stop offset="1" stop-color="#ffc9b0"/></linearGradient>
+        <linearGradient id="brass" x1="0" x2="1"><stop offset="0" stop-color="#6b4c22"/><stop offset=".38" stop-color="#e6c27a"/><stop offset=".55" stop-color="#b8904a"/><stop offset="1" stop-color="#5a3f1c"/></linearGradient>
+        <radialGradient id="bead" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff1c8"/><stop offset=".35" stop-color="#d9b06a"/><stop offset="1" stop-color="#6b4c22"/></radialGradient>
+        <linearGradient id="wood" x1="0" x2="1"><stop offset="0" stop-color="#3e1f12"/><stop offset=".45" stop-color="#8a4a2c"/><stop offset="1" stop-color="#341a0f"/></linearGradient>
+        <radialGradient id="bulb"><stop offset="0" stop-color="#fffaf0"/><stop offset=".45" stop-color="#ffe0c4"/><stop offset="1" stop-color="#ffb59a" stop-opacity="0"/></radialGradient>
+        <radialGradient id="filament"><stop offset="0" stop-color="#ffb070"/><stop offset="1" stop-color="#ff7a3c" stop-opacity="0"/></radialGradient>
+        <linearGradient id="coneG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd2b8" stop-opacity=".62"/><stop offset=".18" stop-color="#ffb89c" stop-opacity=".34"/><stop offset=".6" stop-color="#ff9e88" stop-opacity=".12"/><stop offset="1" stop-color="#ff9080" stop-opacity="0"/></linearGradient>
+        <radialGradient id="pool" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffc4a8" stop-opacity=".5"/><stop offset=".55" stop-color="#ff9e88" stop-opacity=".16"/><stop offset="1" stop-color="#ff9e88" stop-opacity="0"/></radialGradient>
+        <linearGradient id="spec" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff6e0" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <pattern id="pleat" width="8" height="10" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="0" y2="10" stroke="rgba(70,15,15,.22)" stroke-width="1.2"/><line x1="2.4" y1="0" x2="2.4" y2="10" stroke="rgba(255,240,230,.10)" stroke-width="1"/></pattern>
+        <filter id="soft" x="-30%" y="-10%" width="160%" height="130%"><feGaussianBlur stdDeviation="7"/></filter>
+        <filter id="blur2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
+        <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="9"/></filter>
+        <clipPath id="shadeClip"><path d="M95 22 H205 L248 140 H52 Z"/></clipPath>
       </defs>
+      <!-- fénykúp és fényfolt a padlón (a lámpa mögött) -->
+      <g class="lightcone" pointer-events="none">
+        <path d="M60 140 L240 140 L360 650 L-60 650 Z" fill="url(#coneG)" filter="url(#soft)"/>
+        <ellipse cx="150" cy="632" rx="190" ry="22" fill="url(#pool)"/>
+      </g>
       <!-- finial -->
       <rect x="147" y="2" width="6" height="14" rx="2" fill="url(#brass)"/>
-      <!-- ernyő -->
+      <!-- ernyő: kikapcsolt alap, áttetsző izzás, redők, peremárnyék -->
       <path d="M95 22 H205 L248 140 H52 Z" fill="url(#shOff)"/>
       <path class="shade-lit" d="M95 22 H205 L248 140 H52 Z" fill="url(#shOn)"/>
-      <path d="M95 22 H205 L248 140 H52 Z" fill="url(#pleat)"/>
-      <path d="M95 22 H205" stroke="#c98d80" stroke-width="3" stroke-linecap="round"/>
-      <path d="M52 140 H248" stroke="#c98d80" stroke-width="5" stroke-linecap="round"/>
-      <ellipse class="shade-lit" cx="150" cy="142" rx="92" ry="9" fill="url(#bulb)"/>
-      <!-- foglalat és rúd -->
+      <g clip-path="url(#shadeClip)">
+        <ellipse class="shade-lit" cx="150" cy="132" rx="120" ry="80" fill="url(#shGlow)"/>
+        <rect x="40" y="20" width="220" height="125" fill="url(#pleat)"/>
+        <rect x="40" y="20" width="220" height="125" fill="url(#shRim)"/>
+      </g>
+      <path d="M95 22 H205" stroke="#b77d70" stroke-width="3" stroke-linecap="round"/>
+      <!-- az ernyő belseje alulról, az izzóval -->
+      <ellipse cx="150" cy="140" rx="98" ry="9" fill="#2a1414"/>
+      <ellipse class="shade-lit" cx="150" cy="140" rx="96" ry="8" fill="url(#inner)"/>
+      <ellipse class="fil" cx="150" cy="139" rx="26" ry="9" fill="url(#filament)" filter="url(#blur2)"/>
+      <ellipse class="shade-lit" cx="150" cy="139" rx="22" ry="7" fill="url(#bulb)"/>
+      <ellipse class="shade-lit" cx="150" cy="138" rx="70" ry="30" fill="url(#bulb)" filter="url(#glow)" opacity=".7"/>
+      <path d="M52 140 H248" stroke="#c98d80" stroke-width="4" stroke-linecap="round"/>
+      <!-- foglalat és rúd (felül fényes, lefelé sötétedik) -->
       <rect x="140" y="140" width="20" height="22" rx="4" fill="url(#brass)"/>
       <rect x="146" y="160" width="8" height="300" fill="url(#brass)"/>
+      <rect class="shade-lit" x="148.6" y="162" width="1.6" height="150" fill="url(#spec)" opacity=".8"/>
       <rect x="139" y="300" width="22" height="12" rx="3" fill="url(#brass)"/>
       <rect x="138" y="452" width="24" height="30" rx="5" fill="url(#brass)"/>
-      <!-- zsinór -->
-      <g class="chain" id="chain" role="button" tabindex="0" aria-label="Lámpa kapcsoló">
-        <rect x="96" y="220" width="90" height="130" fill="transparent"/>
-        <g>
-          <path id="cord" d="M158 156 C150 200 136 240 136 300" stroke="#d8b26a" stroke-width="1.6" fill="none" stroke-dasharray="2 3"/>
-          <circle id="knob" cx="136" cy="304" r="5" fill="url(#brass)"/>
-        </g>
-      </g>
-      <!-- háromláb -->
+      <!-- háromláb, puha árnyékokkal -->
+      <ellipse cx="150" cy="634" rx="120" ry="7" fill="rgba(0,0,0,.42)" filter="url(#blur2)"/>
       <path d="M145 478 L72 628" stroke="url(#wood)" stroke-width="9" stroke-linecap="round"/>
       <path d="M155 478 L228 628" stroke="url(#wood)" stroke-width="9" stroke-linecap="round"/>
       <path d="M150 480 L150 618" stroke="url(#wood)" stroke-width="8" stroke-linecap="round"/>
       <circle cx="72" cy="629" r="5" fill="url(#brass)"/><circle cx="228" cy="629" r="5" fill="url(#brass)"/><circle cx="150" cy="620" r="5" fill="url(#brass)"/>
-      <ellipse cx="150" cy="634" rx="110" ry="6" fill="rgba(0,0,0,.35)"/>
+      <!-- kapcsoló: golyós lánc (fizikai szimuláció a szkriptben) -->
+      <g class="chain" id="chain" role="button" tabindex="0" aria-label="Lámpa kapcsoló – húzd le">
+        <circle id="hit" cx="158" cy="300" r="34" fill="transparent"/>
+        <rect x="155" y="152" width="7" height="8" rx="2" fill="url(#brass)"/>
+        <path id="cord" d="" stroke="#8a6a32" stroke-width=".9" fill="none"/>
+        <g id="beads"></g>
+        <g id="knob"><path d="M0 -2 C3.2 0 5.6 5 5.6 9 C5.6 13 3 15.5 0 15.5 C-3 15.5 -5.6 13 -5.6 9 C-5.6 5 -3.2 0 0 -2Z" fill="url(#bead)" stroke="#5a3f1c" stroke-width=".6"/><ellipse cx="-1.8" cy="7" rx="1.2" ry="2.6" fill="#fff4d6" opacity=".7"/></g>
+      </g>
     </svg>
     <div class="hint" id="hint">Pull again to dim</div>
   </div>
@@ -248,53 +276,131 @@
     bk.appendChild(d);
   }
 
-  /* lámpa ki/be: a zsinórt le kell húzni (egérrel vagy ujjal), elengedéskor kapcsol */
-  var on = true, chain = $("chain"), cord = $("cord"), knob = $("knob"), svg = chain.ownerSVGElement;
-  var MAX = 70, NEED = 34, drag = null, cur = 0, raf = 0;
-  function setPull(y, x) {
-    cur = y; x = x || 0;
-    cord.setAttribute("d", "M158 156 C150 200 " + (136 + x * .5) + " " + (240 + y * .6) + " " + (136 + x) + " " + (300 + y));
-    knob.setAttribute("cx", 136 + x); knob.setAttribute("cy", 304 + y);
+  /* ===== Lámpa: golyós lánc (Verlet-szimuláció), rugós kapcsoló szerkezet, izzó felfűtés/utánizzás ===== */
+  var on = true, chain = $("chain"), svg = chain.ownerSVGElement, NS = "http://www.w3.org/2000/svg";
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var AX = 158.5, AY = 160, N = 14, SEG = 8.8, REACH = N * SEG;
+  var G = 0.42, DAMP = 0.992, ITER = 14;
+  var SMAX = 13, SCLICK = 8.5, SRESET = 2.5;          /* a kapcsoló rugós útja (svg egység), kattanási és visszaállási pont */
+  var P = [], beadEls = [], cordEl = $("cord"), knobEl = $("knob"), hitEl = $("hit"), beadsG = $("beads");
+  var s = 0, sv = 0, latched = false, drag = null, raf = 0;
+  for (var i = 0; i <= N; i++) {
+    var x0 = AX + Math.sin(i / N * 1.2) * 6, y0 = AY + i * SEG;
+    P.push({ x: x0, y: y0, px: x0 - (i / N) * 2.5, py: y0 });   /* kis kezdő lendület: betöltéskor finoman leng */
+    if (i > 0 && i < N) { var c = document.createElementNS(NS, "circle"); c.setAttribute("r", "2.15"); c.setAttribute("fill", "url(#bead)"); beadsG.appendChild(c); beadEls.push(c); }
   }
-  function svgY(e) { var m = svg.getScreenCTM(); return m ? { y: e.clientY / m.d, x: e.clientX / m.a } : { y: e.clientY, x: e.clientX }; }
+  function toSvg(e) { var pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; var m = svg.getScreenCTM(); return m ? pt.matrixTransform(m.inverse()) : { x: 0, y: 0 }; }
+
+  function step() {
+    var ay = AY + s, i, k, a, b, dx, dy, d, diff;
+    /* a kapcsoló szerkezete: rugó + csillapítás, húzás közben a lánc feszítése tartja lent */
+    if (drag) {
+      var tx = drag.x - AX, ty = drag.y - AY, dist = Math.sqrt(tx * tx + ty * ty), ex = dist - REACH;
+      var want = ex > 0 ? SMAX * (1 - Math.exp(-ex / 16)) : 0;
+      sv += (want - s) * 0.35; sv *= 0.55;
+    } else { sv += -s * 0.28; sv *= 0.72; }
+    s += sv; if (s < 0) { s = 0; sv = 0; } if (s > SMAX + 2) { s = SMAX + 2; sv = 0; }
+    if (!latched && s >= SCLICK) { latched = true; s += 1.2; flip(); }          /* kattanás: a reteszelés kicsit „beugrik” */
+    if (latched && !drag && s <= SRESET) { latched = false; tick(false); }       /* visszaengedéskor halk második kattanás */
+    /* integrálás */
+    for (i = 1; i <= N; i++) {
+      var p = P[i], vx = (p.x - p.px) * DAMP, vy = (p.y - p.py) * DAMP;
+      p.px = p.x; p.py = p.y; p.x += vx; p.y += vy + G * (i === N ? 1.6 : 1);   /* a fogantyú nehezebb */
+    }
+    /* kényszerek: merev lánc, rögzített felfüggesztés, húzott fogantyú */
+    for (k = 0; k < ITER; k++) {
+      P[0].x = AX; P[0].y = ay;
+      if (drag) {
+        var hx = drag.x - AX, hy = drag.y - ay, hd = Math.sqrt(hx * hx + hy * hy) || 1, lim = REACH * 0.999;
+        if (hd > lim) { hx = hx / hd * lim; hy = hy / hd * lim; }
+        P[N].x = AX + hx; P[N].y = ay + hy;
+      }
+      for (i = 0; i < N; i++) {
+        a = P[i]; b = P[i + 1]; dx = b.x - a.x; dy = b.y - a.y; d = Math.sqrt(dx * dx + dy * dy) || 1e-4;
+        if (d <= SEG) continue;                      /* a lánc összecsúszhat, de nem nyúlik */
+        diff = (d - SEG) / d;
+        if (i === 0) { b.x -= dx * diff; b.y -= dy * diff; }
+        else if (drag && i + 1 === N) { a.x += dx * diff; a.y += dy * diff; }
+        else { a.x += dx * diff * .5; a.y += dy * diff * .5; b.x -= dx * diff * .5; b.y -= dy * diff * .5; }
+      }
+    }
+    /* a lánc nem mehet az ernyő / rúd mögé (egyszerű ütközés a rúddal) */
+    for (i = 1; i <= N; i++) { var r = P[i]; if (r.y > 162 && r.y < 452 && r.x > 145 && r.x < 155) { r.x = r.x < 150 ? 145 : 155; } }
+    draw();
+    var e = Math.abs(sv) + Math.abs(s > .05 ? s : 0);
+    for (i = 1; i <= N; i++) e += Math.abs(P[i].x - P[i].px) + Math.abs(P[i].y - P[i].py);
+    raf = (drag || e > 0.02) ? requestAnimationFrame(step) : 0;
+  }
+  function draw() {
+    var d = "M" + P[0].x.toFixed(2) + " " + P[0].y.toFixed(2);
+    for (var i = 1; i <= N; i++) { d += " L" + P[i].x.toFixed(2) + " " + P[i].y.toFixed(2); if (i < N) { beadEls[i - 1].setAttribute("cx", P[i].x.toFixed(2)); beadEls[i - 1].setAttribute("cy", P[i].y.toFixed(2)); } }
+    cordEl.setAttribute("d", d);
+    var l = P[N], m = P[N - 1], ang = Math.atan2(l.y - m.y, l.x - m.x) * 180 / Math.PI - 90;
+    knobEl.setAttribute("transform", "translate(" + l.x.toFixed(2) + " " + l.y.toFixed(2) + ") rotate(" + ang.toFixed(1) + ")");
+    hitEl.setAttribute("cx", l.x.toFixed(1)); hitEl.setAttribute("cy", (l.y + 4).toFixed(1));
+  }
+  function wake() { if (!raf) raf = requestAnimationFrame(step); }
+
+  /* hang: rövid, halk mechanikus kattanás (Web Audio, külső fájl nélkül) */
+  var ac = null;
+  function tick(down) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      var t = ac.currentTime, len = Math.floor(ac.sampleRate * 0.025), buf = ac.createBuffer(1, len, ac.sampleRate), ch = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 6);
+      var src = ac.createBufferSource(); src.buffer = buf;
+      var bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = down ? 2300 : 3400; bp.Q.value = 3.5;
+      var g = ac.createGain(); g.gain.setValueAtTime(down ? 0.5 : 0.22, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+      src.connect(bp); bp.connect(g); g.connect(ac.destination); src.start(t);
+      var o = ac.createOscillator(), og = ac.createGain(); o.frequency.value = down ? 1850 : 2600;   /* fémes csengés */
+      og.gain.setValueAtTime(down ? 0.05 : 0.025, t); og.gain.exponentialRampToValueAtTime(0.0005, t + 0.09);
+      o.connect(og); og.connect(ac.destination); o.start(t); o.stop(t + 0.1);
+    } catch (e) {}
+  }
+
+  /* izzó: bekapcsoláskor pár tized mp alatt felfűt (enyhe vibrálással), kikapcsoláskor a szál még narancsosan utánizzik */
+  var lit = 1, fil = 1, lraf = 0;
+  function animLight(to) {
+    cancelAnimationFrame(lraf);
+    var l0 = lit, f0 = fil, t0 = performance.now(), dur = reduce ? 1 : (to ? 520 : 260), fdur = reduce ? 1 : (to ? 300 : 900);
+    (function f(now) {
+      var k = Math.min(1, (now - t0) / dur), kf = Math.min(1, (now - t0) / fdur);
+      var e = to ? 1 - Math.pow(1 - k, 3) : k * k;
+      lit = l0 + (to - l0) * e;
+      if (to && k < .5 && !reduce) lit *= 0.9 + 0.1 * Math.sin(k * 70);
+      fil = f0 + (to - f0) * (to ? kf : kf * kf);
+      root.style.setProperty("--lit", lit.toFixed(3)); root.style.setProperty("--fil", Math.max(0, fil).toFixed(3));
+      if (k < 1 || kf < 1) lraf = requestAnimationFrame(f);
+    })(t0);
+  }
   function flip() {
     on = !on;
-    root.style.setProperty("--lit", on ? 1 : 0);
+    animLight(on ? 1 : 0);
     body.classList.toggle("off", !on);
     $("pill").textContent = on ? "LIT" : "DIM";
     $("hint").textContent = on ? "Pull again to dim" : "Pull to light up";
     $("tag").textContent = on ? "The light’s on for you." : "Lights out. Pull the cord.";
-    if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
+    tick(true);
+    if (navigator.vibrate) try { navigator.vibrate([10, 40, 6]); } catch (e) {}
   }
-  function springBack() {   /* rugózva visszaugrik */
-    var y = cur, x = 0, v = 0, vx = 0;
-    cancelAnimationFrame(raf);
-    (function step() {
-      v = (v - y * .22) * .72; y += v;
-      if (Math.abs(y) < .3 && Math.abs(v) < .3) { setPull(0); return; }
-      setPull(y, x); raf = requestAnimationFrame(step);
-    })();
-  }
+
   chain.addEventListener("pointerdown", function (e) {
-    e.preventDefault(); cancelAnimationFrame(raf);
-    var p = svgY(e); drag = { y: p.y - cur, x: p.x, done: false };
+    e.preventDefault(); var p = toSvg(e); drag = { x: p.x, y: p.y };
     try { chain.setPointerCapture(e.pointerId); } catch (er) {}
+    wake();
   });
-  chain.addEventListener("pointermove", function (e) {
-    if (!drag) return;
-    var p = svgY(e), dy = p.y - drag.y;
-    dy = dy < 0 ? 0 : dy > MAX ? MAX + (dy - MAX) * .15 : dy;   /* a végén megfeszül */
-    var dx = Math.max(-14, Math.min(14, (p.x - drag.x) * .35));
-    setPull(dy, dx);
-    if (!drag.done && dy >= NEED) { drag.done = true; flip(); }   /* kattanás, amikor elég mélyre húzta */
-  });
-  function release() { if (!drag) return; drag = null; springBack(); }
+  chain.addEventListener("pointermove", function (e) { if (!drag) return; var p = toSvg(e); drag.x = p.x; drag.y = p.y; });
+  function release() { if (!drag) return; drag = null; wake(); }   /* elengedve a lánc a saját lendületével leng vissza */
   chain.addEventListener("pointerup", release);
   chain.addEventListener("pointercancel", release);
   chain.addEventListener("lostpointercapture", release);
   chain.addEventListener("keydown", function (e) {   /* billentyűzetről: Enter / szóköz */
-    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setPull(NEED + 4); flip(); setTimeout(springBack, 120); }
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault(); var l = P[N]; drag = { x: l.x, y: AY + REACH + 40 }; wake();
+    setTimeout(function () { drag = null; wake(); }, 160);
   });
+  draw(); wake();
+  if (!reduce) setInterval(function () { if (on && !drag && !document.hidden) { P[N].px -= (Math.random() - .5) * 0.8; wake(); } }, 4200);   /* alig érezhető légmozgás */
 
   /* jelszó megjelenítése */
   $("eye").onclick = function () { var p = $("pw"); p.type = p.type === "password" ? "text" : "password"; };
