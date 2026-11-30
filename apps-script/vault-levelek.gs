@@ -113,8 +113,9 @@ function mitTegyek_(kulcs, csomag, tar) {
     "Válasz JSON-tömbben, levelenként: {\"i\": sorszám, \"k\": true/false (kell-e tennie), \"t\": a teendő magyarul, felszólító módban, max 12 szó (ha k=false, üres), " +
     "\"p\": 1 = sürgős vagy pénz/határidő/ügyfél, 2 = normál, 3 = ráér, \"m\": true ha pénz forog kockán (ügyfél, jutalék, fizetés, tartozás)}.\n\n" + lev;
   var valasz = null, hiba = "";
-  for (var mi = 0; mi < MODELLEK.length && !valasz; mi++) {
-    var r = UrlFetchApp.fetch("https://generativelanguage.googleapis.com/v1beta/models/" + MODELLEK[mi] + ":generateContent", {
+  for (var mi = 0; mi < MODELLEK.length * 2 && !valasz; mi++) {   // túlterhelésnél a következő modell, kör végén kis szünet és még egy próba
+    if (mi === MODELLEK.length) Utilities.sleep(4000);
+    var r = UrlFetchApp.fetch("https://generativelanguage.googleapis.com/v1beta/models/" + MODELLEK[mi % MODELLEK.length] + ":generateContent", {
       method: "post", contentType: "application/json", muteHttpExceptions: true, headers: { "x-goog-api-key": kulcs },
       payload: JSON.stringify({ contents: [{ role: "user", parts: [{ text: kerdes }] }], generationConfig: { temperature: 0.1, responseMimeType: "application/json" } })
     });
@@ -122,7 +123,10 @@ function mitTegyek_(kulcs, csomag, tar) {
       var j = JSON.parse(r.getContentText());
       var txt = (((j.candidates || [])[0] || {}).content || {}).parts;
       valasz = JSON.parse(txt && txt[0] && txt[0].text || "[]");
-    } else { hiba = r.getResponseCode() + " " + r.getContentText().slice(0, 200); if (r.getResponseCode() !== 404) break; }
+    } else {
+      var kod = r.getResponseCode(); hiba = kod + " " + r.getContentText().slice(0, 200);
+      if ([400, 401, 403].indexOf(kod) > -1) break;   // rossz kulcs vagy kérés: nincs értelme újrapróbálni
+    }
   }
   if (!valasz) throw new Error("Gemini: " + hiba);
   (Array.isArray(valasz) ? valasz : []).forEach(function (v) {
@@ -157,5 +161,6 @@ function engedelyezes() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "reggeli") ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger("reggeli").timeBased().everyHours(2).create();
   var c = frissit();
-  Logger.log("Teendős levelek: " + c.items.length + (c.ai ? " (AI-val válogatva)" : " (AI nélkül – nincs vagy hibás a GEMINI_KULCS)"));
+  var k = PropertiesService.getScriptProperties().getProperty("GEMINI_KULCS");
+  Logger.log("Teendős levelek: " + c.items.length + (c.ai ? " (AI-val válogatva)" : k ? " (az AI most nem válaszolt – 2 órán belül magától újrapróbálja)" : " (AI nélkül – nincs GEMINI_KULCS)"));
 }
