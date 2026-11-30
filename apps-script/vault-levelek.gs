@@ -11,7 +11,7 @@ var TULAJ = "csikos.mate.ovb@gmail.com";
 var API_KULCS = "AIzaSyDekvnHB2WjwfWg2PO_JK_P3z5FFTpWo4I";   // a Firebase nyilvános webes kulcsa (firebase-config.json), nem titok
 var SAJAT = ["csikos.mate.ovb@gmail.com", "csikosmate@ovb.hu", "csikosmateiroda@gmail.com"];
 var NAP = 90, MAX = 300, AI_KOR = 120, AI_CSOMAG = 15;
-var MODELLEK = ["gemini-4-hydrogen", "gemini-flash-latest", "gemini-2.5-flash"];   // az első elérhetőt használja
+var MODELLEK = ["gemini-3.8-flash", "gemini-flash-latest", "gemini-4-hydrogen"];   // sorban próbálja; a GEMINI_MODELL szkripttulajdonsággal felülírható (kódcsere nélkül)
 var ROBOT = /(no-?reply|noreply|nevalaszolj|do-?not-?reply|donotreply|notification|ertesito|segito@|ugyfelszolgalat|service@|newsletter|hirlevel|mailer-daemon|postmaster|support@|billing|invoice|szamla@|news@|marketing|bounce|alerts?@|automat|info@)/i;
 var TEENDO_SZO = /(felsz[oó]l[ií]t|hat[aá]rid|tartoz[aá]s|fizet[eé]si eml[eé]keztet|esed[eé]kes|hi[aá]nyp[oó]tl|al[aá][ií]r|hozz[aá]j[aá]rul|k[eé]rj[uü]k|k[eé]rlek|s[uü]rg[oő]s|\bSOS\b|befizet|meghiúsul|felmond|v[eé]grehajt|behajt|lej[aá]r)/i;
 
@@ -112,10 +112,11 @@ function mitTegyek_(kulcs, csomag, tar) {
     "Nem kell, ha csak tájékoztatás, visszaigazolás, köszönet, hírlevél, reklám, vagy ha a kérés másnak szól.\n" +
     "Válasz JSON-tömbben, levelenként: {\"i\": sorszám, \"k\": true/false (kell-e tennie), \"t\": a teendő magyarul, felszólító módban, max 12 szó (ha k=false, üres), " +
     "\"p\": 1 = sürgős vagy pénz/határidő/ügyfél, 2 = normál, 3 = ráér, \"m\": true ha pénz forog kockán (ügyfél, jutalék, fizetés, tartozás)}.\n\n" + lev;
-  var valasz = null, hiba = "";
-  for (var mi = 0; mi < MODELLEK.length * 2 && !valasz; mi++) {   // túlterhelésnél a következő modell, kör végén kis szünet és még egy próba
-    if (mi === MODELLEK.length) Utilities.sleep(4000);
-    var r = UrlFetchApp.fetch("https://generativelanguage.googleapis.com/v1beta/models/" + MODELLEK[mi % MODELLEK.length] + ":generateContent", {
+  var valasz = null, hiba = "", sajatM = PropertiesService.getScriptProperties().getProperty("GEMINI_MODELL");
+  var MODELLEK_ = sajatM ? [sajatM].concat(MODELLEK) : MODELLEK;
+  for (var mi = 0; mi < MODELLEK_.length * 2 && !valasz; mi++) {   // túlterhelésnél a következő modell, kör végén kis szünet és még egy próba
+    if (mi === MODELLEK_.length) Utilities.sleep(4000);
+    var r = UrlFetchApp.fetch("https://generativelanguage.googleapis.com/v1beta/models/" + MODELLEK_[mi % MODELLEK_.length] + ":generateContent", {
       method: "post", contentType: "application/json", muteHttpExceptions: true, headers: { "x-goog-api-key": kulcs },
       payload: JSON.stringify({ contents: [{ role: "user", parts: [{ text: kerdes }] }], generationConfig: { temperature: 0.1, responseMimeType: "application/json" } })
     });
