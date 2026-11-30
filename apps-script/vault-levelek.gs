@@ -114,8 +114,8 @@ function mitTegyek_(kulcs, csomag, tar) {
     "\"p\": 1 = sürgős vagy pénz/határidő/ügyfél, 2 = normál, 3 = ráér, \"m\": true ha pénz forog kockán (ügyfél, jutalék, fizetés, tartozás)}.\n\n" + lev;
   var valasz = null, hiba = "";
   for (var mi = 0; mi < MODELLEK.length && !valasz; mi++) {
-    var r = UrlFetchApp.fetch("https://generativelanguage.googleapis.com/v1beta/models/" + MODELLEK[mi] + ":generateContent?key=" + encodeURIComponent(kulcs), {
-      method: "post", contentType: "application/json", muteHttpExceptions: true,
+    var r = UrlFetchApp.fetch("https://generativelanguage.googleapis.com/v1beta/models/" + MODELLEK[mi] + ":generateContent", {
+      method: "post", contentType: "application/json", muteHttpExceptions: true, headers: { "x-goog-api-key": kulcs },
       payload: JSON.stringify({ contents: [{ role: "user", parts: [{ text: kerdes }] }], generationConfig: { temperature: 0.1, responseMimeType: "application/json" } })
     });
     if (r.getResponseCode() === 200) {
