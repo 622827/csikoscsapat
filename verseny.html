@@ -481,6 +481,30 @@
     });
   }
 
+  /* A hónapok egysége és kampány-ES-e a pipeline-lapok tételeiből számolódik újra (100% Leadva + Elszámolt), így a
+     már elszámolt (és a szkript havi összegéből kieső) tételek sem vesznek el. Hiba esetén a szkript értéke marad. */
+  var CAMP = { 202610: ["megtakarit", "szamlanyit"], 202611: ["megtakarit", "szemelybiztosit"], 202612: ["szemelybiztosit", "tbsz"] };
+  function plainName(t) { return String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
+  function isCamp(m, prod) { var p = plainName(prod); return (CAMP[m] || []).some(function (k) { return p.indexOf(k) > -1; }); }
+  function enrich(data) {
+    return Promise.all((data.people || []).map(function (p) {
+      return fetch(API_URL + "?pipe=" + encodeURIComponent(p.name) + "&_=" + Date.now())
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d || !d.ok || !d.rows) return;
+          var camp = {}, tot = {};
+          MONTHS.forEach(function (m) { camp[m] = 0; tot[m] = 0; });
+          d.rows.forEach(function (r) {
+            var m = +r.month; if (MONTHS.indexOf(m) < 0) return;
+            var f = plainName(r.proc);
+            if (f.indexOf("100% leadva") < 0 && f.indexOf("elszamolt") < 0) return;
+            tot[m] += +r.es || 0; if (isCamp(m, r.prod)) camp[m] += +r.es || 0;
+          });
+          p.camp = camp; p.total = MONTHS.reduce(function (s, m) { return s + tot[m]; }, 0);
+        }).catch(function () {});
+    })).then(function () { return data; });
+  }
+
   function render(data) {
     var people = (data.people || []).filter(function (p) { return EXCLUDE.indexOf(p.name) < 0; });
     var monthly = {}, points = {};
@@ -627,7 +651,7 @@
         document.body.classList.remove("loading");
         if (d.error) throw new Error(d.error);
         if (!d.people) throw new Error("a megadott cím nem a versenyállás szkriptjéé (nincs benne people adat)");
-        render(d);
+        return enrich(d).then(render);
       })
       .catch(function (e) {
         document.body.classList.remove("loading");
