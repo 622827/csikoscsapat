@@ -5,6 +5,8 @@
 // Védelem: a böngésző a Firebase belépési tokent küldi, a szkript a Google-lel ellenőrizteti, hogy a tulajdonos van-e belépve.
 // A Gemini-kulcs NEM a kódban van: Projektbeállítások → Szkripttulajdonságok → GEMINI_KULCS. Kulcs nélkül egyszerű kulcsszavas szűrés megy.
 // Telepítés: 1) Futtatás → „engedelyezes”  2) Bevezetés → Új bevezetés → Webalkalmazás → Végrehajtás: Én → Hozzáférés: Bárki.
+// Tanulás: a Vault levelenként kérdez (ki ez, kell-e ilyenkor válaszolni…); a válaszok a privát „Vault – tudástár” Google-dokumentumba
+// kerülnek (a Drive-odban, csak a tiéd), és az AI minden döntésnél ezt is megkapja. Más AI (pl. Claude a Drive-on át) is olvashatja.
 // Kódmódosítás után: Bevezetés → Bevezetések kezelése → ceruza → Verzió: Új verzió → Bevezetés (a cím ugyanaz marad).
 
 var TULAJ = "csikos.mate.ovb@gmail.com";
@@ -24,9 +26,19 @@ function doPost(e) {
       if (!c) c = frissit();
       var k = kesz_();
       c.items = c.items.filter(function (x) { return !(k[x.id] >= x.d); });
-      return ki_({ ok: true, at: c.at, ai: c.ai, items: c.items });
+      return ki_({ ok: true, at: c.at, ai: c.ai, items: c.items, tudas: tudasUrl_() });
     }
     if (b.a === "kesz" && b.id) { var m = kesz_(); m[b.id] = +b.d || Date.now(); ment_("kesz", m); return ki_({ ok: true }); }
+    if (b.a === "tanit" && b.v) {   // válasz az AI kérdésére → tudástár + a feladó leveleinek újraértékelése
+      tanul_("- " + (b.n || b.e || "?") + " <" + (b.e || "") + ">" + (b.s ? " – „" + b.s + "”" : "") + ": " + String(b.v).slice(0, 500) +
+        (b.q ? "  (kérdés: " + String(b.q).slice(0, 200) + ")" : ""));
+      ujra_(b.e); return ki_({ ok: true });
+    }
+    if (b.a === "nemkell" && b.id) {   // „ez nem teendő” → szabály a tudástárba, és eltűnik
+      tanul_("- " + (b.n || b.e || "?") + " <" + (b.e || "") + ">" + (b.s ? " – „" + b.s + "”" : "") + ": az ilyen levél NEM igényel teendőt Mátétól." +
+        (b.mi ? " Indok: " + String(b.mi).slice(0, 300) : ""));
+      var m2 = kesz_(); m2[b.id] = +b.d || Date.now(); ment_("kesz", m2); ujra_(b.e); return ki_({ ok: true });
+    }
     return ki_({ ok: false, err: "Ismeretlen művelet." });
   } catch (x) { return ki_({ ok: false, err: String(x.message || x) }); }
 }
@@ -78,7 +90,7 @@ function frissit() {
 
   // AI-döntés (ami még nincs a tárban, vagy azóta új üzenet jött)
   var kulcs = PropertiesService.getScriptProperties().getProperty("GEMINI_KULCS");
-  var tar = tar_("ai"), uj = jel.filter(function (x) { return !(tar[x.id] && tar[x.id].d >= x.d); }).slice(0, AI_KOR);
+  var tar = tar_("ai"), uj = jel.filter(function (x) { return !(tar[x.id] && tar[x.id].d >= x.d && tar[x.id].e); }).slice(0, AI_KOR);   // a régi (kérdés nélküli) döntéseket is újranézi
   var aiOk = !!kulcs;
   if (kulcs) {
     for (var j = 0; j < uj.length && Date.now() - t0 < 200000; j += AI_CSOMAG) {
@@ -90,7 +102,7 @@ function frissit() {
   var items = [];
   jel.forEach(function (x) {
     var a = tar[x.id] && tar[x.id].d >= x.d ? tar[x.id] : null;
-    if (a) { if (!a.k) return; x.t = a.t; x.p = a.p; x.m = a.m; }   // az AI szerint nincs teendő: kimarad
+    if (a) { if (!a.k) return; x.t = a.t; x.p = a.p; x.m = a.m; if (a.q) { x.q = a.q; x.o = a.o; } }   // az AI szerint nincs teendő: kimarad
     else if (kulcs) { if (x.cc && !x.szo) return; x.p = x.szo ? 1 : 2; }   // még nem ért oda az AI: becslés
     else { if (x.cc && !x.szo) return; x.p = x.szo ? 1 : 2; }
     delete x._t; delete x.robot; items.push(x);
@@ -107,11 +119,13 @@ function mitTegyek_(kulcs, csomag, tar) {
     return "#" + i + "\nFeladó: " + x.n + " <" + x.e + ">" + (x.cc ? " (Máté csak MÁSOLATBAN)" : "") +
       "\nTárgy: " + x.s + "\nUtolsó üzenet: " + x._t;
   }).join("\n\n");
-  var kerdes = "Csikós Máté pénzügyi tanácsadó (OVB), csapatvezető, saját cégei is vannak. Az alábbi levélváltásokban az utolsó üzenet nem tőle jött.\n" +
+  var tudas = tudasSzoveg_();
+  var kerdes = (tudas ? "AMIT MÁTÉRÓL ÉS A LEVELEZŐPARTNEREIRŐL MÁR TUDUNK (ezt mindig vedd figyelembe, ez felülírja a saját feltételezéseidet):\n" + tudas + "\n\n" : "") +
+    "Csikós Máté pénzügyi tanácsadó (OVB), csapatvezető, saját cégei is vannak. Az alábbi levélváltásokban az utolsó üzenet nem tőle jött.\n" +
     "Mindegyikről döntsd el: kell-e Máténak MOST tennie valamit (válaszolni, visszahívni, fizetni, aláírni, iratot küldeni, döntenie, továbbadnia)? " +
     "Nem kell, ha csak tájékoztatás, visszaigazolás, köszönet, hírlevél, reklám, vagy ha a kérés másnak szól.\n" +
     "Válasz JSON-tömbben, levelenként: {\"i\": sorszám, \"k\": true/false (kell-e tennie), \"t\": a teendő magyarul, felszólító módban, max 12 szó (ha k=false, üres), " +
-    "\"p\": 1 = sürgős vagy pénz/határidő/ügyfél, 2 = normál, 3 = ráér, \"m\": true ha pénz forog kockán (ügyfél, jutalék, fizetés, tartozás)}.\n\n" + lev;
+    "\"p\": 1 = sürgős vagy pénz/határidő/ügyfél, 2 = normál, 3 = ráér, \"m\": true ha pénz forog kockán (ügyfél, jutalék, fizetés, tartozás), \"q\": EGY rövid kérdés Máténak, ha valami fontosat NEM tudsz a fenti tudásból (pl. ki ez a feladó, milyen kapcsolatban áll Mátéval, kell-e az ilyen levelekre reagálnia) – ha mindent tudsz, üres, \"o\": 2-4 rövid válaszlehetőség a kérdésre (tömb)}. Ne kérdezz olyat, ami a tudásban már benne van, és ugyanarról a feladóról csak egyszer kérdezz.\n\n" + lev;
   var valasz = null, hiba = "", sajatM = PropertiesService.getScriptProperties().getProperty("GEMINI_MODELL");
   var MODELLEK_ = sajatM ? [sajatM].concat(MODELLEK) : MODELLEK;
   for (var mi = 0; mi < MODELLEK_.length * 2 && !valasz; mi++) {   // túlterhelésnél a következő modell, kör végén kis szünet és még egy próba
@@ -132,8 +146,35 @@ function mitTegyek_(kulcs, csomag, tar) {
   if (!valasz) throw new Error("Gemini: " + hiba);
   (Array.isArray(valasz) ? valasz : []).forEach(function (v) {
     var x = csomag[+v.i]; if (!x) return;
-    tar[x.id] = { d: x.d, k: !!v.k, t: String(v.t || "").slice(0, 120), p: [1, 2, 3].indexOf(+v.p) > -1 ? +v.p : 2, m: !!v.m };
+    var o = Array.isArray(v.o) ? v.o.slice(0, 4).map(function (z) { return String(z).slice(0, 40); }) : [];
+    tar[x.id] = { d: x.d, e: x.e, k: !!v.k, t: String(v.t || "").slice(0, 120), p: [1, 2, 3].indexOf(+v.p) > -1 ? +v.p : 2, m: !!v.m,
+      q: String(v.q || "").slice(0, 160), o: o };
   });
+}
+
+// ===== Tudástár: privát Google-dokumentum a Drive-odban =====
+var TUDAS_FEJ = "VAULT – TUDÁSTÁR (privát)\nEzt a Vault AI-ja tanulja a válaszaidból, és minden levélnél figyelembe veszi. Nyugodtan szerkeszd, törölj vagy írj bele kézzel is.\n\n" +
+  "== Rólam ==\n- Csikós Máté, OVB pénzügyi tanácsadó, csapatvezető (társvezetők: Tolnai Bianka, Csudai Máté). Az ügyfeleket tegezzük.\n" +
+  "- Saját cég: The Financial Company Kft. (TFC); egyéni vállalkozás is van.\n\n== Feladók, témák, szabályok (a Vault írja) ==\n";
+function tudasDoc_() {
+  var pr = PropertiesService.getScriptProperties(), id = pr.getProperty("TUDAS_DOC");
+  if (id) { try { return DocumentApp.openById(id); } catch (x) {} }
+  var d = DocumentApp.create("Vault – tudástár (privát)");
+  d.getBody().setText(TUDAS_FEJ); d.saveAndClose();
+  pr.setProperty("TUDAS_DOC", d.getId());
+  return DocumentApp.openById(d.getId());
+}
+function tudasSzoveg_() { try { return tudasDoc_().getBody().getText().slice(-20000); } catch (x) { Logger.log("Tudástár: " + x); return ""; } }
+function tudasUrl_() { try { return tudasDoc_().getUrl(); } catch (x) { return ""; } }
+function tanul_(sor) {
+  var d = tudasDoc_(), nap = Utilities.formatDate(new Date(), "Europe/Budapest", "yyyy-MM-dd");
+  d.getBody().appendParagraph(sor.replace(/^- /, "- [" + nap + "] ")); d.saveAndClose();
+}
+function ujra_(email) {   // a feladó leveleit az AI újra megnézi (már a friss tudással)
+  var tar = tar_("ai"), n = 0;
+  Object.keys(tar).forEach(function (k) { if (email && tar[k].e === email) { delete tar[k]; n++; } });
+  if (n) ment_("ai", tar);
+  try { CacheService.getScriptCache().remove("lista"); } catch (x) {}
 }
 
 function olvas_() { var s = CacheService.getScriptCache().get("lista"); return s ? JSON.parse(s) : null; }
@@ -163,6 +204,7 @@ function reggeli() { frissit(); }
 function engedelyezes() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "reggeli") ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger("reggeli").timeBased().everyHours(2).create();
+  Logger.log("Tudástár: " + tudasUrl_());
   var c = frissit();
   var k = PropertiesService.getScriptProperties().getProperty("GEMINI_KULCS");
   Logger.log("Teendős levelek: " + c.items.length + (c.ai ? " (AI-val válogatva)" : k ? " (az AI most nem válaszolt – 2 órán belül magától újrapróbálja)" : " (AI nélkül – nincs GEMINI_KULCS)"));

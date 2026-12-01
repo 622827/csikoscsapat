@@ -125,6 +125,18 @@
   #mails .tags i { font-style: normal; font-size: 10px; font-weight: 600; letter-spacing: .06em; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
   #mails .tags i.p1 { color: #3a0f12; background: var(--warm); border-color: var(--warm); }
   #mails .tags i.m { color: #ffe3a3; border-color: rgba(255, 227, 163, .4); }
+  /* AI-kérdés: így tanul */
+  #mails .ask { grid-column: 1 / -1; margin-top: 4px; padding: 10px 11px; border-radius: 10px; background: rgba(255, 226, 190, .06); border: 1px dashed rgba(255, 210, 200, .22); }
+  #mails .ask p { margin: 0 0 8px; font-size: 12.5px; color: var(--ink); line-height: 1.4; }
+  #mails .ask p::before { content: "🤔 "; }
+  #mails .ask .opts { display: flex; flex-wrap: wrap; gap: 6px; }
+  #mails .ask .opts button { font: 600 11.5px Inter, sans-serif; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 200, 185, .08); color: var(--ink); cursor: pointer; position: relative; overflow: hidden; transition: transform .28s cubic-bezier(.2, 1.4, .4, 1), background .2s; }
+  #mails .ask .opts button:active { transform: scale(.94); transition-duration: .07s; }
+  #mails .ask .free { display: flex; gap: 6px; margin-top: 7px; }
+  #mails .ask .free input { flex: 1; min-width: 0; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: rgba(20, 6, 8, .38); color: var(--ink); font: 12.5px Inter, sans-serif; }
+  #mails .ask .free button { font: 600 12px Inter, sans-serif; padding: 0 12px; border-radius: 8px; border: 0; background: linear-gradient(90deg, var(--accent1), var(--accent2)); color: #3a0f12; cursor: pointer; }
+  #mails .ask.learned { border-style: solid; border-color: rgba(140, 220, 160, .4); color: #cfeed6; font-size: 12px; animation: inl .35s both; }
+  .dh .tudas { font-size: 11.5px; color: var(--muted); text-decoration: none; border-bottom: 1px dotted currentColor; }
   #mails .snip { grid-column: 1 / -1; font-size: 11.5px; color: var(--faint); line-height: 1.4; }
   #mails .act { grid-column: 1 / -1; display: flex; gap: 8px; margin-top: 4px; }
   #mails .act a, #mails .act button { font: 600 12px Inter, sans-serif; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 200, 185, .06); color: var(--ink); cursor: pointer; text-decoration: none; }
@@ -493,6 +505,7 @@
       if (it.m) tg.appendChild(el("i", "m", "💰 PÉNZ"));
       if (it.cc) tg.appendChild(el("i", "", "MÁSOLAT"));
       if (tg.children.length) li.appendChild(tg);
+      if (it.q) li.appendChild(kerdes(it, li));
       var act = el("div", "act");
       var a = el("a", "", "Megnyitás"); a.href = "https://mail.google.com/mail/u/?authuser=" + OWNER + "#all/" + it.id; a.target = "_blank"; a.rel = "noopener";
       var k = el("button", "", "✓ Kész"); k.type = "button";
@@ -508,9 +521,35 @@
           szamol();
         });
       };
-      act.appendChild(a); act.appendChild(k); li.appendChild(act); ul.appendChild(li);
+      var nk = el("button", "", "👎 Nem teendő"); nk.type = "button"; nk.title = "Megjegyzi, hogy az ilyen levél nem igényel tőled semmit";
+      nk.onclick = function () {
+        nk.disabled = true; li.classList.add("done-flash");
+        setTimeout(function () { kivesz(li); }, 140);
+        hivas({ a: "nemkell", id: it.id, d: it.d, e: it.e, n: it.n, s: it.s }).catch(function (e) { msg("Nem sikerült menteni: " + e.message); });
+      };
+      act.appendChild(a); act.appendChild(k); act.appendChild(nk); li.appendChild(act); ul.appendChild(li);
     });
+    if (j.tudas && !$("tudasLink")) { var tl = el("a", "tudas", "📒 Tudástár"); tl.id = "tudasLink"; tl.href = j.tudas; tl.target = "_blank"; tl.rel = "noopener"; $("refresh").before(tl); }
     var t = new Date(j.at); $("stamp").textContent = "Frissítve: " + t.toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) + (j.ai === false ? " · AI nélkül (egyszerű szűrés)" : j.ai ? " · AI-val válogatva" : "");
+  }
+  /* az AI kérdése: egy koppintás (vagy pár szó), és megtanulja */
+  function kerdes(it, li) {
+    var box = el("div", "ask"); box.appendChild(el("p", "", it.q));
+    var opts = el("div", "opts");
+    function valasz(v) {
+      if (!v) return;
+      box.className = "ask learned"; box.textContent = "✓ Megjegyeztem: " + v;
+      if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
+      hivas({ a: "tanit", e: it.e, n: it.n, s: it.s, q: it.q, v: v }).catch(function (e) { box.textContent = "Nem sikerült menteni: " + e.message; });
+    }
+    (it.o || []).forEach(function (o) { var b = el("button", "", o); b.type = "button"; b.onclick = function () { valasz(o); }; opts.appendChild(b); });
+    box.appendChild(opts);
+    var fr = el("div", "free"), inp = el("input"); inp.placeholder = "Vagy írd le pár szóban…"; inp.maxLength = 300;
+    var go = el("button", "", "Küld"); go.type = "button";
+    go.onclick = function () { valasz(inp.value.trim()); };
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") valasz(inp.value.trim()); });
+    fr.appendChild(inp); fr.appendChild(go); box.appendChild(fr);
+    return box;
   }
   function szamol() {
     var ul = $("mails"), m = ul.querySelectorAll("li:not(.empty):not(.out)").length, c = $("cnt");
