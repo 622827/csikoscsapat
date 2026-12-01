@@ -1,0 +1,31 @@
+# A Vault Apps Script (apps-script/vault-levelek.gs) automatikus feltöltése és új verzió telepítése.
+# Minden main-re pusholt módosítás után lefut, így a szkriptet nem kell kézzel bemásolni.
+# Egyszeri beállítás: CLASPRC_JSON titok (a `clasp login` által létrehozott ~/.clasprc.json tartalma).
+name: Vault szkript telepítése
+on:
+  push:
+    branches: [main]
+    paths: ["apps-script/vault-levelek.gs", "apps-script/vault-projekt/**"]
+  workflow_dispatch:
+concurrency: vault-szkript
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SCRIPT_ID: 1Lhq3JIM6MavlawTXrZbXMo-FFejfq7ZwcM9OZvPZztkMQWznRR40ArrS
+      DEPLOYMENT_ID: AKfycbx_sL8dsU0tog_ZzQJyf5qkpF5jb-oh5TrmubZW0fNO0_iD_H7mj_eeG4e8BtUqsK76bw
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Bejelentkezés (titokból)
+        env: { CLASPRC_JSON: "${{ secrets.CLASPRC_JSON }}" }
+        run: |
+          if [ -z "$CLASPRC_JSON" ]; then echo "::error::Hiányzik a CLASPRC_JSON titok"; exit 1; fi
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+      - name: Feltöltés és új verzió
+        run: |
+          mkdir -p /tmp/vault && cp apps-script/vault-levelek.gs /tmp/vault/Kód.gs && cp apps-script/vault-projekt/appsscript.json /tmp/vault/
+          printf '{"scriptId":"%s","rootDir":"/tmp/vault"}' "$SCRIPT_ID" > .clasp.json
+          npx -y @google/clasp@2.4.2 push -f
+          npx -y @google/clasp@2.4.2 deploy -i "$DEPLOYMENT_ID" -d "GitHub ${GITHUB_SHA::7}"
