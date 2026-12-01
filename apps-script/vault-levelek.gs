@@ -95,10 +95,11 @@ function frissit() {
   var tar = tar_("ai"), uj = jel.filter(function (x) { return !(tar[x.id] && tar[x.id].d >= x.d && tar[x.id].e); }).slice(0, AI_KOR);   // a régi (kérdés nélküli) döntéseket is újranézi
   var aiOk = !!kulcs;
   if (kulcs) {
-    for (var j = 0; j < uj.length && Date.now() - t0 < 200000; j += AI_CSOMAG) {
-      try { mitTegyek_(kulcs, uj.slice(j, j + AI_CSOMAG), tar); } catch (x) { aiOk = false; Logger.log("AI hiba: " + x); break; }
+    var hatarido = t0 + 270000;   // a 6 perces Google-korlát alatt maradjon (a mentéssel együtt)
+    for (var j = 0; j < uj.length && Date.now() < hatarido - 20000; j += AI_CSOMAG) {
+      try { mitTegyek_(kulcs, uj.slice(j, j + AI_CSOMAG), tar, hatarido); ment_("ai", tar); }   // csomagonként ment: időtúllépésnél sem vész el
+      catch (x) { aiOk = false; Logger.log("AI hiba: " + x); break; }
     }
-    ment_("ai", tar);
   }
 
   var items = [];
@@ -116,7 +117,7 @@ function frissit() {
 }
 
 // Egy csomag levélről megkérdezi a Geminit: kell-e tenni valamit, mit, mennyire fontos, van-e benne pénz.
-function mitTegyek_(kulcs, csomag, tar) {
+function mitTegyek_(kulcs, csomag, tar, hatarido) {
   var lev = csomag.map(function (x, i) {
     return "#" + i + "\nFeladó: " + x.n + " <" + x.e + ">" + (x.cc ? " (Máté csak MÁSOLATBAN)" : "") +
       "\nTárgy: " + x.s + "\nUtolsó üzenet: " + x._t;
@@ -128,7 +129,7 @@ function mitTegyek_(kulcs, csomag, tar) {
     "Nem kell, ha csak tájékoztatás, visszaigazolás, köszönet, hírlevél, reklám, vagy ha a kérés másnak szól.\n" +
     "Válasz JSON-tömbben, levelenként: {\"i\": sorszám, \"k\": true/false (kell-e tennie), \"t\": a teendő magyarul, felszólító módban, max 12 szó (ha k=false, üres), " +
     "\"p\": 1 = sürgős vagy pénz/határidő/ügyfél, 2 = normál, 3 = ráér, \"m\": true ha pénz forog kockán (ügyfél, jutalék, fizetés, tartozás), \"q\": EGY rövid kérdés Máténak, ha valami fontosat NEM tudsz a fenti tudásból (pl. ki ez a feladó, milyen kapcsolatban áll Mátéval, kell-e az ilyen levelekre reagálnia) – ha mindent tudsz, üres, \"o\": 2-4 rövid válaszlehetőség a kérdésre (tömb)}. Ne kérdezz olyat, ami a tudásban már benne van, és ugyanarról a feladóról csak egyszer kérdezz.\n\n" + lev;
-  var valasz = gemini_(kulcs, kerdes, true);
+  var valasz = gemini_(kulcs, kerdes, true, null, hatarido);
   (Array.isArray(valasz) ? valasz : []).forEach(function (v) {
     var x = csomag[+v.i]; if (!x) return;
     var o = Array.isArray(v.o) ? v.o.slice(0, 4).map(function (z) { return String(z).slice(0, 40); }) : [];
@@ -163,11 +164,12 @@ function ujra_(email) {   // a feladó leveleit az AI újra megnézi (már a fri
 }
 
 // Gemini-hívás: túlterhelésnél a következő modell, kör végén kis szünet és még egy próba. json=true: JSON-választ kér és ad vissza.
-function gemini_(kulcs, kerdes, json, extra) {   // extra: további részek (pl. hangfelvétel)
+function gemini_(kulcs, kerdes, json, extra, hatarido) {   // hatarido: ezután nem próbálkozik tovább   // extra: további részek (pl. hangfelvétel)
   var hiba = "", sajatM = PropertiesService.getScriptProperties().getProperty("GEMINI_MODELL");
   var MODELLEK_ = sajatM ? [sajatM].concat(MODELLEK) : MODELLEK;
   var halott = {};   // 404: ez a modell nem létezik → többet nem próbáljuk
   for (var mi = 0; mi < MODELLEK_.length * 3; mi++) {
+    if (hatarido && Date.now() > hatarido - 15000) { hiba = hiba || "időkorlát"; break; }
     if (mi && mi % MODELLEK_.length === 0) Utilities.sleep(mi === MODELLEK_.length ? 5000 : 12000);   // túlterhelés: egyre hosszabb szünet
     var mod = MODELLEK_[mi % MODELLEK_.length]; if (halott[mod]) continue;
     var gc = { temperature: json ? 0.1 : 0.4 }; if (json) gc.responseMimeType = "application/json";
