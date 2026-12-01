@@ -10,7 +10,7 @@
 var TULAJ = "csikos.mate.ovb@gmail.com";
 var API_KULCS = "AIzaSyDekvnHB2WjwfWg2PO_JK_P3z5FFTpWo4I";   // a Firebase nyilvános webes kulcsa (firebase-config.json), nem titok
 var SAJAT = ["csikos.mate.ovb@gmail.com", "csikosmate@ovb.hu", "csikosmateiroda@gmail.com"];
-var NAP = 90, MAX = 300, AI_KOR = 120, AI_CSOMAG = 15;
+var NAP = 90, MAX = 300, AI_KOR = 90, AI_CSOMAG = 15;
 var MODELLEK = ["gemini-3.8-flash", "gemini-flash-latest", "gemini-4-hydrogen"];   // sorban próbálja; a GEMINI_MODELL szkripttulajdonsággal felülírható (kódcsere nélkül)
 var ROBOT = /(no-?reply|noreply|nevalaszolj|do-?not-?reply|donotreply|notification|ertesito|segito@|ugyfelszolgalat|service@|newsletter|hirlevel|mailer-daemon|postmaster|support@|billing|invoice|szamla@|news@|marketing|bounce|alerts?@|automat|info@)/i;
 var TEENDO_SZO = /(felsz[oó]l[ií]t|hat[aá]rid|tartoz[aá]s|fizet[eé]si eml[eé]keztet|esed[eé]kes|hi[aá]nyp[oó]tl|al[aá][ií]r|hozz[aá]j[aá]rul|k[eé]rj[uü]k|k[eé]rlek|s[uü]rg[oő]s|\bSOS\b|befizet|meghiúsul|felmond|v[eé]grehajt|behajt|lej[aá]r)/i;
@@ -81,7 +81,7 @@ function frissit() {
   var tar = tar_("ai"), uj = jel.filter(function (x) { return !(tar[x.id] && tar[x.id].d >= x.d); }).slice(0, AI_KOR);
   var aiOk = !!kulcs;
   if (kulcs) {
-    for (var j = 0; j < uj.length && Date.now() - t0 < 240000; j += AI_CSOMAG) {
+    for (var j = 0; j < uj.length && Date.now() - t0 < 200000; j += AI_CSOMAG) {
       try { mitTegyek_(kulcs, uj.slice(j, j + AI_CSOMAG), tar); } catch (x) { aiOk = false; Logger.log("AI hiba: " + x); break; }
     }
     ment_("ai", tar);
@@ -141,6 +141,7 @@ function olvas_() { var s = CacheService.getScriptCache().get("lista"); return s
 function tar_(nev) {
   var pr = PropertiesService.getScriptProperties(), db = +pr.getProperty(nev + "_db") || 0, s = "";
   for (var i = 0; i < db; i++) s += pr.getProperty(nev + "_" + i) || "";
+  if (!db) s = pr.getProperty(nev) || "";   // régi, egydarabos mentés (az első változatból)
   try { return JSON.parse(s || "{}"); } catch (x) { return {}; }
 }
 function kesz_() { return tar_("kesz"); }
@@ -152,6 +153,7 @@ function ment_(nev, m) {
   o[nev + "_db"] = String(db);
   pr.setProperties(o);
   for (var j = db; j < reg; j++) pr.deleteProperty(nev + "_" + j);
+  if (pr.getProperty(nev) !== null) pr.deleteProperty(nev);
 }
 function ki_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
