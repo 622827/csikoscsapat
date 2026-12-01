@@ -20,9 +20,9 @@
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; min-height: 100%; }
-  html { overflow-x: hidden; background: var(--bg0); }
+  html { overflow-x: hidden; overflow-x: clip; background: var(--bg0); }
   body {
-    min-height: 100dvh; overflow-x: hidden; color: var(--ink);
+    min-height: 100dvh; overflow-x: hidden; overflow-x: clip; color: var(--ink);
     font-family: Inter, system-ui, -apple-system, sans-serif;
     background: radial-gradient(120% 90% at 22% 38%, var(--bg2) 0%, var(--bg1) 42%, var(--bg0) 100%) fixed;
     transition: filter .7s ease;
@@ -114,8 +114,12 @@
   .dh b { font-size: 13px; font-weight: 600; letter-spacing: .04em; }
   .dh span { font-size: 12px; color: var(--accent1); font-weight: 600; }
   .dh .lnk { margin-left: auto; font-size: 12px; color: var(--muted); }
-  #mails { list-style: none; margin: 0; padding: 0; max-height: 56vh; overflow-y: auto; display: grid; gap: 8px; }
+  #mails { list-style: none; margin: 0; padding: 0; max-height: 56vh; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; touch-action: pan-y; }
   #mails li { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 11px 12px; border-radius: 12px; background: rgba(20, 6, 8, .32); border: 1px solid var(--line); }
+  #mails li { min-width: 0; grid-template-columns: minmax(0, 1fr) auto !important; }
+  #mails .sub, #mails .snip, #mails .todo, #mails .ask p, #mails .reply pre { overflow-wrap: anywhere; word-break: break-word; }
+  /* telefonon nincs külön görgethető doboz: az egész oldal görög (nem „szétesik” oldalra) */
+  @media (max-width: 860px) { #mails { max-height: none; overflow: visible; } .card { overflow-x: clip; } }
   #mails .who { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #mails .age { font-size: 11px; color: var(--muted); white-space: nowrap; }
   #mails .age.old { color: var(--warm); font-weight: 600; }
