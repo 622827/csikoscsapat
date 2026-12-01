@@ -34,6 +34,7 @@ function doPost(e) {
         (b.q ? "  (kérdés: " + String(b.q).slice(0, 200) + ")" : ""));
       ujra_(b.e); return ki_({ ok: true });
     }
+    if (b.a === "valasz" && b.id && b.v) { var pz = piszkozat_(b.id, b.v); return ki_({ ok: true, szoveg: pz.szoveg }); }
     if (b.a === "nemkell" && b.id) {   // „ez nem teendő” → szabály a tudástárba, és eltűnik
       tanul_("- " + (b.n || b.e || "?") + " <" + (b.e || "") + ">" + (b.s ? " – „" + b.s + "”" : "") + ": az ilyen levél NEM igényel teendőt Mátétól." +
         (b.mi ? " Indok: " + String(b.mi).slice(0, 300) : ""));
@@ -126,24 +127,7 @@ function mitTegyek_(kulcs, csomag, tar) {
     "Nem kell, ha csak tájékoztatás, visszaigazolás, köszönet, hírlevél, reklám, vagy ha a kérés másnak szól.\n" +
     "Válasz JSON-tömbben, levelenként: {\"i\": sorszám, \"k\": true/false (kell-e tennie), \"t\": a teendő magyarul, felszólító módban, max 12 szó (ha k=false, üres), " +
     "\"p\": 1 = sürgős vagy pénz/határidő/ügyfél, 2 = normál, 3 = ráér, \"m\": true ha pénz forog kockán (ügyfél, jutalék, fizetés, tartozás), \"q\": EGY rövid kérdés Máténak, ha valami fontosat NEM tudsz a fenti tudásból (pl. ki ez a feladó, milyen kapcsolatban áll Mátéval, kell-e az ilyen levelekre reagálnia) – ha mindent tudsz, üres, \"o\": 2-4 rövid válaszlehetőség a kérdésre (tömb)}. Ne kérdezz olyat, ami a tudásban már benne van, és ugyanarról a feladóról csak egyszer kérdezz.\n\n" + lev;
-  var valasz = null, hiba = "", sajatM = PropertiesService.getScriptProperties().getProperty("GEMINI_MODELL");
-  var MODELLEK_ = sajatM ? [sajatM].concat(MODELLEK) : MODELLEK;
-  for (var mi = 0; mi < MODELLEK_.length * 2 && !valasz; mi++) {   // túlterhelésnél a következő modell, kör végén kis szünet és még egy próba
-    if (mi === MODELLEK_.length) Utilities.sleep(4000);
-    var r = UrlFetchApp.fetch("https://generativelanguage.googleapis.com/v1beta/models/" + MODELLEK_[mi % MODELLEK_.length] + ":generateContent", {
-      method: "post", contentType: "application/json", muteHttpExceptions: true, headers: { "x-goog-api-key": kulcs },
-      payload: JSON.stringify({ contents: [{ role: "user", parts: [{ text: kerdes }] }], generationConfig: { temperature: 0.1, responseMimeType: "application/json" } })
-    });
-    if (r.getResponseCode() === 200) {
-      var j = JSON.parse(r.getContentText());
-      var txt = (((j.candidates || [])[0] || {}).content || {}).parts;
-      valasz = JSON.parse(txt && txt[0] && txt[0].text || "[]");
-    } else {
-      var kod = r.getResponseCode(); hiba = kod + " " + r.getContentText().slice(0, 200);
-      if ([400, 401, 403].indexOf(kod) > -1) break;   // rossz kulcs vagy kérés: nincs értelme újrapróbálni
-    }
-  }
-  if (!valasz) throw new Error("Gemini: " + hiba);
+  var valasz = gemini_(kulcs, kerdes, true);
   (Array.isArray(valasz) ? valasz : []).forEach(function (v) {
     var x = csomag[+v.i]; if (!x) return;
     var o = Array.isArray(v.o) ? v.o.slice(0, 4).map(function (z) { return String(z).slice(0, 40); }) : [];
@@ -175,6 +159,50 @@ function ujra_(email) {   // a feladó leveleit az AI újra megnézi (már a fri
   Object.keys(tar).forEach(function (k) { if (email && tar[k].e === email) { delete tar[k]; n++; } });
   if (n) ment_("ai", tar);
   try { CacheService.getScriptCache().remove("lista"); } catch (x) {}
+}
+
+// Gemini-hívás: túlterhelésnél a következő modell, kör végén kis szünet és még egy próba. json=true: JSON-választ kér és ad vissza.
+function gemini_(kulcs, kerdes, json) {
+  var hiba = "", sajatM = PropertiesService.getScriptProperties().getProperty("GEMINI_MODELL");
+  var MODELLEK_ = sajatM ? [sajatM].concat(MODELLEK) : MODELLEK;
+  for (var mi = 0; mi < MODELLEK_.length * 2; mi++) {
+    if (mi === MODELLEK_.length) Utilities.sleep(4000);
+    var gc = { temperature: json ? 0.1 : 0.4 }; if (json) gc.responseMimeType = "application/json";
+    var r = UrlFetchApp.fetch("https://generativelanguage.googleapis.com/v1beta/models/" + MODELLEK_[mi % MODELLEK_.length] + ":generateContent", {
+      method: "post", contentType: "application/json", muteHttpExceptions: true, headers: { "x-goog-api-key": kulcs },
+      payload: JSON.stringify({ contents: [{ role: "user", parts: [{ text: kerdes }] }], generationConfig: gc })
+    });
+    if (r.getResponseCode() === 200) {
+      var j = JSON.parse(r.getContentText()), p = (((j.candidates || [])[0] || {}).content || {}).parts;
+      var t = (p || []).map(function (x) { return x.text || ""; }).join("");
+      return json ? JSON.parse(t || "[]") : t.trim();
+    }
+    var kod = r.getResponseCode(); hiba = kod + " " + r.getContentText().slice(0, 200);
+    if ([400, 401, 403].indexOf(kod) > -1) break;   // rossz kulcs vagy kérés: nincs értelme újrapróbálni
+  }
+  throw new Error("Gemini: " + hiba);
+}
+
+// Válasz-piszkozat: Máté (akár hanggal) elmondja, mit akar válaszolni, az AI megírja, és a levélváltásba piszkozatként teszi (NEM küldi el).
+function piszkozat_(id, mit) {
+  var kulcs = PropertiesService.getScriptProperties().getProperty("GEMINI_KULCS");
+  if (!kulcs) throw new Error("Nincs GEMINI_KULCS.");
+  var th = GmailApp.getThreadById(id); if (!th) throw new Error("A levél nem található.");
+  var ms = th.getMessages(), utolso = ms[ms.length - 1];
+  var elozmeny = ms.slice(-4).map(function (m) {
+    return "Feladó: " + m.getFrom() + "\nDátum: " + Utilities.formatDate(m.getDate(), "Europe/Budapest", "yyyy-MM-dd HH:mm") + "\n" +
+      String(m.getPlainBody() || "").replace(/^>.*$/gm, "").replace(/\n{3,}/g, "\n\n").trim().slice(0, 2500);
+  }).join("\n\n-----\n\n");
+  var tudas = tudasSzoveg_();
+  var kerdes = (tudas ? "HÁTTÉR MÁTÉRÓL ÉS A PARTNEREIRŐL:\n" + tudas + "\n\n" : "") +
+    "Írd meg Csikós Máté válaszlevelét az alábbi levélváltásra, magyarul (vagy ha a levelezés más nyelvű, azon a nyelven).\n" +
+    "Máté így mondta el (lehet diktált, pontatlan szöveg – a lényegét kövesd, ne találj ki új tényt, ígéretet, összeget vagy dátumot):\n„" + String(mit).slice(0, 2000) + "”\n\n" +
+    "Stílus: tegeződve (hacsak a partner nem magázódik következetesen), röviden, közvetlenül, barátságosan és szakszerűen, felesleges udvariaskodás nélkül. " +
+    "Kezdd megszólítással (Szia <keresztnév>!), a végén „Üdv,\nMáté”. Csak a levél szövegét add vissza, tárgy és magyarázat nélkül.\n\n" +
+    "A LEVÉLVÁLTÁS (legutóbbi a végén):\n" + elozmeny;
+  var szoveg = gemini_(kulcs, kerdes, false);
+  var d = utolso.createDraftReply(szoveg);
+  return { szoveg: szoveg, draft: d.getId() };
 }
 
 function olvas_() { var s = CacheService.getScriptCache().get("lista"); return s ? JSON.parse(s) : null; }

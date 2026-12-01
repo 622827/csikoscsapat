@@ -136,6 +136,21 @@
   #mails .ask .free input { flex: 1; min-width: 0; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: rgba(20, 6, 8, .38); color: var(--ink); font: 12.5px Inter, sans-serif; }
   #mails .ask .free button { font: 600 12px Inter, sans-serif; padding: 0 12px; border-radius: 8px; border: 0; background: linear-gradient(90deg, var(--accent1), var(--accent2)); color: #3a0f12; cursor: pointer; }
   #mails .ask.learned { border-style: solid; border-color: rgba(140, 220, 160, .4); color: #cfeed6; font-size: 12px; animation: inl .35s both; }
+  /* válasz hanggal → piszkozat */
+  #mails .act { display: grid !important; grid-template-columns: 1fr 1fr; gap: 7px !important; }
+  #mails .act a, #mails .act button { text-align: center; white-space: nowrap; padding: 8px 10px !important; }
+  #mails .reply { grid-column: 1 / -1; margin-top: 4px; padding: 10px 11px; border-radius: 10px; background: rgba(255, 226, 190, .06); border: 1px solid var(--line); animation: inl .3s both; }
+  #mails .reply textarea { width: 100%; box-sizing: border-box; min-height: 70px; resize: vertical; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--line); background: rgba(20, 6, 8, .38); color: var(--ink); font: 13px/1.45 Inter, sans-serif; }
+  #mails .reply .row { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+  #mails .reply .mic { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255, 200, 185, .08); color: var(--ink); font-size: 18px; cursor: pointer; flex: none; transition: transform .28s cubic-bezier(.2, 1.4, .4, 1), background .2s; }
+  #mails .reply .mic:active { transform: scale(.92); }
+  #mails .reply .mic.on { background: var(--warm); color: #3a0f12; animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 8px rgba(240, 100, 94, .18); } }
+  #mails .reply .mk { flex: 1; height: 40px; border-radius: 10px; border: 0; font: 600 13px Inter, sans-serif; background: linear-gradient(90deg, var(--accent1), var(--accent2)); color: #3a0f12; cursor: pointer; }
+  #mails .reply .mk:disabled { opacity: .6; }
+  #mails .reply small { display: block; margin-top: 6px; font-size: 11px; color: var(--faint); }
+  #mails .reply pre { white-space: pre-wrap; font: 12.5px/1.45 Inter, sans-serif; color: var(--ink); margin: 0 0 8px; max-height: 220px; overflow: auto; }
+  #mails .reply.done { border-color: rgba(140, 220, 160, .45); }
   .dh .tudas { font-size: 11.5px; color: var(--muted); text-decoration: none; border-bottom: 1px dotted currentColor; }
   #mails .snip { grid-column: 1 / -1; font-size: 11.5px; color: var(--faint); line-height: 1.4; }
   #mails .act { grid-column: 1 / -1; display: flex; gap: 8px; margin-top: 4px; }
@@ -521,13 +536,15 @@
           szamol();
         });
       };
+      var vb = el("button", "", "✍️ Válasz"); vb.type = "button";
+      vb.onclick = function () { var r = li.querySelector(".reply"); if (r) { r.remove(); return; } li.insertBefore(valaszDoboz(it, a), act); };
       var nk = el("button", "", "👎 Nem teendő"); nk.type = "button"; nk.title = "Megjegyzi, hogy az ilyen levél nem igényel tőled semmit";
       nk.onclick = function () {
         nk.disabled = true; li.classList.add("done-flash");
         setTimeout(function () { kivesz(li); }, 140);
         hivas({ a: "nemkell", id: it.id, d: it.d, e: it.e, n: it.n, s: it.s }).catch(function (e) { msg("Nem sikerült menteni: " + e.message); });
       };
-      act.appendChild(a); act.appendChild(k); act.appendChild(nk); li.appendChild(act); ul.appendChild(li);
+      act.appendChild(vb); act.appendChild(a); act.appendChild(k); act.appendChild(nk); li.appendChild(act); ul.appendChild(li);
     });
     if (j.tudas && !$("tudasLink")) { var tl = el("a", "tudas", "📒 Tudástár"); tl.id = "tudasLink"; tl.href = j.tudas; tl.target = "_blank"; tl.rel = "noopener"; $("refresh").before(tl); }
     var t = new Date(j.at); $("stamp").textContent = "Frissítve: " + t.toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) + (j.ai === false ? " · AI nélkül (egyszerű szűrés)" : j.ai ? " · AI-val válogatva" : "");
@@ -549,6 +566,44 @@
     go.onclick = function () { valasz(inp.value.trim()); };
     inp.addEventListener("keydown", function (e) { if (e.key === "Enter") valasz(inp.value.trim()); });
     fr.appendChild(inp); fr.appendChild(go); box.appendChild(fr);
+    return box;
+  }
+  /* Válasz: diktálod (vagy írod), mit akarsz; az AI megírja, és piszkozatként a levélváltásba teszi (nem küldi el) */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  function valaszDoboz(it, gmailLink) {
+    var box = el("div", "reply"), ta = el("textarea");
+    ta.placeholder = "Mondd vagy írd le, mit válaszolnál… (pl. „köszi, csütörtökön átküldöm a papírokat”)";
+    var row = el("div", "row"), mic = null, rec = null, alap = "";
+    if (SR) {
+      mic = el("button", "mic", "🎤"); mic.type = "button"; mic.title = "Diktálás";
+      mic.onclick = function () {
+        if (rec) { rec.stop(); return; }
+        rec = new SR(); rec.lang = "hu-HU"; rec.continuous = true; rec.interimResults = true;
+        alap = ta.value ? ta.value.replace(/\s*$/, " ") : "";
+        rec.onresult = function (e) { var t = ""; for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; ta.value = alap + t; };
+        rec.onend = function () { rec = null; mic.classList.remove("on"); };
+        rec.onerror = function (e) { if (e.error === "not-allowed") msg("A mikrofonhoz engedély kell (vagy használd a billentyűzet mikrofonját)."); };
+        try { rec.start(); mic.classList.add("on"); } catch (er) { rec = null; }
+      };
+      row.appendChild(mic);
+    }
+    var mk = el("button", "mk", "Piszkozat írása"); mk.type = "button"; row.appendChild(mk);
+    mk.onclick = function () {
+      var v = ta.value.trim(); if (!v) { ta.focus(); return; }
+      if (rec) rec.stop();
+      mk.disabled = true; mk.textContent = "Írom…";
+      hivas({ a: "valasz", id: it.id, v: v }).then(function (j) {
+        box.className = "reply done"; box.textContent = "";
+        box.appendChild(el("small", "", "✓ A piszkozat a Gmailben van, ebben a levélváltásban (nincs elküldve):"));
+        box.appendChild(el("pre", "", j.szoveg));
+        var op = el("a", "", "Megnyitás a Gmailben →"); op.href = gmailLink.href; op.target = "_blank"; op.rel = "noopener";
+        op.style.cssText = "font:600 12.5px Inter,sans-serif;color:var(--accent1)"; box.appendChild(op);
+        if (navigator.vibrate) try { navigator.vibrate([8, 30, 8]); } catch (e) {}
+      }).catch(function (e) { mk.disabled = false; mk.textContent = "Piszkozat írása"; msg("Nem sikerült: " + e.message); });
+    };
+    box.appendChild(ta); box.appendChild(row);
+    box.appendChild(el("small", "", SR ? "🎤 diktálhatsz is · az AI megírja, te a Gmailben átnézed és elküldöd" : "Diktáláshoz használd a billentyűzet mikrofonját · az AI megírja, te a Gmailben átnézed és elküldöd"));
+    setTimeout(function () { ta.focus(); }, 50);
     return box;
   }
   function szamol() {
