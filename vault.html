@@ -569,28 +569,63 @@
     return box;
   }
   /* Válasz: diktálod (vagy írod), mit akarsz; az AI megírja, és piszkozatként a levélváltásba teszi (nem küldi el) */
-  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  /* Diktálás minden böngészőben (Opera is): WAV-felvétel a böngészőben → a Vault szkriptje a Geminivel szövegre írja */
+  var VAN_MIC = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext));
+  function felvetel() {
+    var ctx, src, proc, stream, adat = [], rate;
+    return navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }).then(function (s) {
+      stream = s; ctx = new (window.AudioContext || window.webkitAudioContext)(); rate = ctx.sampleRate;
+      src = ctx.createMediaStreamSource(s); proc = ctx.createScriptProcessor(4096, 1, 1);
+      proc.onaudioprocess = function (e) { adat.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
+      src.connect(proc); proc.connect(ctx.destination);
+      return {
+        stop: function () {
+          try { proc.disconnect(); src.disconnect(); } catch (e) {}
+          stream.getTracks().forEach(function (t) { t.stop(); }); try { ctx.close(); } catch (e) {}
+          return wav(adat, rate);
+        }
+      };
+    });
+  }
+  function wav(darabok, rate) {   /* 16 kHz mono 16 bites WAV, base64-ben */
+    var cel = 16000, n = 0; darabok.forEach(function (d) { n += d.length; });
+    var all = new Float32Array(n), o = 0; darabok.forEach(function (d) { all.set(d, o); o += d.length; });
+    var arany = rate / cel, m = Math.floor(n / arany), buf = new ArrayBuffer(44 + m * 2), v = new DataView(buf);
+    function str(p, t) { for (var i = 0; i < t.length; i++) v.setUint8(p + i, t.charCodeAt(i)); }
+    str(0, "RIFF"); v.setUint32(4, 36 + m * 2, true); str(8, "WAVE"); str(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, cel, true); v.setUint32(28, cel * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, m * 2, true);
+    for (var i = 0; i < m; i++) { var x = Math.max(-1, Math.min(1, all[Math.floor(i * arany)])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
+    var b = new Uint8Array(buf), s = ""; for (var j = 0; j < b.length; j += 0x8000) s += String.fromCharCode.apply(null, b.subarray(j, j + 0x8000));
+    return btoa(s);
+  }
   function valaszDoboz(it, gmailLink) {
     var box = el("div", "reply"), ta = el("textarea");
     ta.placeholder = "Mondd vagy írd le, mit válaszolnál… (pl. „köszi, csütörtökön átküldöm a papírokat”)";
-    var row = el("div", "row"), mic = null, rec = null, alap = "";
-    if (SR) {
-      mic = el("button", "mic", "🎤"); mic.type = "button"; mic.title = "Diktálás";
+    var row = el("div", "row"), mic = null, rec = null, idozito = null;
+    if (VAN_MIC) {
+      mic = el("button", "mic", "🎤"); mic.type = "button"; mic.title = "Diktálás (koppints újra a befejezéshez)";
+      var leall = function () {
+        if (!rec) return; var r = rec; rec = null; clearTimeout(idozito);
+        mic.classList.remove("on"); mic.textContent = "⏳"; mic.disabled = true;
+        hivas({ a: "atir", hang: r.stop(), mime: "audio/wav" }).then(function (j) {
+          var t = (j.szoveg || "").trim(); if (t) ta.value = (ta.value ? ta.value.replace(/\s*$/, " ") : "") + t;
+          else msg("Nem hallottam beszédet.");
+        }).catch(function (e) { msg("A leírás nem sikerült: " + e.message); })
+          .then(function () { mic.textContent = "🎤"; mic.disabled = false; });
+      };
       mic.onclick = function () {
-        if (rec) { rec.stop(); return; }
-        rec = new SR(); rec.lang = "hu-HU"; rec.continuous = true; rec.interimResults = true;
-        alap = ta.value ? ta.value.replace(/\s*$/, " ") : "";
-        rec.onresult = function (e) { var t = ""; for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; ta.value = alap + t; };
-        rec.onend = function () { rec = null; mic.classList.remove("on"); };
-        rec.onerror = function (e) { if (e.error === "not-allowed") msg("A mikrofonhoz engedély kell (vagy használd a billentyűzet mikrofonját)."); };
-        try { rec.start(); mic.classList.add("on"); } catch (er) { rec = null; }
+        if (rec) { leall(); return; }
+        felvetel().then(function (r) {
+          rec = r; mic.classList.add("on"); mic.textContent = "■";
+          idozito = setTimeout(leall, 90000);   /* legfeljebb 90 mp */
+        }).catch(function () { msg("A mikrofonhoz engedély kell a böngészőben."); });
       };
       row.appendChild(mic);
     }
     var mk = el("button", "mk", "Piszkozat írása"); mk.type = "button"; row.appendChild(mk);
     mk.onclick = function () {
       var v = ta.value.trim(); if (!v) { ta.focus(); return; }
-      if (rec) rec.stop();
+      if (rec) return;
       mk.disabled = true; mk.textContent = "Írom…";
       hivas({ a: "valasz", id: it.id, v: v }).then(function (j) {
         box.className = "reply done"; box.textContent = "";
@@ -602,7 +637,7 @@
       }).catch(function (e) { mk.disabled = false; mk.textContent = "Piszkozat írása"; msg("Nem sikerült: " + e.message); });
     };
     box.appendChild(ta); box.appendChild(row);
-    box.appendChild(el("small", "", SR ? "🎤 diktálhatsz is · az AI megírja, te a Gmailben átnézed és elküldöd" : "Diktáláshoz használd a billentyűzet mikrofonját · az AI megírja, te a Gmailben átnézed és elküldöd"));
+    box.appendChild(el("small", "", "🎤 koppints, mondd el, koppints újra · az AI megírja, te a Gmailben átnézed és elküldöd"));
     setTimeout(function () { ta.focus(); }, 50);
     return box;
   }

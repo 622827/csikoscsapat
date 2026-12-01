@@ -34,6 +34,7 @@ function doPost(e) {
         (b.q ? "  (kérdés: " + String(b.q).slice(0, 200) + ")" : ""));
       ujra_(b.e); return ki_({ ok: true });
     }
+    if (b.a === "atir" && b.hang) { if (b.hang.length > 8e6) throw new Error("Túl hosszú felvétel."); return ki_({ ok: true, szoveg: atir_(b.hang, b.mime) }); }
     if (b.a === "valasz" && b.id && b.v) { var pz = piszkozat_(b.id, b.v); return ki_({ ok: true, szoveg: pz.szoveg }); }
     if (b.a === "nemkell" && b.id) {   // „ez nem teendő” → szabály a tudástárba, és eltűnik
       tanul_("- " + (b.n || b.e || "?") + " <" + (b.e || "") + ">" + (b.s ? " – „" + b.s + "”" : "") + ": az ilyen levél NEM igényel teendőt Mátétól." +
@@ -162,7 +163,7 @@ function ujra_(email) {   // a feladó leveleit az AI újra megnézi (már a fri
 }
 
 // Gemini-hívás: túlterhelésnél a következő modell, kör végén kis szünet és még egy próba. json=true: JSON-választ kér és ad vissza.
-function gemini_(kulcs, kerdes, json) {
+function gemini_(kulcs, kerdes, json, extra) {   // extra: további részek (pl. hangfelvétel)
   var hiba = "", sajatM = PropertiesService.getScriptProperties().getProperty("GEMINI_MODELL");
   var MODELLEK_ = sajatM ? [sajatM].concat(MODELLEK) : MODELLEK;
   for (var mi = 0; mi < MODELLEK_.length * 2; mi++) {
@@ -170,7 +171,7 @@ function gemini_(kulcs, kerdes, json) {
     var gc = { temperature: json ? 0.1 : 0.4 }; if (json) gc.responseMimeType = "application/json";
     var r = UrlFetchApp.fetch("https://generativelanguage.googleapis.com/v1beta/models/" + MODELLEK_[mi % MODELLEK_.length] + ":generateContent", {
       method: "post", contentType: "application/json", muteHttpExceptions: true, headers: { "x-goog-api-key": kulcs },
-      payload: JSON.stringify({ contents: [{ role: "user", parts: [{ text: kerdes }] }], generationConfig: gc })
+      payload: JSON.stringify({ contents: [{ role: "user", parts: [{ text: kerdes }].concat(extra || []) }], generationConfig: gc })
     });
     if (r.getResponseCode() === 200) {
       var j = JSON.parse(r.getContentText()), p = (((j.candidates || [])[0] || {}).content || {}).parts;
@@ -181,6 +182,14 @@ function gemini_(kulcs, kerdes, json) {
     if ([400, 401, 403].indexOf(kod) > -1) break;   // rossz kulcs vagy kérés: nincs értelme újrapróbálni
   }
   throw new Error("Gemini: " + hiba);
+}
+
+// Diktálás bármilyen böngészőből (Opera is): a böngésző WAV-felvételét a Gemini írja le szövegre.
+function atir_(b64, mime) {
+  var kulcs = PropertiesService.getScriptProperties().getProperty("GEMINI_KULCS");
+  if (!kulcs) throw new Error("Nincs GEMINI_KULCS.");
+  return gemini_(kulcs, "Írd le pontosan, szó szerint, amit a felvételen mondanak (jellemzően magyarul). Csak a leírt szöveget add vissza, magyarázat nélkül. Ha nem hallható beszéd, üres választ adj.",
+    false, [{ inline_data: { mime_type: mime || "audio/wav", data: b64 } }]);
 }
 
 // Válasz-piszkozat: Máté (akár hanggal) elmondja, mit akar válaszolni, az AI megírja, és a levélváltásba piszkozatként teszi (NEM küldi el).
