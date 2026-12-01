@@ -255,6 +255,9 @@
   body.game .acts { margin-top: 8px; flex: none; gap: 6px; }
   body.game .acts button { padding: 11px 2px 9px; font-size: 13.5px; }
   .acts.hide { display: none; }
+  /* totals hidden: add up the cards yourself; they reappear when the round is over */
+  body.hidetot #player:not(.over) .tot { visibility: hidden; }
+  #totbtn.off { border-color: #f0d48a; color: #f0d48a; }
   body.game .next { margin-top: 8px; flex: none; height: 47px; }
   .next .rr { display: inline-block; margin-right: 10px; padding: 3px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: rgba(58, 15, 18, .18); }
   body.game .fb { flex: none; height: clamp(112px, 20dvh, 170px); overflow: hidden; margin-top: 8px; padding: 9px 11px; font-size: 13px; line-height: 1.42; min-height: 0; }
@@ -439,6 +442,7 @@
             <button class="on" data-t="5" type="button">5s</button>
             <button data-t="8" type="button">8s</button>
           </div>
+          <button class="pill" id="totbtn" type="button" title="Show or hide hand totals">Totals: on</button>
           <div class="score" id="sess">Session <b>0/0</b> · Streak <b>0</b></div>
         </div>
 
@@ -1137,6 +1141,10 @@
     filter = f;
     [].forEach.call($("filter").children, function (b) { b.classList.toggle("on", b.dataset.f === f); });
   }
+  var hideTot = false; try { hideTot = localStorage.getItem("bj_hidetot") === "1"; } catch (e) {}
+  function applyTot() { document.body.classList.toggle("hidetot", hideTot); $("totbtn").textContent = "Totals: " + (hideTot ? "off" : "on"); $("totbtn").classList.toggle("off", hideTot); }
+  $("totbtn").onclick = function () { hideTot = !hideTot; try { localStorage.setItem("bj_hidetot", hideTot ? "1" : "0"); } catch (e) {} applyTot(); msg(hideTot ? "Totals hidden: add up your cards yourself. They show again when the round ends." : "Totals shown."); };
+  applyTot();
   $("filter").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; setFilter(b.dataset.f); deal(); });
   $("speed").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return; secs = +b.dataset.t;
