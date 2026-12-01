@@ -899,7 +899,7 @@
     else if (r.soft && r.t === 12) return { a: "H", key: null, why: "Soft 12: always hit.", rs: "An ace counts as 1 or 11, so no card can bust you, and 12 is too weak to stand on." };
     else key = "H" + (r.t <= 8 ? 8 : r.t >= 17 ? 17 : r.t);
     var a = best(key, cur.u);
-    if (a === "D" && !L.D) { a = key === "S7" ? "S" : "H"; note = "You can only double on your first two cards, so " + (a === "S" ? "stand." : "hit."); }
+    if (a === "D" && !L.D) { a = (key === "S7" || key === "S8") ? "S" : "H"; note = "You can only double on your first two cards, so " + (a === "S" ? "stand." : "hit."); }
     if (a === "R" && !L.R) { a = "H"; note = "Surrender is only allowed on your first two cards" + (cur.hands.length > 1 ? " (not after a split)" : "") + ", so hit."; }
     return { a: a, key: key, why: why(key, cur.u) + (note ? " " + note : ""), rs: note && a === "H" && key === "H16" ? "Without surrender, hitting 16 against a strong card loses less than standing: standing only wins if the dealer busts." : reason(key, cur.u) };
   }
@@ -1220,7 +1220,7 @@
   function playerAct(cs, u) {      /* quick basic-strategy play for the other seats (no splits) */
     var r = handT(cs); if (r.t >= 21) return "S";
     var key = r.soft && r.t <= 20 && r.t >= 13 ? "S" + (r.t - 11) : "H" + (r.t <= 8 ? 8 : r.t >= 17 ? 17 : r.t);
-    var a = best(key, u); if (a === "R") a = r.t >= 17 ? "S" : "H"; if (a === "D") a = cs.length === 2 ? "D" : (key === "S7" ? "S" : "H"); if (a === "P") a = "H";
+    var a = best(key, u); if (a === "R") a = r.t >= 17 ? "S" : "H"; if (a === "D") a = cs.length === 2 ? "D" : ((key === "S7" || key === "S8") ? "S" : "H"); if (a === "P") a = "H";
     return a;
   }
   function tableRound() {
@@ -1628,7 +1628,7 @@
     else if (r.soft && r.t === 12) return { a: "H", why: "Soft 12: always hit.", rs: "No card can bust you and 12 is too weak to stand on.", L: L };
     else key = "H" + (r.t <= 8 ? 8 : r.t >= 17 ? 17 : r.t);
     var a = best(key, u);
-    if (a === "D" && !L.D) { a = key === "S7" ? "S" : "H"; note = " You can only double on your first two cards."; }
+    if (a === "D" && !L.D) { a = (key === "S7" || key === "S8") ? "S" : "H"; note = " You can only double on your first two cards."; }
     if (a === "R" && !L.R) { a = "H"; note = " Surrender is only allowed on your first two cards."; }
     var base = { a: a, why: why(key, u) + note, rs: reason(key, u), L: L };
     for (var k = 0; k < DEV.length; k++) {

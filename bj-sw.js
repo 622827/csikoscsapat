@@ -1,7 +1,7 @@
 /* Blackjack Trainer – offline support. Scope: /blackjack… only, the rest of the site is untouched.
    Page: network first (updates arrive at once), cache when offline. Assets, Firebase SDK, fonts: cache first, refreshed in the background.
    Firestore / Google sign-in traffic is never cached. */
-var VERSION = "bj-v5";
+var VERSION = "bj-v6";
 var CORE = [
   "blackjack.html", "firebase-config.json", "favicon.ico", "bj-manifest.json", "bj-icon-192.png", "bj-icon-512.png",
   "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js",
