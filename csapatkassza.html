@@ -299,6 +299,13 @@
   .fbal .eg { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
   .fbal .eg.debt { color: var(--frk); } .fbal .eg.plus { color: var(--csk); }
   .fbal .eg small { display: block; font-weight: 600; font-size: .78rem; }
+  .fsum { font-weight: 800; margin: 0 0 10px; }
+  table.fmt { width: 100%; border-collapse: collapse; font-size: .95rem; margin-bottom: 14px; }
+  table.fmt th { text-align: left; font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 6px 10px; border-bottom: 1px solid var(--track); }
+  table.fmt td { padding: 8px 10px; border-bottom: 1px solid var(--track); vertical-align: top; }
+  table.fmt .r { text-align: right; white-space: nowrap; font-weight: 800; } table.fmt td.em { color: var(--muted); word-break: break-all; }
+  table.fmt small { display: block; color: var(--muted); font-size: .8rem; margin-top: 2px; }
+  details.fskip { margin: 6px 0; color: var(--muted); font-size: .92rem; } details.fskip summary { cursor: pointer; font-weight: 700; } details.fskip div { padding: 3px 0 0 14px; }
   .fnote { color: var(--muted); font-size: .92rem; margin: 6px 0 18px; }
   .pv-r { display: grid; grid-template-columns: minmax(0,2.2fr) repeat(6, minmax(0,1fr)); gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--track); font-size: .88rem; align-items: baseline; }
   .pv-r > span:not(:first-child) { text-align: right; white-space: nowrap; }
@@ -1542,10 +1549,25 @@
     fmailUrl().then(function (url) {
       open(only ? "Fizetési emlékeztető e-mail" : "Fizetési emlékeztető minden tartozónak", function () {
         dlg.classList.add("wide");
-        fields.appendChild(el("p", "fnote", go.length ? "Családonként egy levél megy ki, mindig csak a családfőnek. A levélben nincs összeg, csak a link, ahol megnézheti." : "Nincs kinek küldeni."));
-        go.forEach(function (it) { var p = el("p", "", ""); p.appendChild(el("b", "", (it.h.nev || ftel(it.h.tel)) + " · " + it.h.email)); p.appendChild(document.createTextNode(" — " + (it.egy > 0 ? "tartozás " + ft(it.egy) : "nincs tartozás") + (it.nm !== (it.h.nev || "") ? " (" + it.nm + ")" : ""))); fields.appendChild(p); });
-        if (skip.length) { fields.appendChild(el("p", "fnote", "Kimarad (" + skip.length + "):")); skip.forEach(function (t) { fields.appendChild(el("p", "", "• " + t)); }); }
-        if (go.length) { var pv = el("pre", "", fmailMsg(go[0].h).body); pv.style.cssText = "white-space:pre-wrap;font:inherit;font-size:.9em;opacity:.8;border-left:3px solid var(--track);padding-left:10px"; fields.appendChild(el("p", "fnote", "A levél szövege (példa):")); fields.appendChild(pv); }
+        if (go.length) fields.appendChild(el("p", "fnote", "Családonként egy levél megy ki, a családfőnek. A levélben nincs összeg, csak a link."));
+        if (go.length) {
+          var tot = 0; go.forEach(function (it) { tot += it.egy; });
+          var srt = go.slice().sort(function (x, y) { return y.egy - x.egy; });
+          fields.appendChild(el("p", "fsum", go.length + " levél · együtt " + ft(tot) + " tartozás" + (skip.length ? " · " + skip.length + " kimarad" : "")));
+          var tb = el("table", "fmt"), th = el("thead", "", ""), hr = el("tr", "", "");
+          ["Címzett", "E-mail", "Tartozás"].forEach(function (t, i) { hr.appendChild(el("th", i === 2 ? "r" : "", t)); });
+          th.appendChild(hr); tb.appendChild(th);
+          var bd = el("tbody", "", "");
+          srt.forEach(function (it) {
+            var tr = el("tr", "", ""), c1 = el("td", "", ""), nm = it.h.nev || ftel(it.h.tel);
+            c1.appendChild(el("b", "", nm));
+            if (it.nm !== (it.h.nev || "")) c1.appendChild(el("small", "", it.nm.split(" / ").filter(function (v, i, ar) { return ar.indexOf(v) === i && v !== nm; }).join(", ")));
+            tr.appendChild(c1); tr.appendChild(el("td", "em", it.h.email)); tr.appendChild(el("td", "r", it.egy > 0 ? ft(it.egy) : "–")); bd.appendChild(tr);
+          });
+          tb.appendChild(bd); fields.appendChild(tb);
+        } else fields.appendChild(el("p", "fnote", "Nincs kinek küldeni."));
+        if (skip.length) { var kd = el("details", "fskip", ""); kd.appendChild(el("summary", "", "Kimarad (" + skip.length + ")")); skip.forEach(function (t) { kd.appendChild(el("div", "", t)); }); fields.appendChild(kd); }
+        if (go.length) { var pd = el("details", "fskip", ""); pd.appendChild(el("summary", "", "A levél szövege (példa)")); var pv = el("pre", "", fmailMsg(go[0].h).body); pv.style.cssText = "white-space:pre-wrap;font:inherit;font-size:.9em;opacity:.85;border-left:3px solid var(--track);padding-left:10px;margin:8px 0 0"; pd.appendChild(pv); fields.appendChild(pd); }
         $("dlg-ok").textContent = go.length ? "Küldés (" + go.length + " levél)" : "Bezár";
       }, function () {
         if (!go.length) return Promise.resolve();
