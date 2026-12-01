@@ -487,9 +487,11 @@
   function plainName(t) { return String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
   function isCamp(m, prod) { var p = plainName(prod); return (CAMP[m] || []).some(function (k) { return p.indexOf(k) > -1; }); }
   function enrich(data) {
+    var changed = false;
     return Promise.all((data.people || []).map(function (p) {
-      return fetch(API_URL + "?pipe=" + encodeURIComponent(p.name) + "&_=" + Date.now())
-        .then(function (r) { return r.json(); })
+      var ctl = typeof AbortController === "function" ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, 60000) : null;
+      return fetch(API_URL + "?pipe=" + encodeURIComponent(p.name) + "&_=" + Date.now(), ctl ? { signal: ctl.signal } : undefined)
+        .then(function (r) { if (tm) clearTimeout(tm); return r.json(); })
         .then(function (d) {
           if (!d || !d.ok || !d.rows) return;
           var camp = {}, tot = {};
@@ -500,9 +502,9 @@
             if (f.indexOf("100% leadva") < 0 && f.indexOf("elszamolt") < 0) return;
             tot[m] += +r.es || 0; if (isCamp(m, r.prod)) camp[m] += +r.es || 0;
           });
-          p.camp = camp; p.total = MONTHS.reduce(function (s, m) { return s + tot[m]; }, 0);
+          p.camp = camp; p.total = MONTHS.reduce(function (s, m) { return s + tot[m]; }, 0); changed = true;
         }).catch(function () {});
-    })).then(function () { return data; });
+    })).then(function () { return { data: data, changed: changed }; });
   }
 
   function render(data) {
@@ -651,7 +653,8 @@
         document.body.classList.remove("loading");
         if (d.error) throw new Error(d.error);
         if (!d.people) throw new Error("a megadott cím nem a versenyállás szkriptjéé (nincs benne people adat)");
-        return enrich(d).then(render);
+        render(d);   // először a szkript adatával, majd a pipeline-tételekből újraszámolt értékekkel
+        return enrich(d).then(function (x) { if (x.changed) render(x.data); });
       })
       .catch(function (e) {
         document.body.classList.remove("loading");
