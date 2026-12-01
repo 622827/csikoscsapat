@@ -2,7 +2,7 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Vault</title>
 <link rel="icon" href="favicon.ico">
@@ -20,6 +20,9 @@
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; min-height: 100%; }
+  /* telefonon csak függőlegesen mozoghat: nincs oldalra húzás, nincs nagyítás */
+  html, body { touch-action: pan-y; overscroll-behavior-x: none; max-width: 100%; }
+  body { position: relative; }
   html { overflow-x: hidden; overflow-x: clip; background: var(--bg0); }
   body {
     min-height: 100dvh; overflow-x: hidden; overflow-x: clip; color: var(--ink);
@@ -34,7 +37,8 @@
   .bokeh { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
   .bokeh i { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(255, 190, 170, .55), rgba(255, 190, 170, 0) 70%); filter: blur(1px); animation: drift linear infinite; opacity: calc(.55 * var(--lit)); transition: opacity .7s; }
   @keyframes drift { from { transform: translateY(20px); } to { transform: translateY(-40px); } }
-  .ring { position: fixed; right: -60px; top: -60px; width: 260px; height: 260px; border-radius: 50%; border: 2px solid rgba(255, 200, 185, .18); pointer-events: none; }
+  .ringwrap { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+  .ring { position: absolute; right: -60px; top: -60px; width: 260px; height: 260px; border-radius: 50%; border: 2px solid rgba(255, 200, 185, .18); pointer-events: none; }
 
   .stage { position: relative; overflow: hidden; min-height: 100dvh; display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: 24px; max-width: 1180px; margin: 0 auto; padding: 32px 40px; }
 
@@ -164,6 +168,7 @@
   #mails .empty { display: block; text-align: center; color: var(--muted); font-size: 13px; }
   /* ===== Mozgás: azonnali visszajelzés minden gombon ===== */
   button, a, .tile, .chain { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .chain, .chain * { touch-action: none; }   /* a láncot lehet húzni, nem görgeti az oldalt */
   .go, .soc button, .tile, #mails .act a, #mails .act button, .dh .lnk, .eye {
     position: relative; overflow: hidden; isolation: isolate;
     transition: transform .28s cubic-bezier(.2, 1.4, .4, 1), box-shadow .25s, background .2s, border-color .2s, filter .2s;
@@ -204,7 +209,7 @@
 </head>
 <body>
 <div class="bokeh" id="bokeh"></div>
-<div class="ring"></div>
+<div class="ringwrap"><div class="ring"></div></div>
 
 <main class="stage">
   <div class="lampwrap">
