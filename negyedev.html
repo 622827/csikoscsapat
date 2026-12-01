@@ -28,6 +28,7 @@
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body::before, :root:not([data-theme="light"]) #csk-gate::before { opacity: .09; } }
   :root[data-theme="dark"] body::before, :root[data-theme="dark"] #csk-gate::before { opacity: .09; }
 @media print { body::before { display: none; } }
+  .pp-lnk { display: inline-block; margin: 2px 0 10px 16px; font-size: .82rem; font-weight: 700; color: #7fb2ff; text-decoration: none; } .pp-lnk:hover { text-decoration: underline; }
 </style>
 <script>
 (function () {
@@ -584,7 +585,7 @@
       }).join("");
       return '<div class="team pp' + (CSK_MEMBERS.indexOf(key) > -1 ? ' csk' : '') + (PP_OPEN[key] ? ' open' : '') + '" data-k="' + esc(key) + '"><button type="button" class="pp-hd" aria-expanded="' + (PP_OPEN[key] ? 'true' : 'false') + '"><div class="head"><span class="nm">' + esc(x.name) + '</span><span class="val">' + nf.format(x.total != null ? x.total : done) + ' ' + LABEL + '</span></div>' +
         '<div class="bar"><div class="sgs">' + sgs + '</div>' + lines + '</div>' +
-        '<div class="sub">Kilátás: ' + nf.format(x.outlook || 0) + '</div></button><div class="pp-dt"><div>' + det + '</div></div></div>';
+        '<div class="sub">Kilátás: ' + nf.format(x.outlook || 0) + '</div></button>' + ppLink(x.name) + '<div class="pp-dt"><div>' + det + '</div></div></div>';
     }).join("");
     $("people").hidden = false;
   }
@@ -602,6 +603,9 @@
     var t = b.parentNode, o = !t.classList.contains("open"); t.classList.toggle("open", o); b.setAttribute("aria-expanded", o ? "true" : "false"); PP_OPEN[t.getAttribute("data-k")] = o;
   });
 
+  var PIPE_BASE = "https://docs.google.com/spreadsheets/d/1YKwZYWzi1nBNX3HQCDXUlKeovPqnMce0A4C4hnYFaHY/edit?gid=";
+  var PIPE_GID = { "Csikós Máté": 280798494, "Szilágyi Gyöngyi": 2143669784, "Toth Oszkár": 21594542, "Gulyás Anna": 981392015, "Farkas Nikolett": 1614854832, "Sznyt Alex": 1057663678, "Ispán Botond": 1712089749, "Kiss Ádám": 173432979, "Vas Marcsi": 1717028714, "Sztankó Balázs": 13736081, "Fehér Kitti": 1542169486, "Urbán Gergő": 236366794 };
+  function ppLink(name) { var g = PIPE_GID[name]; return g ? '<a class="pp-lnk" href="' + PIPE_BASE + g + '#gid=' + g + '" target="_blank" rel="noopener">Pipeline megnyitása ↗</a>' : ''; }
   /* ---- Negyedéves összesítés: a pipeline-lapokon csak az adott termelési hónap látszik,
      a negyedév összegét itt számoljuk: a negyedév hónapjainak "100% Leadva" és "Elszámolt" tételei. ---- */
   var QM = [qYear * 100 + q * 3 + 1, qYear * 100 + q * 3 + 2, qYear * 100 + q * 3 + 3];
