@@ -801,13 +801,13 @@
       var c = $("dlg-cancel"); function onc() { c.removeEventListener("click", onc); res(); } c.addEventListener("click", onc);
     });
   }
-  // ===== Automatikus havi átvezetés (minden hónap 2-án, az első megnyitáskor) =====
+  // ===== Automatikus havi átvezetés (minden hónap 10-én, az első megnyitáskor) =====
   // A régi állás (egyenleg) tartozásként átkerül, a befizetések és a forgalmi díj nullázódik (a forgalmi a számla feltöltésekor kerül be), a havidíj és a készülékrészlet az új hónapra újra felszámítódik.
   var FRT = false, FRBUSY = false;
   function fmDiff(a, b) { var p = String(a).split("-"), q = String(b).split("-"); return (+q[0] * 12 + +q[1]) - (+p[0] * 12 + +p[1]); }
   function froll() {
     if (FRT || FRBUSY || FMODE !== "live" || !FST || !FD || !FD.rows) return;
-    var mk = today().slice(0, 7), day = +today().slice(8, 10); if (day < 2) return;
+    var mk = today().slice(0, 7), day = +today().slice(8, 10); if (day < 10) return;
     var rl = FINFO && FINFO.roll, F = FST.F, db = FST.db, infoRef = F.doc(db, "perf", fid(), "fl_meta", "info");
     if (rl && rl.last && fmDiff(rl.last, mk) <= 0) return;
     var rows = FD.rows.filter(function (x) { return x.id; });
@@ -838,7 +838,7 @@
       FRT = true;
       var f = {};
       open("Automatikus havi átvezetés", function () {
-        fields.appendChild(el("p", "fnote", "Minden hónap 2-án (az első megnyitáskor) az oldal magától átviszi az új hónapra: a régi egyenleg tartozásként marad, a befizetések és a forgalmi díj nullázódik, a havidíj és a készülékrészlet újra felszámítódik. A forgalmi díjat a számla feltöltésekor kell hozzáadni."));
+        fields.appendChild(el("p", "fnote", "Minden hónap 10-én (az első megnyitáskor) az oldal magától átviszi az új hónapra: a régi egyenleg tartozásként marad, a befizetések és a forgalmi díj nullázódik, a havidíj és a készülékrészlet újra felszámítódik. A forgalmi díjat a számla feltöltésekor kell hozzáadni."));
         var l = el("label", "chk", ""), c = document.createElement("input"); c.type = "checkbox"; c.checked = true; l.appendChild(c); l.appendChild(document.createTextNode(" A(z) " + mk.replace("-", ". ") + " hónapot már átvezettem (ne vezesse át újra)")); fields.appendChild(l); f.done = c;
         $("dlg-ok").textContent = "Bekapcsolom";
       }, function () {
