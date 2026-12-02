@@ -467,7 +467,7 @@
   </section>
   <section>
     <div class="sh"><h2 id="f-title">Telefonszámok</h2>
-      <div class="tools"><button class="tl" id="f-late" type="button" aria-pressed="false">Csak tartozók</button><button class="tl" id="f-pay" type="button" aria-pressed="false" title="Az együtt fizetők (közös fizetés csoport) egy sorban, összesítve">Fizetők szerint</button><button class="tl" id="f-pkg" type="button">Csomagok</button><button class="tl" id="f-recon" type="button">Számlaegyeztetés</button><button class="tl" id="f-prev" type="button">Díjbekérő előnézet</button><button class="tl" id="f-remail" type="button" title="E-mail minden tartozó családnak (csak a családfőnek)">Fizetési emlékeztető e-mailben</button><button class="tl" id="f-mail" type="button" title="E-mail címek tömeges beírása telefonszám alapján">E-mail import</button><button class="primary" id="f-new" type="button">+ Új sor</button></div>
+      <div class="tools"><button class="tl" id="f-late" type="button" aria-pressed="false">Csak tartozók</button><button class="tl" id="f-pay" type="button" aria-pressed="false" title="Az együtt fizetők (közös fizetés csoport) egy sorban, összesítve">Fizetők szerint</button><button class="tl" id="f-pkg" type="button">Csomagok</button><button class="tl" id="f-recon" type="button">Számlaegyeztetés</button><button class="tl" id="f-prev" type="button">Díjbekérő előnézet</button><button class="tl" id="f-remail" type="button" title="E-mail minden tartozó családnak (csak a családfőnek)">Fizetési emlékeztető e-mailben</button><button class="tl" id="f-pwchg" type="button" title="Másik jelszóval nyitja meg a flottát, kérésre átmásolja az adatokat az új jelszó alá">Flotta jelszó</button><button class="tl" id="f-mail" type="button" title="E-mail címek tömeges beírása telefonszám alapján">E-mail import</button><button class="primary" id="f-new" type="button">+ Új sor</button></div>
     </div>
     <p class="fnote">Egy sor = egy telefonszám. Egyenleg = összesen − befizetés: piros = tartozás, zöld = többletbefizetés.</p>
     <input class="srch" id="f-srch" type="search" placeholder="Keresés névre, számra…" aria-label="Keresés">
@@ -1579,6 +1579,39 @@
       });
     }).catch(function (e) { if (e && e.message) toast(e.message, true); });
   }
+  // A flotta jelszava: másik jelszóval megnyitás, vagy az adatok átmásolása az új jelszó alá (a régi tár megmarad)
+  function fpwDlg() {
+    if (FMODE !== "live" || !FST) { toast("A flotta még nincs betöltve.", true); return; }
+    var f = {};
+    open("Flotta jelszó", function () {
+      fields.appendChild(el("p", "fnote", "Add meg az új jelszót. Az e-mail küldő szkript ugyanezt a jelszót várja, ezért érdemes a kassza jelszavát megadni."));
+      f.pw = field("Új jelszó", inp("password", "", { autocomplete: "off" }));
+      var l = el("label", "chk", ""), c = document.createElement("input"); c.type = "checkbox"; c.checked = true; l.appendChild(c); l.appendChild(document.createTextNode(" A mostani flotta adatait átmásolom az új jelszó alá")); fields.appendChild(l); f.cp = c;
+      $("dlg-ok").textContent = "Átváltás";
+    }, function () {
+      var v = f.pw.value.trim(); if (!v) return Promise.reject(new Error("Add meg a jelszót."));
+      var F = FST.F, db = FST.db, old = fid(), copy = f.cp.checked;
+      return fsha("csk-flotta|" + v).then(function (h) {
+        if (h === old) throw new Error("Ez már a mostani jelszó.");
+        if (!copy) return h;
+        return F.getDocs(F.collection(db, "perf", h, "fl_rows")).then(function (ex) {
+          if (!ex.empty) return h;   // az új jelszó alatt már van adat: nem írjuk felül
+          return Promise.all([F.getDocs(F.collection(db, "perf", old, "fl_rows")), F.getDocs(F.collection(db, "perf", old, "fl_meta"))]).then(function (rs) {
+            var ops = [];
+            rs[0].forEach(function (d) { ops.push([F.doc(db, "perf", h, "fl_rows", d.id), d.data()]); });
+            rs[1].forEach(function (d) { ops.push([F.doc(db, "perf", h, "fl_meta", d.id), d.data()]); });
+            var p = Promise.resolve();
+            for (var i = 0; i < ops.length; i += 400) (function (part) { p = p.then(function () { var bt = F.writeBatch(db); part.forEach(function (o) { bt.set(o[0], o[1]); }); return bt.commit(); }); })(ops.slice(i, i + 400));
+            return p.then(function () { return h; });
+          });
+        });
+      }).then(function (h) {
+        try { localStorage.setItem("kassza_fid", h); } catch (e) {}
+        setTimeout(function () { location.reload(); }, 300);
+      });
+    });
+  }
+  $("f-pwchg").addEventListener("click", fpwDlg);
   $("f-remail").addEventListener("click", function () { fmailDlg(null); });
   // E-mail címek tömeges beírása: soronként egy telefonszám és egy e-mail cím (pl. táblázatból bemásolva); a telefonszám utolsó 9 számjegye alapján párosít
   $("f-mail").addEventListener("click", function () {
