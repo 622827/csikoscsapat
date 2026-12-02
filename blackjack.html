@@ -836,33 +836,35 @@
     pShoe(); msg("Shuffle! New shoe."); return pTake(test);
   }
   function deal() {
-    if (!PS.shoe.length) pShoe();
-    else if (PS.shoe.length <= PS.cut) { pShoe(); msg("Shuffle! New 6-deck shoe."); }
-    var p, d, hole;
-    if (filter === "weak") {
+    var p, d, hole, useShoe = filter === "all";
+    if (useShoe) {                 /* All: real 6-deck shoe, casino order */
+      if (!PS.shoe.length) pShoe();
+      else if (PS.shoe.length <= PS.cut) { pShoe(); msg("Shuffle! New 6-deck shoe."); }
+      var a = pDraw(); d = pDraw(); var b = pDraw(); hole = pDraw(); p = [a, b];
+    } else if (filter === "weak") { /* filters: infinite deck, just the hands you want to drill */
       var wl = weakList();
       if (!wl.length) { msg("No mistakes recorded yet. Dealing random hands."); setFilter("all"); return deal(); }
       var sum = 0; wl.forEach(function (x) { sum += x.w; });
       var r = Math.random() * sum, pick = wl[0];
       for (var i = 0; i < wl.length; i++) { r -= wl[i].w; if (r <= 0) { pick = wl[i]; break; } }
-      var parts = pick.ck.split("|"), want = handFor(parts[0]);
-      p = want.map(function (c) { var v = val(c); return pTake(function (x) { return x === v; }); });
-      d = pTake(function (x) { return x === +parts[1]; }); hole = pDraw();
-    } else if (filter === "all") {
-      var a = pDraw(); d = pDraw(); var b = pDraw(); hole = pDraw(); p = [a, b];   /* casino order */
+      var parts = pick.ck.split("|");
+      p = handFor(parts[0]); d = cardOfVal(+parts[1]);
     } else {
-      var c1, c2;
-      if (filter === "pair") { c1 = pDraw(); var v1 = val(c1); c2 = pTake(function (x) { return x === v1; }); }
-      else if (filter === "soft") { c1 = pTake(function (x) { return x === 11; }); c2 = pTake(function (x) { return x >= 2 && x <= 9; }); }
-      else { c1 = pTake(function (x) { return x <= 10; }); var w1 = val(c1); c2 = pTake(function (x) { return x <= 10 && x !== w1; }); }
-      p = rnd(2) ? [c1, c2] : [c2, c1]; d = pDraw(); hole = pDraw();
+      for (var g = 0; g < 500; g++) {
+        p = [card(), card()];
+        if (isBJ2(p)) continue;
+        if (cat(keyOf(p[0], p[1])) === filter) break;
+      }
+      d = card();
     }
     var u = val(d);
-    cur = { d: d, u: u, hole: hole, hands: [{ cards: p, done: false }], idx: 0, over: false, locked: true, allRight: true };
-    cur.pBJ = isBJ2(p); cur.dBJ = (u === 11 || u === 10) && isBJ2([d, hole]);
+    if (!useShoe) { do { hole = card(); } while ((u === 11 && val(hole) === 10) || (u === 10 && val(hole) === 11)); }
+    cur = { d: d, u: u, hole: hole, shoe: useShoe, hands: [{ cards: p, done: false }], idx: 0, over: false, locked: true, allRight: true };
+    cur.pBJ = useShoe && isBJ2(p); cur.dBJ = useShoe && (u === 11 || u === 10) && isBJ2([d, hole]);
     paint();
     if (cur.pBJ || cur.dBJ) later(naturals, 900); else later(nextDecision, 800);
   }
+  function nextCard() { return cur && cur.shoe ? pDraw() : card(); }
   function isBJ2(cs) { return cs.length === 2 && dTotal(cs).t === 21; }
   /* a blackjack ends the round at once: no decision to make */
   function naturals() {
@@ -962,7 +964,7 @@
     while (need() > max && sc > .45) { sc -= .05; box.style.setProperty("--hs", sc.toFixed(2)); }
   }
   function addCard(h, delay) {
-    var c = pDraw(); h.cards.push(c);
+    var c = nextCard(); h.cards.push(c);
     var ce = cardEl(c, delay || 0); h.row.appendChild(ce); crowd(h);
     later(function () { h.tot.textContent = handLabel(h); h.tot.classList.toggle("bust", dTotal(h.cards).t > 21); }, 450);
     return c;
@@ -1059,7 +1061,7 @@
       var r = dTotal(hand);
       if (live && (r.t < 17 || (r.t === 17 && r.soft))) {   /* H17: the dealer hits soft 17 */
         show(false);
-        var n = pDraw(); hand.push(n); dh.appendChild(cardEl(n, 0)); dh.classList.toggle("many", hand.length > 3);
+        var n = nextCard(); hand.push(n); dh.appendChild(cardEl(n, 0)); dh.classList.toggle("many", hand.length > 3);
         later(step, 750);
       } else { show(true); later(function () { settle(r.t); }, 450); }
     }, 650);
