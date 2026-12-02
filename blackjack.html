@@ -859,14 +859,23 @@
     for (var i = PS.shoe.length - 1; i >= 0; i--) if (test(val(PS.shoe[i]))) return PS.shoe.splice(i, 1)[0];
     pShoe(); msg("Shuffle! New shoe."); return pTake(test);
   }
+  function pBetFor(tc) { return tc <= 1 ? 5 : tc === 2 ? 10 : tc === 3 ? 20 : tc === 4 ? 50 : 100; }
   var PSTAKES = [[5, "#c9545a"], [10, "#4a86c9"], [20, "#3fa877"], [50, "#e08a2e"], [100, "#1d1a1c"]];
   function askBet() {          /* All mode: pick the stake before every round */
     gen++; timers.forEach(clearTimeout); timers = []; stopTimer();
     $("acts").classList.add("hide"); $("next").hidden = true;
+    if (!PS.shoe.length) pShoe(); else if (PS.shoe.length <= PS.cut) { pShoe(); msg("Shuffle! New 6-deck shoe, the count starts at 0."); }   /* shuffle before the bet, so the bet sees the new count */
+    pHud();
     var box = $("pbet"); box.textContent = ""; box.hidden = false;
     PSTAKES.forEach(function (c, k) {
       var x = el("button", "chip", "$" + c[0]); x.type = "button"; x.style.setProperty("--c", c[1]); x.title = "Bet $" + c[0] + " (key " + (k + 1) + ")";
-      x.onclick = function () { box.hidden = true; PS.stake = c[0]; deal(); };
+      x.onclick = function () {
+        box.hidden = true; PS.stake = c[0];
+        var tc = pTC(), want = pBetFor(tc), right = c[0] === want; cRec("bet", right);
+        PS.betFb = { ok: right, head: right ? "Bet $" + c[0] + ": right for TC " + signed(tc) + "." : "TC " + signed(tc) + ": the count says bet $" + want + ", you bet $" + c[0] + ".",
+          why: "Bet ramp: TC +1 or less → $5 · +2 → $10 · +3 → $20 · +4 → $50 · +5 or more → $100. The house has about a 0.5% edge at TC 0, and every +1 of true count moves roughly 0.5% to you, so bet big only when the shoe is rich in 10s and aces." };
+        buzz(right ? 10 : [30, 40, 30]); deal();
+      };
       box.appendChild(x);
     });
     var fb = $("fb"); fb.className = "fb idle"; fb.style.fontSize = ""; fb.textContent = "Place your bet for the next round.";
@@ -898,7 +907,8 @@
     }
     var u = val(d);
     if (!useShoe) { do { hole = card(); } while ((u === 11 && val(hole) === 10) || (u === 10 && val(hole) === 11)); }
-    cur = { d: d, u: u, hole: hole, shoe: useShoe, stake: mode === "play" && useShoe ? PS.stake : 0, hands: [{ cards: p, done: false }], idx: 0, over: false, locked: true, allRight: true };
+    var betFb = PS.betFb; PS.betFb = null;
+    cur = { betFb: mode === "play" && useShoe ? betFb : null, d: d, u: u, hole: hole, shoe: useShoe, stake: mode === "play" && useShoe ? PS.stake : 0, hands: [{ cards: p, done: false }], idx: 0, over: false, locked: true, allRight: true };
     pHud();
     cur.pBJ = useShoe && isBJ2(p); cur.dBJ = useShoe && (u === 11 || u === 10) && isBJ2([d, hole]);
     paint();
@@ -1061,6 +1071,12 @@
       later(function () { cur.idx++; nextDecision(); }, 350); return;
     }
     cur.locked = false; setButtons(legal(h));
+    if (!cur.hadFb && cur.betFb) {   /* show how the bet was judged until the first decision */
+      var bf = $("fb"); bf.className = "fb"; bf.textContent = ""; bf.style.fontSize = "";
+      bf.appendChild(el("b", cur.betFb.ok ? "ok" : "no", cur.betFb.head));
+      var rz0 = el("span", "reason"); rz0.appendChild(el("b", "", "Why: ")); rz0.appendChild(document.createTextNode(cur.betFb.why)); bf.appendChild(rz0); fitFb();
+      cur.hadFb = true;
+    }
     if (!cur.hadFb) { var fb = $("fb"); fb.className = "fb idle"; fb.textContent = mode === "timed" ? "Quick! " + secs + " seconds." : (cur.hands.length > 1 ? "Hand " + (cur.idx + 1) + " of " + cur.hands.length + ": your move." : "Pick the basic-strategy move."); }
     if (mode === "timed") startTimer();
   }
