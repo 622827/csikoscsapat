@@ -257,6 +257,13 @@
   .acts.hide { display: none; }
   .chud.pcount { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; justify-content: flex-start; text-transform: none; letter-spacing: .02em; font-size: 11px; } .chud.pcount b { color: #fff; }
   body.game .table.hascount { padding-top: 30px; }
+  .pfoot { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+  .pfoot .tot { margin-top: 0 !important; }
+  .ph .hchip { flex: none; min-width: 34px; height: 34px; padding: 0 3px; border-radius: 50%; display: grid; place-items: center; font-size: 10.5px; font-weight: 800; color: #fff;
+    background: radial-gradient(circle, var(--c, #c9545a) 0 50%, #fff 51% 57%, var(--c, #c9545a) 58%); box-shadow: 0 4px 10px rgba(0, 0, 0, .45), inset 0 0 0 2px rgba(255, 255, 255, .25); }
+  .hands.multi .ph .hchip { min-width: 30px; height: 30px; font-size: 9.5px; }
+  .ph .hchip.grow { animation: chipgrow .6s cubic-bezier(.3, 1.6, .5, 1); }
+  @keyframes chipgrow { 0% { transform: scale(.4) translateY(-30px); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } }
   .chips.pbet { margin-top: 10px; flex: none; } .chips.pbet[hidden] { display: none; } .pbet .chip { width: 56px; height: 56px; font-size: 13px; }
   .chud[hidden] { display: none; }
   /* totals hidden: add up the cards yourself; they reappear when the round is over */
@@ -845,7 +852,7 @@
     $("table").classList.add("hascount");
     var left = Math.max(.5, Math.round(PS.shoe.length / 26) / 2), tc = Math.floor((PS.rc || 0) / left);
     $("cntbtn").hidden = false;
-    h.hidden = false; h.innerHTML = (hideCnt ? "" : "RC <b>" + signed(PS.rc || 0) + "</b> · TC <b>" + signed(tc) + "</b> · ") + left + " decks left" + (cur && cur.stake && !PS.betting ? " · Bet <b>$" + cur.stake + "</b>" : "");
+    h.hidden = false; h.innerHTML = (hideCnt ? "" : "RC <b>" + signed(PS.rc || 0) + "</b> · TC <b>" + signed(tc) + "</b> · ") + left + " decks left" + (cur && cur.stake && !PS.betting ? " · Bet <b>$" + totalStake() + "</b>" : "");
   }
   function pDraw() { if (!PS.shoe.length) pShoe(); return PS.shoe.pop(); }
   function pTake(test) {           /* first matching card from the top of the shoe */
@@ -898,6 +905,20 @@
     if (cur.pBJ || cur.dBJ) later(naturals, 900); else later(nextDecision, 800);
   }
   function nextCard() { return cur && cur.shoe ? pSee(pDraw()) : card(); }
+  /* each hand shows its own stake as a chip; it grows on a double, a split adds a chip for the new hand */
+  function totalStake() { return (cur.hands || []).reduce(function (t, h) { return t + cur.stake * (h.doubled ? 2 : 1); }, 0); }
+  function handChip(h, pop) {
+    if (!cur || !cur.stake || !h.ph) return;
+    var amt = cur.stake * (h.doubled ? 2 : 1), c = h.chip;
+    if (!c || !h.ph.contains(c)) {
+      c = h.chip = el("span", "hchip");
+      var f = el("div", "pfoot"); h.ph.insertBefore(f, h.tot); f.appendChild(c); f.appendChild(h.tot);
+    }
+    c.textContent = "$" + amt;
+    c.style.setProperty("--c", (PSTAKES.filter(function (x) { return x[0] === amt; })[0] || [0, amt >= 100 ? "#1d1a1c" : "#8a5ab8"])[1]);
+    if (pop) { c.classList.remove("grow"); void c.offsetWidth; c.classList.add("grow"); }
+    pHud();
+  }
   function isBJ2(cs) { return cs.length === 2 && dTotal(cs).t === 21; }
   /* a blackjack ends the round at once: no decision to make */
   function naturals() {
@@ -979,7 +1000,7 @@
       h.cards.forEach(function (c) { var ce = cardEl(c, 0); ce.classList.add("still"); row.appendChild(ce); });
       ph.appendChild(row);
       h.row = row; h.ph = ph;
-      h.tot = el("div", "tot on", handLabel(h)); ph.appendChild(h.tot);
+      h.tot = el("div", "tot on", handLabel(h)); ph.appendChild(h.tot); handChip(h);
       if (h.res) ph.appendChild(h.res);
       ph.classList.toggle("act", k === cur.idx && !cur.over);
       box.appendChild(ph); crowd(h);
@@ -1061,14 +1082,14 @@
       addCard(h);
       later(function () { if (dTotal(h.cards).t >= 21) h.done = true; nextDecision(); }, 700);
     } else if (a === "S") { h.done = true; later(nextDecision, 250); }
-    else if (a === "D") { h.doubled = true; h.done = true; addCard(h); h.row.lastChild.classList.add("dbl"); fitHands(); later(nextDecision, 800); }
+    else if (a === "D") { h.doubled = true; h.done = true; handChip(h, true); addCard(h); h.row.lastChild.classList.add("dbl"); fitHands(); later(nextDecision, 800); }
     else if (a === "R") { h.surr = true; h.done = true; h.ph.classList.add("gone"); later(nextDecision, 400); }
     else if (a === "P") {
       var aces = val(h.cards[0]) === 11;
       var nh = { cards: [h.cards.pop()], done: false, split: true, aces: aces };
       h.split = true; h.aces = aces;
       cur.hands.splice(cur.idx + 1, 0, nh);
-      renderHands();
+      renderHands(); if (cur.stake) { cur.hands.forEach(function (x) { if (x === nh) handChip(x, true); }); pHud(); }
       later(nextDecision, 450);
     }
   }
@@ -1141,7 +1162,7 @@
     dh.appendChild(cardEl(cur.d, .12));
     row.appendChild(cardEl(h.cards[1], .24));
     dh.appendChild(cardEl(card(), .36, true));
-    h.tot = el("div", "tot", handLabel(h)); box.appendChild(h.tot);
+    h.tot = el("div", "tot", handLabel(h)); box.appendChild(h.tot); handChip(h);
     later(function () { h.tot.classList.add("on"); }, 500);
     setButtons(null);
     $("fb").className = "fb idle"; $("fb").textContent = "Dealing…"; $("fb").style.fontSize = "";
