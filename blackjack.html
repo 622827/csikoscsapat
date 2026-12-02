@@ -255,6 +255,10 @@
   body.game .acts { margin-top: 8px; flex: none; gap: 6px; }
   body.game .acts button { padding: 11px 2px 9px; font-size: 13.5px; }
   .acts.hide { display: none; }
+  .chud.pcount { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; justify-content: flex-start; text-transform: none; letter-spacing: .02em; font-size: 11px; } .chud.pcount b { color: #fff; }
+  body.game .table.hascount { padding-top: 30px; }
+  .chips.pbet { margin-top: 10px; flex: none; } .chips.pbet[hidden] { display: none; } .pbet .chip { width: 56px; height: 56px; font-size: 13px; }
+  .chud[hidden] { display: none; }
   /* totals hidden: add up the cards yourself; they reappear when the round is over */
   body.hidetot #player:not(.over) .tot { visibility: hidden; }
   #totbtn.off { border-color: #f0d48a; color: #f0d48a; }
@@ -448,6 +452,7 @@
 
         <div class="table" id="table">
           <div class="lbl">Dealer</div>
+          <div class="chud pcount" id="pcount" hidden></div>
           <div class="hand" id="dealer"></div>
           <div class="tot dtot" id="dtot"></div>
           <svg class="arc" viewBox="20 20 520 150" aria-hidden="true">
@@ -460,6 +465,7 @@
           <div class="timer" id="timer" hidden><i id="tbar"></i></div>
         </div>
 
+        <div class="chips pbet" id="pbet" hidden></div>
         <div class="acts" id="acts">
           <button data-a="H" type="button">Hit<small>H</small></button>
           <button data-a="S" type="button">Stand<small>S</small></button>
@@ -829,18 +835,41 @@
   /* Practice/Timed use a hidden 6-deck shoe (cut at 75%), like the casino: cards really leave the shoe.
      The filters (Hard / Soft / Pairs / Mistakes) pull matching cards out of the same shoe. */
   var PS = { shoe: [], cut: 78 };
-  function pShoe() { PS.shoe = shoe(6); PS.shoe.pop(); /* burn card */ }
+  function pShoe() { PS.shoe = shoe(6); PS.shoe.pop(); /* burn card */ PS.rc = 0; pHud(); }
+  function pSee(c) { if (cur && cur.shoe || PS.dealing) { PS.rc += HL(c); pHud(); } return c; }   /* count every card that is shown face up */
+  function pHud() {
+    var h = $("pcount"); if (!h) return;
+    if (filter !== "all") { h.hidden = true; $("table").classList.remove("hascount"); return; }
+    $("table").classList.add("hascount");
+    var left = Math.max(.5, Math.round(PS.shoe.length / 26) / 2), tc = Math.floor((PS.rc || 0) / left);
+    h.hidden = false; h.innerHTML = "RC <b>" + signed(PS.rc || 0) + "</b> · TC <b>" + signed(tc) + "</b> · " + left + " decks left" + (cur && cur.stake && !PS.betting ? " · Bet <b>$" + cur.stake + "</b>" : "");
+  }
   function pDraw() { if (!PS.shoe.length) pShoe(); return PS.shoe.pop(); }
   function pTake(test) {           /* first matching card from the top of the shoe */
     for (var i = PS.shoe.length - 1; i >= 0; i--) if (test(val(PS.shoe[i]))) return PS.shoe.splice(i, 1)[0];
     pShoe(); msg("Shuffle! New shoe."); return pTake(test);
   }
+  var PSTAKES = [[5, "#c9545a"], [10, "#4a86c9"], [20, "#3fa877"], [50, "#e08a2e"], [100, "#1d1a1c"]];
+  function askBet() {          /* All mode: pick the stake before every round */
+    gen++; timers.forEach(clearTimeout); timers = []; stopTimer();
+    $("acts").classList.add("hide"); $("next").hidden = true;
+    var box = $("pbet"); box.textContent = ""; box.hidden = false;
+    PSTAKES.forEach(function (c, k) {
+      var x = el("button", "chip", "$" + c[0]); x.type = "button"; x.style.setProperty("--c", c[1]); x.title = "Bet $" + c[0] + " (key " + (k + 1) + ")";
+      x.onclick = function () { box.hidden = true; PS.stake = c[0]; deal(); };
+      box.appendChild(x);
+    });
+    var fb = $("fb"); fb.className = "fb idle"; fb.style.fontSize = ""; fb.textContent = "Place your bet for the next round.";
+    PS.betting = true;
+  }
   function deal() {
+    if (mode === "play" && filter === "all" && !PS.betting) return askBet();
+    PS.betting = false; $("pbet").hidden = true;
     var p, d, hole, useShoe = filter === "all";
     if (useShoe) {                 /* All: real 6-deck shoe, casino order */
       if (!PS.shoe.length) pShoe();
       else if (PS.shoe.length <= PS.cut) { pShoe(); msg("Shuffle! New 6-deck shoe."); }
-      var a = pDraw(); d = pDraw(); var b = pDraw(); hole = pDraw(); p = [a, b];
+      PS.dealing = true; var a = pSee(pDraw()); d = pSee(pDraw()); var b = pSee(pDraw()); PS.dealing = false; hole = pDraw(); p = [a, b];
     } else if (filter === "weak") { /* filters: infinite deck, just the hands you want to drill */
       var wl = weakList();
       if (!wl.length) { msg("No mistakes recorded yet. Dealing random hands."); setFilter("all"); return deal(); }
@@ -859,12 +888,13 @@
     }
     var u = val(d);
     if (!useShoe) { do { hole = card(); } while ((u === 11 && val(hole) === 10) || (u === 10 && val(hole) === 11)); }
-    cur = { d: d, u: u, hole: hole, shoe: useShoe, hands: [{ cards: p, done: false }], idx: 0, over: false, locked: true, allRight: true };
+    cur = { d: d, u: u, hole: hole, shoe: useShoe, stake: mode === "play" && useShoe ? PS.stake : 0, hands: [{ cards: p, done: false }], idx: 0, over: false, locked: true, allRight: true };
+    pHud();
     cur.pBJ = useShoe && isBJ2(p); cur.dBJ = useShoe && (u === 11 || u === 10) && isBJ2([d, hole]);
     paint();
     if (cur.pBJ || cur.dBJ) later(naturals, 900); else later(nextDecision, 800);
   }
-  function nextCard() { return cur && cur.shoe ? pDraw() : card(); }
+  function nextCard() { return cur && cur.shoe ? pSee(pDraw()) : card(); }
   function isBJ2(cs) { return cs.length === 2 && dTotal(cs).t === 21; }
   /* a blackjack ends the round at once: no decision to make */
   function naturals() {
@@ -1040,6 +1070,7 @@
     }
   }
   function revealHole(dh) {
+    if (cur.shoe && !cur.holeSeen) { cur.holeSeen = true; pSee(cur.hole); }
     var h = dh.children[1], c = cur.hole;
     fillFace(h.querySelector(".face"), c);
     h.classList.toggle("red", c.s === "♥" || c.s === "♦");
@@ -1067,23 +1098,27 @@
     }, 650);
   }
   function settle(dtot) {
-    var net = 0;
+    var net = 0, st = cur.stake || 0;
+    function amt(u) { var a = Math.abs(u); return st ? "$" + (a * st).toLocaleString("en-US", { maximumFractionDigits: 2 }) : String(a); }
+    function sg(u) { return u > 0 ? "+" : u < 0 ? "−" : "±"; }
     cur.hands.forEach(function (h) {
       var p = dTotal(h.cards).t, bet = h.doubled ? 2 : 1, u, txt, cls;
-      if (cur.pBJ && cur.dBJ) { u = 0; txt = "Push"; cls = "p"; }
-      else if (cur.pBJ) { u = 1.5; txt = "Blackjack +1.5"; cls = "w"; }
-      else if (cur.dBJ) { u = -1; txt = "Lose −1"; cls = "l"; }
-      else if (h.surr) { u = -.5; txt = "Surrender −0.5"; cls = "l"; }
-      else if (p > 21) { u = -bet; txt = "Bust −" + bet; cls = "l"; }
-      else if (dtot > 21 || p > dtot) { u = bet; txt = "Win +" + bet; cls = "w"; }
-      else if (p < dtot) { u = -bet; txt = "Lose −" + bet; cls = "l"; }
-      else { u = 0; txt = "Push"; cls = "p"; }
+      if (cur.pBJ && cur.dBJ) { u = 0; cls = "p"; txt = "Push"; }
+      else if (cur.pBJ) { u = 1.5; cls = "w"; txt = "Blackjack +" + amt(u); }
+      else if (cur.dBJ) { u = -1; cls = "l"; txt = "Lose −" + amt(u); }
+      else if (h.surr) { u = -.5; cls = "l"; txt = "Surrender −" + amt(u); }
+      else if (p > 21) { u = -bet; cls = "l"; txt = "Bust −" + amt(u); }
+      else if (dtot > 21 || p > dtot) { u = bet; cls = "w"; txt = "Win +" + amt(u); }
+      else if (p < dtot) { u = -bet; cls = "l"; txt = "Lose −" + amt(u); }
+      else { u = 0; cls = "p"; txt = "Push"; }
       net += u;
       h.res = el("div", "res " + cls, txt); h.ph.appendChild(h.res);
     });
-    sess.units += net; S.units = (S.units || 0) + net; S.rounds = (S.rounds || 0) + 1; save();
+    sess.units += net; S.units = (S.units || 0) + net; S.rounds = (S.rounds || 0) + 1;
+    if (st) { sess.dollars = (sess.dollars || 0) + net * st; S.dollars = (S.dollars || 0) + net * st; }
+    save();
     var nb = $("next"); nb.textContent = "";
-    nb.appendChild(el("span", "rr " + (net > 0 ? "w" : net < 0 ? "l" : "p"), (net > 0 ? "+" : net < 0 ? "−" : "±") + Math.abs(net) + (Math.abs(net) === 1 ? " unit" : " units") + (cur.allRight ? " ✓" : "")));
+    nb.appendChild(el("span", "rr " + (net > 0 ? "w" : net < 0 ? "l" : "p"), sg(net) + (st ? amt(net) : Math.abs(net) + (Math.abs(net) === 1 ? " unit" : " units")) + (cur.allRight ? " ✓" : "")));
     nb.appendChild(document.createTextNode("Next round →"));
     $("acts").classList.add("hide");
     if (net > 0) buzz(15);
@@ -1135,7 +1170,8 @@
   function score() {
     var extra = mode === "timed" ? " · Run <b>" + timedRun + "</b> (best " + S.tbest + ")" : " · Streak <b>" + sess.streak + "</b>";
     var un = sess.units, us = (un > 0 ? "+" : un < 0 ? "−" : "") + Math.abs(un);
-    $("sess").innerHTML = "Decisions <b>" + sess.ok + "/" + sess.n + "</b>" + extra + " · Units <b class=\"" + (un > 0 ? "up" : un < 0 ? "dn" : "") + "\">" + us + "</b>";
+    var money = mode === "play" && filter === "all", dl = sess.dollars || 0;
+    $("sess").innerHTML = "Decisions <b>" + sess.ok + "/" + sess.n + "</b>" + extra + (money ? " · <b class=\"" + (dl > 0 ? "up" : dl < 0 ? "dn" : "") + "\">" + (dl > 0 ? "+" : dl < 0 ? "−" : "") + "$" + Math.abs(dl).toLocaleString("en-US") + "</b>" : " · Units <b class=\"" + (un > 0 ? "up" : un < 0 ? "dn" : "") + "\">" + us + "</b>");
   }
   var tWait = 0;
   function startTimer() {
@@ -1159,6 +1195,7 @@
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (!document.body.classList.contains("in") || (mode !== "play" && mode !== "timed")) return;
     var k = e.key.toUpperCase();
+    if (PS.betting && /^[1-5]$/.test(e.key)) { e.preventDefault(); var ch = $("pbet").children[+e.key - 1]; if (ch) ch.click(); return; }
     if (cur && !cur.over && "HSDPR".indexOf(k) > -1 && k.length === 1) { e.preventDefault(); act(k); }
     else if (cur && cur.over && (e.key === " " || e.key === "Enter")) { e.preventDefault(); deal(); }
   });
@@ -1170,7 +1207,7 @@
   function applyTot() { document.body.classList.toggle("hidetot", hideTot); $("totbtn").textContent = "Totals: " + (hideTot ? "off" : "on"); $("totbtn").classList.toggle("off", hideTot); }
   $("totbtn").onclick = function () { hideTot = !hideTot; try { localStorage.setItem("bj_hidetot", hideTot ? "1" : "0"); } catch (e) {} applyTot(); msg(hideTot ? "Totals hidden: add up your cards yourself. They show again when the round ends." : "Totals shown."); };
   applyTot();
-  $("filter").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; setFilter(b.dataset.f); deal(); });
+  $("filter").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; setFilter(b.dataset.f); pHud(); deal(); });
   $("speed").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return; secs = +b.dataset.t;
     [].forEach.call($("speed").children, function (x) { x.classList.toggle("on", x === b); });
@@ -1925,7 +1962,7 @@
       r.appendChild(el("span", "", x[1])); r.appendChild(m); r.appendChild(el("span", "", n ? pct(ok, n) + "% · " + n : "–")); kr.appendChild(r); });
     if (ks.rounds) kr.appendChild(el("div", "net", "Casino result: " + signed(ks.units) + " units over " + ks.rounds + " rounds."));
     loadBoard(false);
-    var un = S.units || 0; $("net").textContent = S.rounds ? "Net result: " + (un > 0 ? "+" : un < 0 ? "−" : "") + Math.abs(un) + " units over " + S.rounds + " rounds (flat 1-unit bets)." : "";
+    var un = S.units || 0; $("net").textContent = S.rounds ? "Net result: " + (un > 0 ? "+" : un < 0 ? "−" : "") + Math.abs(un) + " units over " + S.rounds + " rounds (flat 1-unit bets)." + (S.dollars ? " With your own bets (All): " + (S.dollars > 0 ? "+" : "−") + "$" + Math.abs(S.dollars).toLocaleString("en-US") + "." : "") : "";
     var ol = $("worst"); ol.textContent = "";
     var list = Object.keys(S.cells).map(function (ck) { return { ck: ck, c: S.cells[ck] }; }).filter(function (x) { return x.c[1] > 0; })
       .sort(function (a, b) { return b.c[1] - a.c[1] || (b.c[1] / b.c[0]) - (a.c[1] / a.c[0]); }).slice(0, 8);
