@@ -306,6 +306,8 @@
   table.fmt .r { text-align: right; white-space: nowrap; font-weight: 800; } table.fmt td.em { color: var(--muted); word-break: break-all; }
   table.fmt small { display: block; color: var(--muted); font-size: .8rem; margin-top: 2px; }
   details.fskip { margin: 6px 0; color: var(--muted); font-size: .92rem; } details.fskip summary { cursor: pointer; font-weight: 700; } details.fskip div { padding: 3px 0 0 14px; }
+  .fbal.claimed { background: rgba(255, 190, 40, .18); box-shadow: inset 4px 0 0 #f5a800; }
+  .pv.claim { background: #f5a800; color: #1b1b1b; margin-left: 6px; } .claimx { margin-left: 6px; font: inherit; font-size: .72rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--muted); background: transparent; color: var(--muted); cursor: pointer; }
   .fnote { color: var(--muted); font-size: .92rem; margin: 6px 0 18px; }
   .pv-r { display: grid; grid-template-columns: minmax(0,2.2fr) repeat(6, minmax(0,1fr)); gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--track); font-size: .88rem; align-items: baseline; }
   .pv-r > span:not(:first-child) { text-align: right; white-space: nowrap; }
@@ -818,12 +820,22 @@
     FUNSUB.push(F.onSnapshot(F.collection(db, "perf", id, "fl_rows"), function (snap) {
       var rows = snap.docs.map(function (d) { return fnorm(Object.assign({}, d.data(), { id: d.id })); });
       rows.sort(function (a, b) { return fnum(a.ord) - fnum(b.ord); });
-      FD = { rows: rows, updated: Date.now() }; if (FMODE === "live") { renderF(); rdy(); if (FPUBDIRTY) fpubSync(); ffix1(); }
+      var first = !FD; FD = { rows: rows, updated: Date.now() }; if (FMODE === "live") { renderF(); rdy(); if (FPUBDIRTY) fpubSync(); ffix1(); } if (first && FMODE === "live") fclaimsLoad();
     }, function (e) { $("f-sub").textContent = "Nem sikerült betölteni: " + e.message; rdy(); }));
   }
   // Egyszeri javítás (2026.11.02.): az átállás egy régi oldalváltozattal futott, ezért a One-sorok a régi csomagnevekkel
   // és árakkal kerültek át. A szeptemberi One-számla szerinti csomagnevet és az árlista szerinti díjat egyszer ráírja.
-  var FINFO = {}, FFIXING = false;
+  var FINFO = {}, FFIXING = false, FCLAIMS = {};
+  function fclaimPost(o) {
+    var u = String((FINFO && FINFO.mailUrl) || "").trim(); if (!u) return Promise.reject(new Error("nincs levélküldő"));
+    o.k = fid(); return fetch(u, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(o) }).then(function (r) { return r.json(); });
+  }
+  function fclaimsLoad() {
+    fclaimPost({ claims: "get" }).then(function (o) {
+      if (!o || !o.ok) return; FCLAIMS = {}; (o.claims || []).forEach(function (c) { FCLAIMS[String(c.tel).slice(-9)] = c; }); if (FMODE === "live" && FD) renderF();
+    }).catch(function () {});
+  }
+
   function ffix1() {
     if (FFIXING || FMODE !== "live" || !FD || !FST || FINFO.fix1) return;
     var P = pkgs(), F = FST.F, bt = F.writeBatch(FST.db), n = 0;
@@ -1162,9 +1174,10 @@
       return rb;
     }
     function subRow(x, single, g) {
-      var r = el("div", "fbal " + (single ? "sum" : "sub") + (x._mem ? " mem" : "") + (x.fiz ? " rowpaid" : "")), n = el("div", "nm"), nb = el("b", "", (x._dev ? "📱 " : x._mem ? "👥 " : "") + (x.nev || "–")), pe = x._dev ? null : pill(x); if (pe) nb.appendChild(pe);
+      var cl = x.tel && !x._dev ? FCLAIMS[String(x.tel).replace(/\D/g, "").slice(-9)] : null, r = el("div", "fbal " + (single ? "sum" : "sub") + (x._mem ? " mem" : "") + (x.fiz ? " rowpaid" : "") + (cl ? " claimed" : "")), n = el("div", "nm"), nb = el("b", "", (x._dev ? "📱 " : x._mem ? "👥 " : "") + (x.nev || "–")), pe = x._dev ? null : pill(x); if (pe) nb.appendChild(pe);
       if (x._mem) { var mm0 = el("span", "pv mem", "Közös fizetés"); mm0.title = "A(z) " + (x.fizeto || "") + " mellé csatolva: közösen fizetnek"; nb.appendChild(mm0); }
       var df0 = devFlag(x); if (df0) nb.appendChild(df0); if (x._dev && !df0) { var dv0 = el("span", "pv dev", "Készülék"); nb.appendChild(dv0); }
+      if (cl) { var cbd = el("span", "pv claim", "💶 Befizettem – ellenőrizd"); cbd.title = "Az ügyfél jelezte (" + cl.ts + ", " + ft(cl.total) + "). A sor nincs átállítva."; var cx = el("button", "claimx", "Ellenőriztem"); cx.type = "button"; cx.addEventListener("click", function (ev) { ev.stopPropagation(); fclaimPost({ claims: "del", tel: cl.tel }).then(function () { delete FCLAIMS[String(cl.tel).slice(-9)]; renderF(); }).catch(function (er) { toast("Nem sikerült: " + (er && er.message || er), true); }); }); nb.appendChild(cbd); nb.appendChild(cx); }
       n.appendChild(nb); n.appendChild(el("small", "", [(single || (g && g.pay) || x._mem) && !x._dev ? ftel(x.tel) : "", !x._dev && x.email ? "✉️ " + x.email : "", x.kesz ? "készülék " + ft(x.kesz) : "", x.megj].filter(Boolean).join(" · "))); n.appendChild(frTag(x.frissitve)); r.appendChild(n);
       r.appendChild(el("span", "", [x.csomag, x.net].filter(Boolean).join(" · ") || "–"));
       var hav = x.hav, hv = el("span", "num", hav ? ft(hav) : "–"); if (x.kedv > 0) { var kd0 = el("small", "", "− kedv. " + ft(x.kedv)); kd0.style.color = "#1f9d55"; hv.appendChild(kd0); } if (x.kesz > 0) { var ks0 = el("small", "", "+ készülék " + ft(x.kesz)); ks0.style.color = "#1f9d55"; hv.appendChild(ks0); } hv.title = [x.alap ? "díj " + ft(x.alap) : "", x.admin ? "admin " + ft(x.admin) : "", x.kedv ? "egyedi kedvezmény −" + ft(x.kedv) : "", x.forg ? "forgalmi " + ft(x.forg) : "", x.kesz || x.keszBr ? "készülék " + ft(x.keszBr != null && x.tipus === "keszulek" ? x.keszBr : x.kesz) : ""].filter(Boolean).join(" · ");
