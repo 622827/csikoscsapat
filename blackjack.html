@@ -972,7 +972,7 @@
     return { H: true, S: true, D: two, P: two && isPair(h) && cur.hands.length < 4, R: two && cur.hands.length === 1 && !h.split };
   }
   /* best move for any hand state: the chart decides, then the rules of the moment narrow it */
-  function bestFor(h) {
+  function basicFor(h) {
     var L = legal(h), r = dTotal(h.cards), key, note = "";
     if (L.P) key = "P" + val(h.cards[0]);
     else if (r.soft && r.t >= 13 && r.t <= 20) key = "S" + (r.t - 11);
@@ -982,6 +982,25 @@
     if (a === "D" && !L.D) { a = (key === "S7" || key === "S8") ? "S" : "H"; note = "You can only double on your first two cards, so " + (a === "S" ? "stand." : "hit."); }
     if (a === "R" && !L.R) { a = "H"; note = "Surrender is only allowed on your first two cards" + (cur.hands.length > 1 ? " (not after a split)" : "") + ", so hit."; }
     return { a: a, key: key, why: why(key, cur.u) + (note ? " " + note : ""), rs: note && a === "H" && key === "H16" ? "Without surrender, hitting 16 against a strong card loses less than standing: standing only wins if the dealer busts." : reason(key, cur.u) };
+  }
+  /* Practice: basic strategy; in All mode (real shoe) the true count can override it (Illustrious 18 + Fab 4) */
+  function pTC() { var left = Math.max(.5, Math.round(PS.shoe.length / 26) / 2); return Math.floor((PS.rc || 0) / left); }
+  function bestFor(h) {
+    var base = basicFor(h);
+    if (!cur.shoe || !base.key) return base;
+    var L = legal(h), key = base.key, u = cur.u, tc = pTC();
+    for (var k = 0; k < DEV.length; k++) {
+      var d = DEV[k]; if (d.k !== key || d.u !== u) continue;
+      if (d.a === "R" && !L.R) continue;
+      if (/no surrender/.test(d.n) && L.R) continue;
+      if (d.a === "D" && !L.D) continue;
+      if (d.a === "P" && !L.P) continue;
+      var dv = tc >= d.i ? d.a : d.b;
+      var rule = d.n + ": " + DNAME[d.a].toLowerCase() + " at TC " + signed(d.i) + " or higher, otherwise " + DNAME[d.b].toLowerCase() + ".";
+      if (dv !== base.a) return { a: dv, key: key, dev: true, why: "Count deviation at TC " + signed(tc) + ". " + rule, rs: d.why };
+      return { a: base.a, key: key, devSpot: true, why: base.why + " (Count check: " + rule + " TC is " + signed(tc) + ", so no deviation.)", rs: base.rs };
+    }
+    return base;
   }
   function handLabel(h) {
     var r = dTotal(h.cards);
@@ -1060,7 +1079,7 @@
     cur.locked = true; stopTimer();
     var B = bestFor(h), right = a === B.a;
     if (!right) cur.allRight = false;
-    record(B.key, cur.u, right, a);
+    if (B.dev) cRec("dev", right); else { record(B.key, cur.u, right, a); if (B.devSpot) cRec("dev", right); }
     sess.n++; if (right) { sess.ok++; sess.streak++; } else sess.streak = 0;
     if (sess.streak > S.best) { S.best = sess.streak; save(); }
     if (mode === "timed") { if (right) timedRun++; else { if (timedRun > S.tbest) { S.tbest = timedRun; save(); msg("New timed record: " + timedRun + " in a row!"); confetti(); } timedRun = 0; } }
@@ -1072,7 +1091,7 @@
     buzz(right ? 10 : [30, 40, 30]);
     if (right && sess.streak && sess.streak % 10 === 0) { confetti(); msg(sess.streak + " in a row! 🔥"); }
     var fb = $("fb"); fb.className = "fb"; fb.textContent = ""; cur.hadFb = true;
-    fb.appendChild(el("b", right ? "ok" : "no", right ? "Correct: " + NAME[B.a] + "." : (a ? "Wrong. " : "Time's up. ") + "Correct move: " + NAME[B.a] + "."));
+    fb.appendChild(el("b", right ? "ok" : "no", (right ? "Correct: " + NAME[B.a] + "." : (a ? "Wrong. " : "Time's up. ") + "Correct move: " + NAME[B.a] + ".") + (B.dev ? " (count deviation)" : "")));
     fb.appendChild(document.createTextNode(" " + (cur.hands.length > 1 ? "Hand " + (cur.idx + 1) + ": " : "") + handLabel(h) + (h.cards.length > 2 ? " (" + h.cards.length + " cards)" : "") + " vs dealer " + upName(cur.u) + "."));
     fb.appendChild(el("span", "why", B.why));
     var rz = el("span", "reason"); rz.appendChild(el("b", "", "Why: ")); rz.appendChild(document.createTextNode(B.rs)); fb.appendChild(rz);
