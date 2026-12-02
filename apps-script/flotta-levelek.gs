@@ -33,6 +33,7 @@ function ki_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setM
 function engedelyezes() { GmailApp.getAliases(); Logger.log("Rendben, a Gmail-hozzáférés engedélyezve."); }
 
 // ===== "Befizettem" jelzés az ügyfél-oldalról: nem állít át semmit, csak e-mailt küld és megjegyzi a jelzést =====
+var CLAIM_TO = "IDE_A_SAJAT_EMAIL_CIMED";   // a jelzések címzettje (a Session.getEffectiveUser külön engedélyt kérne)
 function claim_(c) {
   var tel = String(c.tel || "").replace(/\D/g, "").slice(-9), nm = String(c.nm || "").replace(/\s+/g, " ").trim().slice(0, 80), total = Math.round(Number(c.total) || 0);
   if (tel.length !== 9 || nm.length < 2 || !(total > 0)) return { ok: false, err: "Hibás adat." };
@@ -43,10 +44,10 @@ function claim_(c) {
   var ts = Utilities.formatDate(new Date(), "Europe/Budapest", "yyyy.MM.dd. HH:mm");
   PropertiesService.getScriptProperties().setProperty("claim_" + tel, JSON.stringify({ tel: tel, nm: nm, total: total, ts: ts }));
   try {
-    GmailApp.sendEmail(Session.getEffectiveUser().getEmail(), "Flotta: befizettem jelzés – " + nm,
+    GmailApp.sendEmail(CLAIM_TO, "Flotta: befizettem jelzés – " + nm,
       nm + " (+36 " + tel + ") jelezte, hogy befizette a flotta díjat.\nA rendszerben mutatott összeg akkor: " + total + " Ft.\nIdőpont: " + ts + "\n\nEllenőrizd a számlán, és ha megjött, rögzítsd a befizetést a Flotta oldalon. A sor ott kiemelve jelenik meg, a rendszer nem állította át befizetettre.",
       { name: "Csikós flotta" });
-  } catch (x) {}
+  } catch (x) { return { ok: true, mailErr: String(x.message || x) }; }
   return { ok: true };
 }
 function claims_(b) {
