@@ -826,31 +826,51 @@
     Object.keys(S.cells).forEach(function (ck) { var c = S.cells[ck]; if (c[1] > 0) out.push({ ck: ck, w: c[1] / c[0] + c[1] * .05 }); });
     return out;
   }
+  /* Practice/Timed use a hidden 6-deck shoe (cut at 75%), like the casino: cards really leave the shoe.
+     The filters (Hard / Soft / Pairs / Mistakes) pull matching cards out of the same shoe. */
+  var PS = { shoe: [], cut: 78 };
+  function pShoe() { PS.shoe = shoe(6); PS.shoe.pop(); /* burn card */ }
+  function pDraw() { if (!PS.shoe.length) pShoe(); return PS.shoe.pop(); }
+  function pTake(test) {           /* first matching card from the top of the shoe */
+    for (var i = PS.shoe.length - 1; i >= 0; i--) if (test(val(PS.shoe[i]))) return PS.shoe.splice(i, 1)[0];
+    pShoe(); msg("Shuffle! New shoe."); return pTake(test);
+  }
   function deal() {
-    var p, d;
+    if (!PS.shoe.length) pShoe();
+    else if (PS.shoe.length <= PS.cut) { pShoe(); msg("Shuffle! New 6-deck shoe."); }
+    var p, d, hole;
     if (filter === "weak") {
       var wl = weakList();
       if (!wl.length) { msg("No mistakes recorded yet. Dealing random hands."); setFilter("all"); return deal(); }
       var sum = 0; wl.forEach(function (x) { sum += x.w; });
       var r = Math.random() * sum, pick = wl[0];
       for (var i = 0; i < wl.length; i++) { r -= wl[i].w; if (r <= 0) { pick = wl[i]; break; } }
-      var parts = pick.ck.split("|");
-      p = handFor(parts[0]); d = cardOfVal(+parts[1]);
+      var parts = pick.ck.split("|"), want = handFor(parts[0]);
+      p = want.map(function (c) { var v = val(c); return pTake(function (x) { return x === v; }); });
+      d = pTake(function (x) { return x === +parts[1]; }); hole = pDraw();
+    } else if (filter === "all") {
+      var a = pDraw(); d = pDraw(); var b = pDraw(); hole = pDraw(); p = [a, b];   /* casino order */
     } else {
-      for (var g = 0; g < 500; g++) {
-        p = [card(), card()];
-        var bj = (val(p[0]) === 11 && val(p[1]) === 10) || (val(p[1]) === 11 && val(p[0]) === 10);
-        if (bj) continue;
-        if (filter === "all" || cat(keyOf(p[0], p[1])) === filter) break;
-      }
-      d = card();
+      var c1, c2;
+      if (filter === "pair") { c1 = pDraw(); var v1 = val(c1); c2 = pTake(function (x) { return x === v1; }); }
+      else if (filter === "soft") { c1 = pTake(function (x) { return x === 11; }); c2 = pTake(function (x) { return x >= 2 && x <= 9; }); }
+      else { c1 = pTake(function (x) { return x <= 10; }); var w1 = val(c1); c2 = pTake(function (x) { return x <= 10 && x !== w1; }); }
+      p = rnd(2) ? [c1, c2] : [c2, c1]; d = pDraw(); hole = pDraw();
     }
-    var u = val(d), hole;
-    /* peek rule: with an A or 10 up the dealer would already have shown a blackjack, so the hole card can't make one */
-    do { hole = card(); } while ((u === 11 && val(hole) === 10) || (u === 10 && val(hole) === 11));
+    var u = val(d);
     cur = { d: d, u: u, hole: hole, hands: [{ cards: p, done: false }], idx: 0, over: false, locked: true, allRight: true };
+    cur.pBJ = isBJ2(p); cur.dBJ = (u === 11 || u === 10) && isBJ2([d, hole]);
     paint();
-    later(nextDecision, 800);
+    if (cur.pBJ || cur.dBJ) later(naturals, 900); else later(nextDecision, 800);
+  }
+  function isBJ2(cs) { return cs.length === 2 && dTotal(cs).t === 21; }
+  /* a blackjack ends the round at once: no decision to make */
+  function naturals() {
+    var h = cur.hands[0]; h.done = true; h.bj = cur.pBJ;
+    var fb = $("fb"); fb.className = "fb"; fb.textContent = ""; fb.style.fontSize = "";
+    fb.appendChild(el("b", cur.pBJ ? "ok" : "no", cur.pBJ && cur.dBJ ? "Both have blackjack: push." : cur.pBJ ? "Blackjack! Pays 3:2." : "Dealer blackjack."));
+    fb.appendChild(el("span", "why", cur.dBJ ? "With an " + (cur.u === 11 ? "ace" : "10") + " up the dealer checks the hole card first; a blackjack ends the round before anyone plays." : "A natural 21 is paid at once, no decision needed."));
+    finishRound();
   }
   /* real card faces: corner indices, classic pip layouts, framed court cards */
   var PIPS = {
@@ -911,7 +931,7 @@
     var r = dTotal(h.cards);
     if (r.t > 21) return "Bust · " + r.t;
     if (h.cards.length === 2 && isPair(h) && !h.split) return val(h.cards[0]) === 11 ? "Pair of Aces" : "Pair · " + r.t;
-    if (r.t === 21) return h.split && h.cards.length === 2 ? "21 · split, not BJ" : "21";
+    if (r.t === 21) return h.split && h.cards.length === 2 ? "21 · split, not BJ" : h.cards.length === 2 && !h.split ? "Blackjack" : "21";
     var t = (r.soft ? "Soft " : "Hard ") + r.t;
     return h.aces && h.cards.length === 2 ? t + " · 1 card" : t;
   }
@@ -942,7 +962,7 @@
     while (need() > max && sc > .45) { sc -= .05; box.style.setProperty("--hs", sc.toFixed(2)); }
   }
   function addCard(h, delay) {
-    var c = card(); h.cards.push(c);
+    var c = pDraw(); h.cards.push(c);
     var ce = cardEl(c, delay || 0); h.row.appendChild(ce); crowd(h);
     later(function () { h.tot.textContent = handLabel(h); h.tot.classList.toggle("bust", dTotal(h.cards).t > 21); }, 450);
     return c;
@@ -1028,18 +1048,18 @@
   function finishRound() {
     cur.over = true; cur.locked = true; $("player").classList.add("over"); setActive(); setButtons(null); stopTimer(); $("timer").hidden = true;
     var dh = $("dealer"), dt = $("dtot"), hand = [cur.d, cur.hole];
-    var live = cur.hands.some(function (h) { return !h.surr && dTotal(h.cards).t <= 21; });
+    var live = !cur.dBJ && !cur.pBJ && cur.hands.some(function (h) { return !h.surr && dTotal(h.cards).t <= 21; });
     revealHole(dh);
     function show(final) {
       var r = dTotal(hand);
-      dt.textContent = r.t > 21 ? "Dealer busts · " + r.t : (final && live ? "Dealer stands · " : "Dealer · ") + (r.soft && r.t < 21 && !final ? "soft " : "") + r.t;
+      dt.textContent = cur.dBJ ? "Dealer blackjack" : r.t > 21 ? "Dealer busts · " + r.t : (final && live ? "Dealer stands · " : "Dealer · ") + (r.soft && r.t < 21 && !final ? "soft " : "") + r.t;
       dt.classList.toggle("bust", r.t > 21); dt.classList.add("on");
     }
     later(function step() {
       var r = dTotal(hand);
       if (live && (r.t < 17 || (r.t === 17 && r.soft))) {   /* H17: the dealer hits soft 17 */
         show(false);
-        var n = card(); hand.push(n); dh.appendChild(cardEl(n, 0)); dh.classList.toggle("many", hand.length > 3);
+        var n = pDraw(); hand.push(n); dh.appendChild(cardEl(n, 0)); dh.classList.toggle("many", hand.length > 3);
         later(step, 750);
       } else { show(true); later(function () { settle(r.t); }, 450); }
     }, 650);
@@ -1048,7 +1068,10 @@
     var net = 0;
     cur.hands.forEach(function (h) {
       var p = dTotal(h.cards).t, bet = h.doubled ? 2 : 1, u, txt, cls;
-      if (h.surr) { u = -.5; txt = "Surrender −0.5"; cls = "l"; }
+      if (cur.pBJ && cur.dBJ) { u = 0; txt = "Push"; cls = "p"; }
+      else if (cur.pBJ) { u = 1.5; txt = "Blackjack +1.5"; cls = "w"; }
+      else if (cur.dBJ) { u = -1; txt = "Lose −1"; cls = "l"; }
+      else if (h.surr) { u = -.5; txt = "Surrender −0.5"; cls = "l"; }
       else if (p > 21) { u = -bet; txt = "Bust −" + bet; cls = "l"; }
       else if (dtot > 21 || p > dtot) { u = bet; txt = "Win +" + bet; cls = "w"; }
       else if (p < dtot) { u = -bet; txt = "Lose −" + bet; cls = "l"; }
