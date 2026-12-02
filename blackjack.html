@@ -261,7 +261,8 @@
   .chud[hidden] { display: none; }
   /* totals hidden: add up the cards yourself; they reappear when the round is over */
   body.hidetot #player:not(.over) .tot { visibility: hidden; }
-  #totbtn.off { border-color: #f0d48a; color: #f0d48a; }
+  #totbtn.off, #cntbtn.off { border-color: #f0d48a; color: #f0d48a; }
+  #cntbtn[hidden] { display: none; }
   body.game .next { margin-top: 8px; flex: none; height: 47px; }
   .next .rr { display: inline-block; margin-right: 10px; padding: 3px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: rgba(58, 15, 18, .18); }
   body.game .fb { flex: none; height: clamp(112px, 20dvh, 170px); overflow: hidden; margin-top: 8px; padding: 9px 11px; font-size: 13px; line-height: 1.42; min-height: 0; }
@@ -447,6 +448,7 @@
             <button data-t="8" type="button">8s</button>
           </div>
           <button class="pill" id="totbtn" type="button" title="Show or hide hand totals">Totals: on</button>
+          <button class="pill" id="cntbtn" type="button" title="Show or hide the running and true count">Count: on</button>
           <div class="score" id="sess">Session <b>0/0</b> · Streak <b>0</b></div>
         </div>
 
@@ -839,10 +841,11 @@
   function pSee(c) { if (cur && cur.shoe || PS.dealing) { PS.rc += HL(c); pHud(); } return c; }   /* count every card that is shown face up */
   function pHud() {
     var h = $("pcount"); if (!h) return;
-    if (filter !== "all") { h.hidden = true; $("table").classList.remove("hascount"); return; }
+    if (filter !== "all") { h.hidden = true; $("cntbtn").hidden = true; $("table").classList.remove("hascount"); return; }
     $("table").classList.add("hascount");
     var left = Math.max(.5, Math.round(PS.shoe.length / 26) / 2), tc = Math.floor((PS.rc || 0) / left);
-    h.hidden = false; h.innerHTML = "RC <b>" + signed(PS.rc || 0) + "</b> · TC <b>" + signed(tc) + "</b> · " + left + " decks left" + (cur && cur.stake && !PS.betting ? " · Bet <b>$" + cur.stake + "</b>" : "");
+    $("cntbtn").hidden = false;
+    h.hidden = false; h.innerHTML = (hideCnt ? "" : "RC <b>" + signed(PS.rc || 0) + "</b> · TC <b>" + signed(tc) + "</b> · ") + left + " decks left" + (cur && cur.stake && !PS.betting ? " · Bet <b>$" + cur.stake + "</b>" : "");
   }
   function pDraw() { if (!PS.shoe.length) pShoe(); return PS.shoe.pop(); }
   function pTake(test) {           /* first matching card from the top of the shoe */
@@ -1205,8 +1208,11 @@
   }
   var hideTot = false; try { hideTot = localStorage.getItem("bj_hidetot") === "1"; } catch (e) {}
   function applyTot() { document.body.classList.toggle("hidetot", hideTot); $("totbtn").textContent = "Totals: " + (hideTot ? "off" : "on"); $("totbtn").classList.toggle("off", hideTot); }
+  var hideCnt = false; try { hideCnt = localStorage.getItem("bj_hidecnt") === "1"; } catch (e) {}
+  function applyCnt() { $("cntbtn").textContent = "Count: " + (hideCnt ? "off" : "on"); $("cntbtn").classList.toggle("off", hideCnt); pHud(); }
+  $("cntbtn").onclick = function () { hideCnt = !hideCnt; try { localStorage.setItem("bj_hidecnt", hideCnt ? "1" : "0"); } catch (e) {} applyCnt(); msg(hideCnt ? "Count hidden: keep the running count in your head." : "Count shown."); };
   $("totbtn").onclick = function () { hideTot = !hideTot; try { localStorage.setItem("bj_hidetot", hideTot ? "1" : "0"); } catch (e) {} applyTot(); msg(hideTot ? "Totals hidden: add up your cards yourself. They show again when the round ends." : "Totals shown."); };
-  applyTot();
+  applyTot(); applyCnt();
   $("filter").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; setFilter(b.dataset.f); pHud(); deal(); });
   $("speed").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return; secs = +b.dataset.t;
