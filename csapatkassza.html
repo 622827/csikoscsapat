@@ -801,6 +801,54 @@
       var c = $("dlg-cancel"); function onc() { c.removeEventListener("click", onc); res(); } c.addEventListener("click", onc);
     });
   }
+  // ===== Automatikus havi átvezetés (minden hónap 2-án, az első megnyitáskor) =====
+  // A régi állás (egyenleg) tartozásként átkerül, a befizetések és a forgalmi díj nullázódik (a forgalmi a számla feltöltésekor kerül be), a havidíj és a készülékrészlet az új hónapra újra felszámítódik.
+  var FRT = false, FRBUSY = false;
+  function fmDiff(a, b) { var p = String(a).split("-"), q = String(b).split("-"); return (+q[0] * 12 + +q[1]) - (+p[0] * 12 + +p[1]); }
+  function froll() {
+    if (FRT || FRBUSY || FMODE !== "live" || !FST || !FD || !FD.rows) return;
+    var mk = today().slice(0, 7), day = +today().slice(8, 10); if (day < 2) return;
+    var rl = FINFO && FINFO.roll, F = FST.F, db = FST.db, infoRef = F.doc(db, "perf", fid(), "fl_meta", "info");
+    if (rl && rl.last && fmDiff(rl.last, mk) <= 0) return;
+    var rows = FD.rows.filter(function (x) { return x.id; });
+    function snapshot(key) { var mo = 0, fo = 0, ko = 0, pd = 0, db2 = 0; rows.forEach(function (x) { mo += x.hav; fo += x.forg || 0; ko += x.kesz || 0; pd += x.bef; if (x.egy > 0) db2 += x.egy; }); var o = {}; o[key] = { pt: Math.round(mo + fo + ko), ps: Math.round(mo + fo), pd: Math.round(ko), paid: Math.round(pd), debt: Math.round(db2) }; return o; }
+    function totalDebt(list) { var t = 0; list.forEach(function (x) { if (x > 0) t += x; }); return t; }
+    function apply(n, last) {
+      FRBUSY = true;
+      return F.getDoc(infoRef).then(function (cur) {
+        var c = cur.exists() ? (cur.data() || {}) : {};
+        if (c.roll && c.roll.last && fmDiff(c.roll.last, mk) <= 0) { FRT = true; return null; }   // közben már átvezette egy másik gép
+        var back = rows.map(function (x) { return { id: x.id, tart: x.tart, bef: x.bef, forg: x.forg, datum: x.datum, fiz: !!x.fiz }; });
+        var ups = rows.map(function (x) { var t = Math.round(x.egy + (n - 1) * (x.hav + x.kesz)); return [x.id, { tart: t, bef: 0, forg: 0, datum: "", fiz: (x.hav + x.kesz + t) <= 0 }]; });
+        var before = totalDebt(rows.map(function (x) { return x.egy; })), after = totalDebt(ups.map(function (u, i) { return u[1].tart + rows[i].hav + rows[i].kesz; }));
+        return F.setDoc(F.doc(db, "perf", fid(), "fl_meta", "rollback_" + mk), { at: new Date().toISOString(), rows: back }).then(function () {
+          var ops = ups.map(function (u) { return [F.doc(fcol("fl_rows"), u[0]), u[1]]; }), p = Promise.resolve();
+          for (var i = 0; i < ops.length; i += 400) (function (part, lastPart) {
+            p = p.then(function () {
+              var bt = F.writeBatch(db); part.forEach(function (o) { bt.update(o[0], o[1]); });
+              if (lastPart) { var hh = last ? snapshot(last) : {}; bt.set(infoRef, { roll: { on: true, last: mk, at: new Date().toISOString() }, hist: hh }, { merge: true }); }
+              return bt.commit();
+            });
+          })(ops.slice(i, i + 400), i + 400 >= ops.length);
+          return p.then(function () { FPUBDIRTY = true; FRT = true; toast("Havi átvezetés kész (" + mk.replace("-", ". ") + "): a tartozás " + ft(before) + " → " + ft(after) + "."); });
+        });
+      }).catch(function (e) { toast("A havi átvezetés nem sikerült: " + (e && e.message || e), true); }).then(function () { FRBUSY = false; });
+    }
+    if (!rl || !rl.last) {   // első használat: egyszer megkérdezi, hogy a mostani hónapot már átvezetted-e
+      FRT = true;
+      var f = {};
+      open("Automatikus havi átvezetés", function () {
+        fields.appendChild(el("p", "fnote", "Minden hónap 2-án (az első megnyitáskor) az oldal magától átviszi az új hónapra: a régi egyenleg tartozásként marad, a befizetések és a forgalmi díj nullázódik, a havidíj és a készülékrészlet újra felszámítódik. A forgalmi díjat a számla feltöltésekor kell hozzáadni."));
+        var l = el("label", "chk", ""), c = document.createElement("input"); c.type = "checkbox"; c.checked = true; l.appendChild(c); l.appendChild(document.createTextNode(" A(z) " + mk.replace("-", ". ") + " hónapot már átvezettem (ne vezesse át újra)")); fields.appendChild(l); f.done = c;
+        $("dlg-ok").textContent = "Bekapcsolom";
+      }, function () {
+        if (f.done.checked) return F.setDoc(infoRef, { roll: { on: true, last: mk, at: new Date().toISOString() } }, { merge: true }).then(function () { toast("Az automatikus havi átvezetés bekapcsolva."); });
+        FRT = false; return apply(1, null);
+      });
+      return;
+    }
+    apply(fmDiff(rl.last, mk), rl.last);
+  }
   function fstart() {
     FUNSUB.forEach(function (u) { try { u(); } catch (e) {} }); FUNSUB = []; FD = null; FMODE = ""; PK = null;
     var F = FST.F, db = FST.db, id = fid();
@@ -811,7 +859,7 @@
       if (!d.exists() && d.metadata && d.metadata.fromCache) { if (FMODE !== "live") $("f-sub").textContent = "Kapcsolódás a közös tárhoz…"; return; }
       fsrv = true; clearTimeout(ftm);
       FMODE = d.exists() ? "live" : "new"; FINFO = d.exists() ? (d.data() || {}) : {}; ffix1();
-      if (FMODE === "live") { if (FD) { renderF(); rdy(); } } else { fshowMigrate(); rdy(); }
+      if (FMODE === "live") { if (FD) { renderF(); rdy(); setTimeout(froll, 1200); } } else { fshowMigrate(); rdy(); }
     }, function (e) { $("f-sub").textContent = "Nem sikerült betölteni: " + e.message; rdy(); }));
     FUNSUB.push(F.onSnapshot(F.doc(db, "perf", id, "fl_meta", "pkgs"), function (d) {
       try { PK = d.exists() ? JSON.parse(d.data().json) : null; } catch (e) { PK = null; }
@@ -820,7 +868,7 @@
     FUNSUB.push(F.onSnapshot(F.collection(db, "perf", id, "fl_rows"), function (snap) {
       var rows = snap.docs.map(function (d) { return fnorm(Object.assign({}, d.data(), { id: d.id })); });
       rows.sort(function (a, b) { return fnum(a.ord) - fnum(b.ord); });
-      var first = !FD; FD = { rows: rows, updated: Date.now() }; if (FMODE === "live") { renderF(); rdy(); if (FPUBDIRTY) fpubSync(); ffix1(); } if (first && FMODE === "live") fclaimsLoad();
+      var first = !FD; FD = { rows: rows, updated: Date.now() }; if (FMODE === "live") { renderF(); rdy(); if (FPUBDIRTY) fpubSync(); ffix1(); } if (first && FMODE === "live") fclaimsLoad(); if (FMODE === "live") setTimeout(froll, 1200);
     }, function (e) { $("f-sub").textContent = "Nem sikerült betölteni: " + e.message; rdy(); }));
   }
   // Egyszeri javítás (2026.11.02.): az átállás egy régi oldalváltozattal futott, ezért a One-sorok a régi csomagnevekkel
