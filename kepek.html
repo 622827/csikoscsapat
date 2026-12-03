@@ -188,9 +188,12 @@ for (const c of CONTINENTS) {
   const mTop = new THREE.MeshStandardMaterial({ color: top, roughness: .55, metalness: .04, emissive: top.clone(), emissiveIntensity: 0 });
   const mSide = new THREE.MeshStandardMaterial({ color: side, roughness: .75, metalness: .02, emissive: top.clone(), emissiveIntensity: 0 });
   const mesh = new THREE.Mesh(geo, [mTop, mSide]); mesh.rotation.x = -Math.PI / 2; mesh.position.y = -.2;
-  mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.c = c; scene.add(mesh);
+  mesh.castShadow = false; mesh.receiveShadow = true; mesh.userData.c = c; scene.add(mesh);
+  // Árnyék: a kontinens saját színében, áttetsző lenyomat a vízen (kiemeléskor messzebb kerül és halványul)
+  const shMat = new THREE.MeshBasicMaterial({ color: top.clone().offsetHSL(0, .05, -.12), transparent: true, opacity: .9, depthWrite: false });
+  const shadow = new THREE.Mesh(new THREE.ShapeGeometry(shapes, 1), shMat); shadow.rotation.x = -Math.PI / 2; shadow.position.y = .115; shadow.renderOrder = 1; scene.add(shadow);
   const [ax, az] = px2w(c.anchor[0], c.anchor[1]);
-  const it = { c, mesh, mats: [mTop, mSide], lift: 0, anchor: new THREE.Vector3(ax, 0, az), pin: null };
+  const it = { c, mesh, shadow, shMat, mats: [mTop, mSide], lift: 0, anchor: new THREE.Vector3(ax, 0, az), pin: null };
   items.push(it);
 
   const pin = document.createElement("button"); pin.type = "button"; pin.className = "pin";
@@ -258,6 +261,7 @@ function frame() {
     const e = it.lift;
     it.mesh.position.y = -.2 + e * LIFT + (it === act && !reduce ? Math.sin(t * 2.2) * .025 * e : 0);
     it.mats[0].emissiveIntensity = .16 * e; it.mats[1].emissiveIntensity = .08 * e;
+    const hgt = it.mesh.position.y + DEPTH + .2; it.shadow.position.x = hgt * .42; it.shadow.position.z = hgt * .52; it.shMat.opacity = .9 - .15 * e;
     v.copy(it.anchor); v.y = it.mesh.position.y + DEPTH + .12; v.project(camera);
     const x = (v.x * .5 + .5) * r.width, y = (-v.y * .5 + .5) * r.height;
     it.pin.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
