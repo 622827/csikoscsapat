@@ -17,13 +17,13 @@
   :root {
     --bg: #ffffff; --ink: #003366; --muted: #336699; --accent: #003366; --on-accent: #fff;
     --soft: #6699cc; --track: #e5e5e5; --card: #e5e5e5;
-    --sea: #2f7fc4; --sea-deep: #0f3f6e; --board: #0b2f55;
+   
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #001f3d; --ink: #ffffff; --muted: #6699cc; --accent: #ff99cc; --on-accent: #001f3d;
       --soft: #336699; --track: #00305a; --card: #003366;
-      --sea: #1f6aa8; --sea-deep: #072b4d; --board: #04182e;
+     
     }
   }
   * { box-sizing: border-box; }
@@ -49,7 +49,7 @@
   .lockchip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--card); color: var(--ink); font-weight: 700; font-size: .85rem; }
 
   /* A térkép közvetlenül az oldal hátterén áll; szélességben kitölti a helyet, magasságban sosem lóg ki a képernyőről */
-  .stage { position: relative; width: min(100%, calc((100svh - 190px) * 2.5)); aspect-ratio: 2.5 / 1; margin: 0 auto; background: none; }
+  .stage { position: relative; width: min(100%, calc((100svh - 180px) * 1.95)); aspect-ratio: 1.95 / 1; margin: 0 auto; background: none; }
   @media (max-width: 700px) { .stage { width: 100%; } }
   .stage canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; touch-action: manipulation; outline: none; }
   .stage.hov canvas { cursor: pointer; }
@@ -128,7 +128,7 @@ if (!webglOk()) {
 /* ---------- Jelenet ---------- */
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = false;
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.domElement.setAttribute("aria-label", "3D világtérkép kontinensekkel"); renderer.domElement.setAttribute("role", "img");
 stage.insertBefore(renderer.domElement, pinsEl);
@@ -137,7 +137,6 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(28, 16 / 9, 2, 120);
 const S = 1 / 48;                                  // 1000 px → ~20.8 egység
 const px2w = (x, y) => [(x - 500) * S, (y - 262) * S];
-const BOARD_W = 1060 * S, BOARD_D = 580 * S;
 
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const hemi = new THREE.HemisphereLight(0xdfefff, 0x0b2a4a, 1.15); scene.add(hemi);
@@ -146,27 +145,7 @@ sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normal
 Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 9, bottom: -9, near: 1, far: 50 }); scene.add(sun);
 const fill = new THREE.DirectionalLight(0x9fc8ff, .55); fill.position.set(9, 6, -6); scene.add(fill);
 
-/* Tábla (talapzat) – vastag, lekerekített sarkú lap az óceán alatt */
-function roundedRect(w, h, r) { const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
-  s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; }
-const boardMat = new THREE.MeshStandardMaterial({ color: css("--board") || "#0b2f55", roughness: .6, metalness: .05 });
-const board = new THREE.Mesh(new THREE.ExtrudeGeometry(roundedRect(BOARD_W + .5, BOARD_D + .5, .7), { depth: .9, bevelEnabled: true, bevelThickness: .12, bevelSize: .12, bevelSegments: 3, curveSegments: 10 }), boardMat);
-board.rotation.x = -Math.PI / 2; board.position.y = -1.36; board.receiveShadow = true; scene.add(board);
-
-/* Óceán: alacsony poligonú, lassan hullámzó vízfelszín */
-const WX = 150, WZ = 84;
-const waterGeo = new THREE.PlaneGeometry(BOARD_W, BOARD_D, WX, WZ); waterGeo.rotateX(-Math.PI / 2);
-const waterMat = new THREE.MeshStandardMaterial({ color: css("--sea") || "#2f7fc4", roughness: .28, metalness: .12, flatShading: true, transparent: true, opacity: .93 });
-const water = new THREE.Mesh(waterGeo, waterMat); water.receiveShadow = true; water.position.y = 0; scene.add(water);
-const wpos = waterGeo.attributes.position, wbase = Float32Array.from(wpos.array);
-function waves(t) {
-  const a = wpos.array;
-  for (let i = 0; i < a.length; i += 3) { const x = wbase[i], z = wbase[i + 2];
-    a[i + 1] = .045 * Math.sin(x * 1.25 + t * 1.1) + .035 * Math.sin(z * 1.7 - t * .9) + .02 * Math.sin((x + z) * 2.6 + t * 1.7); }
-  wpos.needsUpdate = true; waterGeo.computeVertexNormals();
-}
-waves(0);
+/* Nincs tábla és óceán: a kontinensek közvetlenül az oldal hátterén állnak */
 
 /* ---------- Kontinensek: vastag, kiemelt lapok ---------- */
 const DEPTH = .55, LIFT = .62;
@@ -190,8 +169,8 @@ for (const c of CONTINENTS) {
   const mesh = new THREE.Mesh(geo, [mTop, mSide]); mesh.rotation.x = -Math.PI / 2; mesh.position.y = -.2;
   mesh.castShadow = false; mesh.receiveShadow = true; mesh.userData.c = c; scene.add(mesh);
   // Árnyék: a kontinens saját színében, áttetsző lenyomat a vízen (kiemeléskor messzebb kerül és halványul)
-  const shMat = new THREE.MeshBasicMaterial({ color: top.clone().offsetHSL(0, .05, -.12), transparent: true, opacity: .9, depthWrite: false });
-  const shadow = new THREE.Mesh(new THREE.ShapeGeometry(shapes, 1), shMat); shadow.rotation.x = -Math.PI / 2; shadow.position.y = .115; shadow.renderOrder = 1; scene.add(shadow);
+  const shMat = new THREE.MeshBasicMaterial({ color: top.clone().offsetHSL(0, .05, -.05), transparent: true, opacity: .55, depthWrite: false });
+  const shadow = new THREE.Mesh(new THREE.ShapeGeometry(shapes, 1), shMat); shadow.rotation.x = -Math.PI / 2; shadow.position.y = -.21; shadow.renderOrder = 1; scene.add(shadow);
   const [ax, az] = px2w(c.anchor[0], c.anchor[1]);
   const it = { c, mesh, shadow, shMat, mats: [mTop, mSide], lift: 0, anchor: new THREE.Vector3(ax, 0, az), pin: null };
   items.push(it);
@@ -231,14 +210,18 @@ renderer.domElement.addEventListener("pointermove", e => { if (e.pointerType ===
 renderer.domElement.addEventListener("pointerleave", () => setHover(null));
 renderer.domElement.addEventListener("click", e => { const it = pick(e); if (it) activate(it, false); else { selected = null; refresh(); } });
 
+/* A kamera a kontinensek tényleges körvonalára illeszkedik (kiemelt állapottal együtt) */
+const FIT_PTS = [];
+for (const c of CONTINENTS) for (const r of (SHAPES[c.id] || [])) for (let i = 0; i < r.length; i += 6) { const [x, z] = px2w(r[i], r[i + 1]);
+  FIT_PTS.push(new THREE.Vector3(x, -.22, z), new THREE.Vector3(x, -.2 + DEPTH + LIFT * .6, z)); }
 /* ---------- Kamera: fix, ferde felülnézet, a tábla mindig kitölti a keretet ---------- */
 function fit() {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
-  renderer.setSize(w, h, false); camera.aspect = w / h;
-  const tilt = 50 * Math.PI / 180, hw = BOARD_W / 2 + .15, hd = BOARD_D / 2 + .15;
-  const pts = []; for (const x of [-hw, hw]) for (const z of [-hd, hd]) for (const y of [-1.5, .9]) pts.push(new THREE.Vector3(x, y, z));
+  renderer.setSize(w, h, false); camera.clearViewOffset(); camera.aspect = w / h;
+  const tilt = 50 * Math.PI / 180;
+  const pts = FIT_PTS;
   const place = d => { camera.position.set(0, Math.sin(tilt) * d, Math.cos(tilt) * d); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); camera.updateProjectionMatrix(); };
-  const fits = d => { place(d); return pts.every(p => { const q = p.clone().project(camera); return Math.abs(q.x) <= .995 && Math.abs(q.y) <= .985; }); };
+  const fits = d => { place(d); return pts.every(p => { const q = p.clone().project(camera); return Math.abs(q.x) <= .985 && Math.abs(q.y) <= .9; }); };
   let lo = 8, hi = 160; for (let i = 0; i < 28; i++) { const m = (lo + hi) / 2; if (fits(m)) hi = m; else lo = m; }
   place(hi);
   let ymin = 1, ymax = -1; for (const p of pts) { const q = p.clone().project(camera); ymin = Math.min(ymin, q.y); ymax = Math.max(ymax, q.y); }
@@ -253,7 +236,6 @@ function frame() {
   requestAnimationFrame(frame);
   if (!visible || document.hidden) return;
   const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime, act = hover || selected;
-  if (!reduce) waves(t);
   const k = reduce ? 1 : 1 - Math.pow(.0009, dt);
   const r = renderer.domElement.getBoundingClientRect();
   for (const it of items) {
@@ -261,7 +243,7 @@ function frame() {
     const e = it.lift;
     it.mesh.position.y = -.2 + e * LIFT + (it === act && !reduce ? Math.sin(t * 2.2) * .025 * e : 0);
     it.mats[0].emissiveIntensity = .16 * e; it.mats[1].emissiveIntensity = .08 * e;
-    const hgt = it.mesh.position.y + DEPTH + .2; it.shadow.position.x = hgt * .42; it.shadow.position.z = hgt * .52; it.shMat.opacity = .9 - .15 * e;
+    const hgt = it.mesh.position.y + .2 + DEPTH * .45; it.shadow.position.x = hgt * .34; it.shadow.position.z = hgt * .42; it.shMat.opacity = .55 - .2 * e;
     v.copy(it.anchor); v.y = it.mesh.position.y + DEPTH + .12; v.project(camera);
     const x = (v.x * .5 + .5) * r.width, y = (-v.y * .5 + .5) * r.height;
     it.pin.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
