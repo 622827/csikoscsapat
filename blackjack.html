@@ -418,7 +418,7 @@
   .osend .osubmit { font-size: 12.5px; font-weight: 700; padding: 0 10px; }
   body.game #otable { flex: 1; min-height: 0; padding: 8px 6px 10px; }
   body.game #otable > #oseats { position: absolute; inset: 0; z-index: 1; }
-  body.game #otable > .kdealer { position: absolute; z-index: 2; }
+  body.game #otable > .kdealer { position: absolute; z-index: 2; top: 30px; }
   body.game #octl { height: 86px; flex-direction: column; align-items: stretch; justify-content: center; gap: 6px; }
   #octl .subq { min-height: 16px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #octl .chips { flex-wrap: nowrap; gap: 6px; }
@@ -476,6 +476,7 @@
   .oseat .ostand { position: static; transform: none; margin-top: -1px; }
   .oseat .ostand:active { transform: scale(.94); }
   #ohud { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: none; letter-spacing: .02em; }
+  .oseat .betc.w3 { width: 27px; height: 27px; font-size: 8.5px; letter-spacing: -.03em; }
   body.game #otable > .ofloat { position: absolute; z-index: 30; }
   .oseat .hh.split .rs { font-size: 8px; padding: 2px 5px; border-width: 1.5px; }
   .oseat .hh.split .rs:nth-child(n) { top: 30%; }
@@ -2403,7 +2404,7 @@
       hb.el.classList.toggle("act", t.phase === "play" && t.turn === hb.hi && settled);
       if (cs.length) { var x = dTotal(cs); hb.tt.hidden = false; hb.tt.textContent = H.bj && cs.length === 2 ? "BJ" : x.t > 21 ? "Bust" : (x.soft && x.t < 21 ? "S" : "") + x.t; hb.tt.classList.toggle("bust", x.t > 21); hb.tt.classList.toggle("bj", !!H.bj && cs.length === 2); }
       else hb.tt.hidden = true;
-      if (hb.bc._v !== H.bet) { hb.bc._v = H.bet; hb.bc.textContent = "$" + H.bet; hb.bc.style.setProperty("--c", OCOL[H.bet] || "#8a5ab8"); hb.bc.classList.remove("grow"); void hb.bc.offsetWidth; hb.bc.classList.add("grow"); }
+      if (hb.bc._v !== H.bet) { hb.bc._v = H.bet; hb.bc.textContent = "$" + H.bet; hb.bc.classList.toggle("w3", H.bet >= 100); hb.bc.style.setProperty("--c", OCOL[H.bet] || "#8a5ab8"); hb.bc.classList.remove("grow"); void hb.bc.offsetWidth; hb.bc.classList.add("grow"); }
       var showRes = t.phase === "done" && typeof H.res === "number" && settled;
       if (showRes && hb.rs.hidden) {
         hb.rs.hidden = false; hb.rs.className = "rs " + (H.res > 0 ? (H.bj ? "bj" : "w") : H.res < 0 ? "l" : "p");
@@ -2430,7 +2431,7 @@
       var b = t.phase === "bet" ? (t.bets[i] || (O.pend["b" + i] && O.pend["b" + i].v) || 0) : 0;
       if (b !== d.bet) {
         d.bet = b; d.chip.textContent = "";
-        if (b) { var c = el("span", "betc grow", "$" + b); c.style.setProperty("--c", OCOL[b] || "#8a5ab8"); d.chip.appendChild(c); }
+        if (b) { var c = el("span", "betc grow" + (b >= 100 ? " w3" : ""), "$" + b); c.style.setProperty("--c", OCOL[b] || "#8a5ab8"); d.chip.appendChild(c); }
       }
       d.s.title = !s ? "Tap to sit down" : "";
       d.s.classList.toggle("has", (t.hands || []).some(function (H) { return H.seat === i; }));
@@ -2445,7 +2446,7 @@
     });
     var W = T.clientWidth, Hh = T.clientHeight, n = used.length, D = Math.PI / 180, span = [0, 0, 96, 122, 140, 150, 156][n] || 156;
     var ang = used.map(function (_, k) { return n <= 1 ? 90 : 90 - span / 2 + span * k / (n - 1); });
-    var dl = T.querySelector(".kdealer"), top = 26;
+    var dl = T.querySelector(".kdealer"), top = 32;
     function fit(w) {
       T.style.setProperty("--kw", w + "px");
       var dh = 1.4 * w, dw = Math.max(dl.offsetWidth, 2.2 * w) + 70, sz = used.map(function (d) { return [d.s.offsetWidth, d.s.offsetHeight]; });
