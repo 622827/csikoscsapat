@@ -452,6 +452,29 @@
   .ofloat { position: absolute; z-index: 30; font-size: 34px; pointer-events: none; transform: translate(-50%, -50%); animation: ofloat 2.1s cubic-bezier(.2, .7, .3, 1) forwards; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .4)); }
   @keyframes ofloat { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.4); } 15% { opacity: 1; transform: translate(-50%, -70%) scale(1.15); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -260%) scale(1); } }
   @media (prefers-reduced-motion: reduce) { .ofloat, .oseat.sitting { animation: none; } }
+  /* seats: a betting circle on the felt, the name on a small plate */
+  .kseats .oseat, .kseats .oseat.mine, .kseats .oseat.turn, .kseats .oseat.free { border: 0; background: none; box-shadow: none; padding: 2px 2px 4px; gap: 4px; opacity: 1; }
+  .oseat .hrow:empty { display: none; }
+  .oseat .ospot { position: relative; width: max(40px, calc(var(--kw, 50px) * 1.15)); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
+    border: 1.5px solid rgba(240, 212, 138, .28); background: radial-gradient(circle, rgba(255, 240, 200, .05), rgba(0, 0, 0, .12) 70%);
+    box-shadow: inset 0 0 0 4px rgba(240, 212, 138, .06), inset 0 2px 8px rgba(0, 0, 0, .25); transition: border-color .25s, box-shadow .25s, transform .2s, background .25s; }
+  .oseat.has .ospot { display: none; }
+  .oseat .onum { font: italic 600 max(15px, calc(var(--kw, 50px) * .42)) "Instrument Serif", serif; color: rgba(240, 212, 138, .38); line-height: 1; }
+  .oseat.free .ospot { border-style: dashed; }
+  .oseat.free:hover .ospot { border-color: rgba(240, 212, 138, .75); transform: scale(1.06); }
+  .oseat.free:hover .onum { color: rgba(240, 212, 138, .8); }
+  .oseat.mine .ospot { border: 2px solid rgba(240, 212, 138, .85); box-shadow: 0 0 0 3px rgba(240, 212, 138, .12), 0 0 18px rgba(240, 212, 138, .22), inset 0 2px 8px rgba(0, 0, 0, .25); }
+  .oseat.mine .onum { color: rgba(240, 212, 138, .75); }
+  .oseat:not(.free):not(.mine) .ospot { border-color: rgba(200, 220, 255, .35); }
+  .oseat .ospot .obet { position: absolute; inset: 0; display: grid; place-items: center; top: auto; right: auto; }
+  .oseat .ospot .obet:empty { display: none; }
+  .oseat .ospot .obet .betc { width: 28px; height: 28px; font-size: 11px; }
+  .oseat .who { padding: 2px 8px; border-radius: 999px; background: rgba(5, 25, 16, .55); border: 1px solid rgba(214, 177, 106, .22); color: rgba(240, 214, 160, .9); text-transform: none; letter-spacing: .02em; font-size: 10px; font-weight: 600; }
+  .oseat.free .who { background: none; border-color: transparent; color: rgba(240, 214, 160, .45); }
+  .oseat.mine .who { background: linear-gradient(90deg, #f0d48a, #ffe9a8); color: #2a220b; border-color: transparent; }
+  .oseat.turn .who { box-shadow: 0 0 0 2px rgba(240, 212, 138, .55), 0 0 14px rgba(240, 212, 138, .45); }
+  .oseat .ostand { position: static; transform: none; margin-top: -1px; }
+  .oseat .ostand:active { transform: scale(.94); }
   body.game #otable > .ofloat { position: absolute; z-index: 30; }
   .oseat .hh.split .rs { font-size: 8px; padding: 2px 5px; border-width: 1.5px; }
   .oseat .hh.split .rs:nth-child(n) { top: 30%; }
@@ -2232,10 +2255,11 @@
     R.seats = []; R.cards = {}; R.hands = {}; R.round = -1; R.busy = 0; R.kw = 0; R.cn = -1;
     var arc = el("div", "karc"); arc.id = "oarc"; box.appendChild(arc);
     for (var i = 0; i < 6; i++) (function (i) {
-      var s = el("div", "seat oseat free"), row = el("div", "hrow"), chip = el("div", "obet"), who = el("small", "who"), x = el("button", "ostand", "Stand up");
+      var s = el("div", "seat oseat free"), row = el("div", "hrow"), spot = el("div", "ospot"), chip = el("div", "obet"), who = el("small", "who"), x = el("button", "ostand", "Stand up");
+      spot.appendChild(el("span", "onum", String(i + 1))); spot.appendChild(chip);
       x.type = "button"; x.setAttribute("aria-label", "Stand up from seat " + (i + 1));
       x.onclick = function (e) { e.stopPropagation(); oStand(i); };
-      s.appendChild(row); s.appendChild(chip); s.appendChild(who); s.appendChild(x);
+      s.appendChild(row); s.appendChild(spot); s.appendChild(who); s.appendChild(x);
       s.onclick = function () {
         var t = O.t; if (!t || !oMe() || t.seats[i] || O.pend["s" + i]) return;
         O.pend["s" + i] = { at: Date.now() }; buzz(8); oSend({ type: "sit", seat: i }); oRender();
@@ -2397,6 +2421,7 @@
         if (b) { var c = el("span", "betc grow", "$" + b); c.style.setProperty("--c", OCOL[b] || "#8a5ab8"); d.chip.appendChild(c); }
       }
       d.s.title = !s ? "Tap to sit down" : "";
+      d.s.classList.toggle("has", (t.hands || []).some(function (H) { return H.seat === i; }));
     });
   }
   function oSize(grow) {
