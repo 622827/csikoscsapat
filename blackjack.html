@@ -302,7 +302,7 @@
   .cctl > button.primary { border: 0; color: #3a0f12; background: linear-gradient(90deg, var(--accent1), var(--accent2)); box-shadow: 0 10px 30px rgba(240, 100, 94, .3); }
   .cctl > button[disabled] { opacity: .45; cursor: default; }
   .cctl .rr { display: inline-block; margin-right: 10px; padding: 3px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: rgba(58, 15, 18, .18); }
-  .cctl .acts { margin-top: 0; flex: 1; min-width: 0; }
+  .cctl .acts, body.game .cctl .acts { margin-top: 0; flex: 1 1 0; min-width: 0; }
   .cctl .acts button { min-width: 0; font-size: 12.5px; padding-left: 0; padding-right: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* table drill */
   .tdealer, .tspots { display: flex; justify-content: center; gap: 12px; width: 100%; }
@@ -389,6 +389,33 @@
     body.game .stepper button { width: 40px; height: 40px; } body.game .stepper output { font-size: 36px; min-width: 70px; }
     body.game .chip { width: 44px; height: 44px; font-size: 13px; }
   }
+  /* ---------- online table ---------- */
+  .ksolo, .oview { display: contents; }
+  .ksolo[hidden], .oview[hidden], .online-only[hidden] { display: none; }
+  body.online .solo-only { display: none; }
+  .olobby { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 2px; }
+  .olobby[hidden], .otbl[hidden], #octl[hidden], .ochat[hidden] { display: none !important; }
+  .otables { margin-top: 14px; display: grid; gap: 8px; }
+  .otrow { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 14px; background: rgba(20, 6, 8, .32); border: 1px solid var(--line); }
+  .otrow b { display: block; font-size: 14px; } .otrow small { color: var(--muted); font-size: 12px; }
+  .otrow button { margin-left: auto; }
+  .seat.free { cursor: pointer; opacity: .55; } .seat.free:hover { opacity: .9; border-color: #f0d48a; }
+  .seat .who { font-size: 9.5px; letter-spacing: .06em; color: rgba(240, 214, 160, .85); white-space: nowrap; max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
+  .seat.mine { border: 1px solid rgba(240, 212, 138, .55); background: rgba(240, 212, 138, .08); }
+  .ochat { flex: none; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .oscore { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+  .oscore span { padding: 3px 9px; border-radius: 999px; background: rgba(20, 6, 8, .35); border: 1px solid var(--line); }
+  .oscore b.up { color: var(--ok); } .oscore b.dn { color: var(--bad); }
+  .olog { font-size: 12.5px; color: var(--muted); min-height: 36px; max-height: 54px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+  .olog div b { color: var(--ink); }
+  .osend { display: flex; gap: 4px; }
+  .osend button { border: 1px solid var(--line); background: rgba(20, 6, 8, .3); border-radius: 10px; padding: 0 7px; height: 34px; font-size: 15px; cursor: pointer; }
+  .osend input { flex: 1; min-width: 0; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: rgba(20, 6, 8, .35); color: var(--ink); padding: 0 10px; font: inherit; font-size: 13px; }
+  .osend .osubmit { font-size: 12.5px; font-weight: 700; padding: 0 10px; }
+  body.game #otable { flex: 1; min-height: 0; padding: 8px 6px 10px; }
+  body.game #otable > #oseats { position: absolute; inset: 0; z-index: 1; }
+  body.game #otable > .kdealer { position: absolute; z-index: 2; }
+  body.game #octl { min-height: 52px; align-items: center; justify-content: center; }
   /* lock */
   .lock { text-align: center; padding: 40px 20px; }
   .lock p { color: var(--muted); }
@@ -506,13 +533,21 @@
       <!-- CASINO: real shoe, bets, counting and deviations together -->
       <section class="view" id="v-casino">
         <div class="bar">
-          <button class="pill" id="seatsbtn" type="button">Seats</button>
-          <button class="pill info" id="kinfo" type="button" aria-label="Rules and how it works">i</button>
-          <div class="seg" id="kshow">
+          <div class="seg" id="kmode">
+            <button class="on" data-o="0" type="button">Solo</button>
+            <button data-o="1" type="button">Online</button>
+          </div>
+          <button class="pill solo-only" id="seatsbtn" type="button">Seats</button>
+          <button class="pill info solo-only" id="kinfo" type="button" aria-label="Rules and how it works">i</button>
+          <div class="seg solo-only" id="kshow">
             <button class="on" data-k="0" type="button">Count hidden</button>
             <button data-k="1" type="button">Shown</button>
           </div>
+          <button class="pill online-only" id="oleave" type="button" hidden>Leave</button>
+          <button class="pill online-only" id="odeal" type="button" hidden>Deal now</button>
+          <button class="pill online-only" id="oskip" type="button" hidden>Skip</button>
         </div>
+        <div id="ksolo" class="ksolo">
         <div class="table kt" id="ktable">
           <div class="chud khud" id="khud"></div>
           <div class="kdealer">
@@ -523,6 +558,34 @@
         </div>
         <div class="cctl" id="kctl"></div>
         <div class="fb idle" id="kfb">Set up the table with Seats, then place your bets.</div>
+        </div>
+        <!-- ONLINE: shared table, one player hosts the dealer, everyone plays from their own phone -->
+        <div id="oview" class="oview" hidden>
+          <div class="olobby" id="olobby">
+            <div class="gtitle">Online tables</div>
+            <p class="subnote">Play together at one table from different places. Open a table, or join one below. The player who opens the table runs the dealer on their device, so keep the app open while you host.</p>
+            <button class="next" id="ocreate" type="button">Open a new table</button>
+            <div id="otables" class="otables"></div>
+          </div>
+          <div class="table kt otbl" id="otable" hidden>
+            <div class="chud khud" id="ohud"></div>
+            <div class="kdealer">
+              <div class="mini" id="odm"></div>
+              <div class="tot dtot" id="odt"></div>
+            </div>
+            <div class="kseats" id="oseats"></div>
+          </div>
+          <div class="cctl" id="octl" hidden></div>
+          <div class="ochat" id="ochat" hidden>
+            <div class="oscore" id="oscore"></div>
+            <div class="olog" id="olog"></div>
+            <form class="osend" id="osend" autocomplete="off">
+              <button type="button" data-e="👏">👏</button><button type="button" data-e="🔥">🔥</button><button type="button" data-e="😬">😬</button><button type="button" data-e="😂">😂</button>
+              <input id="otext" maxlength="120" placeholder="Message…" aria-label="Chat message">
+              <button type="submit" class="osubmit">Send</button>
+            </form>
+          </div>
+        </div>
         <div class="sheet" id="ksheet" hidden>
           <div class="sheetbox">
             <div class="gtitle">Table seats</div>
@@ -1514,7 +1577,7 @@
     cidle(d.k === "INS" ? "The dealer offers insurance." : "Basic strategy or deviation?");
     var opts = d.k === "INS" ? ["Y", "N"] : (function () { var o = ["H", "S", "D", "P", "R"]; return o.filter(function (a) { return a !== "P" || d.k[0] === "P"; }); })();
     var c = $("cctl"); c.textContent = "";
-    var g = el("div", "acts"); g.style.gridTemplateColumns = "repeat(" + opts.length + ", 1fr)";
+    var g = el("div", "acts"); g.style.gridTemplateColumns = "repeat(" + opts.length + ", minmax(0, 1fr))";
     opts.forEach(function (a) {
       var x = el("button", "", DNAME[a]); x.type = "button"; x.dataset.a = a;
       x.onclick = function () {
@@ -1675,7 +1738,8 @@
   $("kshow").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; K.show = b.dataset.k === "1"; [].forEach.call($("kshow").children, function (x) { x.classList.toggle("on", x === b); }); kHud(); });
 
   /* ---------- a round ---------- */
-  function kEnter() { requestAnimationFrame(kSize); if (!K.shoe.length) kNewShoe(); if (!K.phase || K.phase === "done") kRound(); kHud(); }
+  function kEnter() {
+    if (typeof O !== "undefined" && O.on) return; requestAnimationFrame(kSize); if (!K.shoe.length) kNewShoe(); if (!K.phase || K.phase === "done") kRound(); kHud(); }
   function kRound() {
     kStop(); K.phase = "pre"; K.hands = []; K.ins = null; $("kdm").textContent = ""; var dt = $("kdt"); dt.className = "tot dtot"; dt.textContent = "";
     kSeatsDom(); kHud();
@@ -1817,7 +1881,7 @@
   function kAsk(i, H) {
     K.phase = "play"; K.wait = { i: i, H: H };
     var L = kLegal(i, H), c = $("kctl"); c.textContent = "";
-    var g = el("div", "acts"); g.style.gridTemplateColumns = "repeat(5, 1fr)";
+    var g = el("div", "acts"); g.style.gridTemplateColumns = "repeat(5, minmax(0, 1fr))";
     ["H", "S", "D", "P", "R"].forEach(function (a) { var b = el("button", "", NAME[a]); b.type = "button"; b.dataset.a = a; b.disabled = !L[a]; b.onclick = function () { kAct(a); }; g.appendChild(b); });
     c.appendChild(g);
     if ($("kfb").classList.contains("idle")) kidle("Seat " + (i + 1) + (K.hands[i].length > 1 ? ", hand " + (K.pk + 1) : "") + ": your move.");
@@ -1878,13 +1942,309 @@
     if ($("kfb").classList.contains("idle")) kidle(dBJ ? "Dealer blackjack." : "Round over.");
   }
   document.addEventListener("keydown", function (e) {
-    if (mode !== "casino" || e.metaKey || e.ctrlKey || e.altKey || !$("ksheet").hidden) return;
+    if (mode !== "casino" || O.on || e.metaKey || e.ctrlKey || e.altKey || !$("ksheet").hidden) return;
     var k = e.key.toUpperCase();
     if (K.phase === "play" && K.wait && "HSDPR".indexOf(k) > -1 && k.length === 1) { e.preventDefault(); kAct(k); return; }
     if (STEP && (e.key === "ArrowUp" || e.key === "ArrowRight" || e.key === "+")) { e.preventDefault(); STEP.set(STEP.val + 1); }
     else if (STEP && (e.key === "ArrowDown" || e.key === "ArrowLeft" || e.key === "-")) { e.preventDefault(); STEP.set(STEP.val - 1); }
     else if (e.key === "Enter") { var p = $("kctl").querySelector("button.primary:not([disabled])"); if (p) { e.preventDefault(); p.click(); } }
   });
+
+  /* ================= ONLINE TABLE =================
+     bj_tables/<id>      the shared table state; only the host writes it (host runs the shoe and the dealer).
+     bj_tables/<id>/act  every player's moves (sit, bet, act, chat); the host applies them in order and deletes them. */
+  var O = { on: false, id: null, t: null, host: false, unT: null, unA: null, unL: null, seen: {}, shoe: [], hole: null, busy: false, hb: 0, q: [], dom: [] };
+  var OSTAKES = [5, 10, 20, 50, 100], OCOL = { 5: "#c9545a", 10: "#4a86c9", 20: "#3fa877", 50: "#e08a2e", 100: "#1d1a1c" };
+  function oMe() { return cloud.C ? { uid: cloud.C.uid, name: cloud.C.name || "Player" } : null; }
+  function oFs() { return cloud.C && cloud.C.Fs; }
+  function oRef(id) { return cloud.C.Fs.doc(cloud.C.db, "bj_tables", id || O.id); }
+  function oSetMode(online) {
+    O.on = online; document.body.classList.toggle("online", online);
+    [].forEach.call($("kmode").children, function (b) { b.classList.toggle("on", (b.dataset.o === "1") === online); });
+    $("ksolo").hidden = online; $("oview").hidden = !online;
+    if (online) { kStop(); oLobby(); } else { oLeave(true); kEnter(); }
+  }
+  $("kmode").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) oSetMode(b.dataset.o === "1"); });
+
+  /* ---------- lobby ---------- */
+  function oLobby() {
+    $("olobby").hidden = false; $("otable").hidden = true; $("octl").hidden = true; $("ochat").hidden = true;
+    ["oleave", "odeal", "oskip"].forEach(function (k) { $(k).hidden = true; });
+    var box = $("otables");
+    if (!oMe()) { box.textContent = "Sign in with Google to play online."; $("ocreate").disabled = true; return; }
+    if (navigator.onLine === false) { box.textContent = "Online play needs a connection."; return; }
+    $("ocreate").disabled = false; box.textContent = "Looking for tables…";
+    if (O.unL) O.unL();
+    O.unL = oFs().onSnapshot(oFs().collection(cloud.C.db, "bj_tables"), function (q) {
+      var rows = [], now = Date.now();
+      q.forEach(function (d) { var t = d.data(); if (t && t.status === "open" && now - (t.at || 0) < 90000) rows.push({ id: d.id, t: t }); });
+      box.textContent = "";
+      if (!rows.length) { box.appendChild(el("p", "subnote", "No open tables right now. Open one and tell your friend to tap Online.")); return; }
+      rows.sort(function (a, b) { return b.t.at - a.t.at; }).forEach(function (r) {
+        var row = el("div", "otrow"), info = el("div"), n = Object.keys(r.t.players || {}).length;
+        info.appendChild(el("b", "", r.t.name)); info.appendChild(el("small", "", n + " player" + (n === 1 ? "" : "s") + " · " + r.t.seats.filter(Boolean).length + "/6 seats taken"));
+        var j = el("button", "pill", "Join"); j.type = "button"; j.onclick = function () { oJoin(r.id, false); };
+        row.appendChild(info); row.appendChild(j); box.appendChild(row);
+      });
+    }, function (e) { box.textContent = "Couldn't load tables (" + ((e && e.code) || "error") + ")."; });
+  }
+  $("ocreate").onclick = function () {
+    var me = oMe(); if (!me) return;
+    var id = ""; for (var i = 0; i < 6; i++) id += "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[rnd(32)];
+    var t = { host: me.uid, hostName: me.name, name: me.name + "'s table", status: "open", at: Date.now(), seats: [null, null, null, null, null, null],
+      players: {}, phase: "bet", round: 1, bets: {}, hands: [], dealer: [], turn: -1, chat: [], left: 6, note: "Tap a seat to sit down." };
+    t.players[me.uid] = { name: me.name, bank: 0, rounds: 0 };
+    oFs().setDoc(oRef(id), t).then(function () { O.shoe = shoe(6); O.shoe.pop(); oJoin(id, true); })
+      .catch(function (e) { msg("Couldn't open the table (" + ((e && e.code) || "error") + ")."); });
+  };
+  function oJoin(id, host) {
+    if (O.unL) { O.unL(); O.unL = null; }
+    O.id = id; O.host = host; O.seen = {}; O.t = null;
+    $("olobby").hidden = true; $("otable").hidden = false; $("octl").hidden = false; $("ochat").hidden = false; $("oleave").hidden = false;
+    O.unT = oFs().onSnapshot(oRef(), function (d) {
+      if (!d.exists()) { msg("The table was closed."); oLeave(true); oLobby(); return; }
+      if (!(O.host && O.t)) O.t = d.data();   /* the host keeps its own state as the source of truth */
+      oRender();
+      if (O.t.status !== "open") { msg("The host closed the table."); oLeave(true); oLobby(); }
+    });
+    if (host) {
+      O.unA = oFs().onSnapshot(oFs().collection(cloud.C.db, "bj_tables", id, "act"), function (q) {
+        var list = []; q.forEach(function (d) { list.push({ id: d.id, a: d.data() }); });
+        list.sort(function (x, y) { return (x.a.at || 0) - (y.a.at || 0); });
+        list.forEach(function (x) { if (O.q.indexOf(x.id) < 0) { O.q.push(x.id); hApply(x.a); oFs().deleteDoc(oFs().doc(cloud.C.db, "bj_tables", id, "act", x.id)).catch(function () {}); } });
+      });
+      clearInterval(O.hb); O.hb = setInterval(function () { if (O.t) hWrite(); }, 20000);
+    }
+    oSend({ type: "hello" });
+  }
+  function oSend(a) {
+    var me = oMe(); if (!me || !O.id) return;
+    a.uid = me.uid; a.name = me.name; a.at = Date.now();
+    oFs().addDoc(oFs().collection(cloud.C.db, "bj_tables", O.id, "act"), a).catch(function (e) { msg("Not sent (" + ((e && e.code) || "error") + ")."); });
+  }
+  function oLeave(quiet) {
+    if (O.id && !quiet) oSend({ type: "leave" });
+    if (O.host && O.t) { O.t.status = "closed"; hWrite(); }
+    if (O.unT) O.unT(); if (O.unA) O.unA(); if (O.unL) O.unL();
+    O.unT = O.unA = O.unL = null; clearInterval(O.hb); O.id = null; O.t = null; O.host = false; O.q = [];
+    hStop();
+  }
+  $("oleave").onclick = function () { oLeave(false); oLobby(); };
+  window.addEventListener("pagehide", function () { if (O.host && O.t) { O.t.status = "closed"; hWrite(); } });
+
+  /* ---------- host: the dealer ---------- */
+  var HT = [];
+  function hLater(fn, ms) { HT.push(setTimeout(fn, ms)); }
+  function hStop() { HT.forEach(clearTimeout); HT = []; }
+  function hWrite() { if (!O.host || !O.t) return; O.t.at = Date.now(); try { oRender(); } catch (e) {} O.t.left = Math.max(.5, Math.round(O.shoe.length / 26) / 2); oFs().setDoc(oRef(), O.t).catch(function () {}); }
+  function hDraw() { if (O.shoe.length <= 78) { O.shoe = shoe(6); O.shoe.pop(); O.t.note = "New shoe shuffled."; } return O.shoe.pop(); }
+  function hOwner(seat) { var s = O.t.seats[seat]; return s && s.uid; }
+  function hApply(a) {
+    var t = O.t; if (!t || !a) return;
+    if (a.type === "hello" || a.type === "sit") { if (!t.players[a.uid]) t.players[a.uid] = { name: a.name, bank: 0, rounds: 0 }; }
+    if (a.type === "sit") {
+      var i = a.seat | 0;
+      if (i >= 0 && i < 6 && !t.seats[i] && !(t.hands || []).some(function (h) { return h.seat === i; })) t.seats[i] = { uid: a.uid, name: a.name };
+    } else if (a.type === "stand") {
+      var j = a.seat | 0; if (hOwner(j) === a.uid && !(t.hands || []).some(function (h) { return h.seat === j && !h.done; })) { t.seats[j] = null; delete t.bets[j]; }
+    } else if (a.type === "leave") {
+      t.seats = t.seats.map(function (s) { return s && s.uid === a.uid ? null : s; });
+      Object.keys(t.bets).forEach(function (k) { if (!t.seats[k]) delete t.bets[k]; });
+      (t.hands || []).forEach(function (h) { if (h.uid === a.uid && !h.done) h.done = true; });
+      if (t.phase === "play") return hNext();
+    } else if (a.type === "bet") {
+      if (t.phase !== "bet" || hOwner(a.seat) !== a.uid || OSTAKES.indexOf(a.val) < 0) return;
+      t.bets[a.seat] = a.val;
+      var open = t.seats.filter(function (s, k) { return s && !t.bets[k]; }).length;
+      if (!open) { hWrite(); return hLater(hDeal, 700); }
+    } else if (a.type === "act") {
+      if (t.phase !== "play") return;
+      var H = t.hands[t.turn]; if (!H || H.uid !== a.uid || a.hand !== t.turn) return;
+      return hAct(H, a.val);
+    } else if (a.type === "chat") {
+      var txt = String(a.text || "").slice(0, 120); if (!txt) return;
+      t.chat = (t.chat || []).concat([{ n: a.name, x: txt }]).slice(-12);
+    } else if (a.type === "deal") {
+      if (a.uid !== t.host || t.phase !== "bet" || !Object.keys(t.bets).length) return;
+      return hDeal();
+    } else if (a.type === "skip") {
+      if (a.uid !== t.host || t.phase !== "play") return;
+      var S2 = t.hands[t.turn]; if (S2) { S2.done = true; t.note = S2.name + " was skipped (stand)."; return hNext(); }
+    }
+    hWrite();
+  }
+  function oTot(cs) { return dTotal(cs.filter(function (c) { return !c.b; })); }
+  function hDeal() {
+    var t = O.t; if (t.phase !== "bet") return;
+    t.phase = "deal"; t.note = "Dealing…";
+    t.hands = []; t.seats.forEach(function (s, k) { if (s && t.bets[k]) t.hands.push({ seat: k, uid: s.uid, name: s.name, cards: [], bet: t.bets[k], done: false }); });
+    t.dealer = []; O.hole = null; t.turn = -1;
+    if (!t.hands.length) { t.phase = "bet"; return hWrite(); }
+    var steps = [];
+    [0, 1].forEach(function (pass) {
+      t.hands.forEach(function (H) { steps.push(function () { H.cards.push(hDraw()); }); });
+      steps.push(pass ? function () { O.hole = hDraw(); t.dealer.push({ b: 1 }); } : function () { t.dealer.push(hDraw()); });
+    });
+    (function run() {
+      if (steps.length) { steps.shift()(); hWrite(); return hLater(run, 450); }
+      var up = t.dealer[0], u = val(up), dBJ = (u === 11 || u === 10) && dTotal([up, O.hole]).t === 21;
+      t.hands.forEach(function (H) { if (dTotal(H.cards).t === 21) { H.bj = true; H.done = true; } });
+      if (dBJ) { t.dealer[1] = O.hole; t.dbj = true; t.note = "Dealer blackjack."; hWrite(); return hLater(hSettle, 900); }
+      t.dbj = false; t.phase = "play"; hNext();
+    })();
+  }
+  function hLegal(H) {
+    var t = O.t, two = H.cards.length === 2, same = t.hands.filter(function (x) { return x.seat === H.seat; }).length;
+    return { H: true, S: true, D: two, P: two && val(H.cards[0]) === val(H.cards[1]) && same < 4, R: two && same === 1 && !H.split };
+  }
+  function hNext() {
+    var t = O.t;
+    for (var i = 0; i < t.hands.length; i++) {
+      var H = t.hands[i]; if (H.done) continue;
+      if (!t.seats[H.seat] || t.seats[H.seat].uid !== H.uid) { H.done = true; continue; }
+      if (H.cards.length === 1) { H.cards.push(hDraw()); t.turn = i; hWrite(); return hLater(hNext, 450); }
+      if (dTotal(H.cards).t >= 21 || H.aces) { H.done = true; continue; }
+      t.turn = i; t.phase = "play"; t.note = H.name + "'s turn"; return hWrite();
+    }
+    t.turn = -1; hDealer();
+  }
+  function hAct(H, a) {
+    var L = hLegal(H); if (!L[a]) return;
+    if (a === "H") { H.cards.push(hDraw()); if (dTotal(H.cards).t >= 21) H.done = true; }
+    else if (a === "S") H.done = true;
+    else if (a === "D") { H.bet *= 2; H.dbl = true; H.cards.push(hDraw()); H.done = true; }
+    else if (a === "R") { H.surr = true; H.done = true; }
+    else if (a === "P") {
+      var aces = val(H.cards[0]) === 11, nh = { seat: H.seat, uid: H.uid, name: H.name, cards: [H.cards.pop()], bet: H.bet, done: false, split: true, aces: aces };
+      H.split = true; H.aces = aces; O.t.hands.splice(O.t.hands.indexOf(H) + 1, 0, nh);
+    }
+    hWrite(); hLater(hNext, 350);
+  }
+  function hDealer() {
+    var t = O.t; t.phase = "dealer"; t.dealer[1] = O.hole; t.note = "Dealer plays.";
+    var live = t.hands.some(function (H) { return !H.surr && !H.bj && dTotal(H.cards).t <= 21; });
+    hWrite();
+    (function step() {
+      var r = dTotal(t.dealer);
+      if (live && (r.t < 17 || (r.t === 17 && r.soft))) { t.dealer.push(hDraw()); hWrite(); return hLater(step, 650); }
+      hLater(hSettle, 600);
+    })();
+  }
+  function hSettle() {
+    var t = O.t, d = dTotal(t.dealer).t, dbj = !!t.dbj;
+    if (t.dealer[1] && t.dealer[1].b) t.dealer[1] = O.hole;
+    t.hands.forEach(function (H) {
+      var p = dTotal(H.cards).t, m;   /* H.bet already includes a double */
+      if (H.bj && dbj) m = 0; else if (H.bj) m = 1.5 * H.bet; else if (dbj) m = -H.bet; else if (H.surr) m = -H.bet / 2;
+      else if (p > 21) m = -H.bet; else if (d > 21 || p > d) m = H.bet; else if (p < d) m = -H.bet; else m = 0;
+      H.res = m; var P = t.players[H.uid] || (t.players[H.uid] = { name: H.name, bank: 0, rounds: 0 }); P.bank += m;
+    });
+    Object.keys(t.players).forEach(function (k) { if (t.hands.some(function (H) { return H.uid === k; })) t.players[k].rounds++; });
+    t.phase = "done"; t.note = d > 21 ? "Dealer busts with " + d + "." : "Dealer has " + (dbj ? "blackjack" : d) + ".";
+    hWrite();
+    hLater(function () { t.phase = "bet"; t.round++; t.bets = {}; t.hands = []; t.dealer = []; t.turn = -1; t.dbj = false; t.note = "Place your bets."; hWrite(); }, 5000);
+  }
+
+  /* ---------- everyone: draw the shared table ---------- */
+  function oCard(key, c, faceDown) {
+    var seen = O.seen[key]; O.seen[key] = faceDown ? "b" : "f";
+    var ce = cardEl(c, 0, faceDown);
+    if (seen === (faceDown ? "b" : "f")) ce.classList.add("still");
+    return ce;
+  }
+  function money(m) { return (m > 0 ? "+" : m < 0 ? "−" : "±") + "$" + Math.abs(m).toLocaleString("en-US", { maximumFractionDigits: 2 }); }
+  function oRender() {
+    var t = O.t, me = oMe(); if (!t || !me) return;
+    var key0 = "r" + t.round + "-";
+    /* dealer */
+    var dm = $("odm"); dm.textContent = "";
+    (t.dealer || []).forEach(function (c, k) { dm.appendChild(oCard(key0 + "d" + k, c.b ? { r: "A", s: "♠" } : c, !!c.b)); });
+    var dt = $("odt"), shown = (t.dealer || []).filter(function (c) { return !c.b; });
+    if (t.phase === "dealer" || t.phase === "done") { var r = dTotal(shown); dt.textContent = t.dbj ? "Dealer blackjack" : r.t > 21 ? "Dealer busts · " + r.t : "Dealer · " + r.t; dt.className = "tot dtot on" + (r.t > 21 ? " bust" : ""); }
+    else { dt.className = "tot dtot"; dt.textContent = ""; }
+    /* seats */
+    var box = $("oseats"); box.textContent = ""; O.dom = [];
+    var arc = el("div", "karc"); arc.id = "oarc"; box.appendChild(arc);
+    t.seats.forEach(function (s, i) {
+      var mine = s && s.uid === me.uid, seat = el("div", "seat" + (s ? "" : " free") + (mine ? " mine" : ""));
+      var row = el("div", "hrow"); seat.appendChild(row);
+      (t.hands || []).forEach(function (H, hi) {
+        if (H.seat !== i) return;
+        var hd = el("div", "hh" + ((t.hands.filter(function (x) { return x.seat === i; }).length > 1) ? " split" : "") + (t.phase === "play" && t.turn === hi ? " act" : "")), m = el("div", "mini");
+        H.cards.forEach(function (c, ci) { var ce = oCard(key0 + "h" + hi + "-" + ci + "-" + c.r + c.s, c); if (H.dbl && ci === 2) ce.classList.add("dbl"); m.appendChild(ce); });
+        m.classList.toggle("crowd", H.cards.length > 2);
+        hd.appendChild(m);
+        var tt = el("span", "tt", H.bj ? "BJ" : (function () { var x = dTotal(H.cards); return x.t > 21 ? "Bust" : (x.soft && x.t < 21 ? "S" : "") + x.t; })());
+        if (dTotal(H.cards).t > 21) tt.classList.add("bust"); hd.appendChild(tt);
+        var bc = el("span", "betc", "$" + H.bet); bc.style.setProperty("--c", OCOL[H.bet] || "#8a5ab8"); hd.appendChild(bc);
+        if (t.phase === "done" && typeof H.res === "number") hd.appendChild(el("span", "rs " + (H.res > 0 ? (H.bj ? "bj" : "w") : H.res < 0 ? "l" : "p"), H.res === 0 ? "Push" : money(H.res)));
+        row.appendChild(hd);
+      });
+      if (t.phase === "bet" && t.bets[i]) { var b0 = el("span", "betc", "$" + t.bets[i]); b0.style.setProperty("--c", OCOL[t.bets[i]]); seat.appendChild(b0); }
+      seat.appendChild(el("small", "who", s ? (i + 1) + " · " + s.name + (s.uid === t.host ? " ★" : "") : (i + 1) + " · tap to sit"));
+      if (!s) seat.onclick = function () { oSend({ type: "sit", seat: i }); };
+      box.appendChild(seat); O.dom[i] = { s: seat };
+    });
+    oSize();
+    /* hud, scores, chat */
+    $("ohud").innerHTML = t.name.replace(/[<>&]/g, "") + " · Shoe " + (t.left || 6) + " decks" + (t.note ? " · " + t.note.replace(/[<>&]/g, "") : "");
+    var sc = $("oscore"); sc.textContent = "";
+    Object.keys(t.players || {}).map(function (k) { return { k: k, p: t.players[k] }; }).sort(function (a, b) { return b.p.bank - a.p.bank; }).forEach(function (x) {
+      var sp = el("span"); sp.appendChild(document.createTextNode(x.p.name + (x.k === me.uid ? " (you)" : "") + " "));
+      sp.appendChild(el("b", x.p.bank > 0 ? "up" : x.p.bank < 0 ? "dn" : "", money(x.p.bank))); sc.appendChild(sp);
+    });
+    var lg = $("olog"); lg.textContent = "";
+    (t.chat || []).slice(-3).forEach(function (c) { var d = el("div"); d.appendChild(el("b", "", c.n + ": ")); d.appendChild(document.createTextNode(c.x)); lg.appendChild(d); });
+    /* controls */
+    $("odeal").hidden = !(O.host && t.phase === "bet" && Object.keys(t.bets).length);
+    $("oskip").hidden = !(O.host && t.phase === "play" && t.hands[t.turn] && t.hands[t.turn].uid !== me.uid);
+    var c = $("octl"); c.textContent = "";
+    var mySeats = t.seats.map(function (s, k) { return s && s.uid === me.uid ? k : -1; }).filter(function (k) { return k >= 0; });
+    if (t.phase === "bet") {
+      var need = mySeats.filter(function (k) { return !t.bets[k]; });
+      if (!mySeats.length) { c.appendChild(el("div", "subq", "Tap an empty seat on the table to sit down.")); }
+      else if (need.length) {
+        var k0 = need[0], ch = el("div", "chips");
+        OSTAKES.forEach(function (v) { var x = el("button", "chip", "$" + v); x.type = "button"; x.style.setProperty("--c", OCOL[v]); x.onclick = function () { oSend({ type: "bet", seat: k0, val: v }); x.disabled = true; }; ch.appendChild(x); });
+        c.appendChild(ch); c.appendChild(el("div", "subq", "Seat " + (k0 + 1) + ": your bet"));
+      } else c.appendChild(el("div", "subq", "Waiting for the other bets…"));
+    } else if (t.phase === "play" && t.hands[t.turn] && t.hands[t.turn].uid === me.uid) {
+      var H = t.hands[t.turn], L = (function () { var two = H.cards.length === 2, same = t.hands.filter(function (x) { return x.seat === H.seat; }).length; return { H: true, S: true, D: two, P: two && val(H.cards[0]) === val(H.cards[1]) && same < 4, R: two && same === 1 && !H.split }; })();
+      var g = el("div", "acts"); g.style.gridTemplateColumns = "repeat(5, minmax(0, 1fr))";
+      ["H", "S", "D", "P", "R"].forEach(function (a) { var b = el("button", "", NAME[a]); b.type = "button"; b.disabled = !L[a]; b.onclick = function () { [].forEach.call(g.children, function (x) { x.disabled = true; }); oSend({ type: "act", hand: t.turn, val: a }); }; g.appendChild(b); });
+      c.appendChild(g); buzz(15);
+    } else {
+      var w = t.phase === "play" && t.hands[t.turn] ? "Waiting for " + t.hands[t.turn].name + "…" : t.phase === "done" ? "Next round in a moment…" : t.phase === "deal" ? "Dealing…" : "Dealer plays…";
+      c.appendChild(el("div", "subq", w));
+    }
+  }
+  function oSize() {
+    var t = $("otable"); if (!t || !t.clientHeight || !O.t) return;
+    var playing = O.t.phase !== "bet" && (O.t.hands || []).length, used = [];
+    O.dom.forEach(function (d, i) { var show = !playing || !!O.t.seats[i]; d.s.style.display = show ? "" : "none"; if (show) used.push(d); });
+    var W = t.clientWidth, Hh = t.clientHeight, n = used.length, D = Math.PI / 180, span = [0, 0, 110, 130, 140, 150, 150][n] || 150, best = 24, geo = null;
+    var ang = used.map(function (_, k) { return n <= 1 ? 90 : 90 - span / 2 + span * k / (n - 1); });
+    for (var w = 80; w >= 24; w--) {
+      var sw = (n <= 3 ? 1.95 : 1.55) * w + 10, sh = 1.4 * w + 26, cy = 18 + 0.7 * w;
+      var rx = Math.min(W / 2 - sw / 2 - 4, W * .42), ry = Hh - cy - sh / 2 - Math.max(14, Hh * .07);
+      if (rx <= 0 || ry <= sh * .6) continue;
+      var ok = true;
+      for (var k = 0; k < n - 1; k++) {
+        var dx = rx * Math.abs(Math.cos(ang[k] * D) - Math.cos(ang[k + 1] * D)), dy = ry * Math.abs(Math.sin(ang[k] * D) - Math.sin(ang[k + 1] * D));
+        if (dx < sw * .94 && dy < sh * .96) { ok = false; break; }
+      }
+      if (ok) { best = w; geo = { cx: W / 2, cy: cy, rx: rx, ry: ry }; break; }
+    }
+    if (!geo) geo = { cx: W / 2, cy: 35, rx: W / 2 - 40, ry: Math.max(40, Hh - 80) };
+    t.style.setProperty("--kw", best + "px");
+    var arc = $("oarc"); if (arc) { arc.style.left = (geo.cx - geo.rx) + "px"; arc.style.top = geo.cy + "px"; arc.style.width = 2 * geo.rx + "px"; arc.style.height = geo.ry + "px"; }
+    used.forEach(function (d, k) { var a = ang[k] * D, yv = n <= 3 ? .5 + .5 * Math.sin(a) : Math.sin(a); d.s.style.left = (geo.cx + geo.rx * Math.cos(a)) + "px"; d.s.style.top = (geo.cy + geo.ry * yv) + "px"; });
+  }
+  if (window.ResizeObserver) new ResizeObserver(oSize).observe($("otable"));
+  $("odeal").onclick = function () { oSend({ type: "deal" }); };
+  $("oskip").onclick = function () { oSend({ type: "skip" }); };
+  $("osend").addEventListener("submit", function (e) { e.preventDefault(); var v = $("otext").value.trim(); if (v) { oSend({ type: "chat", text: v }); $("otext").value = ""; } });
+  [].forEach.call($("osend").querySelectorAll("[data-e]"), function (b) { b.onclick = function () { oSend({ type: "chat", text: b.dataset.e }); }; });
 
   /* ================= LEADERBOARD (bj_board/<uid>: first name + three scores) ================= */
   var LB = { tab: "basic", data: null, at: 0 };

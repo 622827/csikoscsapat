@@ -27,3 +27,19 @@
         && request.resource.data.basic is list && request.resource.data.deck is list && request.resource.data.cas is list;
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
+
+    // Online asztal: a táblát csak a nyitója (host) írja; a játékosok lépései az act alkollekcióba mennek,
+    // azokat a host dolgozza fel és törli. Olvasni bármely bejelentkezett játékos tudja.
+    match /bj_tables/{t} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.host == request.auth.uid;
+      allow update, delete: if request.auth != null && resource.data.host == request.auth.uid;
+      match /act/{a} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null && request.resource.data.uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'type', 'seat', 'val', 'hand', 'text', 'at'])
+          && (!('text' in request.resource.data) || request.resource.data.text.size() <= 120);
+        allow delete: if request.auth != null
+          && get(/databases/$(database)/documents/bj_tables/$(t)).data.host == request.auth.uid;
+      }
+    }
