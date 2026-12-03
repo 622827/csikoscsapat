@@ -492,7 +492,7 @@
   @media (min-width: 1000px) { .oscore { font-size: 14px; } .olog { font-size: 14px; } #octl .subq { font-size: 14.5px; } }
   .oseat.has .ostand { position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); opacity: 0; pointer-events: none; transition: opacity .2s; }
   @media (hover: hover) { .oseat.has:hover .ostand { opacity: 1; pointer-events: auto; } }
-  .fsbtn { margin-left: auto; padding: 4px 11px; font-size: 11.5px; }
+  .fsbtn { white-space: nowrap; flex: none; margin-left: auto; padding: 4px 11px; font-size: 11.5px; }
   .fsbtn[hidden] { display: none; }
   .fsbtn + h1 { margin-left: 0; }
   /* ---------- computer screens: lie the game down across the whole window ---------- */
@@ -508,6 +508,29 @@
     body.game .fb, body.game #cfb, body.game #kfb { height: auto; min-height: 0; margin-top: 0; align-self: stretch; grid-row: 4; }
     body.game .acts, body.game .next, body.game .cctl { margin-top: 0; margin-bottom: 10px; }
   }
+  /* the dealer: tap him and he gets bonked (everyone at the table sees it) */
+  .odlr { position: absolute; right: calc(100% + 8px); top: -4px; width: clamp(46px, calc(var(--kw, 50px) * 1.25), 104px); aspect-ratio: 100 / 120; padding: 0; border: 0; background: none; cursor: pointer; transform-origin: 50% 100%; -webkit-tap-highlight-color: transparent; }
+  .odlr svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .35)); }
+  .odlr .sh { fill: rgba(0, 0, 0, .25); } .odlr .body { fill: #1d1a1c; } .odlr .shirt { fill: #fbf4ea; } .odlr .tie { fill: #c3202b; }
+  .odlr .neck, .odlr .head, .odlr .ear { fill: #f1c9a5; } .odlr .ear { fill: #e7b48c; }
+  .odlr .hair { fill: #2b1d16; } .odlr .visor { fill: #3fa877; opacity: .92; }
+  .odlr .eyes ellipse { fill: #1d1a1c; } .odlr .eyes path, .odlr .mouth { stroke: #1d1a1c; stroke-width: 2.4; stroke-linecap: round; fill: none; }
+  .odlr .mouth.ko { fill: #5a1a1f; stroke-width: 1.6; } .odlr .stache { fill: #2b1d16; } .odlr .blush { fill: #e8867a; opacity: 0; transition: opacity .2s; }
+  .odlr .ko { display: none; }
+  .odlr .eyes.ok { animation: oblink 4.5s infinite; transform-origin: 50% 51%; }
+  @keyframes oblink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+  .odlr:hover { transform: rotate(-3deg); }
+  .odlr .stars { position: absolute; left: 50%; top: 4%; transform: translateX(-50%); font-size: clamp(10px, calc(var(--kw, 50px) * .2), 18px); color: #f0d48a; white-space: nowrap; opacity: 0; pointer-events: none; text-shadow: 0 0 6px rgba(240, 212, 138, .8); }
+  .odlr.bonk { animation: obonk .7s cubic-bezier(.3, 1.6, .5, 1); }
+  .odlr.bonk .ok { display: none; } .odlr.bonk .ko { display: inline; } .odlr.bonk .blush { opacity: .9; }
+  .odlr.bonk .stars { animation: ostars .9s ease-out; }
+  @keyframes obonk { 0% { transform: none; } 15% { transform: scale(1.12, .78) rotate(-8deg); } 40% { transform: scale(.94, 1.08) rotate(10deg); } 65% { transform: rotate(-5deg); } 100% { transform: none; } }
+  @keyframes ostars { 0% { opacity: 0; transform: translateX(-50%) rotate(0) scale(.6); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) translateY(-14px) rotate(25deg) scale(1.2); } }
+  .obub { position: absolute; z-index: 9; right: calc(100% + 8px + clamp(46px, calc(var(--kw, 50px) * 1.25), 104px) * .55); top: -6px; transform-origin: 100% 100%; white-space: nowrap; padding: 4px 10px; border-radius: 12px 12px 2px 12px; background: #fbf4ea; color: #1d1a1c; font-size: clamp(11px, calc(var(--kw, 50px) * .17), 15px); font-weight: 700; box-shadow: 0 6px 16px rgba(0, 0, 0, .35); animation: obub 1.6s ease-out forwards; pointer-events: none; }
+  .obub[hidden] { display: none; }
+  .obub small { display: block; font-size: .78em; font-weight: 600; color: #8a6d5a; }
+  @keyframes obub { 0% { opacity: 0; transform: scale(.4); } 12% { opacity: 1; transform: scale(1.08); } 20% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
+  @media (prefers-reduced-motion: reduce) { .odlr.bonk, .odlr .eyes.ok { animation: none; } }
   /* lock */
   .lock { text-align: center; padding: 40px 20px; }
   .lock p { color: var(--muted); }
@@ -664,6 +687,27 @@
           <div class="table kt otbl" id="otable" hidden>
             <div class="chud khud" id="ohud"></div>
             <div class="kdealer">
+              <button class="odlr" id="odlr" type="button" aria-label="Bonk the dealer" title="Bonk the dealer">
+                <svg viewBox="0 0 100 120" aria-hidden="true">
+                  <ellipse class="sh" cx="50" cy="116" rx="30" ry="4"/>
+                  <path class="body" d="M14 120c0-24 14-38 36-38s36 14 36 38z"/>
+                  <path class="shirt" d="M40 83l10 22 10-22c-3-1-7-2-10-2s-7 1-10 2z"/>
+                  <path class="tie" d="M50 90l-9-5v10zM50 90l9-5v10z"/><circle class="tie" cx="50" cy="90" r="2.6"/>
+                  <rect class="neck" x="43" y="70" width="14" height="13" rx="5"/>
+                  <ellipse class="ear" cx="27" cy="52" rx="5" ry="7"/><ellipse class="ear" cx="73" cy="52" rx="5" ry="7"/>
+                  <ellipse class="head" cx="50" cy="50" rx="23" ry="26"/>
+                  <path class="hair" d="M27 46c0-17 10-25 23-25s23 8 23 25c-4-7-10-11-23-11s-19 4-23 11z"/>
+                  <path class="visor" d="M22 38c8-7 18-9 28-9s20 2 28 9l-3 6c-7-4-15-6-25-6s-18 2-25 6z"/>
+                  <g class="eyes ok"><ellipse cx="41" cy="51" rx="3" ry="3.6"/><ellipse cx="59" cy="51" rx="3" ry="3.6"/></g>
+                  <g class="eyes ko"><path d="M37 47l8 8M45 47l-8 8M55 47l8 8M63 47l-8 8"/></g>
+                  <path class="stache" d="M38 64c4-4 8-4 12-1 4-3 8-3 12 1-4 1-8 1-12-1-4 2-8 2-12 1z"/>
+                  <path class="mouth ok" d="M43 69c4 3 10 3 14 0"/>
+                  <ellipse class="mouth ko" cx="50" cy="70" rx="4.5" ry="5"/>
+                  <ellipse class="blush" cx="35" cy="61" rx="4" ry="2.4"/><ellipse class="blush" cx="65" cy="61" rx="4" ry="2.4"/>
+                </svg>
+                <span class="stars" aria-hidden="true">✦ ✧ ✦</span>
+              </button>
+              <span class="obub" id="obub" hidden></span>
               <div class="mini" id="odm"></div>
               <div class="tot dtot" id="odt"></div>
             </div>
@@ -2191,6 +2235,9 @@
       var txt = String(a.text || "").slice(0, 120); if (!txt) return;
       t.cn = (t.cn || 0) + 1;
       t.chat = (t.chat || []).concat([{ n: a.name, u: a.uid, x: txt, i: t.cn }]).slice(-12);
+    } else if (a.type === "bonk") {
+      var nb = Date.now(); if (nb - (O.lastBonk || 0) < 250) return; O.lastBonk = nb;
+      t.bonk = { n: ((t.bonk && t.bonk.n) || 0) + 1, by: a.name, k: (a.val | 0) % 1000 };
     } else if (a.type === "deal") {
       if (a.uid !== t.host || t.phase !== "bet" || !Object.keys(t.bets).length) return;
       return hDeal();
@@ -2294,7 +2341,7 @@
   function oBuild() {
     oClear();
     var box = $("oseats"); box.textContent = ""; $("odm").textContent = ""; $("octl").textContent = "";
-    R.seats = []; R.cards = {}; R.hands = {}; R.round = -1; R.busy = 0; R.kw = 0; R.cn = -1;
+    R.seats = []; R.cards = {}; R.hands = {}; R.round = -1; R.busy = 0; R.kw = 0; R.cn = -1; BK.n = -1;
     var arc = el("div", "karc"); arc.id = "oarc"; box.appendChild(arc);
     for (var i = 0; i < 6; i++) (function (i) {
       var s = el("div", "seat oseat free"), row = el("div", "hrow"), spot = el("div", "ospot"), chip = el("div", "obet"), who = el("small", "who"), x = el("button", "ostand", "Stand up");
@@ -2409,6 +2456,9 @@
     oSize(false);
     oOver();
     oChat(t, me);
+    var bk = t.bonk && t.bonk.n || 0;
+    if (BK.n < 0) BK.n = bk;
+    else if (bk > BK.n) { BK.n = bk; if (!(t.bonk.by === me.name && Date.now() - (BK.self || 0) < 3000)) oBonk(t.bonk.by, t.bonk.k); }
   }
   /* cards that have landed by now */
   function landed(e) { return e && e._t + LAND <= now() + .02; }
@@ -2478,7 +2528,7 @@
     var dl = T.querySelector(".kdealer"), top = 32;
     function fit(w) {
       T.style.setProperty("--kw", w + "px");
-      var dh = 1.4 * w, dw = Math.max(dl.offsetWidth, 2.2 * w) + 70, sz = used.map(function (d) { return [d.s.offsetWidth, d.s.offsetHeight]; });
+      var dh = 1.4 * w, dw = 2 * Math.max(dl.offsetWidth / 2 + Math.min(104, Math.max(46, 1.25 * w)) + 12, 1.1 * w + 70), sz = used.map(function (d) { return [d.s.offsetWidth, d.s.offsetHeight]; });
       var mh = Math.max.apply(null, sz.map(function (x) { return x[1]; }).concat([1.4 * w + 34]));
       var mw = Math.max.apply(null, sz.map(function (x) { return x[0]; }).concat([1.7 * w]));
       var cy = top + dh * .55, rx = W / 2 - mw / 2 - 6, ry = Hh - 18 - mh / 2 - cy;
@@ -2592,6 +2642,21 @@
     });
   }
   function money(m) { return (m > 0 ? "+" : m < 0 ? "−" : "±") + "$" + Math.abs(m).toLocaleString("en-US", { maximumFractionDigits: 2 }); }
+  var OUCH = ["Ouch!", "Hey!", "Not the face!", "I just deal the cards!", "That's not a hit signal!", "Security!", "Easy, high roller!", "Ow, my visor!", "You want a card or a fight?", "I felt that in my shoe."];
+  var BK = { last: 0, n: -1 };
+  function oBonk(by, k) {
+    var d = $("odlr"), b = $("obub"); if (!d) return;
+    d.classList.remove("bonk"); void d.offsetWidth; d.classList.add("bonk");
+    b.hidden = false; b.textContent = OUCH[k % OUCH.length];
+    if (by) b.appendChild(el("small", "", "bonked by " + by));
+    b.style.animation = "none"; void b.offsetWidth; b.style.animation = "";
+    clearTimeout(BK.t); BK.t = setTimeout(function () { b.hidden = true; d.classList.remove("bonk"); }, 1600);
+  }
+  $("odlr").addEventListener("click", function () {
+    var n = Date.now(); if (n - BK.last < 700) return; BK.last = n;
+    var k = rnd(OUCH.length); buzz([20, 30, 20]); oBonk(null, k);   /* instant on your own screen */
+    BK.self = n; oSend({ type: "bonk", val: k });
+  });
   var oHide = false; try { oHide = localStorage.getItem("bj_hidecnt_on") === "1"; } catch (e) {}
   function oCntBtn() { $("ocnt").textContent = "Count: " + (oHide ? "off" : "on"); $("ocnt").classList.toggle("off", oHide); }
   oCntBtn();
