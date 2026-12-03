@@ -88,7 +88,7 @@
     const LEGACY = { "negyedev.html":"BLBD","verseny.html":"BLBD","elemzo.html":"BLBD","vizsga.html":"BLBD","kampanynaptar.html":"BLBD","ppt.html":"BLBD","webshop.html":"BLBD / RDLD","onodicsapat.html":"saját jelszó","teljesitmeny.html":"BLBD + RDLD" };
     const SEED = [
       ["home","Kezdőlap","index.html","menu"],["neg","Negyedéves cél","negyedev.html","menu"],["ver","Versenyek és utazások","verseny.html","menu"],
-      ["ver1","Erdélyi Incentive","verseny.html#erdely","ver"],["ver2","Téli Incentive","verseny.html#teli","ver"],["ver3","2026 Lengyelország karácsony","verseny.html#lengyel","ver"],
+      ["ver1","Erdélyi Incentive","verseny.html#erdely","ver"],["ver2","Téli Incentive","verseny.html#teli","ver"],["ver3","2026 Lengyelország karácsony","verseny.html#lengyel","ver"],["ver4","Képek","kepek.html","ver","locked"],
       ["elem","Elemző füzet","elemzo.html","menu"],["tel","Teljesítmény","teljesitmeny-uj.html","menu","locked"],["viz","Vizsga gyakorló","vizsga.html","menu"],
       ["kam","Kampánynaptár","kampanynaptar.html","menu"],["ppt","Tanácsadó PPT generátor","ppt.html","menu"],["vj","Vezetőjelölti","","menu","locked"],
       ["onodi","Ónodi csapat","onodicsapat.html","out"],["onodih","Ónodi Start bónusz haladás","onodi-haladas.html","out"],["csikh","Csikós Start bónusz haladás","csikos-haladas.html","out"],
@@ -111,6 +111,7 @@
     async function load() {
       let m = null; try { const s = await Fs.getDoc(Fs.doc(db, "config", "sitemap")); if (s.exists() && s.data().json) m = JSON.parse(s.data().json); } catch (e) {}
       if (m && m.items) { items = m.items; seeded = false; } else { items = await seedItems(); seeded = true; }
+      if (!items.some(x => (x.href || "").split("#")[0] === "kepek.html")) { const vp = items.find(x => (x.href || "").split("#")[0] === "verseny.html" && x.parent === "menu"); if (vp) items.push({ id: "kepek", title: "Képek", href: "kepek.html", parent: vp.id, menu: "locked", access: "public" }); }
       $("seednote").hidden = !seeded; render();
     }
     function save(now) {
@@ -194,7 +195,7 @@
   }
   if (self !== top) { document.documentElement.classList.add("emb"); const s = () => { try { parent.postMessage({ embh: document.documentElement.scrollHeight }, location.origin); } catch (e) {} }; new ResizeObserver(s).observe(document.documentElement); setInterval(s, 1200); }
 </script>
-<script src="anim.js?v=50" defer>
+<script src="anim.js?v=51" defer>
     /* Húzás közben a lap görgetése (a beágyazó admin oldalé is) */
     (function () {
       let ty = null, tm = null;
