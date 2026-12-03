@@ -268,7 +268,7 @@
   .chud[hidden] { display: none; }
   /* totals hidden: add up the cards yourself; they reappear when the round is over */
   body.hidetot #player:not(.over) .tot { visibility: hidden; }
-  #totbtn.off, #cntbtn.off { border-color: #f0d48a; color: #f0d48a; }
+  #totbtn.off, #cntbtn.off, #ocnt.off { border-color: #f0d48a; color: #f0d48a; }
   #cntbtn[hidden] { display: none; }
   body.game .next { margin-top: 8px; flex: none; height: 47px; }
   .next .rr { display: inline-block; margin-right: 10px; padding: 3px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: rgba(58, 15, 18, .18); }
@@ -475,6 +475,7 @@
   .oseat.turn .who { box-shadow: 0 0 0 2px rgba(240, 212, 138, .55), 0 0 14px rgba(240, 212, 138, .45); }
   .oseat .ostand { position: static; transform: none; margin-top: -1px; }
   .oseat .ostand:active { transform: scale(.94); }
+  #ohud { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: none; letter-spacing: .02em; }
   body.game #otable > .ofloat { position: absolute; z-index: 30; }
   .oseat .hh.split .rs { font-size: 8px; padding: 2px 5px; border-width: 1.5px; }
   .oseat .hh.split .rs:nth-child(n) { top: 30%; }
@@ -606,6 +607,7 @@
             <button data-k="1" type="button">Shown</button>
           </div>
           <button class="pill online-only" id="oleave" type="button" hidden>Leave</button>
+          <button class="pill online-only" id="ocnt" type="button" hidden title="Show or hide the running and true count">Count: on</button>
           <button class="pill online-only" id="odeal" type="button" hidden>Deal now</button>
           <button class="pill online-only" id="oskip" type="button" hidden>Skip</button>
         </div>
@@ -2033,7 +2035,7 @@
   /* ---------- lobby ---------- */
   function oLobby() {
     $("olobby").hidden = false; $("otable").hidden = true; $("octl").hidden = true; $("ochat").hidden = true;
-    ["oleave", "odeal", "oskip"].forEach(function (k) { $(k).hidden = true; });
+    ["oleave", "odeal", "oskip", "ocnt"].forEach(function (k) { $(k).hidden = true; });
     var box = $("otables");
     if (!oMe()) { box.textContent = "Sign in with Google to play online."; $("ocreate").disabled = true; return; }
     if (navigator.onLine === false) { box.textContent = "Online play needs a connection."; return; }
@@ -2059,7 +2061,7 @@
     var t = { host: me.uid, hostName: me.name, name: me.name + "'s table", status: "open", at: Date.now(), seats: [null, null, null, null, null, null],
       players: {}, phase: "bet", round: 1, bets: {}, last: {}, hands: [], dealer: [], turn: -1, chat: [], cn: 0, left: 6, note: "Tap a seat to sit down." };
     t.players[me.uid] = { name: me.name, bank: 0, rounds: 0 };
-    O.shoe = shoe(6); O.shoe.pop(); O.t = t;
+    O.shoe = shoe(6); O.shoe.pop(); O.rcBase = 0; O.t = t;
     oJoin(id, true);
     oFs().setDoc(oRef(id), t).then(function () { b.disabled = false; })
       .catch(function (e) { b.disabled = false; msg("Couldn't open the table (" + ((e && e.code) || "error") + ")."); oLeave(true); oLobby(); });
@@ -2067,7 +2069,7 @@
   function oJoin(id, host) {
     if (O.unL) { O.unL(); O.unL = null; }
     O.id = id; O.host = host; O.pend = {}; if (!host) O.t = null;
-    $("olobby").hidden = true; $("otable").hidden = false; $("octl").hidden = false; $("ochat").hidden = false; $("oleave").hidden = false;
+    $("olobby").hidden = true; $("otable").hidden = false; $("octl").hidden = false; $("ochat").hidden = false; $("oleave").hidden = false; $("ocnt").hidden = false;
     $("oleave").textContent = host ? "Close table" : "Leave";
     oBuild(); if (O.t) oRender();
     O.unT = oFs().onSnapshot(oRef(), function (d) {
@@ -2110,14 +2112,22 @@
   /* one Firestore write per step; several changes in the same tick are sent together */
   function hWrite(now) {
     if (!O.host || !O.t || !O.id) return;
-    O.t.at = Date.now(); O.t.left = Math.max(.5, Math.round(O.shoe.length / 26) / 2);
+    O.t.at = Date.now(); O.t.left = Math.max(.5, Math.round(O.shoe.length / 26) / 2); hCount();
     try { oRender(); } catch (e) { if (window.console) console.error(e); }
     var ref = oRef();
     if (now) { oFs().setDoc(ref, O.t).catch(function () {}); return; }
     if (HW) return; HW = true;
     Promise.resolve().then(function () { HW = false; if (O.t && O.id) oFs().setDoc(ref, O.t).catch(function () {}); });
   }
-  function hDraw() { if (O.shoe.length <= 78) { O.shoe = shoe(6); O.shoe.pop(); O.t.note = "New shoe shuffled."; } return O.shoe.pop(); }
+  function hShuffle() { O.shoe = shoe(6); O.shoe.pop(); O.rcBase = 0; O.t.shoeId = (O.t.shoeId || 0) + 1; O.t.note = "New shoe shuffled."; }
+  function hDraw() { if (!O.shoe.length) hShuffle(); return O.shoe.pop(); }
+  /* Hi-Lo count of every card shown face up since the shuffle, and the cards nobody has seen yet */
+  function hCount() {
+    var t = O.t, rc = O.rcBase || 0;
+    (t.dealer || []).forEach(function (c) { if (!c.b) rc += HL(c); });
+    (t.hands || []).forEach(function (H) { H.cards.forEach(function (c) { rc += HL(c); }); });
+    t.rc = rc; t.unseen = O.shoe.length + ((t.dealer || []).some(function (c) { return c.b; }) ? 1 : 0);
+  }
   function hOwner(seat) { var s = O.t.seats[seat]; return s && s.uid; }
   function hBusy(seat) { return (O.t.hands || []).some(function (h) { return h.seat === seat; }); }
   function hFree(i) { var t = O.t; t.seats[i] = null; delete t.bets[i]; }
@@ -2174,6 +2184,7 @@
     t.last = {}; Object.keys(t.bets).forEach(function (k) { if (t.seats[k]) t.last[k] = t.bets[k]; });
     t.dealAt = 0;
     if (!t.hands.length) return hWrite();
+    if (O.shoe.length <= 78) hShuffle();   /* the cut card: shuffle before the round, like a casino */
     t.dealer = []; O.hole = null; t.turn = -1;
     [0, 1].forEach(function (pass) {
       t.hands.forEach(function (H) { H.cards.push(hDraw()); });
@@ -2237,6 +2248,7 @@
     var anim = dbj ? 2 * t.hands.length + 2 : t.dealer.length + 1, r0 = t.round;
     hLater(function () {
       if (!O.t || O.t.round !== r0) return;
+      hCount(); O.rcBase = t.rc;   /* the round's cards go to the discard tray, still counted */
       t.seats = t.seats.map(function (s) { return s && s.out ? null : s; });
       t.phase = "bet"; t.round++; t.bets = {}; t.hands = []; t.dealer = []; t.turn = -1; t.dbj = false; t.dealAt = 0; t.note = "Place your bets.";
       hWrite();
@@ -2518,7 +2530,16 @@
     if (x && x.textContent !== txt) x.textContent = txt;
     var hud = t.name + " · Shoe " + (t.left || 6) + " decks" + (t.note ? " · " + t.note : "");
     if (t.phase === "play" && H && settled && H.uid === me.uid && t.tt) hud = "Your turn · " + oSecs(t.tt) + "s left";
-    if ($("ohud").textContent !== hud) $("ohud").textContent = hud;
+    var cnt = "";
+    if (!oHide && typeof t.rc === "number") {
+      var rc = t.rc, un = t.unseen || 0;   /* cards still in the air are not counted yet */
+      (t.dealer || []).forEach(function (c, ci) { if (!c.b && !(landed(R.cards["d" + ci]) && !R.cards["d" + ci]._down)) { rc -= HL(c); un++; } });
+      Object.keys(R.hands).forEach(function (hk) { var Hh = R.hands[hk].H; if (Hh) Hh.cards.forEach(function (c, ci) { if (!landed(R.cards["c" + hk + "-" + ci])) { rc -= HL(c); un++; } }); });
+      var dl = Math.max(.5, Math.round(un / 26) / 2), tc = Math.floor(rc / dl);
+      cnt = "RC " + signed(rc) + " · TC " + signed(tc) + " · " + dl + " decks left";
+    }
+    var full = cnt ? cnt + " · " + hud.replace(/ · Shoe [\d.]+ decks/, "") : hud;
+    if ($("ohud").textContent !== full) $("ohud").textContent = full;
   }
   function oChat(t, me) {
     var sc = $("oscore");
@@ -2541,6 +2562,10 @@
     });
   }
   function money(m) { return (m > 0 ? "+" : m < 0 ? "−" : "±") + "$" + Math.abs(m).toLocaleString("en-US", { maximumFractionDigits: 2 }); }
+  var oHide = false; try { oHide = localStorage.getItem("bj_hidecnt_on") === "1"; } catch (e) {}
+  function oCntBtn() { $("ocnt").textContent = "Count: " + (oHide ? "off" : "on"); $("ocnt").classList.toggle("off", oHide); }
+  oCntBtn();
+  $("ocnt").onclick = function () { oHide = !oHide; try { localStorage.setItem("bj_hidecnt_on", oHide ? "1" : "0"); } catch (e) {} oCntBtn(); oTick(); msg(oHide ? "Count hidden: keep it in your head." : "Count shown."); };
   $("odeal").onclick = function () { oSend({ type: "deal" }); };
   $("oskip").onclick = function () { oSend({ type: "skip" }); };
   $("osend").addEventListener("submit", function (e) { e.preventDefault(); var v = $("otext").value.trim(); if (v) { oSend({ type: "chat", text: v }); $("otext").value = ""; } });
