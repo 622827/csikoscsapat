@@ -42,15 +42,15 @@
   .topnav a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   @media (max-width: 640px) { .topnav .brand { display: none; } .topnav .in { gap: 0; padding: 0 8px; } body { padding: 68px 10px 16px; } }
 
-  main { max-width: 1240px; margin: 0 auto; }
+  main { max-width: 1680px; margin: 0 auto; }
   header.hd { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 8px 4px 14px; }
   header.hd h1 { margin: 0; font-size: clamp(1.6rem, 3.4vw, 2.3rem); letter-spacing: -.02em; }
   header.hd p { margin: 4px 0 0; color: var(--muted); font-weight: 600; }
   .lockchip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--card); color: var(--ink); font-weight: 700; font-size: .85rem; }
 
-  .stage { position: relative; width: 100%; aspect-ratio: 16 / 8.3; min-height: 300px; border-radius: 22px; overflow: hidden;
-           background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--sea) 18%, var(--bg)) 0%, var(--bg) 70%); }
-  @media (max-width: 700px) { .stage { aspect-ratio: 16 / 10.5; min-height: 0; border-radius: 16px; } }
+  /* A térkép közvetlenül az oldal hátterén áll; szélességben kitölti a helyet, magasságban sosem lóg ki a képernyőről */
+  .stage { position: relative; width: min(100%, calc((100svh - 190px) * 2.5)); aspect-ratio: 2.5 / 1; margin: 0 auto; background: none; }
+  @media (max-width: 700px) { .stage { width: 100%; } }
   .stage canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; touch-action: manipulation; outline: none; }
   .stage.hov canvas { cursor: pointer; }
 
@@ -235,10 +235,10 @@ renderer.domElement.addEventListener("click", e => { const it = pick(e); if (it)
 function fit() {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
   renderer.setSize(w, h, false); camera.aspect = w / h;
-  const tilt = (camera.aspect < 1.2 ? 60 : 52) * Math.PI / 180, hw = BOARD_W / 2 + .4, hd = BOARD_D / 2 + .4;
-  const pts = []; for (const x of [-hw, hw]) for (const z of [-hd, hd]) for (const y of [-1.6, 1.4]) pts.push(new THREE.Vector3(x, y, z));
+  const tilt = 50 * Math.PI / 180, hw = BOARD_W / 2 + .15, hd = BOARD_D / 2 + .15;
+  const pts = []; for (const x of [-hw, hw]) for (const z of [-hd, hd]) for (const y of [-1.5, .9]) pts.push(new THREE.Vector3(x, y, z));
   const place = d => { camera.position.set(0, Math.sin(tilt) * d, Math.cos(tilt) * d); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); camera.updateProjectionMatrix(); };
-  const fits = d => { place(d); return pts.every(p => { const q = p.clone().project(camera); return Math.abs(q.x) <= .975 && Math.abs(q.y) <= .96; }); };
+  const fits = d => { place(d); return pts.every(p => { const q = p.clone().project(camera); return Math.abs(q.x) <= .995 && Math.abs(q.y) <= .985; }); };
   let lo = 8, hi = 160; for (let i = 0; i < 28; i++) { const m = (lo + hi) / 2; if (fits(m)) hi = m; else lo = m; }
   place(hi);
   let ymin = 1, ymax = -1; for (const p of pts) { const q = p.clone().project(camera); ymin = Math.min(ymin, q.y); ymax = Math.max(ymax, q.y); }
