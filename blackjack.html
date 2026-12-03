@@ -531,6 +531,13 @@
   .obub small { display: block; font-size: .78em; font-weight: 600; color: #8a6d5a; }
   @keyframes obub { 0% { opacity: 0; transform: scale(.4); } 12% { opacity: 1; transform: scale(1.08); } 20% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
   @media (prefers-reduced-motion: reduce) { .odlr.bonk, .odlr .eyes.ok { animation: none; } }
+  /* the hammer: swings down on the dealer's head */
+  .odlr { cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2240%22%20height%3D%2240%22%20viewBox%3D%220%200%2060%2060%22%3E%3Cg%20transform%3D%22rotate%28-35%2030%2030%29%22%3E%3Crect%20x%3D%2227%22%20y%3D%2214%22%20width%3D%226%22%20height%3D%2244%22%20rx%3D%223%22%20fill%3D%22%23a0673a%22/%3E%3Crect%20x%3D%2227%22%20y%3D%2214%22%20width%3D%222.2%22%20height%3D%2244%22%20rx%3D%221.1%22%20fill%3D%22%23c48a55%22/%3E%3Crect%20x%3D%2225.5%22%20y%3D%2250%22%20width%3D%229%22%20height%3D%229%22%20rx%3D%223%22%20fill%3D%22%235a3a22%22/%3E%3Crect%20x%3D%228%22%20y%3D%222%22%20width%3D%2244%22%20height%3D%2216%22%20rx%3D%223.5%22%20fill%3D%22%236d7a86%22/%3E%3Crect%20x%3D%228%22%20y%3D%222%22%20width%3D%2244%22%20height%3D%225%22%20rx%3D%222.5%22%20fill%3D%22%239aa7b2%22/%3E%3Crect%20x%3D%225%22%20y%3D%223.5%22%20width%3D%225%22%20height%3D%2213%22%20rx%3D%221.8%22%20fill%3D%22%234f5a64%22/%3E%3Crect%20x%3D%2250%22%20y%3D%223.5%22%20width%3D%225%22%20height%3D%2213%22%20rx%3D%221.8%22%20fill%3D%22%234f5a64%22/%3E%3C/g%3E%3C/svg%3E") 12 8, pointer; }
+  .odlr .ohammer { position: absolute; left: 70%; top: -10%; width: 70%; aspect-ratio: 1; transform-origin: 50% 96%; transform: rotate(70deg); opacity: 0; pointer-events: none; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .4)); z-index: 3; }
+  .odlr .ohammer svg { width: 100%; height: 100%; display: block; }
+  .odlr.swing .ohammer { animation: oswing .75s cubic-bezier(.5, 0, .2, 1) both; }
+  @keyframes oswing { 0% { opacity: 0; transform: rotate(25deg); } 12% { opacity: 1; transform: rotate(38deg); } 30% { transform: rotate(-57deg); } 36% { transform: rotate(-47deg); } 44% { transform: rotate(-55deg); } 80% { opacity: 1; transform: rotate(-53deg); } 100% { opacity: 0; transform: rotate(-20deg); } }
+  @media (prefers-reduced-motion: reduce) { .odlr.swing .ohammer { animation: none; opacity: 0; } }
   /* lock */
   .lock { text-align: center; padding: 40px 20px; }
   .lock p { color: var(--muted); }
@@ -706,6 +713,7 @@
                   <ellipse class="blush" cx="35" cy="61" rx="4" ry="2.4"/><ellipse class="blush" cx="65" cy="61" rx="4" ry="2.4"/>
                 </svg>
                 <span class="stars" aria-hidden="true">✦ ✧ ✦</span>
+                <span class="ohammer" aria-hidden="true"><svg viewBox="0 0 60 60"><rect x="27" y="14" width="6" height="44" rx="3" fill="#a0673a"/><rect x="27" y="14" width="2.2" height="44" rx="1.1" fill="#c48a55"/><rect x="25.5" y="50" width="9" height="9" rx="3" fill="#5a3a22"/><rect x="8" y="2" width="44" height="16" rx="3.5" fill="#6d7a86"/><rect x="8" y="2" width="44" height="5" rx="2.5" fill="#9aa7b2"/><rect x="5" y="3.5" width="5" height="13" rx="1.8" fill="#4f5a64"/><rect x="50" y="3.5" width="5" height="13" rx="1.8" fill="#4f5a64"/></svg></span>
               </button>
               <span class="obub" id="obub" hidden></span>
               <div class="mini" id="odm"></div>
@@ -2585,7 +2593,7 @@
       var L = { H: true, S: true, D: two, P: two && val(H.cards[0]) === val(H.cards[1]) && same < 4, R: two && same === 1 && !H.split };
       var g = el("div", "acts"); g.style.gridTemplateColumns = "repeat(5, minmax(0, 1fr))";
       ["H", "S", "D", "P", "R"].forEach(function (a) {
-        var b = el("button", "", NAME[a]); b.type = "button"; b.disabled = !L[a];
+        var b = el("button", "", NAME[a]); b.type = "button"; b.dataset.a = a; b.disabled = !L[a];
         b.onclick = function () { [].forEach.call(g.children, function (x) { x.disabled = true; }); b.classList.add("sent"); buzz(10); oSend({ type: "act", hand: t.turn, val: a }); };
         g.appendChild(b);
       });
@@ -2646,11 +2654,12 @@
   var BK = { last: 0, n: -1 };
   function oBonk(by, k) {
     var d = $("odlr"), b = $("obub"); if (!d) return;
-    d.classList.remove("bonk"); void d.offsetWidth; d.classList.add("bonk");
+    d.classList.remove("bonk", "swing"); void d.offsetWidth; d.classList.add("swing");
+    clearTimeout(BK.h); BK.h = setTimeout(function () { d.classList.add("bonk"); }, 200);   /* the face reacts when the hammer lands */
     b.hidden = false; b.textContent = OUCH[k % OUCH.length];
     if (by) b.appendChild(el("small", "", "bonked by " + by));
     b.style.animation = "none"; void b.offsetWidth; b.style.animation = "";
-    clearTimeout(BK.t); BK.t = setTimeout(function () { b.hidden = true; d.classList.remove("bonk"); }, 1600);
+    clearTimeout(BK.t); BK.t = setTimeout(function () { b.hidden = true; d.classList.remove("bonk", "swing"); }, 1700);
   }
   $("odlr").addEventListener("click", function () {
     var n = Date.now(); if (n - BK.last < 700) return; BK.last = n;
