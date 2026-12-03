@@ -480,6 +480,25 @@
   body.game #otable > .ofloat { position: absolute; z-index: 30; }
   .oseat .hh.split .rs { font-size: 8px; padding: 2px 5px; border-width: 1.5px; }
   .oseat .hh.split .rs:nth-child(n) { top: 30%; }
+  .oseat .mini { min-height: calc(var(--kw, 50px) * 1.4); }
+  .oseat.has .ostand { position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  @media (hover: hover) { .oseat.has:hover .ostand { opacity: 1; pointer-events: auto; } }
+  .fsbtn { margin-left: auto; padding: 4px 11px; font-size: 11.5px; }
+  .fsbtn[hidden] { display: none; }
+  .fsbtn + h1 { margin-left: 0; }
+  /* ---------- computer screens: lie the game down across the whole window ---------- */
+  @media (min-width: 1000px) and (min-aspect-ratio: 5/4) and (min-height: 521px) {
+    body.game .wrap { max-width: none; padding: 12px 22px 14px; }
+    body.game header { margin-bottom: 8px; }
+    body.game #v-play.on, body.game #v-count.on, body.game #v-casino.on {
+      display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 27vw, 420px); grid-template-rows: auto auto auto minmax(0, 1fr); column-gap: 18px; align-content: stretch; }
+    body.game #v-play > *, body.game #v-count > *, body.game #v-casino > *, body.game #ksolo > *, body.game #oview > * { grid-column: 2; }
+    body.game #v-play > .table, body.game #v-count > .table, body.game #v-casino > .table, body.game #ksolo > .table, body.game #oview > .table, body.game #oview > .olobby { grid-column: 1; grid-row: 1 / -1; min-height: 0; }
+    body.game #oview > .ochat { grid-row: 4; align-self: end; margin-top: 0; }
+    body.game #octl { height: auto; min-height: 96px; }
+    body.game .fb, body.game #cfb, body.game #kfb { height: auto; min-height: 0; margin-top: 0; align-self: stretch; grid-row: 4; }
+    body.game .acts, body.game .next, body.game .cctl { margin-top: 0; margin-bottom: 10px; }
+  }
   /* lock */
   .lock { text-align: center; padding: 40px 20px; }
   .lock p { color: var(--muted); }
@@ -507,6 +526,7 @@
   <header>
     <a href="vault.html" id="back" hidden>← Vault</a>
     <span class="who" id="who" hidden><span id="whoname"></span> · <button type="button" id="signout">Sign out</button></span>
+    <button class="pill fsbtn" id="fsbtn" type="button" hidden title="Full screen (F)">⛶ Full screen</button>
     <h1>Blackjack <em>Trainer</em></h1>
   </header>
 
@@ -2452,12 +2472,12 @@
       var dh = 1.4 * w, dw = Math.max(dl.offsetWidth, 2.2 * w) + 70, sz = used.map(function (d) { return [d.s.offsetWidth, d.s.offsetHeight]; });
       var mh = Math.max.apply(null, sz.map(function (x) { return x[1]; }).concat([1.4 * w + 34]));
       var mw = Math.max.apply(null, sz.map(function (x) { return x[0]; }).concat([1.7 * w]));
-      var cy = top + dh * .55, rx = W / 2 - mw / 2 - 6, ry = Hh - 14 - mh / 2 - cy;
+      var cy = top + dh * .55, rx = W / 2 - mw / 2 - 6, ry = Hh - 18 - mh / 2 - cy;
       if (rx < 20 || ry < mh * .5) return null;
       var pos = used.map(function (d, k) { var a = ang[k] * D; return [W / 2 + rx * Math.cos(a), cy + ry * Math.sin(a)]; });
       for (var a = 0; a < n; a++) {
         var x = pos[a][0], y = pos[a][1], w2 = sz[a][0] / 2 + 3, h2 = sz[a][1] / 2 + 3;
-        if (x - w2 < 2 || x + w2 > W - 2 || y + h2 > Hh - 12) return null;
+        if (x - w2 < 2 || x + w2 > W - 2 || y + h2 > Hh - 10) return null;
         if (Math.abs(x - W / 2) < w2 + dw / 2 && y - h2 < top + dh + 22) return null;   /* clear of the dealer */
         for (var b = a + 1; b < n; b++) if (Math.abs(x - pos[b][0]) < w2 + sz[b][0] / 2 + 3 && Math.abs(y - pos[b][1]) < h2 + sz[b][1] / 2 + 3) return null;
       }
@@ -2572,6 +2592,18 @@
   $("osend").addEventListener("submit", function (e) { e.preventDefault(); var v = $("otext").value.trim(); if (v) { oSend({ type: "chat", text: v }); $("otext").value = ""; } });
   [].forEach.call($("osend").querySelectorAll("[data-e]"), function (b) { b.onclick = function () { buzz(8); oSend({ type: "chat", text: b.dataset.e }); }; });
 
+  /* full screen on computers */
+  (function () {
+    var b = $("fsbtn"), d = document.documentElement;
+    if (!b || !(d.requestFullscreen || d.webkitRequestFullscreen) || matchMedia("(pointer: coarse)").matches) return;
+    b.hidden = false;
+    function on() { return document.fullscreenElement || document.webkitFullscreenElement; }
+    function sync() { b.textContent = on() ? "✕ Exit full screen" : "⛶ Full screen"; }
+    function toggle() { try { if (on()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else (d.requestFullscreen || d.webkitRequestFullscreen).call(d); } catch (e) {} }
+    b.onclick = toggle;
+    document.addEventListener("fullscreenchange", sync); document.addEventListener("webkitfullscreenchange", sync);
+    document.addEventListener("keydown", function (e) { if ((e.key === "f" || e.key === "F") && !e.metaKey && !e.ctrlKey && !e.altKey && !/INPUT|TEXTAREA/.test((e.target || {}).tagName || "")) { e.preventDefault(); toggle(); } });
+  })();
   /* ================= LEADERBOARD (bj_board/<uid>: first name + three scores) ================= */
   var LB = { tab: "basic", data: null, at: 0 };
   function boardDoc() {
