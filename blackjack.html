@@ -367,7 +367,7 @@
   .scfg .seg button { padding: 6px 11px; }
   .lb { margin-top: 10px; }
   .lb ol { margin: 8px 0 0; padding-left: 22px; } .lb li { font-size: 13px; color: var(--muted); margin-bottom: 4px; } .lb li b { color: var(--ink); } .lb li.me b { color: #f0d48a; }
-  .lb .seg { margin-top: 4px; }
+  .lb .seg { margin-top: 4px; max-width: 100%; overflow-x: auto; } .lb .seg button { white-space: nowrap; }
 
   /* ---------- landscape phones: table on the left, controls and explanation on the right ---------- */
   @media (orientation: landscape) and (max-height: 520px) {
@@ -572,7 +572,7 @@
         <div class="gtitle">Casino</div>
         <div class="rows" id="krows"></div>
         <div class="lb"><div class="gtitle">Leaderboard</div>
-          <div class="seg" id="lbtabs"><button class="on" data-l="basic" type="button">Basic strategy</button><button data-l="deck" type="button">Deck speed</button><button data-l="cas" type="button">Casino</button></div>
+          <div class="seg" id="lbtabs"><button class="on" data-l="basic" type="button">Basic strategy</button><button data-l="deck" type="button">Deck speed</button><button data-l="cas" type="button">Casino</button><button data-l="shoe" type="button">Best shoe</button></div>
           <div id="lbody"></div></div>
         <div class="worst"><div class="gtitle">Most missed</div><ol id="worst"></ol></div>
         <div class="foot"><span id="sync">–</span><button class="ghost" id="reset" type="button">Reset stats</button></div>
@@ -844,6 +844,15 @@
   /* Practice/Timed use a hidden 6-deck shoe (cut at 75%), like the casino: cards really leave the shoe.
      The filters (Hard / Soft / Pairs / Mistakes) pull matching cards out of the same shoe. */
   var PS = { shoe: [], cut: 78 };
+  /* one full 6-deck shoe = one result for the "Best shoe" leaderboard */
+  function finishShoe() {
+    if (!PS.shoeRounds) { msg("Shuffle! New 6-deck shoe, the count starts at 0."); return; }
+    var r = PS.shoeMoney || 0, prev = S.shoes ? S.shoeBest : null;
+    S.shoes = (S.shoes || 0) + 1; if (prev === null || prev === undefined || r > prev) S.shoeBest = r; save();
+    msg("Shoe finished: " + (r >= 0 ? "+" : "−") + "$" + Math.abs(r) + (prev === null || r > prev ? " · new best!" : " · best " + (S.shoeBest >= 0 ? "+" : "−") + "$" + Math.abs(S.shoeBest)) + ". New shoe, count at 0.");
+    if (prev === null || r > prev) confetti(.6);
+    PS.shoeMoney = 0; PS.shoeRounds = 0;
+  }
   function pShoe() { PS.shoe = shoe(6); PS.shoe.pop(); /* burn card */ PS.rc = 0; pHud(); }
   function pSee(c) { if (cur && cur.shoe || PS.dealing) { PS.rc += HL(c); pHud(); } return c; }   /* count every card that is shown face up */
   function pHud() {
@@ -852,7 +861,7 @@
     $("table").classList.add("hascount");
     var left = Math.max(.5, Math.round(PS.shoe.length / 26) / 2), tc = Math.floor((PS.rc || 0) / left);
     $("cntbtn").hidden = false;
-    h.hidden = false; h.innerHTML = (hideCnt ? "" : "RC <b>" + signed(PS.rc || 0) + "</b> · TC <b>" + signed(tc) + "</b> · ") + left + " decks left" + (cur && cur.stake && !PS.betting ? " · Bet <b>$" + totalStake() + "</b>" : "");
+    h.hidden = false; h.innerHTML = (hideCnt ? "" : "RC <b>" + signed(PS.rc || 0) + "</b> · TC <b>" + signed(tc) + "</b> · ") + left + " decks left" + (cur && cur.stake && !PS.betting ? " · Bet <b>$" + totalStake() + "</b>" : "") + (PS.shoeRounds ? " · Shoe <b>" + ((PS.shoeMoney || 0) >= 0 ? "+" : "−") + "$" + Math.abs(PS.shoeMoney || 0) + "</b>" : "");
   }
   function pDraw() { if (!PS.shoe.length) pShoe(); return PS.shoe.pop(); }
   function pTake(test) {           /* first matching card from the top of the shoe */
@@ -864,7 +873,7 @@
   function askBet() {          /* All mode: pick the stake before every round */
     gen++; timers.forEach(clearTimeout); timers = []; stopTimer();
     $("acts").classList.add("hide"); $("next").hidden = true;
-    if (!PS.shoe.length) pShoe(); else if (PS.shoe.length <= PS.cut) { pShoe(); msg("Shuffle! New 6-deck shoe, the count starts at 0."); }   /* shuffle before the bet, so the bet sees the new count */
+    if (!PS.shoe.length) pShoe(); else if (PS.shoe.length <= PS.cut) { finishShoe(); pShoe(); }   /* shuffle before the bet, so the bet sees the new count */
     pHud();
     var box = $("pbet"); box.textContent = ""; box.hidden = false;
     PSTAKES.forEach(function (c, k) {
@@ -1174,7 +1183,7 @@
       h.res = el("div", "res " + cls, txt); h.ph.appendChild(h.res);
     });
     sess.units += net; S.units = (S.units || 0) + net; S.rounds = (S.rounds || 0) + 1;
-    if (st) { sess.dollars = (sess.dollars || 0) + net * st; S.dollars = (S.dollars || 0) + net * st; }
+    if (st) { sess.dollars = (sess.dollars || 0) + net * st; S.dollars = (S.dollars || 0) + net * st; PS.shoeMoney = (PS.shoeMoney || 0) + net * st; PS.shoeRounds = (PS.shoeRounds || 0) + 1; pHud(); }
     save();
     var nb = $("next"); nb.textContent = "";
     nb.appendChild(el("span", "rr " + (net > 0 ? "w" : net < 0 ? "l" : "p"), sg(net) + (st ? amt(net) : Math.abs(net) + (Math.abs(net) === 1 ? " unit" : " units")) + (cur.allRight ? " ✓" : "")));
@@ -1873,7 +1882,7 @@
   var LB = { tab: "basic", data: null, at: 0 };
   function boardDoc() {
     var C = CS(), ks = KS();
-    return { name: (cloud.C && cloud.C.name) || "Player", basic: [S.ok || 0, S.n || 0], deck: [C.deck.best || 0, C.deck.ok || 0], cas: [Math.round((ks.units || 0) * 2) / 2, ks.rounds || 0], at: Date.now() };
+    return { name: (cloud.C && cloud.C.name) || "Player", basic: [S.ok || 0, S.n || 0], deck: [C.deck.best || 0, C.deck.ok || 0], cas: [Math.round((ks.units || 0) * 2) / 2, ks.rounds || 0], shoe: [S.shoes ? (S.shoeBest || 0) : 0, S.shoes || 0], at: Date.now() };
   }
   function pushBoard() {
     if (!cloud.ok || !cloud.C || !cloud.C.uid || navigator.onLine === false) return;
@@ -1894,6 +1903,7 @@
     var D = (LB.data || []).filter(function (x) { return x && x.name; });
     if (LB.tab === "basic") { need = "100 decisions"; rows = D.filter(function (x) { return x.basic && x.basic[1] >= 100; }).map(function (x) { return { x: x, v: x.basic[0] / x.basic[1], t: Math.round(x.basic[0] / x.basic[1] * 100) + "% · " + x.basic[1] + " decisions" }; }).sort(function (a, b) { return b.v - a.v; }); }
     else if (LB.tab === "deck") { need = "5 correct deck runs"; rows = D.filter(function (x) { return x.deck && x.deck[1] >= 5 && x.deck[0] > 0; }).map(function (x) { return { x: x, v: x.deck[0], t: x.deck[0] + " s best · " + x.deck[1] + " correct runs" }; }).sort(function (a, b) { return a.v - b.v; }); }
+    else if (LB.tab === "shoe") { need = "1 finished shoe in Practice · All"; rows = D.filter(function (x) { return x.shoe && x.shoe[1] >= 1; }).map(function (x) { return { x: x, v: x.shoe[0], t: (x.shoe[0] >= 0 ? "+" : "−") + "$" + Math.abs(x.shoe[0]).toLocaleString("en-US") + " best shoe · " + x.shoe[1] + " shoe" + (x.shoe[1] > 1 ? "s" : "") }; }).sort(function (a, b) { return b.v - a.v; }); }
     else { need = "50 casino rounds"; rows = D.filter(function (x) { return x.cas && x.cas[1] >= 50; }).map(function (x) { var p = x.cas[0] / x.cas[1] * 100; return { x: x, v: p, t: signed(Math.round(p * 10) / 10) + " units / 100 rounds · " + x.cas[1] + " rounds" }; }).sort(function (a, b) { return b.v - a.v; }); }
     if (!rows.length) { box.textContent = "Nobody has qualified yet (minimum: " + need + ")."; return; }
     var ol = el("ol");
@@ -2024,7 +2034,7 @@
       r.appendChild(el("span", "", x[1])); r.appendChild(m); r.appendChild(el("span", "", n ? pct(ok, n) + "% · " + n : "–")); kr.appendChild(r); });
     if (ks.rounds) kr.appendChild(el("div", "net", "Casino result: " + signed(ks.units) + " units over " + ks.rounds + " rounds."));
     loadBoard(false);
-    var un = S.units || 0; $("net").textContent = S.rounds ? "Net result: " + (un > 0 ? "+" : un < 0 ? "−" : "") + Math.abs(un) + " units over " + S.rounds + " rounds (flat 1-unit bets)." + (S.dollars ? " With your own bets (All): " + (S.dollars > 0 ? "+" : "−") + "$" + Math.abs(S.dollars).toLocaleString("en-US") + "." : "") : "";
+    var un = S.units || 0; $("net").textContent = S.rounds ? "Net result: " + (un > 0 ? "+" : un < 0 ? "−" : "") + Math.abs(un) + " units over " + S.rounds + " rounds (flat 1-unit bets)." + (S.shoes ? " Best 6-deck shoe: " + (S.shoeBest >= 0 ? "+" : "−") + "$" + Math.abs(S.shoeBest) + " (" + S.shoes + " finished)." : "") + (S.dollars ? " With your own bets (All): " + (S.dollars > 0 ? "+" : "−") + "$" + Math.abs(S.dollars).toLocaleString("en-US") + "." : "") : "";
     var ol = $("worst"); ol.textContent = "";
     var list = Object.keys(S.cells).map(function (ck) { return { ck: ck, c: S.cells[ck] }; }).filter(function (x) { return x.c[1] > 0; })
       .sort(function (a, b) { return b.c[1] - a.c[1] || (b.c[1] / b.c[0]) - (a.c[1] / a.c[0]); }).slice(0, 8);
