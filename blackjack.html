@@ -381,6 +381,10 @@
       display: grid; grid-template-columns: minmax(0, 1fr) clamp(250px, 38%, 380px); grid-template-rows: auto auto auto minmax(0, 1fr); column-gap: 10px; align-content: stretch; }
     body.game #v-play > *, body.game #v-count > *, body.game #v-casino > * { grid-column: 2; }
     body.game #v-play > .table, body.game #v-count > .table, body.game #v-casino > .table { grid-column: 1; grid-row: 1 / -1; min-height: 0; }
+    body.game #ksolo > *, body.game #oview > * { grid-column: 2; }
+    body.game #ksolo > .table, body.game #oview > .table, body.game #oview > .olobby { grid-column: 1; grid-row: 1 / -1; min-height: 0; }
+    body.game #oview > .ochat { grid-row: 4; align-self: end; margin-top: 0; }
+    body.game #octl { height: auto; min-height: 0; }
     body.game .bar { margin-bottom: 6px; }
     body.game .acts, body.game .next, body.game .cctl { margin-top: 0; margin-bottom: 6px; }
     body.game .acts { gap: 4px; } body.game .acts button { padding: 9px 1px 7px; font-size: 12.5px; }
@@ -415,7 +419,42 @@
   body.game #otable { flex: 1; min-height: 0; padding: 8px 6px 10px; }
   body.game #otable > #oseats { position: absolute; inset: 0; z-index: 1; }
   body.game #otable > .kdealer { position: absolute; z-index: 2; }
-  body.game #octl { min-height: 52px; align-items: center; justify-content: center; }
+  body.game #octl { height: 86px; flex-direction: column; align-items: stretch; justify-content: center; gap: 6px; }
+  #octl .subq { min-height: 16px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #octl .chips { flex-wrap: nowrap; gap: 6px; }
+  #octl .chip { width: 46px; height: 46px; font-size: 13px; flex: none; }
+  #octl .acts { flex: none; }
+  #octl .acts button { height: 46px; padding-top: 0; padding-bottom: 0; }
+  /* online table: seats, chips, stand-up, emoji */
+  .oseat { cursor: default; }
+  .oseat.free { cursor: pointer; }
+  .oseat.sitting { opacity: .8; border-style: solid; border-color: rgba(240, 212, 138, .5); animation: opulse 1s ease-in-out infinite; }
+  @keyframes opulse { 50% { box-shadow: 0 0 0 3px rgba(240, 212, 138, .18); } }
+  .oseat.out { opacity: .5; }
+  .oseat .obet { position: absolute; top: -8px; right: -4px; z-index: 3; }
+  .oseat .obet .betc, .oseat .hh .betc { position: static; display: grid; }
+  .oseat .hh .betc { position: absolute; top: -6px; right: -6px; }
+  .betc.grow { animation: chipgrow .45s cubic-bezier(.3, 1.6, .5, 1) both; }
+  .oseat .ostand { position: absolute; left: 50%; bottom: -11px; transform: translateX(-50%); z-index: 5; border: 1px solid rgba(240, 212, 138, .45); background: rgba(30, 10, 12, .85); color: #f0d48a; border-radius: 999px; padding: 2px 8px; font-size: 9.5px; font-weight: 700; letter-spacing: .04em; cursor: pointer; white-space: nowrap; }
+  .oseat .ostand[hidden] { display: none; }
+  .oseat .ostand:active { transform: translateX(-50%) scale(.94); }
+  .oseat .hrow { transition: gap .3s; }
+  .oseat .hh { transition: opacity .3s, transform .3s; }
+  .oseat .mini { position: relative; }
+  .oseat .mini .pc + .pc { transition: margin .3s ease; }
+  .oseat .tt.bj { background: linear-gradient(90deg, #f0d48a, #ffe9a8); color: #2a220b; }
+  .oseat .rs[hidden], .oseat .tt[hidden] { display: none; }
+  .pc.sweep { animation: out .45s cubic-bezier(.5, 0, .9, .4) forwards !important; pointer-events: none; }
+  .chip.last { outline: 2px solid rgba(240, 212, 138, .8); outline-offset: 2px; }
+  .obets .chip { transition: transform .12s, filter .2s; } .obets .chip:active { transform: scale(.9); }
+  .acts button.sent { background: rgba(240, 212, 138, .25); border-color: #f0d48a; opacity: 1; animation: pop .35s cubic-bezier(.3, 1.6, .5, 1); }
+  .olog div.new { animation: viewin .35s ease-out; }
+  .ofloat { position: absolute; z-index: 30; font-size: 34px; pointer-events: none; transform: translate(-50%, -50%); animation: ofloat 2.1s cubic-bezier(.2, .7, .3, 1) forwards; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .4)); }
+  @keyframes ofloat { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.4); } 15% { opacity: 1; transform: translate(-50%, -70%) scale(1.15); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -260%) scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .ofloat, .oseat.sitting { animation: none; } }
+  body.game #otable > .ofloat { position: absolute; z-index: 30; }
+  .oseat .hh.split .rs { font-size: 8px; padding: 2px 5px; border-width: 1.5px; }
+  .oseat .hh.split .rs:nth-child(n) { top: 30%; }
   /* lock */
   .lock { text-align: center; padding: 40px 20px; }
   .lock p { color: var(--muted); }
@@ -1952,9 +1991,11 @@
 
   /* ================= ONLINE TABLE =================
      bj_tables/<id>      the shared table state; only the host writes it (host runs the shoe and the dealer).
-     bj_tables/<id>/act  every player's moves (sit, bet, act, chat); the host applies them in order and deletes them. */
-  var O = { on: false, id: null, t: null, host: false, unT: null, unA: null, unL: null, seen: {}, shoe: [], hole: null, busy: false, hb: 0, q: [], dom: [] };
+     bj_tables/<id>/act  every player's moves (sit, bet, act, chat); the host applies them in order and deletes them.
+     One write per game step (deal, each decision, dealer + settle): every device plays the new cards back as an animation. */
+  var O = { on: false, id: null, t: null, host: false, unT: null, unA: null, unL: null, shoe: [], hole: null, hb: 0, q: [], pend: {} };
   var OSTAKES = [5, 10, 20, 50, 100], OCOL = { 5: "#c9545a", 10: "#4a86c9", 20: "#3fa877", 50: "#e08a2e", 100: "#1d1a1c" };
+  var OTURN = 45, OBETWAIT = 25;   /* seconds: turn time limit, wait for late bets after the first one */
   function oMe() { return cloud.C ? { uid: cloud.C.uid, name: cloud.C.name || "Player" } : null; }
   function oFs() { return cloud.C && cloud.C.Fs; }
   function oRef(id) { return cloud.C.Fs.doc(cloud.C.db, "bj_tables", id || O.id); }
@@ -1983,35 +2024,41 @@
       rows.sort(function (a, b) { return b.t.at - a.t.at; }).forEach(function (r) {
         var row = el("div", "otrow"), info = el("div"), n = Object.keys(r.t.players || {}).length;
         info.appendChild(el("b", "", r.t.name)); info.appendChild(el("small", "", n + " player" + (n === 1 ? "" : "s") + " · " + r.t.seats.filter(Boolean).length + "/6 seats taken"));
-        var j = el("button", "pill", "Join"); j.type = "button"; j.onclick = function () { oJoin(r.id, false); };
+        var j = el("button", "pill", "Join"); j.type = "button"; j.onclick = function () { j.disabled = true; j.textContent = "Joining…"; oJoin(r.id, false); };
         row.appendChild(info); row.appendChild(j); box.appendChild(row);
       });
     }, function (e) { box.textContent = "Couldn't load tables (" + ((e && e.code) || "error") + ")."; });
   }
   $("ocreate").onclick = function () {
     var me = oMe(); if (!me) return;
+    var b = $("ocreate"); b.disabled = true;
     var id = ""; for (var i = 0; i < 6; i++) id += "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[rnd(32)];
     var t = { host: me.uid, hostName: me.name, name: me.name + "'s table", status: "open", at: Date.now(), seats: [null, null, null, null, null, null],
-      players: {}, phase: "bet", round: 1, bets: {}, hands: [], dealer: [], turn: -1, chat: [], left: 6, note: "Tap a seat to sit down." };
+      players: {}, phase: "bet", round: 1, bets: {}, last: {}, hands: [], dealer: [], turn: -1, chat: [], cn: 0, left: 6, note: "Tap a seat to sit down." };
     t.players[me.uid] = { name: me.name, bank: 0, rounds: 0 };
-    oFs().setDoc(oRef(id), t).then(function () { O.shoe = shoe(6); O.shoe.pop(); oJoin(id, true); })
-      .catch(function (e) { msg("Couldn't open the table (" + ((e && e.code) || "error") + ")."); });
+    O.shoe = shoe(6); O.shoe.pop(); O.t = t;
+    oJoin(id, true);
+    oFs().setDoc(oRef(id), t).then(function () { b.disabled = false; })
+      .catch(function (e) { b.disabled = false; msg("Couldn't open the table (" + ((e && e.code) || "error") + ")."); oLeave(true); oLobby(); });
   };
   function oJoin(id, host) {
     if (O.unL) { O.unL(); O.unL = null; }
-    O.id = id; O.host = host; O.seen = {}; O.t = null;
+    O.id = id; O.host = host; O.pend = {}; if (!host) O.t = null;
     $("olobby").hidden = true; $("otable").hidden = false; $("octl").hidden = false; $("ochat").hidden = false; $("oleave").hidden = false;
+    $("oleave").textContent = host ? "Close table" : "Leave";
+    oBuild(); if (O.t) oRender();
     O.unT = oFs().onSnapshot(oRef(), function (d) {
-      if (!d.exists()) { msg("The table was closed."); oLeave(true); oLobby(); return; }
-      if (!(O.host && O.t)) O.t = d.data();   /* the host keeps its own state as the source of truth */
+      if (!d.exists()) { if (!O.host) { msg("The table was closed."); oLeave(true); oLobby(); } return; }
+      if (!O.host) O.t = d.data();   /* the host keeps its own state as the source of truth */
       oRender();
-      if (O.t.status !== "open") { msg("The host closed the table."); oLeave(true); oLobby(); }
-    });
+      if (O.t && O.t.status !== "open") { msg("The host closed the table."); oLeave(true); oLobby(); }
+    }, function (e) { msg("Connection problem (" + ((e && e.code) || "error") + ")."); });
     if (host) {
       O.unA = oFs().onSnapshot(oFs().collection(cloud.C.db, "bj_tables", id, "act"), function (q) {
         var list = []; q.forEach(function (d) { list.push({ id: d.id, a: d.data() }); });
         list.sort(function (x, y) { return (x.a.at || 0) - (y.a.at || 0); });
         list.forEach(function (x) { if (O.q.indexOf(x.id) < 0) { O.q.push(x.id); hApply(x.a); oFs().deleteDoc(oFs().doc(cloud.C.db, "bj_tables", id, "act", x.id)).catch(function () {}); } });
+        if (O.q.length > 400) O.q = O.q.slice(-200);
       });
       clearInterval(O.hb); O.hb = setInterval(function () { if (O.t) hWrite(); }, 20000);
     }
@@ -2020,50 +2067,67 @@
   function oSend(a) {
     var me = oMe(); if (!me || !O.id) return;
     a.uid = me.uid; a.name = me.name; a.at = Date.now();
+    if (O.host) { hApply(a); return; }   /* the host's own moves need no round trip */
     oFs().addDoc(oFs().collection(cloud.C.db, "bj_tables", O.id, "act"), a).catch(function (e) { msg("Not sent (" + ((e && e.code) || "error") + ")."); });
   }
   function oLeave(quiet) {
-    if (O.id && !quiet) oSend({ type: "leave" });
-    if (O.host && O.t) { O.t.status = "closed"; hWrite(); }
+    if (O.id && !quiet && !O.host) oSend({ type: "leave" });
+    if (O.host && O.t && O.id) { O.t.status = "closed"; hWrite(true); }
     if (O.unT) O.unT(); if (O.unA) O.unA(); if (O.unL) O.unL();
-    O.unT = O.unA = O.unL = null; clearInterval(O.hb); O.id = null; O.t = null; O.host = false; O.q = [];
-    hStop();
+    O.unT = O.unA = O.unL = null; clearInterval(O.hb); O.id = null; O.t = null; O.host = false; O.q = []; O.pend = {};
+    hStop(); oClear();
   }
   $("oleave").onclick = function () { oLeave(false); oLobby(); };
-  window.addEventListener("pagehide", function () { if (O.host && O.t) { O.t.status = "closed"; hWrite(); } });
+  window.addEventListener("pagehide", function () { if (O.host && O.t && O.id) { O.t.status = "closed"; hWrite(true); } });
 
   /* ---------- host: the dealer ---------- */
-  var HT = [];
+  var HT = [], HW = false;
   function hLater(fn, ms) { HT.push(setTimeout(fn, ms)); }
   function hStop() { HT.forEach(clearTimeout); HT = []; }
-  function hWrite() { if (!O.host || !O.t) return; O.t.at = Date.now(); try { oRender(); } catch (e) {} O.t.left = Math.max(.5, Math.round(O.shoe.length / 26) / 2); oFs().setDoc(oRef(), O.t).catch(function () {}); }
+  /* one Firestore write per step; several changes in the same tick are sent together */
+  function hWrite(now) {
+    if (!O.host || !O.t || !O.id) return;
+    O.t.at = Date.now(); O.t.left = Math.max(.5, Math.round(O.shoe.length / 26) / 2);
+    try { oRender(); } catch (e) { if (window.console) console.error(e); }
+    var ref = oRef();
+    if (now) { oFs().setDoc(ref, O.t).catch(function () {}); return; }
+    if (HW) return; HW = true;
+    Promise.resolve().then(function () { HW = false; if (O.t && O.id) oFs().setDoc(ref, O.t).catch(function () {}); });
+  }
   function hDraw() { if (O.shoe.length <= 78) { O.shoe = shoe(6); O.shoe.pop(); O.t.note = "New shoe shuffled."; } return O.shoe.pop(); }
   function hOwner(seat) { var s = O.t.seats[seat]; return s && s.uid; }
+  function hBusy(seat) { return (O.t.hands || []).some(function (h) { return h.seat === seat; }); }
+  function hFree(i) { var t = O.t; t.seats[i] = null; delete t.bets[i]; }
   function hApply(a) {
     var t = O.t; if (!t || !a) return;
-    if (a.type === "hello" || a.type === "sit") { if (!t.players[a.uid]) t.players[a.uid] = { name: a.name, bank: 0, rounds: 0 }; }
+    if (!t.players[a.uid] && (a.type === "hello" || a.type === "sit")) t.players[a.uid] = { name: a.name, bank: 0, rounds: 0 };
     if (a.type === "sit") {
       var i = a.seat | 0;
-      if (i >= 0 && i < 6 && !t.seats[i] && !(t.hands || []).some(function (h) { return h.seat === i; })) t.seats[i] = { uid: a.uid, name: a.name };
-    } else if (a.type === "stand") {
-      var j = a.seat | 0; if (hOwner(j) === a.uid && !(t.hands || []).some(function (h) { return h.seat === j && !h.done; })) { t.seats[j] = null; delete t.bets[j]; }
-    } else if (a.type === "leave") {
-      t.seats = t.seats.map(function (s) { return s && s.uid === a.uid ? null : s; });
-      Object.keys(t.bets).forEach(function (k) { if (!t.seats[k]) delete t.bets[k]; });
-      (t.hands || []).forEach(function (h) { if (h.uid === a.uid && !h.done) h.done = true; });
-      if (t.phase === "play") return hNext();
+      if (i >= 0 && i < 6 && !t.seats[i] && !hBusy(i)) t.seats[i] = { uid: a.uid, name: a.name };
+    } else if (a.type === "stand" || a.type === "leave") {
+      var mine = [];
+      t.seats.forEach(function (s, k) { if (s && s.uid === a.uid && (a.type === "leave" || k === (a.seat | 0))) mine.push(k); });
+      var cur = t.hands[t.turn], wasTurn = false;
+      mine.forEach(function (k) {
+        if (t.phase === "bet" || !hBusy(k)) { hFree(k); return; }
+        t.seats[k].out = true;    /* the hands in play stand; the seat frees up after the round */
+        (t.hands || []).forEach(function (h) { if (h.seat === k && !h.done) { h.done = true; if (h === cur) wasTurn = true; } });
+      });
+      if (t.phase === "bet") hBetCheck();
+      if (wasTurn) return hNext();
     } else if (a.type === "bet") {
       if (t.phase !== "bet" || hOwner(a.seat) !== a.uid || OSTAKES.indexOf(a.val) < 0) return;
       t.bets[a.seat] = a.val;
-      var open = t.seats.filter(function (s, k) { return s && !t.bets[k]; }).length;
-      if (!open) { hWrite(); return hLater(hDeal, 700); }
+      if (!t.dealAt) { t.dealAt = Date.now() + OBETWAIT * 1000; var r0 = t.round; hLater(function () { if (O.t && O.t.phase === "bet" && O.t.round === r0) hDeal(); }, OBETWAIT * 1000); }
+      if (hBetCheck()) return;
     } else if (a.type === "act") {
       if (t.phase !== "play") return;
       var H = t.hands[t.turn]; if (!H || H.uid !== a.uid || a.hand !== t.turn) return;
       return hAct(H, a.val);
     } else if (a.type === "chat") {
       var txt = String(a.text || "").slice(0, 120); if (!txt) return;
-      t.chat = (t.chat || []).concat([{ n: a.name, x: txt }]).slice(-12);
+      t.cn = (t.cn || 0) + 1;
+      t.chat = (t.chat || []).concat([{ n: a.name, u: a.uid, x: txt, i: t.cn }]).slice(-12);
     } else if (a.type === "deal") {
       if (a.uid !== t.host || t.phase !== "bet" || !Object.keys(t.bets).length) return;
       return hDeal();
@@ -2073,25 +2137,30 @@
     }
     hWrite();
   }
-  function oTot(cs) { return dTotal(cs.filter(function (c) { return !c.b; })); }
+  /* everyone seated has bet: deal now */
+  function hBetCheck() {
+    var t = O.t, seated = t.seats.filter(Boolean).length, open = t.seats.filter(function (s, k) { return s && !t.bets[k]; }).length;
+    if (!seated || open || !Object.keys(t.bets).length) return false;
+    t.note = "Dealing…"; hWrite(); var r0 = t.round;
+    hLater(function () { if (O.t && O.t.phase === "bet" && O.t.round === r0) hDeal(); }, 500);
+    return true;
+  }
   function hDeal() {
-    var t = O.t; if (t.phase !== "bet") return;
-    t.phase = "deal"; t.note = "Dealing…";
+    var t = O.t; if (!t || t.phase !== "bet") return;
     t.hands = []; t.seats.forEach(function (s, k) { if (s && t.bets[k]) t.hands.push({ seat: k, uid: s.uid, name: s.name, cards: [], bet: t.bets[k], done: false }); });
+    t.last = {}; Object.keys(t.bets).forEach(function (k) { if (t.seats[k]) t.last[k] = t.bets[k]; });
+    t.dealAt = 0;
+    if (!t.hands.length) return hWrite();
     t.dealer = []; O.hole = null; t.turn = -1;
-    if (!t.hands.length) { t.phase = "bet"; return hWrite(); }
-    var steps = [];
     [0, 1].forEach(function (pass) {
-      t.hands.forEach(function (H) { steps.push(function () { H.cards.push(hDraw()); }); });
-      steps.push(pass ? function () { O.hole = hDraw(); t.dealer.push({ b: 1 }); } : function () { t.dealer.push(hDraw()); });
+      t.hands.forEach(function (H) { H.cards.push(hDraw()); });
+      if (pass) { O.hole = hDraw(); t.dealer.push({ b: 1 }); } else t.dealer.push(hDraw());
     });
-    (function run() {
-      if (steps.length) { steps.shift()(); hWrite(); return hLater(run, 450); }
-      var up = t.dealer[0], u = val(up), dBJ = (u === 11 || u === 10) && dTotal([up, O.hole]).t === 21;
-      t.hands.forEach(function (H) { if (dTotal(H.cards).t === 21) { H.bj = true; H.done = true; } });
-      if (dBJ) { t.dealer[1] = O.hole; t.dbj = true; t.note = "Dealer blackjack."; hWrite(); return hLater(hSettle, 900); }
-      t.dbj = false; t.phase = "play"; hNext();
-    })();
+    t.hands.forEach(function (H) { if (dTotal(H.cards).t === 21) { H.bj = true; H.done = true; } });
+    var u = val(t.dealer[0]);
+    t.dbj = (u === 11 || u === 10) && dTotal([t.dealer[0], O.hole]).t === 21;
+    if (t.dbj) { t.dealer[1] = O.hole; return hSettle(); }
+    t.phase = "play"; hNext();
   }
   function hLegal(H) {
     var t = O.t, two = H.cards.length === 2, same = t.hands.filter(function (x) { return x.seat === H.seat; }).length;
@@ -2101,12 +2170,16 @@
     var t = O.t;
     for (var i = 0; i < t.hands.length; i++) {
       var H = t.hands[i]; if (H.done) continue;
-      if (!t.seats[H.seat] || t.seats[H.seat].uid !== H.uid) { H.done = true; continue; }
-      if (H.cards.length === 1) { H.cards.push(hDraw()); t.turn = i; hWrite(); return hLater(hNext, 450); }
+      var s = t.seats[H.seat]; if (!s || s.uid !== H.uid || s.out) { H.done = true; continue; }
+      if (H.cards.length === 1) H.cards.push(hDraw());
       if (dTotal(H.cards).t >= 21 || H.aces) { H.done = true; continue; }
-      t.turn = i; t.phase = "play"; t.note = H.name + "'s turn"; return hWrite();
+      t.turn = i; t.phase = "play"; t.note = H.name + "'s turn"; t.tt = Date.now() + OTURN * 1000;
+      var stamp = t.tt; hLater(function () {
+        if (O.t && O.t.phase === "play" && O.t.tt === stamp) { var X = O.t.hands[O.t.turn]; if (X) { X.done = true; O.t.note = X.name + " ran out of time (stand)."; hNext(); } }
+      }, OTURN * 1000 + 300);
+      return hWrite();
     }
-    t.turn = -1; hDealer();
+    t.turn = -1; t.tt = 0; hDealer();
   }
   function hAct(H, a) {
     var L = hLegal(H); if (!L[a]) return;
@@ -2118,21 +2191,16 @@
       var aces = val(H.cards[0]) === 11, nh = { seat: H.seat, uid: H.uid, name: H.name, cards: [H.cards.pop()], bet: H.bet, done: false, split: true, aces: aces };
       H.split = true; H.aces = aces; O.t.hands.splice(O.t.hands.indexOf(H) + 1, 0, nh);
     }
-    hWrite(); hLater(hNext, 350);
+    hNext();
   }
   function hDealer() {
-    var t = O.t; t.phase = "dealer"; t.dealer[1] = O.hole; t.note = "Dealer plays.";
+    var t = O.t; t.phase = "dealer"; t.dealer[1] = O.hole;
     var live = t.hands.some(function (H) { return !H.surr && !H.bj && dTotal(H.cards).t <= 21; });
-    hWrite();
-    (function step() {
-      var r = dTotal(t.dealer);
-      if (live && (r.t < 17 || (r.t === 17 && r.soft))) { t.dealer.push(hDraw()); hWrite(); return hLater(step, 650); }
-      hLater(hSettle, 600);
-    })();
+    while (live) { var r = dTotal(t.dealer); if (r.t < 17 || (r.t === 17 && r.soft)) t.dealer.push(hDraw()); else break; }
+    hSettle();
   }
   function hSettle() {
     var t = O.t, d = dTotal(t.dealer).t, dbj = !!t.dbj;
-    if (t.dealer[1] && t.dealer[1].b) t.dealer[1] = O.hole;
     t.hands.forEach(function (H) {
       var p = dTotal(H.cards).t, m;   /* H.bet already includes a double */
       if (H.bj && dbj) m = 0; else if (H.bj) m = 1.5 * H.bet; else if (dbj) m = -H.bet; else if (H.surr) m = -H.bet / 2;
@@ -2140,111 +2208,318 @@
       H.res = m; var P = t.players[H.uid] || (t.players[H.uid] = { name: H.name, bank: 0, rounds: 0 }); P.bank += m;
     });
     Object.keys(t.players).forEach(function (k) { if (t.hands.some(function (H) { return H.uid === k; })) t.players[k].rounds++; });
-    t.phase = "done"; t.note = d > 21 ? "Dealer busts with " + d + "." : "Dealer has " + (dbj ? "blackjack" : d) + ".";
+    t.phase = "done"; t.turn = -1; t.tt = 0; t.note = dbj ? "Dealer blackjack." : d > 21 ? "Dealer busts with " + d + "." : "Dealer has " + d + ".";
     hWrite();
-    hLater(function () { t.phase = "bet"; t.round++; t.bets = {}; t.hands = []; t.dealer = []; t.turn = -1; t.dbj = false; t.note = "Place your bets."; hWrite(); }, 5000);
+    /* leave time for every device to play the cards and show the results */
+    var anim = dbj ? 2 * t.hands.length + 2 : t.dealer.length + 1, r0 = t.round;
+    hLater(function () {
+      if (!O.t || O.t.round !== r0) return;
+      t.seats = t.seats.map(function (s) { return s && s.out ? null : s; });
+      t.phase = "bet"; t.round++; t.bets = {}; t.hands = []; t.dealer = []; t.turn = -1; t.dbj = false; t.dealAt = 0; t.note = "Place your bets.";
+      hWrite();
+    }, 3800 + anim * STAG * 1000);
   }
 
-  /* ---------- everyone: draw the shared table ---------- */
-  function oCard(key, c, faceDown) {
-    var seen = O.seen[key]; O.seen[key] = faceDown ? "b" : "f";
-    var ce = cardEl(c, 0, faceDown);
-    if (seen === (faceDown ? "b" : "f")) ce.classList.add("still");
-    return ce;
-  }
-  function money(m) { return (m > 0 ? "+" : m < 0 ? "−" : "±") + "$" + Math.abs(m).toLocaleString("en-US", { maximumFractionDigits: 2 }); }
-  function oRender() {
-    var t = O.t, me = oMe(); if (!t || !me) return;
-    var key0 = "r" + t.round + "-";
-    /* dealer */
-    var dm = $("odm"); dm.textContent = "";
-    (t.dealer || []).forEach(function (c, k) { dm.appendChild(oCard(key0 + "d" + k, c.b ? { r: "A", s: "♠" } : c, !!c.b)); });
-    var dt = $("odt"), shown = (t.dealer || []).filter(function (c) { return !c.b; });
-    if (t.phase === "dealer" || t.phase === "done") { var r = dTotal(shown); dt.textContent = t.dbj ? "Dealer blackjack" : r.t > 21 ? "Dealer busts · " + r.t : "Dealer · " + r.t; dt.className = "tot dtot on" + (r.t > 21 ? " bust" : ""); }
-    else { dt.className = "tot dtot"; dt.textContent = ""; }
-    /* seats */
-    var box = $("oseats"); box.textContent = ""; O.dom = [];
+  /* ---------- everyone: draw the shared table (keyed DOM, cards play back in dealing order) ---------- */
+  var STAG = .32, LAND = .5;   /* seconds between cards; time until a card has landed */
+  var R = { built: false, round: -1, busy: 0, cards: {}, hands: {}, seats: [], kw: 0, cn: -1, ctl: "", tm: [], tick: 0 };
+  function now() { return performance.now() / 1000; }
+  function rLater(fn, s) { R.tm.push(setTimeout(fn, Math.max(0, s * 1000))); }
+  function oClear() { R.tm.forEach(clearTimeout); R.tm = []; clearInterval(R.tick); R.tick = 0; R.built = false; R.ctl = ""; }
+  function oBuild() {
+    oClear();
+    var box = $("oseats"); box.textContent = ""; $("odm").textContent = ""; $("octl").textContent = "";
+    R.seats = []; R.cards = {}; R.hands = {}; R.round = -1; R.busy = 0; R.kw = 0; R.cn = -1;
     var arc = el("div", "karc"); arc.id = "oarc"; box.appendChild(arc);
-    t.seats.forEach(function (s, i) {
-      var mine = s && s.uid === me.uid, seat = el("div", "seat" + (s ? "" : " free") + (mine ? " mine" : ""));
-      var row = el("div", "hrow"); seat.appendChild(row);
-      (t.hands || []).forEach(function (H, hi) {
-        if (H.seat !== i) return;
-        var hd = el("div", "hh" + ((t.hands.filter(function (x) { return x.seat === i; }).length > 1) ? " split" : "") + (t.phase === "play" && t.turn === hi ? " act" : "")), m = el("div", "mini");
-        H.cards.forEach(function (c, ci) { var ce = oCard(key0 + "h" + hi + "-" + ci + "-" + c.r + c.s, c); if (H.dbl && ci === 2) ce.classList.add("dbl"); m.appendChild(ce); });
-        m.classList.toggle("crowd", H.cards.length > 2);
-        hd.appendChild(m);
-        var tt = el("span", "tt", H.bj ? "BJ" : (function () { var x = dTotal(H.cards); return x.t > 21 ? "Bust" : (x.soft && x.t < 21 ? "S" : "") + x.t; })());
-        if (dTotal(H.cards).t > 21) tt.classList.add("bust"); hd.appendChild(tt);
-        var bc = el("span", "betc", "$" + H.bet); bc.style.setProperty("--c", OCOL[H.bet] || "#8a5ab8"); hd.appendChild(bc);
-        if (t.phase === "done" && typeof H.res === "number") hd.appendChild(el("span", "rs " + (H.res > 0 ? (H.bj ? "bj" : "w") : H.res < 0 ? "l" : "p"), H.res === 0 ? "Push" : money(H.res)));
-        row.appendChild(hd);
-      });
-      if (t.phase === "bet" && t.bets[i]) { var b0 = el("span", "betc", "$" + t.bets[i]); b0.style.setProperty("--c", OCOL[t.bets[i]]); seat.appendChild(b0); }
-      seat.appendChild(el("small", "who", s ? (i + 1) + " · " + s.name + (s.uid === t.host ? " ★" : "") : (i + 1) + " · tap to sit"));
-      if (!s) seat.onclick = function () { oSend({ type: "sit", seat: i }); };
-      box.appendChild(seat); O.dom[i] = { s: seat };
+    for (var i = 0; i < 6; i++) (function (i) {
+      var s = el("div", "seat oseat free"), row = el("div", "hrow"), chip = el("div", "obet"), who = el("small", "who"), x = el("button", "ostand", "Stand up");
+      x.type = "button"; x.setAttribute("aria-label", "Stand up from seat " + (i + 1));
+      x.onclick = function (e) { e.stopPropagation(); oStand(i); };
+      s.appendChild(row); s.appendChild(chip); s.appendChild(who); s.appendChild(x);
+      s.onclick = function () {
+        var t = O.t; if (!t || !oMe() || t.seats[i] || O.pend["s" + i]) return;
+        O.pend["s" + i] = { at: Date.now() }; buzz(8); oSend({ type: "sit", seat: i }); oRender();
+      };
+      box.appendChild(s); R.seats[i] = { s: s, row: row, chip: chip, who: who, x: x, bet: 0 };
+    })(i);
+    R.built = true;
+    R.tick = setInterval(oTick, 1000);
+  }
+  function oStand(i) { O.pend["x" + i] = { at: Date.now() }; buzz(8); oSend({ type: "stand", seat: i }); oRender(); }
+  /* pending (optimistic) moves expire when the table confirms them or after 6 s */
+  function oPend(t) {
+    var me = oMe(), n = Date.now();
+    Object.keys(O.pend).forEach(function (k) {
+      var i = +k.slice(1), s = t.seats[i], done = k[0] === "s" ? !!s : k[0] === "x" ? !s || s.uid !== me.uid || s.out : k[0] === "b" ? t.phase !== "bet" || !!t.bets[i] : true;
+      if (done || n - O.pend[k].at > 6000) delete O.pend[k];
     });
-    oSize();
-    /* hud, scores, chat */
-    $("ohud").innerHTML = t.name.replace(/[<>&]/g, "") + " · Shoe " + (t.left || 6) + " decks" + (t.note ? " · " + t.note.replace(/[<>&]/g, "") : "");
-    var sc = $("oscore"); sc.textContent = "";
+  }
+  function cid(c) { return c && !c.b ? c.r + c.s : "?"; }
+  function sweep(e, k) { e.classList.add("still", "sweep"); e.style.animationDelay = (k * .03) + "s"; setTimeout(function () { e.remove(); }, 650 + k * 30); }
+  function flipUp(e, c, d) {
+    e._down = "flip";
+    rLater(function () {
+      fillFace(e.querySelector(".face"), c); e.classList.toggle("red", c.s === "♥" || c.s === "♦");
+      e.querySelector(".in").style.transitionDelay = "0s"; e._down = false; e._c = c; e.classList.add("up");
+    }, d);
+  }
+  function oRender() {
+    var t = O.t, me = oMe(); if (!t || !me || !R.built) return;
+    oPend(t);
+    var T = now();
+    /* a new round: the old cards slide off to the discard tray */
+    if (t.round !== R.round) {
+      var k = 0; Object.keys(R.cards).forEach(function (key) { sweep(R.cards[key], k++); });
+      Object.keys(R.hands).forEach(function (key) { var h = R.hands[key]; setTimeout(function () { h.el.remove(); }, 700); });
+      R.cards = {}; R.hands = {}; R.round = t.round; R.busy = T + (k ? .35 : 0); R.kw = 0;
+    }
+    var news = [], flips = [], used = {}, pool = {};
+    /* dealer */
+    var dm = $("odm");
+    (t.dealer || []).forEach(function (c, ci) {
+      var key = "d" + ci, e = R.cards[key]; used[key] = 1;
+      if (e) { if (e._down === true && !c.b) flips.push({ e: e, c: c }); return; }
+      news.push({ key: key, c: c, box: dm, ci: ci, g: 99, down: !!c.b || ci === 1 });
+    });
+    /* players: one box per hand; a split moves the card into the new box */
+    var bySeat = {};
+    (t.hands || []).forEach(function (H, hi) { (bySeat[H.seat] = bySeat[H.seat] || []).push({ H: H, hi: hi }); });
+    Object.keys(R.cards).forEach(function (key) {
+      if (key[0] !== "c") return;
+      var p = key.split("-"), s = +p[0].slice(1), k2 = +p[1], ci = +p[2], L = bySeat[s], H = L && L[k2] && L[k2].H;
+      if (!H || cid(H.cards[ci]) !== R.cards[key]._id) { (pool[s] = pool[s] || []).push(R.cards[key]); delete R.cards[key]; }
+    });
+    [0, 1].forEach(function (pass) { Object.keys(bySeat).forEach(function (s) {
+      bySeat[s].forEach(function (o, k2) {
+        var hk = s + "-" + k2, hb = R.hands[hk];
+        if (!hb) {
+          var hd = el("div", "hh"), m = el("div", "mini"), tt = el("span", "tt"), bc = el("span", "betc"), rs = el("span", "rs");
+          tt.hidden = rs.hidden = true; hd.appendChild(m); hd.appendChild(tt); hd.appendChild(bc); hd.appendChild(rs);
+          hb = R.hands[hk] = { el: hd, m: m, tt: tt, bc: bc, rs: rs, seat: +s };
+          R.seats[s].row.appendChild(hd);
+        }
+        hb.H = o.H; hb.hi = o.hi; used["h" + hk] = 1;
+        o.H.cards.forEach(function (c, ci) {
+          var key = "c" + s + "-" + k2 + "-" + ci;
+          if (R.cards[key] || (pass === 0) !== (ci === 0) || news.some(function (n) { return n.key === key; })) return;
+          var P = pool[s] || [], j = -1;
+          for (var q = 0; q < P.length; q++) if (P[q]._id === cid(c)) { j = q; break; }
+          if (j > -1) {   /* a split: slide the existing card over (FLIP) */
+            var e = P.splice(j, 1)[0], r0 = e.getBoundingClientRect();
+            e.classList.add("still"); hb.m.appendChild(e); R.cards[key] = e;
+            var r1 = e.getBoundingClientRect();
+            e.style.transition = "none"; e.style.transform = "translate(" + (r0.left - r1.left) + "px," + (r0.top - r1.top) + "px)";
+            requestAnimationFrame(function () { requestAnimationFrame(function () { e.style.transition = "transform .4s cubic-bezier(.2,.8,.2,1)"; e.style.transform = ""; }); });
+            return;
+          }
+          news.push({ key: key, c: c, box: hb.m, ci: ci, g: o.hi, dbl: o.H.dbl && ci === 2 });
+        });
+      });
+    }); });
+    Object.keys(pool).forEach(function (s) { pool[s].forEach(function (e) { e.remove(); }); });
+    Object.keys(R.hands).forEach(function (hk) { if (!used["h" + hk]) { R.hands[hk].el.remove(); delete R.hands[hk]; } });
+    /* dealing order: the first deal goes round the table twice; later, players first, then the hole card, then the dealer's draws */
+    var first = news.some(function (n) { return n.g === 99 && n.ci === 0; });
+    news.sort(function (a, b) {
+      if (first) return a.ci - b.ci || a.g - b.g;
+      return (a.g === 99) - (b.g === 99) || a.g - b.g || a.ci - b.ci;
+    });
+    var dealerNew = news.filter(function (n) { return n.g === 99; }), playerNew = news.filter(function (n) { return n.g !== 99; });
+    function slot() { R.busy = Math.max(R.busy, now()); var d = R.busy - now(); R.busy += STAG; return d; }
+    function place(n) {
+      var d = slot(), e = cardEl(n.down ? { r: "A", s: "♠" } : n.c, 0, true);
+      e.style.setProperty("--d", d.toFixed(3) + "s"); e._id = cid(n.c); e._down = n.down; e._t = now() + d;
+      if (n.dbl) e.classList.add("dbl");
+      n.box.appendChild(e); R.cards[n.key] = e;
+      if (!n.down) requestAnimationFrame(function () { requestAnimationFrame(function () { e.classList.add("up"); }); });
+      else if (!n.c.b) { var d2 = slot() + .2; e._id = cid(n.c); flipUp(e, n.c, d2); rLater(oOver, d2 + .45); }   /* the hole card is dealt face down, then turned */
+      rLater(oOver, d + LAND);
+    }
+    if (first) news.forEach(place); else playerNew.forEach(place);
+    flips.forEach(function (f) { var d = slot(); f.e._id = cid(f.c); flipUp(f.e, f.c, d); rLater(oOver, d + .45); });
+    if (!first) dealerNew.forEach(place);
+    rLater(oOver, R.busy - now() + .15);
+    oSeats(t, me);
+    oSize(false);
+    oOver();
+    oChat(t, me);
+  }
+  /* cards that have landed by now */
+  function landed(e) { return e && e._t + LAND <= now() + .02; }
+  function oOver() {
+    var t = O.t; if (!t || !R.built) return;
+    var settled = R.busy <= now() + .05;
+    /* dealer total */
+    var dc = [], ok = true;
+    (t.dealer || []).forEach(function (c, ci) { var e = R.cards["d" + ci]; if (!c.b && e && landed(e) && !e._down) dc.push(c); else if (!c.b) ok = false; });
+    var dt = $("odt");
+    if (dc.length && (t.phase === "dealer" || t.phase === "done" || dc.length > 1)) {
+      var r = dTotal(dc); dt.textContent = t.dbj && settled ? "Blackjack" : (r.t > 21 ? "Bust · " : "") + (r.soft && r.t < 21 ? "Soft " : "") + r.t; dt.className = "tot dtot on" + (r.t > 21 ? " bust" : "");
+    } else if (dc.length === 1) { dt.textContent = dc[0].r === "A" ? "A" : String(val(dc[0])); dt.className = "tot dtot on"; }
+    else { dt.className = "tot dtot"; dt.textContent = ""; }
+    /* hands */
+    Object.keys(R.hands).forEach(function (hk) {
+      var hb = R.hands[hk], H = hb.H; if (!H) return;
+      var cs = H.cards.filter(function (c, ci) { return landed(R.cards["c" + hk + "-" + ci]); });
+      var multi = (t.hands || []).filter(function (x) { return x.seat === hb.seat; }).length > 1;
+      hb.el.classList.toggle("split", multi);
+      hb.m.classList.toggle("crowd", H.cards.length > 2);
+      hb.el.classList.toggle("act", t.phase === "play" && t.turn === hb.hi && settled);
+      if (cs.length) { var x = dTotal(cs); hb.tt.hidden = false; hb.tt.textContent = H.bj && cs.length === 2 ? "BJ" : x.t > 21 ? "Bust" : (x.soft && x.t < 21 ? "S" : "") + x.t; hb.tt.classList.toggle("bust", x.t > 21); hb.tt.classList.toggle("bj", !!H.bj && cs.length === 2); }
+      else hb.tt.hidden = true;
+      if (hb.bc._v !== H.bet) { hb.bc._v = H.bet; hb.bc.textContent = "$" + H.bet; hb.bc.style.setProperty("--c", OCOL[H.bet] || "#8a5ab8"); hb.bc.classList.remove("grow"); void hb.bc.offsetWidth; hb.bc.classList.add("grow"); }
+      var showRes = t.phase === "done" && typeof H.res === "number" && settled;
+      if (showRes && hb.rs.hidden) {
+        hb.rs.hidden = false; hb.rs.className = "rs " + (H.res > 0 ? (H.bj ? "bj" : "w") : H.res < 0 ? "l" : "p");
+        hb.rs.textContent = H.surr ? "Surrender " + money(H.res) : H.res === 0 ? "Push" : (H.bj && H.res > 0 ? "BJ " : "") + money(H.res);
+        if (H.uid === (oMe() || {}).uid) buzz(H.res > 0 ? [12, 40, 12] : 10);
+      } else if (!showRes) hb.rs.hidden = true;
+    });
+    oCtl();
+  }
+  function oSeats(t, me) {
+    var playing = (t.hands || []).length > 0;
+    R.seats.forEach(function (d, i) {
+      var s = t.seats[i], ps = O.pend["s" + i], px = O.pend["x" + i], mine = (s && s.uid === me.uid) || (!s && ps);
+      var cur = playing && t.phase === "play" && t.hands[t.turn] && t.hands[t.turn].seat === i;
+      d.s.classList.toggle("free", !s && !ps);
+      d.s.classList.toggle("mine", !!mine);
+      d.s.classList.toggle("out", !!(s && s.out) || !!px);
+      d.s.classList.toggle("turn", !!cur);
+      d.s.classList.toggle("sitting", !s && !!ps);
+      var label = s ? s.name + (s.uid === t.host ? " ★" : "") + (s.out ? " · leaving" : "") : ps ? "Sitting…" : "Seat " + (i + 1);
+      if (d.who.textContent !== label) d.who.textContent = label;
+      d.x.hidden = !(s && s.uid === me.uid && !s.out && !px);
+      /* the bet waiting on the felt before the deal */
+      var b = t.phase === "bet" ? (t.bets[i] || (O.pend["b" + i] && O.pend["b" + i].v) || 0) : 0;
+      if (b !== d.bet) {
+        d.bet = b; d.chip.textContent = "";
+        if (b) { var c = el("span", "betc grow", "$" + b); c.style.setProperty("--c", OCOL[b] || "#8a5ab8"); d.chip.appendChild(c); }
+      }
+      d.s.title = !s ? "Tap to sit down" : "";
+    });
+  }
+  function oSize(grow) {
+    var T = $("otable"); if (!T || !T.clientHeight || !O.t || !R.built) return;
+    var t = O.t, playing = (t.hands || []).length > 0, used = [];
+    R.seats.forEach(function (d, i) {
+      var show = !playing || !!t.seats[i] || t.hands.some(function (h) { return h.seat === i; });
+      d.s.style.display = show ? "" : "none"; if (show) used.push(d);
+    });
+    var W = T.clientWidth, Hh = T.clientHeight, n = used.length, D = Math.PI / 180, span = [0, 0, 96, 122, 140, 150, 156][n] || 156;
+    var ang = used.map(function (_, k) { return n <= 1 ? 90 : 90 - span / 2 + span * k / (n - 1); });
+    var dl = T.querySelector(".kdealer"), top = 26;
+    function fit(w) {
+      T.style.setProperty("--kw", w + "px");
+      var dh = 1.4 * w, dw = Math.max(dl.offsetWidth, 2.2 * w) + 70, sz = used.map(function (d) { return [d.s.offsetWidth, d.s.offsetHeight]; });
+      var mh = Math.max.apply(null, sz.map(function (x) { return x[1]; }).concat([1.4 * w + 34]));
+      var mw = Math.max.apply(null, sz.map(function (x) { return x[0]; }).concat([1.7 * w]));
+      var cy = top + dh * .55, rx = W / 2 - mw / 2 - 6, ry = Hh - 14 - mh / 2 - cy;
+      if (rx < 20 || ry < mh * .5) return null;
+      var pos = used.map(function (d, k) { var a = ang[k] * D; return [W / 2 + rx * Math.cos(a), cy + ry * Math.sin(a)]; });
+      for (var a = 0; a < n; a++) {
+        var x = pos[a][0], y = pos[a][1], w2 = sz[a][0] / 2 + 3, h2 = sz[a][1] / 2 + 3;
+        if (x - w2 < 2 || x + w2 > W - 2 || y + h2 > Hh - 12) return null;
+        if (Math.abs(x - W / 2) < w2 + dw / 2 && y - h2 < top + dh + 22) return null;   /* clear of the dealer */
+        for (var b = a + 1; b < n; b++) if (Math.abs(x - pos[b][0]) < w2 + sz[b][0] / 2 + 3 && Math.abs(y - pos[b][1]) < h2 + sz[b][1] / 2 + 3) return null;
+      }
+      return { pos: pos, cy: cy, rx: rx, ry: ry };
+    }
+    var hi = Math.min(96, Math.round(W / 4.2)), lo = 22, g = null, best = lo;
+    if (n !== R.n) { R.n = n; grow = true; }
+    if (!grow && R.kw) hi = Math.min(hi, R.kw);   /* inside a round the cards only ever shrink, so nothing jumps */
+    if (fit(hi)) { best = hi; } else {
+      while (hi - lo > 1) { var mid = (hi + lo) >> 1; if (fit(mid)) lo = mid; else hi = mid; }
+      best = lo;
+    }
+    g = fit(best) || { pos: used.map(function (d, k) { var a = ang[k] * D; return [W / 2 + (W / 2 - 50) * Math.cos(a), 60 + (Hh - 110) * Math.sin(a)]; }), cy: 60, rx: W / 2 - 50, ry: Hh - 110 };
+    R.kw = best;
+    var arc = $("oarc"); if (arc) { arc.style.left = (W / 2 - g.rx) + "px"; arc.style.top = g.cy + "px"; arc.style.width = 2 * g.rx + "px"; arc.style.height = g.ry + "px"; }
+    used.forEach(function (d, k) { d.s.style.left = g.pos[k][0] + "px"; d.s.style.top = g.pos[k][1] + "px"; });
+  }
+  if (window.ResizeObserver) new ResizeObserver(function () { oSize(true); }).observe($("otable"));
+  function oSecs(at) { return Math.max(0, Math.ceil((at - Date.now()) / 1000)); }
+  /* controls: rebuilt only when what they show changes, and only once the cards have landed */
+  function oCtl() {
+    var t = O.t, me = oMe(), c = $("octl"); if (!t || !me) return;
+    var settled = R.busy <= now() + .05;
+    $("odeal").hidden = !(O.host && t.phase === "bet" && Object.keys(t.bets).length);
+    $("oskip").hidden = !(O.host && t.phase === "play" && settled && t.hands[t.turn] && t.hands[t.turn].uid !== me.uid);
+    var mySeats = t.seats.map(function (s, k) { return s && s.uid === me.uid && !s.out ? k : -1; }).filter(function (k) { return k >= 0; });
+    var H = t.hands[t.turn], myTurn = t.phase === "play" && settled && H && H.uid === me.uid;
+    var need = t.phase === "bet" ? mySeats.filter(function (k) { return !t.bets[k] && !O.pend["b" + k]; }) : [];
+    var sig = [t.round, t.phase, t.turn, myTurn, mySeats.join(), need.join(), settled, H && H.cards.length].join("|");
+    if (sig === R.ctl) return oTick();
+    R.ctl = sig; c.textContent = "";
+    if (t.phase === "bet") {
+      if (!mySeats.length) c.appendChild(el("div", "subq", Object.keys(O.pend).some(function (k) { return k[0] === "s"; }) ? "Sitting down…" : "Tap an empty seat on the table to sit down."));
+      else if (need.length) {
+        var k0 = need[0], ch = el("div", "chips obets"), last = (t.last || {})[k0];
+        OSTAKES.forEach(function (v) {
+          var x = el("button", "chip" + (v === last ? " last" : ""), "$" + v); x.type = "button"; x.style.setProperty("--c", OCOL[v]);
+          x.onclick = function () { O.pend["b" + k0] = { at: Date.now(), v: v }; buzz(10); oSend({ type: "bet", seat: k0, val: v }); oRender(); };
+          ch.appendChild(x);
+        });
+        c.appendChild(ch);
+        var tx = el("div", "subq otime"); tx.dataset.base = (mySeats.length > 1 ? "Seat " + (k0 + 1) + " · " : "") + "Your bet" + (last ? " (last: $" + last + ")" : ""); c.appendChild(tx);
+      } else c.appendChild(el("div", "subq otime"));
+    } else if (myTurn) {
+      var two = H.cards.length === 2, same = t.hands.filter(function (x) { return x.seat === H.seat; }).length;
+      var L = { H: true, S: true, D: two, P: two && val(H.cards[0]) === val(H.cards[1]) && same < 4, R: two && same === 1 && !H.split };
+      var g = el("div", "acts"); g.style.gridTemplateColumns = "repeat(5, minmax(0, 1fr))";
+      ["H", "S", "D", "P", "R"].forEach(function (a) {
+        var b = el("button", "", NAME[a]); b.type = "button"; b.disabled = !L[a];
+        b.onclick = function () { [].forEach.call(g.children, function (x) { x.disabled = true; }); b.classList.add("sent"); buzz(10); oSend({ type: "act", hand: t.turn, val: a }); };
+        g.appendChild(b);
+      });
+      c.appendChild(g); buzz(15);
+    } else {
+      c.appendChild(el("div", "subq otime", ""));
+    }
+    oTick();
+  }
+  /* once a second: countdowns and the status line */
+  function oTick() {
+    var t = O.t, me = oMe(); if (!t || !me) return;
+    var x = $("octl").querySelector(".otime"), settled = R.busy <= now() + .05, H = t.hands[t.turn], txt = "";
+    if (t.phase === "bet") {
+      var seated = t.seats.some(function (s) { return s && s.uid === me.uid && !s.out; });
+      var mine = t.seats.some(function (s, k) { return s && s.uid === me.uid && !s.out && !t.bets[k] && !O.pend["b" + k]; });
+      txt = x && x.dataset.base ? x.dataset.base : seated && !mine ? "Waiting for the other bets…" : "";
+      if (t.dealAt && seated) txt += (txt ? " · " : "") + "deal in " + oSecs(t.dealAt) + "s";
+    } else if (t.phase === "play" && H && settled) txt = H.uid === me.uid ? "" : "Waiting for " + H.name + (t.tt ? " · " + oSecs(t.tt) + "s" : "") + "…";
+    else if (t.phase === "done") txt = settled ? "Next round in a moment…" : "Dealer plays…";
+    else txt = t.phase === "dealer" || (t.phase === "play" && settled) ? "Dealer plays…" : "Dealing…";
+    if (x && x.textContent !== txt) x.textContent = txt;
+    var hud = t.name + " · Shoe " + (t.left || 6) + " decks" + (t.note ? " · " + t.note : "");
+    if (t.phase === "play" && H && settled && H.uid === me.uid && t.tt) hud = "Your turn · " + oSecs(t.tt) + "s left";
+    if ($("ohud").textContent !== hud) $("ohud").textContent = hud;
+  }
+  function oChat(t, me) {
+    var sc = $("oscore");
+    sc.textContent = "";
     Object.keys(t.players || {}).map(function (k) { return { k: k, p: t.players[k] }; }).sort(function (a, b) { return b.p.bank - a.p.bank; }).forEach(function (x) {
       var sp = el("span"); sp.appendChild(document.createTextNode(x.p.name + (x.k === me.uid ? " (you)" : "") + " "));
       sp.appendChild(el("b", x.p.bank > 0 ? "up" : x.p.bank < 0 ? "dn" : "", money(x.p.bank))); sc.appendChild(sp);
     });
+    var cn = t.cn || 0; if (cn === R.cn) return;
+    var fresh = R.cn >= 0 ? (t.chat || []).filter(function (c) { return (c.i || 0) > R.cn; }) : [];
+    R.cn = cn;
     var lg = $("olog"); lg.textContent = "";
-    (t.chat || []).slice(-3).forEach(function (c) { var d = el("div"); d.appendChild(el("b", "", c.n + ": ")); d.appendChild(document.createTextNode(c.x)); lg.appendChild(d); });
-    /* controls */
-    $("odeal").hidden = !(O.host && t.phase === "bet" && Object.keys(t.bets).length);
-    $("oskip").hidden = !(O.host && t.phase === "play" && t.hands[t.turn] && t.hands[t.turn].uid !== me.uid);
-    var c = $("octl"); c.textContent = "";
-    var mySeats = t.seats.map(function (s, k) { return s && s.uid === me.uid ? k : -1; }).filter(function (k) { return k >= 0; });
-    if (t.phase === "bet") {
-      var need = mySeats.filter(function (k) { return !t.bets[k]; });
-      if (!mySeats.length) { c.appendChild(el("div", "subq", "Tap an empty seat on the table to sit down.")); }
-      else if (need.length) {
-        var k0 = need[0], ch = el("div", "chips");
-        OSTAKES.forEach(function (v) { var x = el("button", "chip", "$" + v); x.type = "button"; x.style.setProperty("--c", OCOL[v]); x.onclick = function () { oSend({ type: "bet", seat: k0, val: v }); x.disabled = true; }; ch.appendChild(x); });
-        c.appendChild(ch); c.appendChild(el("div", "subq", "Seat " + (k0 + 1) + ": your bet"));
-      } else c.appendChild(el("div", "subq", "Waiting for the other bets…"));
-    } else if (t.phase === "play" && t.hands[t.turn] && t.hands[t.turn].uid === me.uid) {
-      var H = t.hands[t.turn], L = (function () { var two = H.cards.length === 2, same = t.hands.filter(function (x) { return x.seat === H.seat; }).length; return { H: true, S: true, D: two, P: two && val(H.cards[0]) === val(H.cards[1]) && same < 4, R: two && same === 1 && !H.split }; })();
-      var g = el("div", "acts"); g.style.gridTemplateColumns = "repeat(5, minmax(0, 1fr))";
-      ["H", "S", "D", "P", "R"].forEach(function (a) { var b = el("button", "", NAME[a]); b.type = "button"; b.disabled = !L[a]; b.onclick = function () { [].forEach.call(g.children, function (x) { x.disabled = true; }); oSend({ type: "act", hand: t.turn, val: a }); }; g.appendChild(b); });
-      c.appendChild(g); buzz(15);
-    } else {
-      var w = t.phase === "play" && t.hands[t.turn] ? "Waiting for " + t.hands[t.turn].name + "…" : t.phase === "done" ? "Next round in a moment…" : t.phase === "deal" ? "Dealing…" : "Dealer plays…";
-      c.appendChild(el("div", "subq", w));
-    }
+    (t.chat || []).slice(-3).forEach(function (c) { var d = el("div", fresh.indexOf(c) > -1 ? "new" : ""); d.appendChild(el("b", "", c.n + ": ")); d.appendChild(document.createTextNode(c.x)); lg.appendChild(d); });
+    /* emoji float up from the sender's seat */
+    fresh.forEach(function (c) {
+      if (!/^\p{Extended_Pictographic}/u.test(c.x) || c.x.length > 8) return;
+      var T = $("otable"), k = t.seats.findIndex(function (s) { return s && s.uid === c.u; }), x = T.clientWidth / 2, y = T.clientHeight - 30;
+      if (k > -1 && R.seats[k].s.style.display !== "none") { x = parseFloat(R.seats[k].s.style.left) || x; y = parseFloat(R.seats[k].s.style.top) || y; }
+      var f = el("div", "ofloat", c.x); f.style.left = x + "px"; f.style.top = y + "px"; T.appendChild(f); setTimeout(function () { f.remove(); }, 2200);
+    });
   }
-  function oSize() {
-    var t = $("otable"); if (!t || !t.clientHeight || !O.t) return;
-    var playing = O.t.phase !== "bet" && (O.t.hands || []).length, used = [];
-    O.dom.forEach(function (d, i) { var show = !playing || !!O.t.seats[i]; d.s.style.display = show ? "" : "none"; if (show) used.push(d); });
-    var W = t.clientWidth, Hh = t.clientHeight, n = used.length, D = Math.PI / 180, span = [0, 0, 110, 130, 140, 150, 150][n] || 150, best = 24, geo = null;
-    var ang = used.map(function (_, k) { return n <= 1 ? 90 : 90 - span / 2 + span * k / (n - 1); });
-    for (var w = 80; w >= 24; w--) {
-      var sw = (n <= 3 ? 1.95 : 1.55) * w + 10, sh = 1.4 * w + 26, cy = 18 + 0.7 * w;
-      var rx = Math.min(W / 2 - sw / 2 - 4, W * .42), ry = Hh - cy - sh / 2 - Math.max(14, Hh * .07);
-      if (rx <= 0 || ry <= sh * .6) continue;
-      var ok = true;
-      for (var k = 0; k < n - 1; k++) {
-        var dx = rx * Math.abs(Math.cos(ang[k] * D) - Math.cos(ang[k + 1] * D)), dy = ry * Math.abs(Math.sin(ang[k] * D) - Math.sin(ang[k + 1] * D));
-        if (dx < sw * .94 && dy < sh * .96) { ok = false; break; }
-      }
-      if (ok) { best = w; geo = { cx: W / 2, cy: cy, rx: rx, ry: ry }; break; }
-    }
-    if (!geo) geo = { cx: W / 2, cy: 35, rx: W / 2 - 40, ry: Math.max(40, Hh - 80) };
-    t.style.setProperty("--kw", best + "px");
-    var arc = $("oarc"); if (arc) { arc.style.left = (geo.cx - geo.rx) + "px"; arc.style.top = geo.cy + "px"; arc.style.width = 2 * geo.rx + "px"; arc.style.height = geo.ry + "px"; }
-    used.forEach(function (d, k) { var a = ang[k] * D, yv = n <= 3 ? .5 + .5 * Math.sin(a) : Math.sin(a); d.s.style.left = (geo.cx + geo.rx * Math.cos(a)) + "px"; d.s.style.top = (geo.cy + geo.ry * yv) + "px"; });
-  }
-  if (window.ResizeObserver) new ResizeObserver(oSize).observe($("otable"));
+  function money(m) { return (m > 0 ? "+" : m < 0 ? "−" : "±") + "$" + Math.abs(m).toLocaleString("en-US", { maximumFractionDigits: 2 }); }
   $("odeal").onclick = function () { oSend({ type: "deal" }); };
   $("oskip").onclick = function () { oSend({ type: "skip" }); };
   $("osend").addEventListener("submit", function (e) { e.preventDefault(); var v = $("otext").value.trim(); if (v) { oSend({ type: "chat", text: v }); $("otext").value = ""; } });
-  [].forEach.call($("osend").querySelectorAll("[data-e]"), function (b) { b.onclick = function () { oSend({ type: "chat", text: b.dataset.e }); }; });
+  [].forEach.call($("osend").querySelectorAll("[data-e]"), function (b) { b.onclick = function () { buzz(8); oSend({ type: "chat", text: b.dataset.e }); }; });
 
   /* ================= LEADERBOARD (bj_board/<uid>: first name + three scores) ================= */
   var LB = { tab: "basic", data: null, at: 0 };
