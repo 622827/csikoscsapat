@@ -1580,11 +1580,11 @@
     if (!h.email) return { err: (h.nev || ftel(h.tel)) + ": nincs e-mail cím" };
     return { h: h, nm: nm };
   }
-  function fmailMsg(h) {
+  function fmailMsg(h, fee) {
     var ws = String(h.nev || "").trim().split(/\s+/).filter(Boolean);   // megszólítás: az utolsó szó, a "nagyi, anya, asszisztense…" jellegű utótagok nélkül, nagybetűvel
     while (ws.length > 1 && /^(asszisztense|asszisztens|anya|anyu|anyuka|mama|papa|nagyi|apa|apu|net|iroda)$/i.test(ws[ws.length - 1])) ws.pop();
     var fn = ws.pop() || ""; fn = fn.charAt(0).toUpperCase() + fn.slice(1);
-    return { to: h.email, subject: "Emlékeztető: flotta díjbefizetés", body: "Szia" + (fn ? " " + fn : "") + "!\n\nA nyilvántartásunk szerint elmaradásod van a flottás telefonszámod díjának befizetésével. Hogy pontosan mennyi, és hová kell utalni, itt tudod megnézni:\n" + new URL("flotta-fizetes.html", location.href).href + "\n\nHa időközben már rendezted, kérlek, tekintsd tárgytalannak ezt a levelet.\n\nKöszönöm!\nCsikós Máté" };
+    return { to: h.email, subject: "Emlékeztető: flotta díjbefizetés", body: "Szia" + (fn ? " " + fn : "") + "!\n\nA nyilvántartásunk szerint elmaradásod van a flottás telefonszámod díjának befizetésével. Hogy pontosan mennyi, és hová kell utalni, itt tudod megnézni:\n" + new URL("flotta-fizetes.html", location.href).href + "\n\nHa időközben már rendezted, kérlek, tekintsd tárgytalannak ezt a levelet." + (fee > 0 ? "\n\nMivel ez már a második emlékeztető ebben a hónapban, " + fee.toLocaleString("hu-HU") + " Ft késedelmi díjat számoltunk fel; ez is látszik a fenti oldalon." : "") + "\n\nKöszönöm!\nCsikós Máté" };
   }
   function fmailUrl() {
     var u = String((FINFO && FINFO.mailUrl) || "").trim(); if (u) return Promise.resolve(u);
@@ -1607,9 +1607,12 @@
     fams.forEach(function (g) {
       var egy = 0; g.rows.forEach(function (r) { egy += r.egy; }); egy = Math.round(egy); if (egy <= 0 && !only) return;
       var hd = fhead(g); if (hd.err) { skip.push(hd.err); return; }
-      var k = hd.h.email.toLowerCase(); if (seen[k]) { seen[k].egy += egy; return; }
-      seen[k] = { h: hd.h, nm: hd.nm, egy: egy }; go.push(seen[k]);
+      var k = hd.h.email.toLowerCase(), dr = g.rows.filter(function (r) { return !r._dev && r.id && r.egy > 0; });
+      if (seen[k]) { seen[k].egy += egy; seen[k].rows = seen[k].rows.concat(dr); return; }
+      seen[k] = { h: hd.h, nm: hd.nm, egy: egy, rows: dr, key: k }; go.push(seen[k]);
     });
+    var mk = new Date().getFullYear() + "-" + ("0" + (new Date().getMonth() + 1)).slice(-2), REM = (FINFO && FINFO.rem) || {}, remM = REM[mk] || {}, lf = {};
+    go.forEach(function (it) { var q = remM[it.key] || {}; it.prev = q.n || 0; it.fee = it.prev >= 1 && !q.fee && it.rows.length > 0; });
     fmailUrl().then(function (url) {
       open(only ? "Fizetési emlékeztető e-mail" : "Fizetési emlékeztető minden tartozónak", function () {
         dlg.classList.add("wide");
@@ -1617,16 +1620,19 @@
         if (go.length) {
           var tot = 0; go.forEach(function (it) { tot += it.egy; });
           var srt = go.slice().sort(function (x, y) { return y.egy - x.egy; });
+          var nf = go.filter(function (it) { return it.fee; }).length;
+          lf.i = field("Késedelmi díj (Ft soronként; üres vagy 0 = nincs)", inp("text", FINFO && FINFO.lateFee ? String(FINFO.lateFee) : "", { inputmode: "numeric", placeholder: "pl. 1000" }));
+          fields.appendChild(el("p", "fnote", "A hónap 2. emlékeztetőjénél a tartozó sor(ok) tartozásához hozzáadódik. Most " + nf + " címzettnél ez a 2. levél."));
           fields.appendChild(el("p", "fsum", go.length + " levél · együtt " + ft(tot) + " tartozás" + (skip.length ? " · " + skip.length + " kimarad" : "")));
           var tb = el("table", "fmt"), th = el("thead", "", ""), hr = el("tr", "", "");
-          ["Címzett", "E-mail", "Tartozás"].forEach(function (t, i) { hr.appendChild(el("th", i === 2 ? "r" : "", t)); });
+          ["Címzett", "E-mail", "Tartozás"].concat(nf ? [""] : []).forEach(function (t, i) { hr.appendChild(el("th", i === 2 ? "r" : "", t)); });
           th.appendChild(hr); tb.appendChild(th);
           var bd = el("tbody", "", "");
           srt.forEach(function (it) {
             var tr = el("tr", "", ""), c1 = el("td", "", ""), nm = it.h.nev || ftel(it.h.tel);
             c1.appendChild(el("b", "", nm));
             if (it.nm !== (it.h.nev || "")) c1.appendChild(el("small", "", it.nm.split(" / ").filter(function (v, i, ar) { return ar.indexOf(v) === i && v !== nm; }).join(", ")));
-            tr.appendChild(c1); tr.appendChild(el("td", "em", it.h.email)); tr.appendChild(el("td", "r", it.egy > 0 ? ft(it.egy) : "–")); bd.appendChild(tr);
+            tr.appendChild(c1); tr.appendChild(el("td", "em", it.h.email)); tr.appendChild(el("td", "r", it.egy > 0 ? ft(it.egy) : "–")); if (nf) tr.appendChild(el("td", "", it.fee ? "⚠️ 2. levél: késedelmi díj" : it.prev ? "" : "1. levél")); bd.appendChild(tr);
           });
           tb.appendChild(bd); fields.appendChild(tb);
         } else fields.appendChild(el("p", "fnote", "Nincs kinek küldeni."));
@@ -1635,10 +1641,22 @@
         $("dlg-ok").textContent = go.length ? "Küldés (" + go.length + " levél)" : "Bezár";
       }, function () {
         if (!go.length) return Promise.resolve();
-        return fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ k: fid(), from: "Csikós Máté", mails: go.map(function (it) { return fmailMsg(it.h); }) }) })
+        var fee = lf.i ? Math.round(num(lf.i.value || 0)) : 0; if (!(fee > 0)) fee = 0;
+        go.forEach(function (it) { it.fv = it.fee && fee > 0 ? fee * it.rows.length : 0; });
+        return fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ k: fid(), from: "Csikós Máté", mails: go.map(function (it) { return fmailMsg(it.h, it.fv); }) }) })
           .then(function (r) { return r.json(); }).then(function (o) {
             if (!o || !o.ok) throw new Error((o && o.err) || "A küldés nem sikerült.");
-            toast(o.sent + " e-mail elküldve." + (o.errs && o.errs.length ? " Hiba: " + o.errs.join("; ") : ""), !!(o.errs && o.errs.length));
+            var bad = (o.errs && o.errs.length) ? o.errs.join(" ") : "", F = FST.F, col = fcol("fl_rows"), nrem = JSON.parse(JSON.stringify(REM)); nrem[mk] = nrem[mk] || {};
+            var ps = [];
+            go.forEach(function (it) {
+              if (bad && bad.toLowerCase().indexOf(String(it.h.email).toLowerCase()) > -1) return;   // amelyiknek nem ment ki, annak nem számít
+              var q = nrem[mk][it.key] = nrem[mk][it.key] || { n: 0 }; q.n = (q.n || 0) + 1;
+              if (it.fv > 0) { q.fee = fee; it.rows.forEach(function (r) { ps.push(F.updateDoc(F.doc(col, r.id), { tart: Math.round(fnum(r.tart) + fee) })); }); }
+            });
+            var inf = { rem: nrem }; if (fee > 0) inf.lateFee = fee; FINFO.rem = nrem; if (fee > 0) FINFO.lateFee = fee;
+            ps.push(F.setDoc(F.doc(FST.db, "perf", fid(), "fl_meta", "info"), inf, { merge: true }));
+            var nfee = go.filter(function (it) { return it.fv > 0; }).length; if (nfee) FPUBDIRTY = true;
+            return Promise.all(ps).then(function () { toast(o.sent + " e-mail elküldve." + (nfee ? " Késedelmi díj hozzáadva: " + nfee + " címzettnél." : "") + (bad ? " Hiba: " + bad : ""), !!bad); if (nfee) setTimeout(fpubSync, 1500); });
           });
       });
     }).catch(function (e) { if (e && e.message) toast(e.message, true); });
