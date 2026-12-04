@@ -140,6 +140,43 @@ function albName(a) {
   return `${f.y}. ${HO[f.m - 1]} ${f.n}. – ${t.y}. ${HO[t.m - 1]} ${t.n}.`;
 }
 const albSorted = () => [...albums].sort((a, b) => b.from.localeCompare(a.from));
+/* ---------- duplikátum-szűrés: pontos (SHA-256 a fájlra) és tartalom szerinti (dHash, átméretezve / HEIC→JPG után is egyezik) ---------- */
+let IDX = { s: {}, p: {} };   // config/kephash: s = sha → "KULCS/id", p = dHash → "KULCS/id"
+async function loadIdx() { try { const d = await Fs.getDoc(D("config", "kephash")); IDX = d.exists() ? { s: d.data().s || {}, p: d.data().p || {} } : { s: {}, p: {} }; } catch (e) {} }
+async function sha(file) { const b = await crypto.subtle.digest("SHA-256", await file.arrayBuffer()); return [...new Uint8Array(b)].slice(0, 16).map(x => x.toString(16).padStart(2, "0")).join(""); }
+function dhashOf(src) {   // 9×8 szürke kép → 64 bit (szomszédos pixelek összehasonlítása)
+  const c = document.createElement("canvas"); c.width = 9; c.height = 8; const g = c.getContext("2d", { willReadFrequently: true });
+  g.drawImage(src, 0, 0, 9, 8); const d = g.getImageData(0, 0, 9, 8).data, L = [];
+  for (let i = 0; i < 72; i++) L.push(d[i * 4] * .299 + d[i * 4 + 1] * .587 + d[i * 4 + 2] * .114);
+  let h = ""; for (let y = 0; y < 8; y++) { let nib = 0; for (let x = 0; x < 8; x++) { nib = (nib << 1) | (L[y * 9 + x] > L[y * 9 + x + 1] ? 1 : 0); if (x === 3 || x === 7) { h += nib.toString(16); nib = 0; } } }
+  return h;
+}
+const ham = (a, b) => { let n = 0; for (let i = 0; i < 16; i++) { let v = parseInt(a[i], 16) ^ parseInt(b[i], 16); while (v) { n += v & 1; v >>= 1; } } return n; };
+function findDup(h, ph) {
+  if (h && IDX.s[h]) return IDX.s[h];
+  if (ph && ham(ph, "0000000000000000") >= 6 && ham(ph, "ffffffffffffffff") >= 6)   // egyszínű / üres képnél az ujjlenyomat nem megbízható
+    for (const k in IDX.p) if (ham(k, ph) <= 4) return IDX.p[k];
+  return null;
+}
+function whereText(ref) {
+  const [key, id] = ref.split("/"); const x = LIST.find(l => l.iso === key); let t = x ? x.n : key;
+  if (cur && cur.iso === key) { const it = items.find(i => i.id === id); const a = it && albums.find(a => a.id === it.al); if (a) t += ", " + albName(a); }
+  return t;
+}
+const idxAdd = (k, h, ph, id) => { const v = k + "/" + id, s = {}, p = {}; if (h) { IDX.s[h] = v; s[h] = v; } if (ph) { IDX.p[ph] = v; p[ph] = v; } return Fs.setDoc(D("config", "kephash"), { s, p }, { merge: true }); };
+const idxDel = it => { const s = {}, p = {}; if (it.sh) { delete IDX.s[it.sh]; s[it.sh] = Fs.deleteField(); } if (it.ph) { delete IDX.p[it.ph]; p[it.ph] = Fs.deleteField(); } return (it.sh || it.ph) ? Fs.setDoc(D("config", "kephash"), { s, p }, { merge: true }).catch(() => {}) : Promise.resolve(); };
+// a korábban (ujjlenyomat nélkül) feltöltött képek pótlólagos ujjlenyomata a bélyegképből – egyszer, a háttérben
+async function backfill() {
+  for (const key of Object.keys(counts).filter(k => counts[k] > 0)) {
+    const s = await Fs.getDoc(D("config", "kepek_" + key)); if (!s.exists()) continue; const d = s.data(), its = d.items || []; let ch = false;
+    for (const it of its) { if (it.ph) continue;
+      const t = await Fs.getDoc(D("config", "kept_" + it.id)); if (!t.exists()) continue;
+      const im = new Image(); im.src = t.data().t; await im.decode().catch(() => {}); if (!im.naturalWidth) continue;
+      it.ph = dhashOf(im); ch = true; if (!IDX.p[it.ph]) await idxAdd(key, null, it.ph, it.id).catch(() => {}); }
+    if (ch && !(cur && cur.iso === key)) await Fs.setDoc(D("config", "kepek_" + key), { ...d, items: its }).catch(() => {});
+    if (ch && cur && cur.iso === key) for (const it of its) { const m = items.find(x => x.id === it.id); if (m && !m.ph) m.ph = it.ph; }
+  }
+}
 async function loadCounts() { const s = await Fs.getDoc(D("config", "kepek")); counts = s.exists() ? (s.data().c || {}) : {}; drawHave(); }
 function drawHave() {
   const l = LIST.filter(x => counts[x.iso] > 0);
@@ -212,7 +249,7 @@ function card(it, local) {
   el.querySelector(".x").addEventListener("click", async () => {
     if (!confirm("Biztosan törlöd ezt a képet?")) return;
     items = items.filter(x => x !== it); el.remove();
-    await saveList(); await Promise.all([Fs.deleteDoc(D("config", "kep_" + it.id)), Fs.deleteDoc(D("config", "kept_" + it.id))]).catch(() => {});
+    await saveList(); await Promise.all([Fs.deleteDoc(D("config", "kep_" + it.id)), Fs.deleteDoc(D("config", "kept_" + it.id)), idxDel(it)]).catch(() => {});
     drawGrid(); flash("Kép törölve.");
   });
   return el;
@@ -259,7 +296,7 @@ function szpClose(kind) {   // az éppen futó lépés lezárása: forgó ikon h
 function szpStep(text) { szpClose(); if (text) szpRow("act", '<i class="spin"></i>', text); }
 function szpGroup(idx, total, name) {   // új fájl: az előző fájl sorai egyetlen kész sorrá húzódnak össze
   szpClose(); var ul = $("sz-steps");
-  if (SZP.grp.length) { var prevName = SZP.grp[0].getAttribute("data-n") || ""; SZP.grp.forEach(function (li) { if (li.parentNode) ul.removeChild(li); }); SZP.grp = []; szpRow("sum", SZCHK, prevName); SZP.grp = []; }
+  if (SZP.grp.length) { var prevName = SZP.grp[0].getAttribute("data-n") || "", bad = SZP.grp.filter(function (li) { return li.classList.contains("err"); }).pop(); SZP.grp.forEach(function (li) { if (li.parentNode) ul.removeChild(li); }); SZP.grp = []; if (bad) szpRow("err", SZX, prevName + " – " + bad.querySelector(".tx").textContent.replace(/^.*?: (?=Ez a kép)/, "")); else szpRow("sum", SZCHK, prevName); SZP.grp = []; }
   var h = szpRow("hd", "", (total > 1 ? (idx + 1) + "/" + total + " · " : "") + name); h.setAttribute("data-n", name); h.querySelector(".ic").style.display = "none";
 }
 function szpFile(idx, total, frac, text, capFrac) { szpSet((idx + frac) / total * 100, (idx + capFrac) / total * 100); if (text) szpStep(text); }
@@ -311,12 +348,19 @@ async function upload(list, al) {
   const x = cur; let ok = 0, bad = []; uploading = true;
   try { await uploadAll(); } finally { uploading = false; }
   async function uploadAll() {
-  szpReset(); $("ust").textContent = ""; const N = list.length;
+  szpReset(); $("ust").textContent = ""; const N = list.length; let dup = 0;
   for (let i = 0; i < N; i++) {
     const f = list[i]; szpGroup(i, N, f.name);
     try {
       let src = f;
-      if (isHeic(f)) { szpFile(i, N, .02, "HEIC átalakítása JPG-re", .3); src = await normalize(f); }
+      szpFile(i, N, .01, "Ellenőrzés: fent van-e már", .05);
+      const h = await sha(f); let ref = findDup(h, null);
+      if (!ref && isHeic(f)) { szpFile(i, N, .06, "HEIC átalakítása JPG-re", .3); src = await normalize(f); }
+      let ph = null;
+      if (!ref) { const bm = await createImageBitmap(src, { imageOrientation: "from-image" }).catch(() => null); if (bm) { ph = dhashOf(bm); bm.close && bm.close(); } ref = findDup(null, ph); }
+      if (ref) { dup++; const act = $("sz-steps").querySelector("li.act"), msg = `Ez a kép már fent van (${whereText(ref)})`;
+        if (act) { const tx = act.querySelector(".tx"); tx.textContent = msg; tx.title = msg; szpClose("err"); } else szpRow("err", SZX, msg);
+        szpFile(i, N, 1, null, 1); continue; }
       szpFile(i, N, .32, "Kicsinyítés (max. 1920 px)", .5);
       const big = await shrink(src, 1920, .86, 950000), th = await shrink(src, 420, .74, 120000);
       const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7), at = new Date().toISOString();
@@ -325,12 +369,13 @@ async function upload(list, al) {
       await Fs.setDoc(D("config", "kept_" + id), { t: th.url, iso: x.iso });
       if (cur !== x) { szpEnd("err", "Közben másik országot választottál – leállítva."); return; }
       szpFile(i, N, .88, "Mentés az albumba", .98);
-      const it = { id, cap: "", w: big.w, h: big.h, at, al }; items.push(it); await saveList(); localThumb[id] = th.url; drawGrid(); ok++;
+      const it = { id, cap: "", w: big.w, h: big.h, at, al, sh: h, ph }; items.push(it); await saveList(); await idxAdd(x.iso, h, ph, id).catch(() => {}); localThumb[id] = th.url; drawGrid(); ok++;
       szpFile(i, N, 1, null, 1);
     } catch (e) { bad.push(f.name); szpClose("err"); szpRow("err", SZX, f.name + ": " + e.message); }
   }
-  if (bad.length) szpEnd(ok ? "ok" : "err", ok ? `${ok} kép feltöltve, ${bad.length} nem sikerült` : `Nem sikerült feltölteni (${bad.length} kép)`);
-  else szpEnd("ok", ok === 1 ? "1 kép feltöltve" : `${ok} kép feltöltve`);
+  const tail = (dup ? `, ${dup} már fent volt` : "") + (bad.length ? `, ${bad.length} nem sikerült` : "");
+  if (!ok) szpEnd("err", dup && !bad.length ? (dup === 1 ? "Ez a kép már fent van – nem töltöttem fel újra" : `Mind a ${dup} kép már fent van – nem töltöttem fel újra`) : `Nem sikerült feltölteni (${bad.length + dup} kép)`);
+  else szpEnd("ok", (ok === 1 ? "1 kép feltöltve" : `${ok} kép feltöltve`) + tail);
   }
 }
 $("file").addEventListener("change", e => { askDate(e.target.files); e.target.value = ""; });
@@ -341,6 +386,7 @@ drop.addEventListener("drop", e => askDate(e.dataTransfer.files));
 
 $("app").hidden = false;
 await loadCounts().catch(() => {});
+await loadIdx(); backfill().catch(() => {});
 ready();
 if (self !== top) { document.documentElement.classList.add("emb"); const s = () => { try { parent.postMessage({ embh: document.documentElement.scrollHeight }, location.origin); } catch (e) {} }; new ResizeObserver(s).observe(document.documentElement); setInterval(s, 1200); }
 </script>

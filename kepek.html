@@ -381,15 +381,20 @@ function buildHu(huIt) {
     const it = Object.assign(makePiece(rings, col, DEPTH * scale * .5, true, { line: new THREE.Color(col).lerp(MUTED_LINE, .35), lw: 1.4 }), { kind: "megye", id: n, name: n, scale });
     it.fade = 0; it.mesh.visible = false; g.flat.push(it);
   }
-  const H = DEPTH * scale * 2.6, R = DEPTH * scale * .5, mat = () => new THREE.MeshStandardMaterial({ color: col, roughness: .5, metalness: .05, emissive: new THREE.Color(col), emissiveIntensity: 0, transparent: true });
+  // város-jelölő: lapos, fehér szegélyű korong a térképen, körülötte finoman lüktető gyűrű (nem lógó gombostű)
+  const R = DEPTH * scale * .85, H = R * .4, mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: .45, metalness: .05, emissive: new THREE.Color(col), emissiveIntensity: 0, transparent: true });
   for (const [n, x, y] of HUD.varosok) {
     const id = huSlug(n), cnt = counts[id] || 0; if (cnt <= 0) continue;
-    const [wx, wz] = px2w(x, y), grp = new THREE.Group(), m1 = mat(), m2 = mat();
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(R * .28, R * .12, H, 10), m1); stem.position.y = H / 2;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(R, 18, 12), m2); head.position.y = H + R * .7;
-    const it = { kind: "city", id, name: n, scale, grp, hit: [stem, head], cmats: [m1, m2], lift: 0, fade: 0, H, R, depth: H + R * 2, anchor: new THREE.Vector3(wx, 0, wz), cont: huIt.cont };
-    stem.userData.it = head.userData.it = it;
-    grp.add(stem, head); grp.position.set(wx, -.2 + DEPTH * scale * .5, wz); grp.visible = false; scene.add(grp);
+    const [wx, wz] = px2w(x, y), grp = new THREE.Group(), m1 = mat(0xffffff), m2 = mat(col);
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.28, R * 1.28, H * .8, 32), m1); rim.position.y = H * .4;
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 32), m2); disc.position.y = H * .5 + H * .05;
+    const haloM = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+    const halo = new THREE.Mesh(new THREE.RingGeometry(R * 1.35, R * 1.75, 40), haloM); halo.rotation.x = -Math.PI / 2; halo.position.y = H * .05;
+    const hitM = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+    const hitD = new THREE.Mesh(new THREE.CylinderGeometry(R * 2.6, R * 2.6, H * 2, 16), hitM); hitD.position.y = H;   // nagyobb, láthatatlan találati felület
+    const it = { kind: "city", id, name: n, scale, grp, hit: [hitD, disc, rim], cmats: [m1, m2], halo, haloM, lift: 0, fade: 0, H, R, depth: H, anchor: new THREE.Vector3(wx, 0, wz), cont: huIt.cont, ph: Math.random() * 6 };
+    hitD.userData.it = disc.userData.it = rim.userData.it = it;
+    grp.add(halo, rim, disc, hitD); grp.position.set(wx, -.2 + DEPTH * scale * .5, wz); grp.visible = false; scene.add(grp);
     it.pin = makePin(n, col, huIt.cont.c.on, fromPin => activate(it, fromPin), it); it.pin.classList.add("hide"); setCount(it, cnt);
     g.act.push(it);
   }
@@ -402,7 +407,7 @@ async function enterHu(huIt) {
   for (const it of groups[mode.id].act) it.pin.classList.add("hide");
   for (const it of g.act) it.pin.classList.remove("hide");
   $("back").textContent = "← " + mode.name; $("sub").textContent = "Magyarország" + (g.act.length ? " – válassz várost." : " – itt még nincs feltöltött kép.");
-  $("hint").textContent = touchFirst ? "Koppints egy város tűjére, majd még egyszer a képekhez." : "A tűk azok a városok, ahol már vannak képek – kattints rá a képekhez.";
+  $("hint").textContent = touchFirst ? "Koppints egy város jelölőjére, majd még egyszer a képekhez." : "A jelölők azok a városok, ahol már vannak képek – kattints rá a képekhez.";
   if (!g.act.length) toast("Magyarország: itt még nincsenek képek.");
   aim(g.pts, true); refresh();
 }
@@ -575,11 +580,13 @@ function frame() {
       it.grp.visible = it.fade > .01; for (const m of it.cmats) { m.opacity = it.fade; m.depthWrite = it.fade > .99; }
       if (!it.grp.visible) continue;
       const gl = it === act ? 1 : 0; it.lift += (gl - it.lift) * k; const e = it.lift;
-      it.grp.position.y = -.2 + DEPTH * it.scale * .5 + e * it.H * .5; it.grp.scale.setScalar(1 + e * .35);
-      for (const m of it.cmats) m.emissiveIntensity = .25 * e;
-      if (sub) { v.copy(it.anchor); v.y = it.grp.position.y + (it.H + it.R * 2) * it.grp.scale.y + it.R; v.project(camera);
+      it.grp.position.y = -.2 + DEPTH * it.scale * .5 + e * it.H * 1.6; it.grp.scale.setScalar(1 + e * .25);
+      it.cmats[1].emissiveIntensity = .3 * e;
+      const pulse = reduce ? .5 : (t * .55 + it.ph) % 1;   // lüktető gyűrű: kifelé tágul és elhalványul
+      it.halo.scale.setScalar(1 + pulse * (1.1 + e * .6)); it.haloM.opacity = (1 - pulse) * (.45 + .35 * e) * it.fade;
+      if (sub) { v.copy(it.anchor); v.y = it.grp.position.y + it.H * 1.2 * it.grp.scale.y; v.project(camera);
         it._sx = (v.x * .5 + .5) * r.width; it._sy = (-v.y * .5 + .5) * r.height;
-        it.pin.style.transform = `translate(${it._sx.toFixed(1)}px, ${it._sy.toFixed(1)}px) translate(-50%, -100%)`; }
+        it.pin.style.transform = `translate(${it._sx.toFixed(1)}px, ${(it._sy - 14).toFixed(1)}px) translate(-50%, -100%)`; }
     }
   }
   placeGal();
