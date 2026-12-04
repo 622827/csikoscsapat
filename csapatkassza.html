@@ -1580,11 +1580,11 @@
     if (!h.email) return { err: (h.nev || ftel(h.tel)) + ": nincs e-mail cím" };
     return { h: h, nm: nm };
   }
-  function fmailMsg(h, fee) {
+  function fmailMsg(h, fee, first, rate) {
     var ws = String(h.nev || "").trim().split(/\s+/).filter(Boolean);   // megszólítás: az utolsó szó, a "nagyi, anya, asszisztense…" jellegű utótagok nélkül, nagybetűvel
     while (ws.length > 1 && /^(asszisztense|asszisztens|anya|anyu|anyuka|mama|papa|nagyi|apa|apu|net|iroda)$/i.test(ws[ws.length - 1])) ws.pop();
     var fn = ws.pop() || ""; fn = fn.charAt(0).toUpperCase() + fn.slice(1);
-    return { to: h.email, subject: "Emlékeztető: flotta díjbefizetés", body: "Szia" + (fn ? " " + fn : "") + "!\n\nA nyilvántartásunk szerint elmaradásod van a flottás telefonszámod díjának befizetésével. Hogy pontosan mennyi, és hová kell utalni, itt tudod megnézni:\n" + new URL("flotta-fizetes.html", location.href).href + "\n\nHa időközben már rendezted, kérlek, tekintsd tárgytalannak ezt a levelet." + (fee > 0 ? "\n\nMivel ez már a második emlékeztető ebben a hónapban, " + fee.toLocaleString("hu-HU") + " Ft késedelmi díjat számoltunk fel; ez is látszik a fenti oldalon." : "") + "\n\nKöszönöm!\nCsikós Máté" };
+    return { to: h.email, subject: "Emlékeztető: flotta díjbefizetés", body: "Szia" + (fn ? " " + fn : "") + "!\n\nA nyilvántartásunk szerint elmaradásod van a flottás telefonszámod díjának befizetésével. Hogy pontosan mennyi, és hová kell utalni, itt tudod megnézni:\n" + new URL("flotta-fizetes.html", location.href).href + "\n\nHa időközben már rendezted, kérlek, tekintsd tárgytalannak ezt a levelet." + (fee > 0 ? "\n\nMivel a 7 napos fizetési határidő lejárt, felszámoltuk a késedelmi díjat: " + fee.toLocaleString("hu-HU") + " Ft (" + (rate || 1000).toLocaleString("hu-HU") + " Ft számonként / készülékenként). Ez már benne van a fenti oldalon látható összegben." : first ? "\n\nA fizetési határidő 7 nap. Ha addig nem érkezik meg a befizetés, számonként / készülékenként " + (rate || 1000).toLocaleString("hu-HU") + " Ft késedelmi díjat számolunk fel." : "") + "\n\nKöszönöm!\nCsikós Máté" };
   }
   function fmailUrl() {
     var u = String((FINFO && FINFO.mailUrl) || "").trim(); if (u) return Promise.resolve(u);
@@ -1607,7 +1607,7 @@
     fams.forEach(function (g) {
       var egy = 0; g.rows.forEach(function (r) { egy += r.egy; }); egy = Math.round(egy); if (egy <= 0 && !only) return;
       var hd = fhead(g); if (hd.err) { skip.push(hd.err); return; }
-      var k = hd.h.email.toLowerCase(), dr = g.rows.filter(function (r) { return !r._dev && r.id && r.egy > 0; });
+      var k = hd.h.email.toLowerCase(), dr = g.rows.filter(function (r) { return r.id && r.egy > 0; });
       if (seen[k]) { seen[k].egy += egy; seen[k].rows = seen[k].rows.concat(dr); return; }
       seen[k] = { h: hd.h, nm: hd.nm, egy: egy, rows: dr, key: k }; go.push(seen[k]);
     });
@@ -1621,8 +1621,8 @@
           var tot = 0; go.forEach(function (it) { tot += it.egy; });
           var srt = go.slice().sort(function (x, y) { return y.egy - x.egy; });
           var nf = go.filter(function (it) { return it.fee; }).length;
-          lf.i = field("Késedelmi díj (Ft soronként; üres vagy 0 = nincs)", inp("text", FINFO && FINFO.lateFee ? String(FINFO.lateFee) : "", { inputmode: "numeric", placeholder: "pl. 1000" }));
-          fields.appendChild(el("p", "fnote", "A hónap 2. emlékeztetőjénél a tartozó sor(ok) tartozásához hozzáadódik. Most " + nf + " címzettnél ez a 2. levél."));
+          lf.i = field("Késedelmi díj (Ft számonként / készülékenként; 0 = nincs)", inp("text", FINFO && FINFO.lateFee ? String(FINFO.lateFee) : "1000", { inputmode: "numeric", placeholder: "pl. 1000" }));
+          fields.appendChild(el("p", "fnote", "A hónap 2. emlékeztetőjénél a tartozó számok és készülékek tartozásához hozzáadódik; az 1. levélben a 7 napos határidőről értesítjük őket. Most " + nf + " címzettnél ez a 2. levél."));
           fields.appendChild(el("p", "fsum", go.length + " levél · együtt " + ft(tot) + " tartozás" + (skip.length ? " · " + skip.length + " kimarad" : "")));
           var tb = el("table", "fmt"), th = el("thead", "", ""), hr = el("tr", "", "");
           ["Címzett", "E-mail", "Tartozás"].concat(nf ? [""] : []).forEach(function (t, i) { hr.appendChild(el("th", i === 2 ? "r" : "", t)); });
@@ -1643,7 +1643,7 @@
         if (!go.length) return Promise.resolve();
         var fee = lf.i ? Math.round(num(lf.i.value || 0)) : 0; if (!(fee > 0)) fee = 0;
         go.forEach(function (it) { it.fv = it.fee && fee > 0 ? fee * it.rows.length : 0; });
-        return fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ k: fid(), from: "Csikós Máté", mails: go.map(function (it) { return fmailMsg(it.h, it.fv); }) }) })
+        return fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ k: fid(), from: "Csikós Máté", mails: go.map(function (it) { return fmailMsg(it.h, it.fv, !it.prev, fee || 1000); }) }) })
           .then(function (r) { return r.json(); }).then(function (o) {
             if (!o || !o.ok) throw new Error((o && o.err) || "A küldés nem sikerült.");
             var bad = (o.errs && o.errs.length) ? o.errs.join(" ") : "", F = FST.F, col = fcol("fl_rows"), nrem = JSON.parse(JSON.stringify(REM)); nrem[mk] = nrem[mk] || {};
