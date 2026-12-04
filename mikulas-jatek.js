@@ -6,39 +6,29 @@
   "use strict";
   const ADMIN = !!window.MK_ADMIN;
   const DEMO = /[?&]demo=1\b/.test(location.search);
-  const GOAL = 30, KEY = 15, COLS = 11;
+  const GOAL = 50, KEY = 25, COLS = 9;
   const V = "https://www.gstatic.com/firebasejs/10.14.1/";
 
   /* ---------- A pálya (mindkét csapatnál ugyanaz, hogy igazságos legyen) ---------- */
   // k: c = szaloncukor (who: dobo | csapat | mind), up/down = ugrás (to), again = ráadás dobás, trap = a másik csapat visszalép (n), key, goal
   const FIELDS = [];
-  const set = (i, o) => { FIELDS[i] = o; };
+  const C1 = n => ({ k: "c", who: "dobo", n, ic: "🍬", t: n === 1 ? "Szaloncukor a hóban!" : n === 2 ? "Két szaloncukor!" : "Teli zsák!", d: "A dobó kap " + n + " szaloncukrot." });
+  const CC = { k: "c", who: "csapat", n: 1, ic: "🎁", t: "Ajándékcsomag!", d: "Az egész csapat kap 1-1 szaloncukrot." };
+  const CM = { k: "c", who: "mind", n: 1, ic: "✨", t: "Karácsonyi csoda!", d: "MINDENKI kap 1 szaloncukrot – mindkét csapat." };
+  const AG = { k: "again", ic: "🎲", t: "Ráadás!", d: "Még egy dobás jár, időpont nélkül." };
+  const UP = to => ({ k: "up", to, ic: "🦌", t: "Rénszarvas-fuvar!", d: "Előre a " + to + ". mezőre." });
+  const DN = (to, big) => ({ k: "down", to, ic: big ? "🌪️" : "🌨️", t: big ? "Nagy hóvihar!" : "Hóvihar!", d: "Vissza a " + to + ". mezőre." });
+  const TR = n => ({ k: "trap", n, ic: "🪤", t: n > 2 ? "Nagy csapda!" : "Csapdát állítottatok!", d: "A másik csapat " + n + " mezőt visszacsúszik." });
   for (let i = 0; i <= GOAL; i++) FIELDS[i] = { k: "", ic: "" };
-  set(0, { k: "start", ic: "💥", t: "Start" });
-  set(1, { k: "c", who: "dobo", n: 1, ic: "🍬", t: "Szaloncukor a hóban!", d: "A dobó kap 1 szaloncukrot." });
-  set(3, { k: "up", to: 7, ic: "🦌", t: "Rénszarvas-fuvar!", d: "Előre a 7. mezőre." });
-  set(4, { k: "c", who: "csapat", n: 1, ic: "🎁", t: "Ajándékcsomag!", d: "Az egész csapat kap 1-1 szaloncukrot." });
-  set(6, { k: "again", ic: "🎲", t: "Ráadás!", d: "Még egy dobás jár, időpont nélkül." });
-  set(7, { k: "c", who: "dobo", n: 2, ic: "🍬", t: "Két szaloncukor!", d: "A dobó kap 2 szaloncukrot." });
-  set(8, { k: "down", to: 4, ic: "🌨️", t: "Hóvihar!", d: "Vissza a 4. mezőre." });
-  set(9, { k: "trap", n: 2, ic: "🪤", t: "Csapdát állítottatok!", d: "A másik csapat 2 mezőt visszacsúszik." });
-  set(10, { k: "c", who: "mind", n: 1, ic: "✨", t: "Karácsonyi csoda!", d: "MINDENKI kap 1 szaloncukrot – mindkét csapat." });
-  set(12, { k: "up", to: 14, ic: "🦌", t: "Rénszarvas-fuvar!", d: "Előre a 14. mezőre." });
-  set(13, { k: "c", who: "dobo", n: 3, ic: "🍬", t: "Teli zsák!", d: "A dobó kap 3 szaloncukrot." });
-  set(KEY, { k: "key", ic: "⭐", t: "", d: "" });
-  set(16, { k: "c", who: "dobo", n: 1, ic: "🍬", t: "Szaloncukor a hóban!", d: "A dobó kap 1 szaloncukrot." });
-  set(18, { k: "again", ic: "🎲", t: "Ráadás!", d: "Még egy dobás jár, időpont nélkül." });
-  set(19, { k: "down", to: 16, ic: "🌨️", t: "Hóvihar!", d: "Vissza a 16. mezőre." });
-  set(20, { k: "c", who: "mind", n: 1, ic: "✨", t: "Karácsonyi csoda!", d: "MINDENKI kap 1 szaloncukrot – mindkét csapat." });
-  set(21, { k: "up", to: 24, ic: "🦌", t: "Rénszarvas-fuvar!", d: "Előre a 24. mezőre." });
-  set(22, { k: "trap", n: 2, ic: "🪤", t: "Csapdát állítottatok!", d: "A másik csapat 2 mezőt visszacsúszik." });
-  set(23, { k: "c", who: "csapat", n: 1, ic: "🎁", t: "Ajándékcsomag!", d: "Az egész csapat kap 1-1 szaloncukrot." });
-  set(25, { k: "c", who: "dobo", n: 2, ic: "🍬", t: "Két szaloncukor!", d: "A dobó kap 2 szaloncukrot." });
-  set(26, { k: "down", to: 20, ic: "🌪️", t: "Nagy hóvihar!", d: "Vissza a 20. mezőre." });
-  set(27, { k: "again", ic: "🎲", t: "Ráadás!", d: "Még egy dobás jár, időpont nélkül." });
-  set(28, { k: "c", who: "dobo", n: 3, ic: "🍬", t: "Teli zsák!", d: "A dobó kap 3 szaloncukrot." });
-  set(29, { k: "trap", n: 3, ic: "🪤", t: "Nagy csapda!", d: "A másik csapat 3 mezőt visszacsúszik." });
-  set(GOAL, { k: "goal", ic: "🛷", t: "Cél" });
+  FIELDS[0] = { k: "start", ic: "💥", t: "Start" };
+  Object.assign(FIELDS, {
+    1: C1(1), 3: UP(8), 4: CC, 6: AG, 7: C1(2), 9: DN(5), 10: CM, 11: TR(2), 13: C1(1), 14: UP(19), 15: C1(3), 16: DN(12),
+    17: AG, 18: CC, 20: TR(2), 21: C1(2), 22: DN(17), 23: CM,
+    26: C1(1), 27: UP(33), 28: CC, 30: AG, 31: DN(26), 32: C1(2), 34: TR(2), 35: CM, 36: DN(29), 37: C1(1), 38: UP(43), 39: AG,
+    40: CC, 41: C1(3), 42: TR(3), 44: DN(35, 1), 45: C1(2), 46: AG, 47: CM, 48: DN(40, 1), 49: TR(3)
+  });
+  FIELDS[KEY] = { k: "key", ic: "⭐", t: "", d: "" };
+  FIELDS[GOAL] = { k: "goal", ic: "🛷", t: "Cél" };
 
   const TEAM = [
     { cls: "m", tok: "🎅", keyIc: "🪽", keyT: "Megvan a szán szárnya!", keyS: "Szárny", goalT: "A Mikulás hazarepült!", goalD: "Megmenekült a karácsony! 🎄", def: "Mikulás csapat" },
@@ -165,13 +155,13 @@
   .mk-live i{width:9px;height:9px;border-radius:50%;background:#f0b429;display:inline-block}
   .mk-live.ok i{background:#3ddc84;box-shadow:0 0 8px #3ddc84} .mk-live.bad i{background:#ff5c6c}
   .mk-main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,25vw,440px);gap:14px;padding:0 18px 14px;min-height:0}
-  .mk-boards{display:grid;grid-template-rows:1fr 1fr;gap:12px;min-height:0}
   .mk-board{position:relative;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:6px 10px 4px;display:flex;flex-direction:column;min-height:0;transition:border-color .3s,box-shadow .3s}
-  .mk-board.m{border-color:rgba(214,36,63,.55)} .mk-board.g{border-color:rgba(31,163,86,.55)}
-  .mk-board.act.m{box-shadow:0 0 0 3px var(--red),0 0 40px rgba(214,36,63,.45)} .mk-board.act.g{box-shadow:0 0 0 3px var(--green),0 0 40px rgba(31,163,86,.45)}
-  .mk-bh{display:flex;align-items:center;gap:10px;font-weight:700;font-size:clamp(15px,1.5vw,24px)}
+  .mk-board.act0{box-shadow:0 0 0 3px var(--red),0 0 40px rgba(214,36,63,.45)} .mk-board.act1{box-shadow:0 0 0 3px var(--green),0 0 40px rgba(31,163,86,.45)}
+  .mk-bh{display:flex;align-items:center;justify-content:center;gap:18px;font-weight:700;font-size:clamp(15px,1.5vw,26px);flex-wrap:wrap;padding:4px 0}
+  .mk-bh .tm{display:flex;align-items:center;gap:10px;padding:4px 14px;border-radius:999px;background:rgba(255,255,255,.05)}
+  .mk-bh .vs{color:var(--mut);font-size:.8em}
   .mk-bh .dot{width:14px;height:14px;border-radius:50%} .m .dot{background:var(--red)} .g .dot{background:var(--green)}
-  .mk-bh .pos{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mut);font-weight:600}
+  .mk-bh .pos{font-variant-numeric:tabular-nums;color:var(--mut);font-weight:600}
   .mk-bh .pos b{color:var(--ink)}
   .mk-bh .kb{font-size:.8em;padding:2px 10px;border-radius:999px;border:1px dashed var(--gold);color:var(--gold);opacity:.45}
   .mk-bh .kb.on{opacity:1;border-style:solid;background:rgba(247,201,72,.15)}
@@ -266,14 +256,15 @@
   #mk-gate .mk-ovc button{font:inherit;font-weight:800;font-size:18px;padding:12px 22px;border-radius:999px;border:0;background:var(--gold);color:#1b1400;cursor:pointer;margin-top:10px}
   @media (max-width:1000px){
     body.tv{overflow:auto} body.tv .mk{height:auto}
-    .mk-main{grid-template-columns:1fr} .mk-boards{grid-template-rows:auto auto} .mk-board svg{height:auto}
+    .mk-main{grid-template-columns:1fr} .mk-board svg{height:auto}
     .mk-ctrl{grid-template-columns:1fr}
     .mk-log{max-height:none}
   }`;
 
   /* ---------- Tábla (SVG) ---------- */
+  function tokXY(i, t) { const p = nodeXY(i); return { x: p.x + (t ? 17 : -17), y: p.y + (t ? 6 : -6) }; }
   function nodeXY(i) { const r = Math.floor(i / COLS), c = i % COLS, col = r % 2 ? COLS - 1 - c : c; return { x: 58 + col * 98, y: 56 + r * 106 }; }
-  function boardSVG(t) {
+  function boardSVG() {
     let d = "", p0 = nodeXY(0); d = "M" + p0.x + " " + p0.y;
     for (let i = 1; i <= GOAL; i++) {
       const a = nodeXY(i - 1), b = nodeXY(i);
@@ -285,11 +276,11 @@
       if (f.k !== "up" && f.k !== "down") return;
       const a = nodeXY(i), b = nodeXY(f.to), up = f.k === "up";
       const mx = (a.x + b.x) / 2, my = Math.min(a.y, b.y) - (a.y === b.y ? 46 : 10), col = up ? "#6be39a" : "#8fd3ff";
-      arcs += `<path d="M${a.x} ${a.y} Q${mx} ${my} ${b.x} ${b.y}" fill="none" stroke="${col}" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round" opacity=".85" marker-end="url(#ar${up ? "u" : "d"}${t})"/>`;
+      arcs += `<path d="M${a.x} ${a.y} Q${mx} ${my} ${b.x} ${b.y}" fill="none" stroke="${col}" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round" opacity=".85" marker-end="url(#ar${up ? "u" : "d"})"/>`;
     });
     let nodes = "";
     for (let i = 0; i <= GOAL; i++) {
-      const p = nodeXY(i), f = fieldOf(i, t);
+      const p = nodeXY(i), f = FIELDS[i];
       const r = i === GOAL ? 42 : i === KEY ? 38 : 33;
       let fill = "#16345f", stroke = "rgba(255,255,255,.35)";
       if (f.k === "c") { fill = "#5b1a3a"; stroke = "#ff9ab0"; }
@@ -302,24 +293,24 @@
       nodes += `<g class="nd" data-i="${i}">`;
       if (i === KEY) nodes += `<circle class="mk-keyring" cx="${p.x}" cy="${p.y}" r="${r + 9}" fill="none" stroke="#f7c948" stroke-width="3" stroke-dasharray="6 6"/>`;
       nodes += `<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="3"/>`;
-      if (f.ic) nodes += `<text x="${p.x}" y="${p.y + (i === GOAL ? 13 : 11)}" text-anchor="middle" font-size="${i === GOAL ? 38 : 30}">${f.ic}</text>`;
+      if (i === KEY) nodes += `<text x="${p.x - 15}" y="${p.y + 9}" text-anchor="middle" font-size="24">${TEAM[0].keyIc}</text><text x="${p.x + 15}" y="${p.y + 9}" text-anchor="middle" font-size="24">${TEAM[1].keyIc}</text>`;
+      else if (f.ic) nodes += `<text x="${p.x}" y="${p.y + (i === GOAL ? 13 : 11)}" text-anchor="middle" font-size="${i === GOAL ? 38 : 30}">${f.ic}</text>`;
       if (i > 0) nodes += `<text x="${p.x - r + 4}" y="${p.y - r + 12}" font-size="15" font-weight="800" fill="#fff" stroke="#061428" stroke-width="4" paint-order="stroke">${i}</text>`;
       nodes += `</g>`;
     }
-    const tp = nodeXY(0), T = TEAM[t];
-    return `<svg viewBox="0 0 1100 330" preserveAspectRatio="xMidYMid meet" aria-label="${esc(T.def)} tábla">
+    const tok = t => { const p = tokXY(0, t); return `<g class="tok tok${t}" transform="translate(${p.x} ${p.y})" filter="url(#sh)">
+        <circle r="25" fill="${t ? "#1fa356" : "#d6243f"}" stroke="#fff" stroke-width="4"/>
+        <text y="10" text-anchor="middle" font-size="29">${TEAM[t].tok}</text></g>`; };
+    const r = Math.floor(GOAL / COLS) + 1, H = 56 * 2 + (r - 1) * 106;
+    return `<svg viewBox="0 0 ${58 * 2 + (COLS - 1) * 98} ${H}" preserveAspectRatio="xMidYMid meet" aria-label="Játéktábla">
       <defs>
-        <marker id="aru${t}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6be39a"/></marker>
-        <marker id="ard${t}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8fd3ff"/></marker>
-        <filter id="sh${t}" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-opacity=".55"/></filter>
+        <marker id="aru" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6be39a"/></marker>
+        <marker id="ard" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8fd3ff"/></marker>
+        <filter id="sh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-opacity=".55"/></filter>
       </defs>
       <path d="${d}" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
       <path d="${d}" fill="none" stroke="rgba(244,248,255,.55)" stroke-width="5" stroke-dasharray="1 12" stroke-linecap="round"/>
-      ${arcs}${nodes}
-      <g class="tok" transform="translate(${tp.x} ${tp.y})" filter="url(#sh${t})">
-        <circle r="27" fill="${t ? "#1fa356" : "#d6243f"}" stroke="#fff" stroke-width="4"/>
-        <text y="11" text-anchor="middle" font-size="31">${T.tok}</text>
-      </g>
+      ${arcs}${nodes}${tok(1)}${tok(0)}
     </svg>`;
   }
 
@@ -346,12 +337,11 @@
       </header>
       ${ADMIN ? `<section class="mk-ctrl" id="mk-ctrl"></section>` : ""}
       <main class="mk-main">
-        <section class="mk-boards">
-          ${[0, 1].map(t => `<div class="mk-board ${TEAM[t].cls}" id="mk-b${t}">
-            <div class="mk-bh"><span class="dot"></span><span class="nm" id="mk-n${t}">${esc(TEAM[t].def)}</span>
+        <section class="mk-board" id="mk-board">
+          <div class="mk-bh">${[0, 1].map(t => `<span class="tm ${TEAM[t].cls}"><span class="dot"></span><span class="nm" id="mk-n${t}">${esc(TEAM[t].def)}</span>
               <span class="kb" id="mk-k${t}">${TEAM[t].keyIc} ${TEAM[t].keyS}</span>
-              <span class="pos">mező: <b id="mk-p${t}">0</b> / ${GOAL}</span></div>
-            ${boardSVG(t)}</div>`).join("")}
+              <span class="pos"><b id="mk-p${t}">0</b>/${GOAL}</span></span>`).join('<span class="vs">vs</span>')}</div>
+          ${boardSVG()}
         </section>
         <aside class="mk-side">
           <div class="mk-card"><h3>Utolsó dobás</h3><div class="mk-last" id="mk-last"><span class="mk-empty">Még nem dobott senki.</span></div></div>
@@ -370,9 +360,9 @@
       <p>Az ajándékosztás után a Mikulás hazafelé repült, amikor a <b>Grinch hógolyóágyúval</b> lelőtte a szánját. A szán lezuhant, leszakadt a <b>szárnya</b>, a rénszarvasok szétszéledtek.</p>
       <p>A <b style="color:#ff8fa0">Mikulás-csapatnak</b> egy óra alatt meg kell találnia a szárnyat, és vissza kell jutnia a szánhoz. A <b style="color:#6be39a">Grinch-csapat</b> közben a szán kulcsát keresi, hogy előbb érjen oda, és ellopja.</p>
       <div class="mk-rules">
-        <div><b>📞</b>Minden lekötött időpont = egy dobás a csapatodnak.</div>
-        <div><b>⭐</b>A 15. mező kötelező megálló: ott van a szárny, illetve a kulcs. Nélküle nincs továbbjutás.</div>
-        <div><b>🛷</b>Aki előbb ér a 30. mezőre, nyer. Ha lejár az idő, az nyer, aki előrébb jár.</div>
+        <div><b>📞</b>Minden lekötött időpont = egy dobás a csapatodnak. Közös pályán versenyeztek.</div>
+        <div><b>⭐</b>A ${KEY}. mező kötelező megálló: ott van a szárny, illetve a kulcs. Nélküle nincs továbbjutás.</div>
+        <div><b>🛷</b>Aki előbb ér az ${GOAL}. mezőre, nyer. Ha lejár az idő, az nyer, aki előrébb jár.</div>
         <div><b>🍬</b>Szaloncukor-mezők: néha a dobó kap, néha az egész csapat, néha mindenki.</div>
         <div><b>🦌</b>Rénszarvas = előreugrás, <b>🌨️</b> hóvihar = visszacsúszás.</div>
         <div><b>🪤</b>Csapda: a másik csapat csúszik vissza. <b>🎲</b> Ráadás: még egy dobás.</div>
@@ -397,10 +387,11 @@
   }
   function toast(t, ok) { const d = $("#mk-toast"); d.textContent = t; d.className = ok ? "ok" : ""; d.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => { d.style.display = "none"; }, 5000); }
 
-  function setTok(t, i) { tokPos[t] = i; const p = nodeXY(i); $("#mk-b" + t + " .tok").setAttribute("transform", `translate(${p.x} ${p.y})`); }
+  function setTok(t, i) { tokPos[t] = i; const p = tokXY(i, t); $(".tok" + t).setAttribute("transform", `translate(${p.x} ${p.y})`); }
   function hop(t, to, dur, h) {
     return new Promise(res => {
-      const a = nodeXY(tokPos[t]), b = nodeXY(to), g = $("#mk-b" + t + " .tok"), t0 = performance.now();
+      const a = tokXY(tokPos[t], t), b = tokXY(to, t), g = $(".tok" + t), t0 = performance.now();
+      g.parentNode.appendChild(g);
       (function fr(now) {
         const k = Math.min(1, (now - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
         const x = a.x + (b.x - a.x) * e, y = a.y + (b.y - a.y) * e - Math.sin(Math.PI * k) * (h || 26);
@@ -438,7 +429,7 @@
   async function animate(e) {
     const res = step(disp, e); if (res.skip) return;
     const t = res.t, cls = TEAM[t].cls, nm = res.n || "A dobó";
-    [0, 1].forEach(i => $("#mk-b" + i).classList.toggle("act", i === t));
+    $("#mk-board").classList.toggle("act0", t === 0); $("#mk-board").classList.toggle("act1", t === 1);
     await rollDice(res.r, res.n || (res.b ? "Ráadás dobás" : "Dobás"), t, res.real);
     for (const i of res.path) { SND.tick(); await hop(t, i, 300, 26); }
     if (res.stop) await pop("✋", "Állj! Kötelező megálló", TEAM[t].keyT, "", cls, 1700);
@@ -474,7 +465,7 @@
       }
     } catch (err) { console.warn(err); }
     busy = false;
-    [0, 1].forEach(i => $("#mk-b" + i).classList.remove("act"));
+    $("#mk-board").classList.remove("act0", "act1");
     renderPanels(); renderOverlays();
   }
 
@@ -574,7 +565,7 @@
       if (FX.parts.length) requestAnimationFrame(fr); else { FX.run = false; x.clearRect(0, 0, c.width, c.height); }
     })();
   }
-  function burst(t) { const b = $("#mk-b" + t).getBoundingClientRect(); confetti(140, b.left + b.width / 2, b.top + b.height / 2); }
+  function burst(t) { const b = $(".tok" + t).getBoundingClientRect(); confetti(140, b.left + b.width / 2, b.top + b.height / 2); }
 
   /* ---------- Tárolás: Firestore vagy helyi próba ---------- */
   const store = { ref: null, Fs: null, db: null };
