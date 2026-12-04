@@ -25,6 +25,10 @@ Statikus oldal (GitHub Pages, `main` → éles, kb. 1–2 perc), build nincs. Mi
 - Az OVB vezetői jutaléklista xlsx-ét az admin tölti fel (a jelszavas fájlt a böngésző fejti vissza), a motor a táblázat **saját képleteivel** számol (HyperFormula). A feldolgozott lista **titkosítva** (AES-GCM, „lista jelszava”) a Firestore `config/jutlista` + `config/jutlista_N` dokumentumokban van; a kulcsot a böngésző a `localStorage`-ban tartja. Top 5: `config/jutstat`.
 - Új havi lista: admin → Különbözetszámoló → „Új lista feltöltése”. A jutaléklistát **soha ne tedd a repóba**.
 
+## Képek (`kepek.html`, feltöltés: `kepek-szerk.html` admin csempe)
+- 3D térkép (Three.js); kontinensre kattintva ráközelít, csak a képpel rendelkező országok választhatók. Országhatárok: `kepek-orszagok.json` (ISO3 → magyar név, kontinens, vetített körvonal; Natural Earth 50m, a `kepek.html` vetítésével).
+- Firestore: `config/kepek` (`c`: ISO3 → képszám), `config/kepek_<ISO3>` (képlista), `config/kept_<id>` (bélyegkép), `config/kep_<id>` (kép, ≤1920 px JPEG data URL). A `config` nyilvánosan olvasható.
+
 ## Egyéb
 - `teljesitmeny-szerk.html` és a `feladatok-*.html` változatok ugyanazt a kódot használják: módosításnál nézd meg, melyikben kell még.
 - Az oldalak statikus fájljai **nyilvánosak**, a jelszókérő csak a felületet takarja: **soha ne tegyél a repóba jelszót, tokent, bankszámlaszámot, munkatársak teljesítményadatait**.

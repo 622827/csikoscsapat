@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<script>window.CSK_HOLD = true;</script>
+<script src="toltes.js?v=5"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Képek feltöltése</title>
+<style>
+  :root { --bg:#ffffff; --ink:#003366; --muted:#336699; --accent:#003366; --on-accent:#ffffff; --track:#e5e5e5; --card:#f0f3f7; --line:#c3cadb; --inp:#ffffff; --bd:#9aa3b8; --err:#b3261e; --ok:#0b7a4a; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#001f3d; --ink:#ffffff; --muted:#99bbdd; --accent:#ff99cc; --on-accent:#001f3d; --track:#00305a; --card:#003366; --line:#2b5686; --inp:#00284d; --bd:#4a76a8; --err:#ff8da1; --ok:#7fe0b0; } }
+  html.emb { color-scheme: normal !important; } html.emb, html.emb body { background: transparent !important; } html.emb body::before { display: none !important; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Instrument Sans",system-ui,sans-serif; padding:24px 16px 48px; }
+  html.emb body { padding-top:6px; }
+  main { max-width:1100px; margin:0 auto; }
+  h2 { font-size:1.2rem; margin:0 0 4px; } .h { color:var(--muted); font-size:.92rem; margin:0 0 12px; }
+  .panel { background:var(--card); border:3px solid var(--line); border-radius:16px; padding:14px 16px; margin-bottom:16px; }
+  input, button { font:inherit; padding:8px 10px; border-radius:8px; border:1px solid var(--bd); background:var(--inp); color:var(--ink); }
+  input:focus-visible, button:focus-visible { outline:3px solid var(--accent); outline-offset:1px; }
+  button { cursor:pointer; font-weight:700; background:var(--accent); color:var(--on-accent); border:0; } button.s { background:var(--track); color:var(--ink); font-weight:600; }
+  .st { color:var(--muted); font-size:.88rem; min-height:1.2em; } .err { color:var(--err); font-weight:600; } .okt { color:var(--ok); font-weight:600; }
+  .search { position:relative; max-width:520px; }
+  .search input { width:100%; padding:11px 14px; font-size:1rem; border-radius:12px; }
+  .dd { position:absolute; z-index:20; left:0; right:0; top:calc(100% + 6px); max-height:340px; overflow:auto; background:var(--inp); border:1px solid var(--bd); border-radius:12px; box-shadow:0 12px 32px rgba(0,20,50,.22); padding:6px; }
+  .dd[hidden] { display:none; }
+  .opt { display:flex; justify-content:space-between; gap:12px; padding:8px 10px; border-radius:8px; cursor:pointer; } .opt small { color:var(--muted); } .opt.on, .opt:hover { background:var(--card); }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; } .chips > span { font-size:.78rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; align-self:center; }
+  .chip { padding:6px 12px; border-radius:999px; border:1px solid var(--bd); background:var(--inp); color:var(--ink); font-weight:600; font-size:.88rem; }
+  .chip small { color:var(--muted); font-weight:700; margin-left:4px; }
+  .drop { display:block; border:2px dashed var(--bd); border-radius:14px; padding:22px; text-align:center; color:var(--muted); cursor:pointer; }
+  .drop.in { border-color:var(--accent); color:var(--ink); }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:12px; margin-top:12px; }
+  .card { background:var(--inp); border:1px solid var(--line); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
+  .card .ph { aspect-ratio:4/3; background:var(--track); position:relative; } .card img { width:100%; height:100%; object-fit:cover; display:block; }
+  .card .ph .x { position:absolute; right:6px; top:6px; background:rgba(0,0,0,.55); color:#fff; border-radius:999px; padding:3px 10px; font-size:.8rem; }
+  .card input { border:0; border-top:1px solid var(--line); border-radius:0; font-size:.88rem; }
+  .card .pr { position:absolute; inset:auto 0 0 0; height:4px; background:var(--accent); transform-origin:left; }
+  .card.up { opacity:.75; }
+</style>
+</head>
+<body>
+<main>
+  <div id="gate" class="st" hidden>Lépj be a menüsorban adminként Google-fiókkal, utána itt tölthetsz fel képeket.</div>
+  <div id="app" hidden>
+    <section class="panel">
+      <h2>Képek feltöltése országonként</h2>
+      <p class="h">Válaszd ki az országot, és húzd be a képeket. Feltöltés előtt a böngésző lekicsinyíti őket (max. 1920 px), így gyorsan betöltődnek. A Képek oldalon csak azok az országok választhatók, ahol van kép.</p>
+      <div class="search">
+        <input id="q" type="search" placeholder="Ország keresése, pl. „Olasz”" role="combobox" aria-expanded="false" aria-controls="dd" autocomplete="off">
+        <div class="dd" id="dd" role="listbox" hidden></div>
+      </div>
+      <div class="chips" id="have"></div>
+    </section>
+    <section class="panel" id="cpanel" hidden>
+      <h2 id="ct"></h2>
+      <p class="h" id="cs"></p>
+      <label class="drop" id="drop"><input id="file" type="file" accept="image/*" multiple class="sr">Húzd ide a képeket, vagy <u>kattints a kiválasztáshoz</u> (több is lehet)</label>
+      <p class="st" id="ust"></p>
+      <div class="grid" id="grid"></div>
+    </section>
+  </div>
+</main>
+<script type="module">
+const $ = id => document.getElementById(id);
+const ready = () => { try { window.CSKREADY && window.CSKREADY(); } catch (e) {} };
+await new Promise(r => { (function w() { if (window.CSK && window.CSK.ready) r(); else setTimeout(w, 100); })(); });
+const C = await window.CSK.ready;
+if (!C || !C.isAdmin) { $("gate").hidden = false; ready(); throw new Error("nem admin"); }
+const { db, Fs } = C;
+const D = (...p) => Fs.doc(db, ...p);
+const CONT = { eu: "Európa", as: "Ázsia", af: "Afrika", na: "Észak-Amerika", sa: "Dél-Amerika", oc: "Óceánia", an: "Antarktisz", ru: "Oroszország", gl: "Grönland" };
+const ORSZ = await fetch("kepek-orszagok.json?v=1").then(r => r.json());
+const LIST = Object.entries(ORSZ).map(([iso, o]) => ({ iso, n: o.n, c: o.c })).sort((a, b) => a.n.localeCompare(b.n, "hu"));
+const norm = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+let counts = {}, cur = null, items = [];
+async function loadCounts() { const s = await Fs.getDoc(D("config", "kepek")); counts = s.exists() ? (s.data().c || {}) : {}; drawHave(); }
+function drawHave() {
+  const l = LIST.filter(x => counts[x.iso] > 0);
+  $("have").innerHTML = l.length ? "<span>Már van kép</span>" : "<span>Még nincs feltöltött kép</span>";
+  for (const x of l) { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = x.n; const sm = document.createElement("small"); sm.textContent = counts[x.iso]; b.append(sm); b.onclick = () => pick(x); $("have").append(b); }
+}
+/* országkereső */
+let hits = [], hi = 0;
+function drawDD() {
+  const t = norm($("q").value).trim(); const dd = $("dd");
+  if (!t) { dd.hidden = true; return; }
+  hits = LIST.filter(x => norm(x.n).includes(t)).sort((a, b) => (norm(a.n).startsWith(t) ? 0 : 1) - (norm(b.n).startsWith(t) ? 0 : 1)).slice(0, 40); hi = 0;
+  dd.innerHTML = hits.length ? "" : '<div class="opt">Nincs ilyen ország.</div>';
+  hits.forEach((x, i) => { const o = document.createElement("div"); o.className = "opt" + (i === hi ? " on" : ""); o.setAttribute("role", "option");
+    o.innerHTML = "<span></span><small></small>"; o.firstChild.textContent = x.n; o.lastChild.textContent = CONT[x.c] + (counts[x.iso] ? " · " + counts[x.iso] + " kép" : "");
+    o.onmousedown = e => { e.preventDefault(); pick(x); }; dd.append(o); });
+  dd.hidden = false;
+}
+$("q").addEventListener("input", drawDD);
+$("q").addEventListener("keydown", e => {
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (!hits.length) return; hi = (hi + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length; [...$("dd").children].forEach((c, i) => c.classList.toggle("on", i === hi)); }
+  else if (e.key === "Enter") { e.preventDefault(); if (hits[hi]) pick(hits[hi]); } else if (e.key === "Escape") $("dd").hidden = true;
+});
+document.addEventListener("click", e => { if (!e.target.closest(".search")) $("dd").hidden = true; });
+
+async function pick(x) {
+  cur = x; $("q").value = ""; $("dd").hidden = true; $("cpanel").hidden = false; $("ust").textContent = "";
+  $("ct").textContent = x.n; $("cs").textContent = CONT[x.c] + " · betöltés…";
+  const s = await Fs.getDoc(D("config", "kepek_" + x.iso)); if (cur !== x) return;
+  items = s.exists() ? (s.data().items || []) : []; drawGrid();
+}
+function drawGrid() {
+  $("cs").textContent = `${CONT[cur.c]} · ${items.length} kép`;
+  const g = $("grid"); g.innerHTML = "";
+  for (const it of items) g.append(card(it));
+}
+function card(it, local) {
+  const el = document.createElement("div"); el.className = "card"; el.dataset.id = it.id;
+  el.innerHTML = '<div class="ph"><img alt=""><button type="button" class="x">Törlés</button></div><input type="text" placeholder="Felirat (nem kötelező)" maxlength="120">';
+  const img = el.querySelector("img"), inp = el.querySelector("input");
+  inp.value = it.cap || "";
+  if (local) img.src = local; else Fs.getDoc(D("config", "kept_" + it.id)).then(s => { if (s.exists()) img.src = s.data().t; }).catch(() => {});
+  inp.addEventListener("change", async () => { it.cap = inp.value.trim(); await saveList(); flash("Felirat mentve."); });
+  el.querySelector(".x").addEventListener("click", async () => {
+    if (!confirm("Biztosan törlöd ezt a képet?")) return;
+    items = items.filter(x => x !== it); el.remove();
+    await saveList(); await Promise.all([Fs.deleteDoc(D("config", "kep_" + it.id)), Fs.deleteDoc(D("config", "kept_" + it.id))]).catch(() => {});
+    drawGrid(); flash("Kép törölve.");
+  });
+  return el;
+}
+let flT = 0; function flash(t, err) { const s = $("ust"); s.className = err ? "st err" : "st okt"; s.textContent = t; clearTimeout(flT); flT = setTimeout(() => { s.textContent = ""; }, 3500); }
+async function saveList() {
+  await Fs.setDoc(D("config", "kepek_" + cur.iso), { items, iso: cur.iso });
+  counts[cur.iso] = items.length;
+  await Fs.setDoc(D("config", "kepek"), { c: { [cur.iso]: items.length } }, { merge: true });
+  drawHave();
+}
+/* képek kicsinyítése: JPEG, a hosszabbik oldal max. 1920 px (a dokumentum 1 MB-os korlátja alatt maradva) */
+async function shrink(file, max, q, limit) {
+  let bmp; try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch (e) { throw new Error(/heic|heif/i.test(file.type + file.name) ? "HEIC kép: ezt a böngésző nem tudja megnyitni, mentsd JPG-ként." : "Nem kép, vagy sérült fájl."); }
+  let w = bmp.width, h = bmp.height;
+  for (let tries = 0; tries < 8; tries++) {
+    const k = Math.min(1, max / Math.max(w, h)), cw = Math.round(bmp.width * k), ch = Math.round(bmp.height * k);
+    const c = document.createElement("canvas"); c.width = cw; c.height = ch; c.getContext("2d").drawImage(bmp, 0, 0, cw, ch);
+    const url = c.toDataURL("image/jpeg", q);
+    if (url.length <= limit) return { url, w: cw, h: ch };
+    if (q > .6) q -= .08; else max = Math.round(max * .85);
+  }
+  throw new Error("A kép túl nagy.");
+}
+async function upload(files) {
+  if (!cur) return; const list = [...files].filter(f => /^image\//.test(f.type) || /\.(heic|heif)$/i.test(f.name)); if (!list.length) return;
+  const x = cur; let ok = 0, bad = [];
+  for (let i = 0; i < list.length; i++) {
+    const f = list[i]; $("ust").className = "st"; $("ust").textContent = `Feltöltés: ${i + 1} / ${list.length} – ${f.name}`;
+    try {
+      const big = await shrink(f, 1920, .86, 950000), th = await shrink(f, 420, .74, 120000);
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7), at = new Date().toISOString();
+      await Fs.setDoc(D("config", "kep_" + id), { d: big.url, iso: x.iso, w: big.w, h: big.h, at });
+      await Fs.setDoc(D("config", "kept_" + id), { t: th.url, iso: x.iso });
+      if (cur !== x) { const s = await Fs.getDoc(D("config", "kepek_" + x.iso)); items = s.exists() ? s.data().items || [] : []; cur = x; }
+      const it = { id, cap: "", w: big.w, h: big.h, at }; items.push(it); await saveList();
+      $("grid").append(card(it, th.url)); $("cs").textContent = `${CONT[x.c]} · ${items.length} kép`; ok++;
+    } catch (e) { bad.push(f.name + ": " + e.message); }
+  }
+  if (bad.length) flash(`${ok} kép feltöltve. Nem sikerült: ${bad.join("; ")}`, true); else flash(`${ok} kép feltöltve.`);
+}
+$("file").addEventListener("change", e => { upload(e.target.files); e.target.value = ""; });
+const drop = $("drop");
+["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("in"); }));
+["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("in"); }));
+drop.addEventListener("drop", e => upload(e.dataTransfer.files));
+
+$("app").hidden = false;
+await loadCounts().catch(() => {});
+ready();
+if (self !== top) { document.documentElement.classList.add("emb"); const s = () => { try { parent.postMessage({ embh: document.documentElement.scrollHeight }, location.origin); } catch (e) {} }; new ResizeObserver(s).observe(document.documentElement); setInterval(s, 1200); }
+</script>
+<script src="anim.js?v=51" defer></script>
+</body>
+</html>
