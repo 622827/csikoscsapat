@@ -186,14 +186,20 @@
   .mk-log{max-height:24vh;overflow:auto;font-size:13px;color:var(--mut)} .mk-log div{padding:3px 0;border-bottom:1px solid var(--line)} .mk-log b{color:var(--ink)}
   .mk-empty{color:var(--mut);font-size:14px}
   /* dobókocka */
-  #mk-dice{position:fixed;inset:0;z-index:50;display:none;place-items:center;background:rgba(3,10,22,.55);backdrop-filter:blur(3px)}
+  #mk-dice{position:fixed;inset:0;z-index:50;overflow:hidden;display:none;place-items:center;background:rgba(3,10,22,.55);backdrop-filter:blur(3px)}
   #mk-dice.on{display:grid}
   .mk-dwrap{text-align:center}
   .mk-dwho{font-size:clamp(20px,2.4vw,40px);font-weight:700;margin-bottom:28px;text-shadow:0 2px 8px #000}
   .mk-dwho span{padding:4px 14px;border-radius:999px}
   .mk-dwho .m{background:var(--red)} .mk-dwho .g{background:var(--green)}
   .mk-scene{width:var(--ds);height:var(--ds);perspective:900px;margin:0 auto;--ds:clamp(140px,18vw,260px)}
-  .mk-cube{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform 1.5s cubic-bezier(.17,.67,.2,1.02)}
+  .mk-cube{width:100%;height:100%;position:relative;transform-style:preserve-3d}
+  .mk-throw{position:relative;will-change:transform}
+  .mk-shadow{width:calc(var(--ds)*.9);height:calc(var(--ds)*.16);margin:calc(var(--ds)*.12) auto 0;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),rgba(0,0,0,0));will-change:transform,opacity}
+  .mk-dres.on{animation:mkres .55s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes mkres{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+  .mk-scene.land{animation:mkland .35s ease-out}
+  @keyframes mkland{0%{transform:scale(1.08,.9)}60%{transform:scale(.97,1.04)}100%{transform:none}}
   .mk-face{position:absolute;inset:0;background:linear-gradient(145deg,#fff,#e6ecf5);border-radius:18%;box-shadow:inset 0 0 calc(var(--ds)*.08) rgba(0,0,0,.18);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:14%}
   .mk-face i{width:68%;height:68%;margin:auto;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff5f74,#b3122b);visibility:hidden}
   .mk-face i.v{visibility:visible}
@@ -351,7 +357,8 @@
       </main>
     </div>
     <div id="mk-dice"><div class="mk-dwrap"><div class="mk-dwho" id="mk-dwho"></div>
-      <div class="mk-scene"><div class="mk-cube" id="mk-cube">${[1, 2, 3, 4, 5, 6].map(v => `<div class="mk-face f${v}">${pips(v)}</div>`).join("")}</div></div>
+      <div class="mk-throw" id="mk-throw"><div class="mk-scene" id="mk-scene"><div class="mk-cube" id="mk-cube">${[1, 2, 3, 4, 5, 6].map(v => `<div class="mk-face f${v}">${pips(v)}</div>`).join("")}</div></div></div>
+      <div class="mk-shadow" id="mk-shadow"></div>
       <div class="mk-dres" id="mk-dres"></div></div></div>
     <div id="mk-pop"></div>
     <div class="mk-ov" id="mk-intro"><div class="mk-ovc">
@@ -403,19 +410,28 @@
     [0, 1].forEach(t => { $("#mk-p" + t).textContent = st.pos[t]; $("#mk-k" + t).classList.toggle("on", !!st.key[t]); });
   }
 
-  let cubeRX = 0, cubeRY = 0;
   async function rollDice(r, who, t, real) {
-    const box = $("#mk-dice"), cube = $("#mk-cube"), dr = $("#mk-dres");
+    const box = $("#mk-dice"), cube = $("#mk-cube"), dr = $("#mk-dres"), thr = $("#mk-throw"), sh = $("#mk-shadow"), sc = $("#mk-scene");
     $("#mk-dwho").innerHTML = `<span class="${TEAM[t].cls}">${esc(who || "Dobás")}</span> · ${esc((S && S.names[t]) || TEAM[t].def)}`;
-    dr.classList.remove("on"); dr.innerHTML = "";
-    box.classList.add("on"); SND.rattle();
+    dr.classList.remove("on"); dr.innerHTML = "&nbsp;"; sc.classList.remove("land");
+    box.classList.add("on");
+    const D = 1900, dir = Math.random() < .5 ? -1 : 1;           // balról vagy jobbról dobjuk
     const face = { 1: [0, 0], 2: [-90, 0], 3: [0, -90], 4: [0, 90], 5: [90, 0], 6: [0, 180] }[r];
-    const spinX = 720 + 360 * Math.floor(Math.random() * 2), spinY = 720 + 360 * Math.floor(Math.random() * 2);
-    cubeRX = Math.ceil((cubeRX + spinX) / 360) * 360; cubeRY = Math.ceil((cubeRY + spinY) / 360) * 360;
-    cube.style.transform = `rotateX(${cubeRX + face[0]}deg) rotateY(${cubeRY + face[1]}deg)`;
-    await sleep(1550);
+    const spin = () => 360 * (2 + Math.floor(Math.random() * 2));
+    const fx = face[0] + spin() * (Math.random() < .5 ? 1 : -1), fy = face[1] + spin() * (Math.random() < .5 ? 1 : -1), fz = 360 * (Math.random() < .5 ? 1 : -1);
+    const rot = k => `rotateX(${fx * k}deg) rotateY(${fy * k}deg) rotateZ(${fz * k}deg)`;
+    // repülés: ív + három, egyre kisebb pattanás (x vw, y vh, méret)
+    const P = [[60, 12, .55, 0], [38, -32, .85, .22], [16, 0, 1, .45], [8, -12, 1, .62], [3, 0, 1, .78], [1, -4, 1, .88], [0, 0, 1, 1]];
+    thr.animate(P.map(([x, y, s2, o]) => ({ transform: `translate(${x * dir}vw,${y}vh) scale(${s2})`, offset: o })), { duration: D, easing: "linear", fill: "forwards" });
+    sh.animate(P.map(([x, y, s2, o]) => ({ transform: `translateX(${x * dir}vw) scale(${(1 + y / 60) * s2})`, opacity: .25 + .75 * (1 + y / 40), offset: o })), { duration: D, easing: "linear", fill: "forwards" });
+    cube.animate([{ transform: "rotateX(0deg) rotateY(0deg) rotateZ(0deg)" }, { transform: rot(.55), offset: .45 }, { transform: rot(.85), offset: .78 }, { transform: rot(1) }],
+      { duration: D, easing: "cubic-bezier(.25,.6,.35,1)", fill: "forwards" });
+    [.45, .78, .97].forEach((o, i) => setTimeout(() => { SND.noise(.07, 0, .35 - i * .08); SND.tone(140 - i * 20, .12, "sine", .25 - i * .06); }, D * o));
+    setTimeout(() => SND.rattle(), 60);
+    await sleep(D);
+    sc.classList.add("land");
     dr.innerHTML = r + (real ? "<small>igazi kockával</small>" : ""); dr.classList.add("on");
-    await sleep(900);
+    await sleep(1100);
     box.classList.remove("on");
   }
   function pop(ic, title, text, who, cls, ms) {
