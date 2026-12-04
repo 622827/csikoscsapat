@@ -27,7 +27,7 @@ Statikus oldal (GitHub Pages, `main` → éles, kb. 1–2 perc), build nincs. Mi
 
 ## Képek (`kepek.html`, feltöltés: `kepek-szerk.html` admin csempe)
 - 3D térkép (Three.js); kontinensre kattintva ráközelít, csak a képpel rendelkező országok választhatók. Országhatárok: `kepek-orszagok.json` (ISO3 → magyar név, kontinens, vetített körvonal; Natural Earth 50m, a `kepek.html` vetítésével).
-- Firestore: `config/kepek` (`c`: ISO3 → képszám), `config/kepek_<ISO3>` (képlista), `config/kept_<id>` (bélyegkép), `config/kep_<id>` (kép, ≤1920 px JPEG data URL). A `config` nyilvánosan olvasható.
+- Firestore: `config/kepek` (`c`: ISO3 → képszám), `config/kepek_<ISO3>` (`items` + dátum szerinti `albums`: from/to; a kép `al` mezője), `config/kept_<id>` (bélyegkép), `config/kep_<id>` (kép, ≤1920 px JPEG data URL). HEIC-et a feltöltő a gépen JPEG-re alakítja (heic2any, csak ha a böngésző nem tudja). A `config` nyilvánosan olvasható.
 
 ## Egyéb
 - `teljesitmeny-szerk.html` és a `feladatok-*.html` változatok ugyanazt a kódot használják: módosításnál nézd meg, melyikben kell még.

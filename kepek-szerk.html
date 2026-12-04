@@ -39,6 +39,17 @@
   .card input { border:0; border-top:1px solid var(--line); border-radius:0; font-size:.88rem; }
   .card .pr { position:absolute; inset:auto 0 0 0; height:4px; background:var(--accent); transform-origin:left; }
   .card.up { opacity:.75; }
+  .card select { border:0; border-top:1px solid var(--line); border-radius:0; font:inherit; font-size:.82rem; padding:7px 10px; background:var(--inp); color:var(--muted); }
+  .ask { margin-top:12px; border:2px solid var(--accent); border-radius:14px; padding:14px 16px; background:var(--inp); }
+  .ask h3 { margin:0 0 4px; font-size:1.05rem; } .ask .row { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:flex-end; margin-top:10px; }
+  .ask label.opt2 { display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border:1px solid var(--bd); border-radius:999px; cursor:pointer; font-weight:600; font-size:.9rem; }
+  .ask label.opt2:has(input:checked) { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
+  .ask label.opt2 input { margin:0; }
+  .fld { display:flex; flex-direction:column; gap:4px; } .fld > span { font-size:.76rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  .alb { margin-top:18px; } .alb:first-child { margin-top:12px; }
+  .ahd { display:flex; align-items:center; gap:10px; flex-wrap:wrap; } .ahd h3 { margin:0; font-size:1.02rem; } .ahd small { color:var(--muted); font-weight:600; }
+  .ahd button { padding:4px 10px; font-size:.8rem; }
+  .alb .grid { margin-top:8px; }
 </style>
 </head>
 <body>
@@ -57,9 +68,20 @@
     <section class="panel" id="cpanel" hidden>
       <h2 id="ct"></h2>
       <p class="h" id="cs"></p>
-      <label class="drop" id="drop"><input id="file" type="file" accept="image/*" multiple class="sr">Húzd ide a képeket, vagy <u>kattints a kiválasztáshoz</u> (több is lehet)</label>
+      <label class="drop" id="drop"><input id="file" type="file" accept="image/*,.heic,.heif,.jpg,.jpeg" multiple class="sr">Húzd ide a képeket, vagy <u>kattints a kiválasztáshoz</u> (több is lehet)</label>
+      <form class="ask" id="ask" hidden autocomplete="off">
+        <h3>Mikor voltál ott?</h3>
+        <p class="h" id="askn" style="margin:0"></p>
+        <div class="row" id="askold"></div>
+        <div class="row" id="asknew">
+          <label class="opt2"><input type="radio" name="al" value="__new">Új dátum</label>
+          <label class="fld"><span>Ettől</span><input type="date" id="dfrom"></label>
+          <label class="fld"><span>Eddig (nem kötelező)</span><input type="date" id="dto"></label>
+        </div>
+        <div class="row"><button type="submit">Feltöltés</button><button type="button" class="s" id="askx">Mégse</button></div>
+      </form>
       <p class="st" id="ust"></p>
-      <div class="grid" id="grid"></div>
+      <div id="grid"></div>
     </section>
   </div>
 </main>
@@ -75,7 +97,18 @@ const CONT = { eu: "Európa", as: "Ázsia", af: "Afrika", na: "Észak-Amerika", 
 const ORSZ = await fetch("kepek-orszagok.json?v=1").then(r => r.json());
 const LIST = Object.entries(ORSZ).map(([iso, o]) => ({ iso, n: o.n, c: o.c })).sort((a, b) => a.n.localeCompare(b.n, "hu"));
 const norm = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-let counts = {}, cur = null, items = [];
+let counts = {}, cur = null, items = [], albums = [];
+const HO = ["január","február","március","április","május","június","július","augusztus","szeptember","október","november","december"];
+function albName(a) {
+  if (!a) return "Dátum nélkül";
+  const p = d => { const [y, m, n] = d.split("-").map(Number); return { y, m, n }; };
+  const f = p(a.from), t = a.to && a.to !== a.from ? p(a.to) : null;
+  if (!t) return `${f.y}. ${HO[f.m - 1]} ${f.n}.`;
+  if (f.y === t.y && f.m === t.m) return `${f.y}. ${HO[f.m - 1]} ${f.n}–${t.n}.`;
+  if (f.y === t.y) return `${f.y}. ${HO[f.m - 1]} ${f.n}. – ${HO[t.m - 1]} ${t.n}.`;
+  return `${f.y}. ${HO[f.m - 1]} ${f.n}. – ${t.y}. ${HO[t.m - 1]} ${t.n}.`;
+}
+const albSorted = () => [...albums].sort((a, b) => b.from.localeCompare(a.from));
 async function loadCounts() { const s = await Fs.getDoc(D("config", "kepek")); counts = s.exists() ? (s.data().c || {}) : {}; drawHave(); }
 function drawHave() {
   const l = LIST.filter(x => counts[x.iso] > 0);
@@ -105,18 +138,39 @@ async function pick(x) {
   cur = x; $("q").value = ""; $("dd").hidden = true; $("cpanel").hidden = false; $("ust").textContent = "";
   $("ct").textContent = x.n; $("cs").textContent = CONT[x.c] + " · betöltés…";
   const s = await Fs.getDoc(D("config", "kepek_" + x.iso)); if (cur !== x) return;
-  items = s.exists() ? (s.data().items || []) : []; drawGrid();
+  items = s.exists() ? (s.data().items || []) : []; albums = s.exists() ? (s.data().albums || []) : []; $("ask").hidden = true; drawGrid();
 }
 function drawGrid() {
-  $("cs").textContent = `${CONT[cur.c]} · ${items.length} kép`;
+  $("cs").textContent = `${CONT[cur.c]} · ${items.length} kép · ${albums.length} album`;
   const g = $("grid"); g.innerHTML = "";
-  for (const it of items) g.append(card(it));
+  const groups = albSorted().map(a => [a, items.filter(i => i.al === a.id)]);
+  const loose = items.filter(i => !albums.some(a => a.id === i.al)); if (loose.length) groups.push([null, loose]);
+  for (const [a, list] of groups) {
+    const sec = document.createElement("div"); sec.className = "alb";
+    sec.innerHTML = '<div class="ahd"><h3></h3><small></small></div><div class="grid"></div>';
+    sec.querySelector("h3").textContent = albName(a); sec.querySelector("small").textContent = list.length + " kép";
+    if (a) {
+      const ed = document.createElement("button"); ed.type = "button"; ed.className = "s"; ed.textContent = "Dátum módosítása"; ed.onclick = () => editAlbum(a); sec.querySelector(".ahd").append(ed);
+      if (!list.length) { const del = document.createElement("button"); del.type = "button"; del.className = "s"; del.textContent = "Üres album törlése"; del.onclick = async () => { albums = albums.filter(x => x !== a); await saveList(); drawGrid(); }; sec.querySelector(".ahd").append(del); }
+    }
+    const gr = sec.querySelector(".grid"); for (const it of list) gr.append(card(it)); g.append(sec);
+  }
+}
+async function editAlbum(a) {
+  const f = prompt("Ettől (ÉÉÉÉ-HH-NN):", a.from); if (!f) return;
+  const t = prompt("Eddig (ÉÉÉÉ-HH-NN, üresen hagyható):", a.to || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f) || (t && !/^\d{4}-\d{2}-\d{2}$/.test(t))) { flash("Hibás dátum (ÉÉÉÉ-HH-NN).", true); return; }
+  a.from = f; a.to = t && t > f ? t : ""; await saveList(); drawGrid(); flash("Album dátuma módosítva.");
 }
 function card(it, local) {
   const el = document.createElement("div"); el.className = "card"; el.dataset.id = it.id;
-  el.innerHTML = '<div class="ph"><img alt=""><button type="button" class="x">Törlés</button></div><input type="text" placeholder="Felirat (nem kötelező)" maxlength="120">';
-  const img = el.querySelector("img"), inp = el.querySelector("input");
+  el.innerHTML = '<div class="ph"><img alt=""><button type="button" class="x">Törlés</button></div><input type="text" placeholder="Felirat (nem kötelező)" maxlength="120"><select aria-label="Album"></select>';
+  const img = el.querySelector("img"), inp = el.querySelector("input"), sel = el.querySelector("select");
+  sel.innerHTML = albSorted().map(a => `<option value="${a.id}">${albName(a)}</option>`).join("") + (albums.some(a => a.id === it.al) ? "" : '<option value="">Dátum nélkül</option>');
+  sel.value = it.al || "";
+  sel.addEventListener("change", async () => { it.al = sel.value || undefined; await saveList(); drawGrid(); flash("Áthelyezve."); });
   inp.value = it.cap || "";
+  local = local || localThumb[it.id];
   if (local) img.src = local; else Fs.getDoc(D("config", "kept_" + it.id)).then(s => { if (s.exists()) img.src = s.data().t; }).catch(() => {});
   inp.addEventListener("change", async () => { it.cap = inp.value.trim(); await saveList(); flash("Felirat mentve."); });
   el.querySelector(".x").addEventListener("click", async () => {
@@ -129,14 +183,14 @@ function card(it, local) {
 }
 let flT = 0; function flash(t, err) { const s = $("ust"); s.className = err ? "st err" : "st okt"; s.textContent = t; clearTimeout(flT); flT = setTimeout(() => { s.textContent = ""; }, 3500); }
 async function saveList() {
-  await Fs.setDoc(D("config", "kepek_" + cur.iso), { items, iso: cur.iso });
+  await Fs.setDoc(D("config", "kepek_" + cur.iso), { items, albums, iso: cur.iso });
   counts[cur.iso] = items.length;
   await Fs.setDoc(D("config", "kepek"), { c: { [cur.iso]: items.length } }, { merge: true });
   drawHave();
 }
 /* képek kicsinyítése: JPEG, a hosszabbik oldal max. 1920 px (a dokumentum 1 MB-os korlátja alatt maradva) */
 async function shrink(file, max, q, limit) {
-  let bmp; try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch (e) { throw new Error(/heic|heif/i.test(file.type + file.name) ? "HEIC kép: ezt a böngésző nem tudja megnyitni, mentsd JPG-ként." : "Nem kép, vagy sérült fájl."); }
+  let bmp; try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch (e) { throw new Error("Nem kép, vagy sérült fájl."); }
   let w = bmp.width, h = bmp.height;
   for (let tries = 0; tries < 8; tries++) {
     const k = Math.min(1, max / Math.max(w, h)), cw = Math.round(bmp.width * k), ch = Math.round(bmp.height * k);
@@ -147,28 +201,61 @@ async function shrink(file, max, q, limit) {
   }
   throw new Error("A kép túl nagy.");
 }
-async function upload(files) {
-  if (!cur) return; const list = [...files].filter(f => /^image\//.test(f.type) || /\.(heic|heif)$/i.test(f.name)); if (!list.length) return;
+let pending = []; const localThumb = {};
+function askDate(files) {
+  if (!cur) return; const list = [...files].filter(f => /^image\//.test(f.type) || /\.(heic|heif|jpe?g)$/i.test(f.name)); if (!list.length) return;
+  pending = list; const f = $("ask"); f.hidden = false;
+  $("askn").textContent = `${list.length} kép – ${cur.n}. ` + (albums.length ? "Válassz egy korábbi utat, vagy adj meg új dátumot." : "Add meg, mikor voltál ott.");
+  const old = $("askold"); old.innerHTML = "";
+  albSorted().forEach((a, i) => { const l = document.createElement("label"); l.className = "opt2"; l.innerHTML = `<input type="radio" name="al" value="${a.id}"${i === 0 ? " checked" : ""}>`; l.append(albName(a)); old.append(l); });
+  old.hidden = !albums.length;
+  if (!albums.length) f.querySelector('input[value="__new"]').checked = true;
+  f.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+for (const id of ["dfrom", "dto"]) $(id).addEventListener("input", () => { $("ask").querySelector('input[value="__new"]').checked = true; });
+$("askx").addEventListener("click", () => { $("ask").hidden = true; pending = []; });
+$("ask").addEventListener("submit", e => {
+  e.preventDefault(); const v = ($("ask").querySelector('input[name="al"]:checked') || {}).value;
+  let al;
+  if (v === "__new" || !v) {
+    const fr = $("dfrom").value, to = $("dto").value; if (!fr) { flash("Add meg, mikor voltál ott (Ettől).", true); $("dfrom").focus(); return; }
+    const same = albums.find(a => a.from === fr && (a.to || "") === (to > fr ? to : ""));
+    if (same) al = same.id; else { al = "a" + Date.now().toString(36); albums.push({ id: al, from: fr, to: to > fr ? to : "" }); }
+  } else al = v;
+  $("ask").hidden = true; $("dfrom").value = $("dto").value = ""; const list = pending; pending = []; upload(list, al);
+});
+/* HEIC (iPhone) → JPEG: ahol a böngésző magától nem tudja megnyitni (pl. Chrome), a heic2any alakítja át a gépen */
+const isHeic = f => /hei[cf]/i.test(f.type) || /\.(heic|heif)$/i.test(f.name);
+let heicLib = null;
+const loadHeic = () => heicLib || (heicLib = new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"; sc.onload = () => res(window.heic2any); sc.onerror = () => { heicLib = null; rej(new Error("A HEIC-átalakító nem töltődött be.")); }; document.head.append(sc); }));
+async function normalize(f) {
+  if (!isHeic(f)) return f;
+  try { const b = await createImageBitmap(f); b.close && b.close(); return f; } catch (e) {}   // Safari: natívan megy
+  const conv = await loadHeic(); let out = await conv({ blob: f, toType: "image/jpeg", quality: .92 }); if (Array.isArray(out)) out = out[0];
+  return new File([out], f.name.replace(/\.(heic|heif)$/i, ".jpg"), { type: "image/jpeg" });
+}
+async function upload(list, al) {
   const x = cur; let ok = 0, bad = [];
   for (let i = 0; i < list.length; i++) {
     const f = list[i]; $("ust").className = "st"; $("ust").textContent = `Feltöltés: ${i + 1} / ${list.length} – ${f.name}`;
     try {
-      const big = await shrink(f, 1920, .86, 950000), th = await shrink(f, 420, .74, 120000);
+      if (isHeic(f)) $("ust").textContent = `HEIC átalakítása: ${i + 1} / ${list.length} – ${f.name}`;
+      const src = await normalize(f);
+      const big = await shrink(src, 1920, .86, 950000), th = await shrink(src, 420, .74, 120000);
       const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7), at = new Date().toISOString();
       await Fs.setDoc(D("config", "kep_" + id), { d: big.url, iso: x.iso, w: big.w, h: big.h, at });
       await Fs.setDoc(D("config", "kept_" + id), { t: th.url, iso: x.iso });
-      if (cur !== x) { const s = await Fs.getDoc(D("config", "kepek_" + x.iso)); items = s.exists() ? s.data().items || [] : []; cur = x; }
-      const it = { id, cap: "", w: big.w, h: big.h, at }; items.push(it); await saveList();
-      $("grid").append(card(it, th.url)); $("cs").textContent = `${CONT[x.c]} · ${items.length} kép`; ok++;
+      if (cur !== x) { flash("Feltöltés közben másik országot választottál – a feltöltés leállt.", true); return; }
+      const it = { id, cap: "", w: big.w, h: big.h, at, al }; items.push(it); await saveList(); localThumb[id] = th.url; drawGrid(); ok++;
     } catch (e) { bad.push(f.name + ": " + e.message); }
   }
   if (bad.length) flash(`${ok} kép feltöltve. Nem sikerült: ${bad.join("; ")}`, true); else flash(`${ok} kép feltöltve.`);
 }
-$("file").addEventListener("change", e => { upload(e.target.files); e.target.value = ""; });
+$("file").addEventListener("change", e => { askDate(e.target.files); e.target.value = ""; });
 const drop = $("drop");
 ["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("in"); }));
 ["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("in"); }));
-drop.addEventListener("drop", e => upload(e.dataTransfer.files));
+drop.addEventListener("drop", e => askDate(e.dataTransfer.files));
 
 $("app").hidden = false;
 await loadCounts().catch(() => {});

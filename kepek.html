@@ -92,6 +92,7 @@
   .tile span { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 8px 6px; font-size: .78rem; font-weight: 600; color: #fff; text-align: left; background: linear-gradient(transparent, rgba(0,0,0,.55)); }
   .tile:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   .gempty { color: var(--muted); padding: 8px 4px; }
+  .galb { margin: 0 0 18px; } .galb h3 { margin: 0 4px 8px; font-size: 1.02rem; } .galb h3 small { color: var(--muted); font-weight: 600; font-size: .85rem; margin-left: 6px; }
   .klb { position: fixed; inset: 0; z-index: 100; background: rgba(4,12,24,.92); display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; }
   .klb[hidden] { display: none; }
   .klb figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
@@ -121,7 +122,7 @@
   <p class="hint" id="hint">Vidd az egeret egy kontinens fölé, és kattints rá – ráközelítünk, és kiválaszthatod az országot.</p>
   <section class="gal" id="gal" hidden aria-labelledby="galt">
     <div class="ghd"><h2 id="galt"></h2><button type="button" class="gx" id="galx">Bezárás</button></div>
-    <div class="grid" id="grid"></div>
+    <div id="grid"></div>
   </section>
   <div class="klb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Kép nagyban">
     <button type="button" class="lbx" id="lbx" aria-label="Bezárás">×</button>
@@ -380,7 +381,17 @@ function fit() {
 new ResizeObserver(fit).observe(stage); fit();
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
-/* ---------- Galéria ---------- */
+/* ---------- Galéria (dátum szerinti albumokban, a legfrissebb elöl) ---------- */
+const HO = ["január","február","március","április","május","június","július","augusztus","szeptember","október","november","december"];
+function albName(a) {
+  if (!a) return "Dátum nélkül";
+  const p = d => { const [y, m, n] = d.split("-").map(Number); return { y, m, n }; };
+  const f = p(a.from), t = a.to && a.to !== a.from ? p(a.to) : null;
+  if (!t) return `${f.y}. ${HO[f.m - 1]} ${f.n}.`;
+  if (f.y === t.y && f.m === t.m) return `${f.y}. ${HO[f.m - 1]} ${f.n}–${t.n}.`;
+  if (f.y === t.y) return `${f.y}. ${HO[f.m - 1]} ${f.n}. – ${HO[t.m - 1]} ${t.n}.`;
+  return `${f.y}. ${HO[f.m - 1]} ${f.n}. – ${t.y}. ${HO[t.m - 1]} ${t.n}.`;
+}
 let gal = { it: null, items: [], i: 0 };
 async function openGallery(it) {
   const sec = $("gal"); sec.hidden = false; gal = { it, items: [], i: 0 };
@@ -389,17 +400,26 @@ async function openGallery(it) {
   sec.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   try {
     const s = await Fs.getDoc(Fs.doc(db, "config", "kepek_" + it.id));
-    gal.items = s.exists() ? (s.data().items || []) : [];
+    const d = s.exists() ? s.data() : {}; const raw = d.items || [], albs = (d.albums || []).slice().sort((a, b) => b.from.localeCompare(a.from));
+    gal.groups = albs.map(a => [a, raw.filter(x => x.al === a.id)]).filter(g => g[1].length);
+    const loose = raw.filter(x => !albs.some(a => a.id === x.al)); if (loose.length) gal.groups.push([null, loose]);
+    gal.items = gal.groups.flatMap(g => g[1]);
   } catch (e) { grid.innerHTML = '<p class="gempty">A képek most nem érhetők el.</p>'; return; }
   if (gal.it !== it) return;
   if (!gal.items.length) { grid.innerHTML = '<p class="gempty">Ehhez az országhoz még nincs kép.</p>'; return; }
-  grid.innerHTML = "";
-  gal.items.forEach((x, i) => {
-    const b = document.createElement("button"); b.type = "button"; b.className = "tile"; b.setAttribute("aria-label", (x.cap || it.name) + " – megnyitás");
-    const img = document.createElement("img"); img.alt = x.cap || ""; b.append(img);
-    if (x.cap) { const c = document.createElement("span"); c.textContent = x.cap; b.append(c); }
-    b.addEventListener("click", () => openLb(i)); grid.append(b); thumbQ.push([x.id, img]);
-  });
+  grid.innerHTML = ""; gal.tiles = []; let i = 0;
+  for (const [a, list] of gal.groups) {
+    const sec = document.createElement("section"); sec.className = "galb";
+    const h = document.createElement("h3"); h.textContent = albName(a); const sm = document.createElement("small"); sm.textContent = list.length + " kép"; h.append(sm);
+    const gr = document.createElement("div"); gr.className = "grid"; sec.append(h, gr); grid.append(sec);
+    for (const x of list) {
+      const idx = i++;
+      const b = document.createElement("button"); b.type = "button"; b.className = "tile"; b.setAttribute("aria-label", (x.cap || it.name) + " – megnyitás");
+      const img = document.createElement("img"); img.alt = x.cap || ""; b.append(img);
+      if (x.cap) { const c = document.createElement("span"); c.textContent = x.cap; b.append(c); }
+      b.addEventListener("click", () => openLb(idx)); gr.append(b); gal.tiles.push(b); thumbQ.push([x.id, img]);
+    }
+  }
   pumpThumbs();
 }
 function closeGallery() { $("gal").hidden = true; gal = { it: null, items: [], i: 0 }; thumbQ.length = 0; }
@@ -417,11 +437,11 @@ async function openLb(i) {
   const n = gal.items.length; if (!n) return; gal.i = (i + n) % n; const x = gal.items[gal.i];
   const lb = $("lb"), im = $("lbimg"); lb.hidden = false; $("lbcap").textContent = x.cap || "";
   $("lbp").hidden = $("lbn").hidden = n < 2;
-  const tile = $("grid").children[gal.i]; const th = tile && tile.querySelector("img"); im.src = th && th.src ? th.src : ""; im.alt = x.cap || gal.it.name;
+  const tile = gal.tiles[gal.i]; const th = tile && tile.querySelector("img"); im.src = th && th.src ? th.src : ""; im.alt = x.cap || gal.it.name;
   try { if (!full[x.id]) { const s = await Fs.getDoc(Fs.doc(db, "config", "kep_" + x.id)); full[x.id] = s.exists() ? s.data().d : ""; } if (gal.items[gal.i] === x && full[x.id]) im.src = full[x.id]; } catch (e) {}
   $("lbx").focus();
 }
-const closeLb = () => { $("lb").hidden = true; const t = $("grid").children[gal.i]; t && t.focus && t.focus(); };
+const closeLb = () => { $("lb").hidden = true; const t = gal.tiles && gal.tiles[gal.i]; t && t.focus && t.focus(); };
 $("lbx").addEventListener("click", closeLb);
 $("lbp").addEventListener("click", () => openLb(gal.i - 1)); $("lbn").addEventListener("click", () => openLb(gal.i + 1));
 $("lb").addEventListener("click", e => { if (e.target === $("lb")) closeLb(); });
