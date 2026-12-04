@@ -309,7 +309,6 @@
         <filter id="sh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-opacity=".55"/></filter>
       </defs>
       <path d="${d}" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="${d}" fill="none" stroke="rgba(244,248,255,.55)" stroke-width="5" stroke-dasharray="1 12" stroke-linecap="round"/>
       ${arcs}${nodes}${tok(1)}${tok(0)}
     </svg>`;
   }
