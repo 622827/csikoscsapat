@@ -192,20 +192,20 @@
   .mk-dwho{font-size:clamp(20px,2.4vw,40px);font-weight:700;margin-bottom:28px;text-shadow:0 2px 8px #000}
   .mk-dwho span{padding:4px 14px;border-radius:999px}
   .mk-dwho .m{background:var(--red)} .mk-dwho .g{background:var(--green)}
-  .mk-scene{width:var(--ds);height:var(--ds);perspective:900px;margin:0 auto;--ds:clamp(140px,18vw,260px)}
+  .mk-scene{width:var(--ds);height:var(--ds);perspective:1600px;margin:0 auto;--ds:clamp(140px,18vw,260px)}
   .mk-cube{width:100%;height:100%;position:relative;transform-style:preserve-3d}
   .mk-throw{position:relative;will-change:transform}
   .mk-shadow{width:calc(var(--ds)*.9);height:calc(var(--ds)*.16);margin:calc(var(--ds)*.12) auto 0;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),rgba(0,0,0,0));will-change:transform,opacity}
   .mk-dres.on{animation:mkres .55s cubic-bezier(.2,1.6,.4,1)}
   @keyframes mkres{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
-  .mk-scene.land{animation:mkland .35s ease-out}
+  .mk-shadow.land{animation:mkland .35s ease-out}
   @keyframes mkland{0%{transform:scale(1.08,.9)}60%{transform:scale(.97,1.04)}100%{transform:none}}
-  .mk-face{position:absolute;inset:0;background:linear-gradient(145deg,#fff,#e6ecf5);border-radius:18%;box-shadow:inset 0 0 calc(var(--ds)*.08) rgba(0,0,0,.18);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:14%}
+  .mk-face{position:absolute;inset:0;background:linear-gradient(145deg,#fff,#e6ecf5);border-radius:9%;backface-visibility:hidden;-webkit-backface-visibility:hidden;outline:1px solid transparent;box-shadow:inset 0 0 calc(var(--ds)*.08) rgba(0,0,0,.18);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:14%}
   .mk-face i{width:68%;height:68%;margin:auto;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff5f74,#b3122b);visibility:hidden}
   .mk-face i.v{visibility:visible}
-  .mk-face.f1{transform:translateZ(calc(var(--ds)/2))} .mk-face.f6{transform:rotateY(180deg) translateZ(calc(var(--ds)/2))}
-  .mk-face.f3{transform:rotateY(90deg) translateZ(calc(var(--ds)/2))} .mk-face.f4{transform:rotateY(-90deg) translateZ(calc(var(--ds)/2))}
-  .mk-face.f2{transform:rotateX(90deg) translateZ(calc(var(--ds)/2))} .mk-face.f5{transform:rotateX(-90deg) translateZ(calc(var(--ds)/2))}
+  .mk-face.f1{transform:translateZ(calc(var(--ds)/2 - .5px)) scale(1.012)} .mk-face.f6{transform:rotateY(180deg) translateZ(calc(var(--ds)/2 - .5px)) scale(1.012)}
+  .mk-face.f3{transform:rotateY(90deg) translateZ(calc(var(--ds)/2 - .5px)) scale(1.012)} .mk-face.f4{transform:rotateY(-90deg) translateZ(calc(var(--ds)/2 - .5px)) scale(1.012)}
+  .mk-face.f2{transform:rotateX(90deg) translateZ(calc(var(--ds)/2 - .5px)) scale(1.012)} .mk-face.f5{transform:rotateX(-90deg) translateZ(calc(var(--ds)/2 - .5px)) scale(1.012)}
   .mk-dres{margin-top:26px;font-size:clamp(26px,3vw,52px);font-weight:800;opacity:0;transform:scale(.6);transition:all .35s}
   .mk-dres.on{opacity:1;transform:none}
   .mk-dres small{display:block;font-size:.4em;color:var(--gold);font-weight:700}
@@ -398,11 +398,15 @@
     return new Promise(res => {
       const a = tokXY(tokPos[t], t), b = tokXY(to, t), g = $(".tok" + t), t0 = performance.now();
       g.parentNode.appendChild(g);
+      let done = false; const fin = () => { if (done) return; done = true; tokPos[t] = to; g.setAttribute("transform", `translate(${b.x} ${b.y})`); res(); };
+      if (document.hidden) return fin();
+      setTimeout(fin, dur + 400);
       (function fr(now) {
         const k = Math.min(1, (now - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
         const x = a.x + (b.x - a.x) * e, y = a.y + (b.y - a.y) * e - Math.sin(Math.PI * k) * (h || 26);
         g.setAttribute("transform", `translate(${x} ${y})`);
-        if (k < 1) requestAnimationFrame(fr); else { tokPos[t] = to; res(); }
+        if (done) return;
+        if (k < 1) requestAnimationFrame(fr); else fin();
       })(t0);
     });
   }
@@ -413,7 +417,7 @@
   async function rollDice(r, who, t, real) {
     const box = $("#mk-dice"), cube = $("#mk-cube"), dr = $("#mk-dres"), thr = $("#mk-throw"), sh = $("#mk-shadow"), sc = $("#mk-scene");
     $("#mk-dwho").innerHTML = `<span class="${TEAM[t].cls}">${esc(who || "Dobás")}</span> · ${esc((S && S.names[t]) || TEAM[t].def)}`;
-    dr.classList.remove("on"); dr.innerHTML = "&nbsp;"; sc.classList.remove("land");
+    dr.classList.remove("on"); dr.innerHTML = "&nbsp;"; sh.classList.remove("land");
     box.classList.add("on");
     const D = 1900, dir = Math.random() < .5 ? -1 : 1;           // balról vagy jobbról dobjuk
     const face = { 1: [0, 0], 2: [-90, 0], 3: [0, -90], 4: [0, 90], 5: [90, 0], 6: [0, 180] }[r];
@@ -429,20 +433,22 @@
     [.45, .78, .97].forEach((o, i) => setTimeout(() => { SND.noise(.07, 0, .35 - i * .08); SND.tone(140 - i * 20, .12, "sine", .25 - i * .06); }, D * o));
     setTimeout(() => SND.rattle(), 60);
     await sleep(D);
-    sc.classList.add("land");
+    sh.classList.add("land");
     dr.innerHTML = r + (real ? "<small>igazi kockával</small>" : ""); dr.classList.add("on");
     await sleep(1100);
     box.classList.remove("on");
   }
   function pop(ic, title, text, who, cls, ms) {
     const p = $("#mk-pop");
+    const id = (pop.n = (pop.n || 0) + 1);
     p.className = cls || ""; p.innerHTML = `<div class="ic">${ic}</div><h2>${esc(title)}</h2><p>${esc(text)}</p>${who ? `<div class="who">${esc(who)}</div>` : ""}`;
-    requestAnimationFrame(() => p.classList.add("on"));
-    return sleep(ms || 2800).then(() => { p.classList.remove("on"); return sleep(300); });
+    void p.offsetWidth; p.classList.add("on");
+    return sleep(ms || 2800).then(() => { if (pop.n === id) p.classList.remove("on"); return sleep(300); });
   }
 
   async function animate(e) {
     const res = step(disp, e); if (res.skip) return;
+    if (document.hidden) { setTok(0, disp.pos[0]); setTok(1, disp.pos[1]); showPos(disp); return; }
     const t = res.t, cls = TEAM[t].cls, nm = res.n || "A dobó";
     $("#mk-board").classList.toggle("act0", t === 0); $("#mk-board").classList.toggle("act1", t === 1);
     await rollDice(res.r, res.n || (res.b ? "Ráadás dobás" : "Dobás"), t, res.real);
@@ -481,6 +487,7 @@
     } catch (err) { console.warn(err); }
     busy = false;
     $("#mk-board").classList.remove("act0", "act1");
+    $("#mk-pop").classList.remove("on"); $("#mk-dice").classList.remove("on");
     renderPanels(); renderOverlays();
   }
 
