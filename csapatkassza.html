@@ -472,7 +472,7 @@
   </section>
   <section>
     <div class="sh"><h2 id="f-title">Telefonszámok</h2>
-      <div class="tools"><button class="tl" id="f-late" type="button" aria-pressed="false">Csak tartozók</button><button class="tl" id="f-pay" type="button" aria-pressed="false" title="Az együtt fizetők (közös fizetés csoport) egy sorban, összesítve">Fizetők szerint</button><button class="tl" id="f-pkg" type="button">Csomagok</button><button class="tl" id="f-recon" type="button">Számlaegyeztetés</button><button class="tl" id="f-prev" type="button">Díjbekérő előnézet</button><button class="tl" id="f-remail" type="button" title="E-mail minden tartozó családnak (csak a családfőnek)">Fizetési emlékeztető e-mailben</button><button class="tl" id="f-pwchg" type="button" title="Másik jelszóval nyitja meg a flottát, kérésre átmásolja az adatokat az új jelszó alá">Flotta jelszó</button><button class="tl" id="f-mail" type="button" title="E-mail címek tömeges beírása telefonszám alapján">E-mail import</button><button class="primary" id="f-new" type="button">+ Új sor</button></div>
+      <div class="tools"><button class="tl" id="f-late" type="button" aria-pressed="false">Csak tartozók</button><button class="tl" id="f-pay" type="button" aria-pressed="false" title="Az együtt fizetők (közös fizetés csoport) egy sorban, összesítve">Fizetők szerint</button><button class="tl" id="f-pkg" type="button">Csomagok</button><button class="tl" id="f-recon" type="button">Számlaegyeztetés</button><button class="tl" id="f-prev" type="button">Díjbekérő előnézet</button><button class="tl" id="f-remail" type="button" title="E-mail minden tartozó családnak (csak a családfőnek)">Fizetési emlékeztető e-mailben</button><button class="tl" id="f-info" type="button" title="Rendhagyó tájékoztató: 7 napos határidő és késedelmi díj (nem számít emlékeztetőnek, díjat nem ad)">Tájékoztató a határidőről</button><button class="tl" id="f-pwchg" type="button" title="Másik jelszóval nyitja meg a flottát, kérésre átmásolja az adatokat az új jelszó alá">Flotta jelszó</button><button class="tl" id="f-mail" type="button" title="E-mail címek tömeges beírása telefonszám alapján">E-mail import</button><button class="primary" id="f-new" type="button">+ Új sor</button></div>
     </div>
     <p class="fnote">Egy sor = egy telefonszám. Egyenleg = összesen − befizetés: piros = tartozás, zöld = többletbefizetés.</p>
     <input class="srch" id="f-srch" type="search" placeholder="Keresés névre, számra…" aria-label="Keresés">
@@ -1580,10 +1580,11 @@
     if (!h.email) return { err: (h.nev || ftel(h.tel)) + ": nincs e-mail cím" };
     return { h: h, nm: nm };
   }
-  function fmailMsg(h, fee, first, rate) {
+  function fmailMsg(h, fee, first, rate, info) {
     var ws = String(h.nev || "").trim().split(/\s+/).filter(Boolean);   // megszólítás: az utolsó szó, a "nagyi, anya, asszisztense…" jellegű utótagok nélkül, nagybetűvel
     while (ws.length > 1 && /^(asszisztense|asszisztens|anya|anyu|anyuka|mama|papa|nagyi|apa|apu|net|iroda)$/i.test(ws[ws.length - 1])) ws.pop();
     var fn = ws.pop() || ""; fn = fn.charAt(0).toUpperCase() + fn.slice(1);
+    if (info) return { to: h.email, subject: "Tájékoztató: flotta díjfizetési határidő és késedelmi díj", body: "Szia" + (fn ? " " + fn : "") + "!\n\nTájékoztatlak, hogy a flottás telefonszámok díját mostantól minden hónapban 7 napon belül kell befizetni.\n\nHa a határidőig nem érkezik meg a befizetés, számonként / készülékenként " + (rate || 1000).toLocaleString("hu-HU") + " Ft késedelmi díjat számolunk fel. A díj a második emlékeztető kiküldésekor kerül felszámolásra, és az is látszik az alábbi oldalon.\n\nA pontos összeget, és hogy hová kell utalni, itt tudod megnézni:\n" + new URL("flotta-fizetes.html", location.href).href + "\n\nHa időközben már rendezted a tartozásod, kérlek, tekintsd tárgytalannak ezt a levelet.\n\nKöszönöm!\nCsikós Máté" };
     return { to: h.email, subject: "Emlékeztető: flotta díjbefizetés", body: "Szia" + (fn ? " " + fn : "") + "!\n\nA nyilvántartásunk szerint elmaradásod van a flottás telefonszámod díjának befizetésével. Hogy pontosan mennyi, és hová kell utalni, itt tudod megnézni:\n" + new URL("flotta-fizetes.html", location.href).href + "\n\nHa időközben már rendezted, kérlek, tekintsd tárgytalannak ezt a levelet." + (fee > 0 ? "\n\nMivel a 7 napos fizetési határidő lejárt, felszámoltuk a késedelmi díjat: " + fee.toLocaleString("hu-HU") + " Ft (" + (rate || 1000).toLocaleString("hu-HU") + " Ft számonként / készülékenként). Ez már benne van a fenti oldalon látható összegben." : first ? "\n\nA fizetési határidő 7 nap. Ha addig nem érkezik meg a befizetés, számonként / készülékenként " + (rate || 1000).toLocaleString("hu-HU") + " Ft késedelmi díjat számolunk fel." : "") + "\n\nKöszönöm!\nCsikós Máté" };
   }
   function fmailUrl() {
@@ -1600,7 +1601,7 @@
       var c = $("dlg-cancel"); function onc() { c.removeEventListener("click", onc); rej(new Error("")); } c.addEventListener("click", onc);
     });
   }
-  function fmailDlg(only) {
+  function fmailDlg(only, info) {
     if (FMODE !== "live" || !FD) { toast("A flotta még nincs betöltve.", true); return; }
     var fams = ffams(), go = [], skip = [], seen = {};
     if (only) fams = fams.filter(function (g) { return g.rows.indexOf(only) > -1; });
@@ -1614,15 +1615,15 @@
     var mk = new Date().getFullYear() + "-" + ("0" + (new Date().getMonth() + 1)).slice(-2), REM = (FINFO && FINFO.rem) || {}, remM = REM[mk] || {}, lf = {};
     go.forEach(function (it) { var q = remM[it.key] || {}; it.prev = q.n || 0; it.fee = it.prev >= 1 && !q.fee && it.rows.length > 0; });
     fmailUrl().then(function (url) {
-      open(only ? "Fizetési emlékeztető e-mail" : "Fizetési emlékeztető minden tartozónak", function () {
+      open(info ? "Tájékoztató minden tartozónak" : only ? "Fizetési emlékeztető e-mail" : "Fizetési emlékeztető minden tartozónak", function () {
         dlg.classList.add("wide");
         if (go.length) fields.appendChild(el("p", "fnote", "Családonként egy levél megy ki, a családfőnek. A levélben nincs összeg, csak a link."));
         if (go.length) {
           var tot = 0; go.forEach(function (it) { tot += it.egy; });
           var srt = go.slice().sort(function (x, y) { return y.egy - x.egy; });
-          var nf = go.filter(function (it) { return it.fee; }).length;
-          lf.i = field("Késedelmi díj (Ft számonként / készülékenként; 0 = nincs)", inp("text", FINFO && FINFO.lateFee ? String(FINFO.lateFee) : "1000", { inputmode: "numeric", placeholder: "pl. 1000" }));
-          fields.appendChild(el("p", "fnote", "A hónap 2. emlékeztetőjénél a tartozó számok és készülékek tartozásához hozzáadódik; az 1. levélben a 7 napos határidőről értesítjük őket. Most " + nf + " címzettnél ez a 2. levél."));
+          var nf = info ? 0 : go.filter(function (it) { return it.fee; }).length;
+          lf.i = field(info ? "Késedelmi díj összege a levélben (Ft számonként / készülékenként)" : "Késedelmi díj (Ft számonként / készülékenként; 0 = nincs)", inp("text", FINFO && FINFO.lateFee ? String(FINFO.lateFee) : "1000", { inputmode: "numeric", placeholder: "pl. 1000" }));
+          if (info) fields.appendChild(el("p", "fnote", "Rendhagyó tájékoztató: nem számít emlékeztetőnek és díjat nem ad hozzá. A levélben nincs összeg, csak a 7 napos határidő, a késedelmi díj és a link.")); else fields.appendChild(el("p", "fnote", "A hónap 2. emlékeztetőjénél a tartozó számok és készülékek tartozásához hozzáadódik; az 1. levélben a 7 napos határidőről értesítjük őket. Most " + nf + " címzettnél ez a 2. levél."));
           fields.appendChild(el("p", "fsum", go.length + " levél · együtt " + ft(tot) + " tartozás" + (skip.length ? " · " + skip.length + " kimarad" : "")));
           var tb = el("table", "fmt"), th = el("thead", "", ""), hr = el("tr", "", "");
           ["Címzett", "E-mail", "Tartozás"].concat(nf ? [""] : []).forEach(function (t, i) { hr.appendChild(el("th", i === 2 ? "r" : "", t)); });
@@ -1637,15 +1638,16 @@
           tb.appendChild(bd); fields.appendChild(tb);
         } else fields.appendChild(el("p", "fnote", "Nincs kinek küldeni."));
         if (skip.length) { var kd = el("details", "fskip", ""); kd.appendChild(el("summary", "", "Kimarad (" + skip.length + ")")); skip.forEach(function (t) { kd.appendChild(el("div", "", t)); }); fields.appendChild(kd); }
-        if (go.length) { var pd = el("details", "fskip", ""); pd.appendChild(el("summary", "", "A levél szövege (példa)")); var pv = el("pre", "", fmailMsg(go[0].h).body); pv.style.cssText = "white-space:pre-wrap;font:inherit;font-size:.9em;opacity:.85;border-left:3px solid var(--track);padding-left:10px;margin:8px 0 0"; pd.appendChild(pv); fields.appendChild(pd); }
+        if (go.length) { var pd = el("details", "fskip", ""); pd.appendChild(el("summary", "", "A levél szövege (példa)")); var pv = el("pre", "", fmailMsg(go[0].h, 0, !go[0].prev, FINFO && FINFO.lateFee || 1000, info).body); pv.style.cssText = "white-space:pre-wrap;font:inherit;font-size:.9em;opacity:.85;border-left:3px solid var(--track);padding-left:10px;margin:8px 0 0"; pd.appendChild(pv); fields.appendChild(pd); }
         $("dlg-ok").textContent = go.length ? "Küldés (" + go.length + " levél)" : "Bezár";
       }, function () {
         if (!go.length) return Promise.resolve();
         var fee = lf.i ? Math.round(num(lf.i.value || 0)) : 0; if (!(fee > 0)) fee = 0;
-        go.forEach(function (it) { it.fv = it.fee && fee > 0 ? fee * it.rows.length : 0; });
-        return fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ k: fid(), from: "Csikós Máté", mails: go.map(function (it) { return fmailMsg(it.h, it.fv, !it.prev, fee || 1000); }) }) })
+        go.forEach(function (it) { it.fv = !info && it.fee && fee > 0 ? fee * it.rows.length : 0; });
+        return fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ k: fid(), from: "Csikós Máté", mails: go.map(function (it) { return fmailMsg(it.h, it.fv, !it.prev, fee || 1000, info); }) }) })
           .then(function (r) { return r.json(); }).then(function (o) {
             if (!o || !o.ok) throw new Error((o && o.err) || "A küldés nem sikerült.");
+            if (info) { if (fee > 0) { FINFO.lateFee = fee; FST.F.setDoc(FST.F.doc(FST.db, "perf", fid(), "fl_meta", "info"), { lateFee: fee }, { merge: true }).catch(function () {}); } toast(o.sent + " tájékoztató elküldve." + (o.errs && o.errs.length ? " Hiba: " + o.errs.join("; ") : ""), !!(o.errs && o.errs.length)); return; }
             var bad = (o.errs && o.errs.length) ? o.errs.join(" ") : "", F = FST.F, col = fcol("fl_rows"), nrem = JSON.parse(JSON.stringify(REM)); nrem[mk] = nrem[mk] || {};
             var ps = [];
             go.forEach(function (it) {
@@ -1707,6 +1709,7 @@
   })();
   $("f-pwchg").addEventListener("click", fpwDlg);
   $("f-remail").addEventListener("click", function () { fmailDlg(null); });
+  $("f-info").addEventListener("click", function () { fmailDlg(null, true); });
   // E-mail címek tömeges beírása: soronként egy telefonszám és egy e-mail cím (pl. táblázatból bemásolva); a telefonszám utolsó 9 számjegye alapján párosít
   $("f-mail").addEventListener("click", function () {
     if (FMODE !== "live" || !FD) { toast("A flotta még nincs betöltve.", true); return; }
