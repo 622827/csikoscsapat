@@ -290,7 +290,13 @@ function buildGroup(cont) {
     } else { it.mesh.userData.flat = true; g.flat.push(it); }
     it.fade = 0; it.mesh.visible = false; if (it.shadow) it.shadow.visible = false; if (it.pin) it.pin.classList.add("hide");
   }
-  g.pts = ptsOf([all], DEPTH * scale);
+  // ráközelítés: a fő tömbre (a messzi, átfordult darabok – pl. Csukotka a térkép bal szélén – nem húzzák szét a képet)
+  const cen = r => { let x = 0, y = 0; for (let i = 0; i < r.length; i += 2) { x += r[i]; y += r[i + 1]; } return [x / (r.length / 2), y / (r.length / 2)]; };
+  let main = all[0]; for (const r of all) if (Math.abs(ringArea(r)) > Math.abs(ringArea(main))) main = r;
+  let mx0 = 1e9, mx1 = -1e9; for (let i = 0; i < main.length; i += 2) { mx0 = Math.min(mx0, main[i]); mx1 = Math.max(mx1, main[i]); }
+  const reach = Math.max(200, (mx1 - mx0) * .75), mc = cen(main);
+  const core = all.filter(r => { const c = cen(r); return Math.hypot(c[0] - mc[0], c[1] - mc[1]) <= reach + (mx1 - mx0) / 2; });
+  g.pts = ptsOf([core.length ? core : all], DEPTH * scale);
   return groups[cont.id] = g;
 }
 
