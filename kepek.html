@@ -81,6 +81,11 @@
           background: var(--accent); color: var(--on-accent, #fff); box-shadow: 0 4px 14px rgba(0,20,50,.25); }
   .back:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
   .pin.hide { opacity: 0; pointer-events: none; }
+  /* betöltés közben: forgó kör a képszám helyén */
+  .pin .spn { display: none; width: 10px; height: 10px; border-radius: 50%; border: 2px solid color-mix(in srgb, currentColor 35%, transparent); border-top-color: currentColor; animation: pinspin .7s linear infinite; margin: 0 1px; }
+  .pin.ld .spn { display: inline-block; } .pin.ld .ct b { display: none; }
+  @keyframes pinspin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .pin .spn { animation-duration: 2s; } }
   .pin.tiny .dot { width: 8px; height: 8px; }
   /* Galéria buborékban, a kiválasztott ország / város mellett */
   .gal { position: absolute; left: 0; top: 0; z-index: 6; width: min(440px, calc(100% - 24px)); max-height: min(72%, 560px); overflow: auto; overscroll-behavior: contain;
@@ -237,7 +242,7 @@ function makePiece(rings, color, depth, muted, opt = {}) {
 function makePin(name, color, on, onClick, it) {
   const pin = document.createElement("button"); pin.type = "button"; pin.className = "pin";
   pin.style.setProperty("--c", color); if (on) pin.style.setProperty("--on", on);
-  pin.innerHTML = '<span class="dot"></span><span class="nm"></span><span class="ct">' + CAM_ICON + "<b>0</b></span>";
+  pin.innerHTML = '<span class="dot"></span><span class="nm"></span><span class="ct">' + CAM_ICON + '<i class="spn" aria-hidden="true"></i><b>0</b></span>';
   pin.querySelector(".nm").textContent = name;
   pin.addEventListener("pointerenter", () => setHover(it)); pin.addEventListener("pointerleave", () => setHover(null));
   pin.addEventListener("focus", () => setHover(it)); pin.addEventListener("blur", () => setHover(null));
@@ -277,13 +282,13 @@ function applyCounts() {
   for (const k in counts) { const n = counts[k] || 0; if (n <= 0) continue;
     if (k.startsWith("HU_")) { huTotal += n; per.eu = (per.eu || 0) + n; continue; }
     const o = ORSZ && ORSZ[k]; if (o) per[o.c] = (per[o.c] || 0) + n; }
-  for (const it of conts) setCount(it, per[it.id] || 0);
+  for (const it of conts) { it.pin.classList.remove("ld"); setCount(it, per[it.id] || 0); }
   countsVer++;
   for (const id in groups) if (!mode || mode.id !== id) dropGroup(id);
 }
-for (const it of conts) setCount(it, 0);
+for (const it of conts) { setCount(it, 0); it.pin.classList.add("ld"); it.pin.setAttribute("aria-label", it.name + " – képek betöltése…"); }
 // a képszámok (Firestore) lassabban jöhetnek, mint a kattintás: a kontinens megnyitása megvárja őket
-const countsReady = loadCounts().catch(() => {});
+const countsReady = loadCounts().catch(() => {}).finally(() => { for (const it of conts) if (it.pin.classList.contains("ld")) { it.pin.classList.remove("ld"); setCount(it, it.count || 0); } });
 
 /* ---------- Országok egy kontinensen belül ---------- */
 const groups = {};   // kontinens → { act: [választható], flat: [nem választható], pts }
