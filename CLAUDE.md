@@ -21,6 +21,10 @@ Statikus oldal (GitHub Pages, `main` → éles, kb. 1–2 perc), build nincs. Mi
 ## Flotta (`csapatkassza.html`)
 - A sor típusa: mobilszám vagy `tipus: "keszulek"` (+ `gazda` = akinek a száma alá tartozik). A régi, telefonszám nélküli sorokat név alapján találgatja. A nyilvános ügyfél-lekérdezés (`flotta-fizetes.html`) az admin oldal betöltésekor frissül (`fpubSync`), tehát a változás látszik, ha az admin Flotta oldalt megnyitják.
 
+## Különbözetszámoló (`kulonbozet.html` + `kulonbozet-motor.js`, admin csempe)
+- Az OVB vezetői jutaléklista xlsx-ét az admin tölti fel (a jelszavas fájlt a böngésző fejti vissza), a motor a táblázat **saját képleteivel** számol (HyperFormula). A feldolgozott lista **titkosítva** (AES-GCM, „lista jelszava”) a Firestore `config/jutlista` + `config/jutlista_N` dokumentumokban van; a kulcsot a böngésző a `localStorage`-ban tartja. Top 5: `config/jutstat`.
+- Új havi lista: admin → Különbözetszámoló → „Új lista feltöltése”. A jutaléklistát **soha ne tedd a repóba**.
+
 ## Egyéb
 - `teljesitmeny-szerk.html` és a `feladatok-*.html` változatok ugyanazt a kódot használják: módosításnál nézd meg, melyikben kell még.
 - Az oldalak statikus fájljai **nyilvánosak**, a jelszókérő csak a felületet takarja: **soha ne tegyél a repóba jelszót, tokent, bankszámlaszámot, munkatársak teljesítményadatait**.

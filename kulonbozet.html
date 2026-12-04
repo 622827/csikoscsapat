@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<script>window.CSK_HOLD = true;</script>
+<script src="toltes.js?v=5"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Különbözetszámoló</title>
+<style>
+  :root { --bg:#ffffff; --ink:#003366; --muted:#336699; --accent:#003366; --on-accent:#ffffff; --track:#e5e5e5; --card:#f0f3f7; --line:#c3cadb; --inp:#ffffff; --bd:#9aa3b8; --ok:#0b7a4a; --okb:#dff3e9; --warn:#9a5b00; --warnb:#fff3dc; --err:#b3261e; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#001f3d; --ink:#ffffff; --muted:#99bbdd; --accent:#ff99cc; --on-accent:#001f3d; --track:#00305a; --card:#003366; --line:#2b5686; --inp:#00284d; --bd:#4a76a8; --ok:#7fe0b0; --okb:#0b3b2a; --warn:#ffcf7a; --warnb:#3a2a08; --err:#ff8da1; } }
+  html.emb { color-scheme: normal !important; } html.emb, html.emb body { background: transparent !important; } html.emb body::before { display: none !important; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Instrument Sans",system-ui,sans-serif; padding:24px 16px 48px; }
+  html.emb body { padding-top:6px; }
+  main { max-width:1100px; margin:0 auto; }
+  h2 { font-size:1.2rem; margin:0 0 4px; } .h { color:var(--muted); font-size:.92rem; margin:0 0 12px; }
+  .panel { background:var(--card); border:3px solid var(--line); border-radius:16px; padding:14px 16px; margin-bottom:16px; }
+  input, select, button { font:inherit; padding:8px 10px; border-radius:8px; border:1px solid var(--bd); background:var(--inp); color:var(--ink); }
+  input:focus-visible, select:focus-visible, button:focus-visible { outline:3px solid var(--accent); outline-offset:1px; }
+  button { cursor:pointer; font-weight:700; background:var(--accent); color:var(--on-accent); border:0; } button.s { background:var(--track); color:var(--ink); font-weight:600; }
+  button:disabled { opacity:.55; cursor:default; }
+  .st { color:var(--muted); font-size:.88rem; min-height:1.2em; } .err { color:var(--err); font-weight:600; }
+  .row { display:flex; flex-wrap:wrap; gap:10px 14px; align-items:flex-end; }
+  .fld { display:flex; flex-direction:column; gap:4px; min-width:0; } .fld > span { font-size:.78rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  .seg { display:inline-flex; border:1px solid var(--bd); border-radius:9px; overflow:hidden; } .seg button { border-radius:0; background:var(--inp); color:var(--ink); font-weight:600; padding:8px 14px; }
+  .seg button[aria-pressed="true"] { background:var(--accent); color:var(--on-accent); }
+  .ver { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .ver b { font-size:.95rem; } .ver small { color:var(--muted); }
+
+  /* kereső */
+  .search { position:relative; }
+  .search input { width:100%; padding:12px 14px 12px 40px; font-size:1.02rem; border-radius:12px; }
+  .search svg { position:absolute; left:13px; top:50%; transform:translateY(-50%); width:18px; height:18px; stroke:var(--muted); fill:none; stroke-width:2.2; pointer-events:none; }
+  .dd { position:absolute; z-index:20; left:0; right:0; top:calc(100% + 6px); max-height:min(420px, 60vh); overflow:auto; background:var(--inp); border:1px solid var(--bd); border-radius:12px; box-shadow:0 12px 32px rgba(0,20,50,.22); padding:6px; }
+  .dd[hidden] { display:none; }
+  .opt { display:flex; justify-content:space-between; gap:12px; align-items:baseline; padding:8px 10px; border-radius:8px; cursor:pointer; }
+  .opt .pn { font-weight:700; } .opt .pp { color:var(--muted); } .opt code { font-family:ui-monospace,Menlo,monospace; font-size:.76rem; color:var(--muted); white-space:nowrap; }
+  .opt.on, .opt:hover { background:var(--card); }
+  .opt mark { background:color-mix(in srgb, var(--accent) 22%, transparent); color:inherit; border-radius:3px; }
+  .empty { padding:10px; color:var(--muted); }
+  .top5 { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:12px; }
+  .top5 > span { font-size:.78rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-right:2px; }
+  .chip { display:inline-flex; gap:6px; align-items:center; padding:6px 12px; border-radius:999px; border:1px solid var(--bd); background:var(--inp); color:var(--ink); font-weight:600; font-size:.88rem; cursor:pointer; }
+  .chip small { color:var(--muted); font-weight:700; }
+
+  /* kosár */
+  .items { display:flex; flex-direction:column; gap:12px; }
+  .item { background:var(--inp); border:1px solid var(--line); border-radius:14px; padding:12px 14px; }
+  .ihd { display:flex; gap:10px; justify-content:space-between; align-items:flex-start; margin-bottom:10px; }
+  .ihd b { display:block; } .ihd small { color:var(--muted); } .ihd code { font-family:ui-monospace,Menlo,monospace; font-size:.76rem; color:var(--muted); }
+  .x { background:transparent; color:var(--muted); font-size:1.3rem; line-height:1; padding:2px 8px; }
+  .item .row input[type="text"] { width:170px; text-align:right; font-variant-numeric:tabular-nums; }
+  .hint { font-size:.8rem; color:var(--warn); margin-top:6px; }
+  table.res { width:100%; border-collapse:collapse; margin-top:10px; font-variant-numeric:tabular-nums; font-size:.92rem; }
+  table.res th, table.res td { padding:6px 8px; text-align:right; border-top:1px solid var(--line); white-space:nowrap; }
+  table.res th:first-child, table.res td:first-child { text-align:left; } table.res th { font-size:.74rem; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; border-top:0; }
+  td.k { font-weight:700; } .sub { display:block; font-size:.76rem; color:var(--muted); font-weight:600; }
+  .tot { position:sticky; bottom:0; margin-top:14px; background:var(--accent); color:var(--on-accent); border-radius:14px; padding:12px 16px; display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px 16px; }
+  .tot div span { display:block; font-size:.74rem; text-transform:uppercase; letter-spacing:.04em; opacity:.85; font-weight:700; } .tot div b { font-size:1.18rem; font-variant-numeric:tabular-nums; } .tot div small { display:block; opacity:.85; font-size:.8rem; }
+  .note { border-left:4px solid var(--warn); background:var(--warnb); padding:9px 12px; border-radius:8px; font-size:.86rem; margin:12px 0 0; }
+  .okn { border-left-color:var(--ok); background:var(--okb); }
+  .drop { border:2px dashed var(--bd); border-radius:14px; padding:18px; text-align:center; color:var(--muted); }
+  .drop.in { border-color:var(--accent); color:var(--ink); }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  @media (max-width:640px) { .item .row input[type="text"] { width:100%; } .fld { flex:1 1 100%; } table.res { font-size:.84rem; } table.res th:nth-child(5), table.res td:nth-child(5) { display:none; } }
+</style>
+</head>
+<body>
+<main>
+  <div id="gate" class="st" hidden>Lépj be a menüsorban adminként Google-fiókkal, utána itt használható a különbözetszámoló.</div>
+
+  <!-- jelszó a titkosított listához -->
+  <section id="lock" class="panel" hidden>
+    <h2>A jutaléklista zárolva van</h2>
+    <p class="h">A lista titkosítva van tárolva. Add meg a lista jelszavát – ezen a gépen megjegyzem, legközelebb nem kell.</p>
+    <form id="lockf" class="row" autocomplete="off">
+      <label class="fld"><span>Lista jelszava</span><input id="lockpw" type="password" required></label>
+      <button type="submit">Feloldás</button>
+      <span id="lockst" class="st"></span>
+    </form>
+  </section>
+
+  <!-- feltöltés -->
+  <section id="up" class="panel" hidden>
+    <h2 id="uph">Jutaléklista feltöltése</h2>
+    <p class="h">Az OVB vezetői jutaléklista Excel-fájlja (pl. 202607_vezetoi.xlsx). A jelszavas fájlt is kezelem: a gépeden fejtem vissza, a jelszó és a fájl nem megy fel sehova, csak a titkosított, feldolgozott lista.</p>
+    <label class="drop" id="drop"><input id="file" type="file" accept=".xlsx,.xlsm" class="sr">Húzd ide a fájlt, vagy <u>kattints a kiválasztáshoz</u></label>
+    <form id="upf" class="row" style="margin-top:12px" autocomplete="off" hidden>
+      <label class="fld" id="xpwf" hidden><span>Az Excel jelszava</span><input id="xpw" type="password" autocomplete="off"></label>
+      <label class="fld" id="npwf"><span>Lista jelszava (ezzel titkosítom)</span><input id="npw" type="password" minlength="8" autocomplete="new-password"></label>
+      <button type="submit" id="upgo">Feldolgozás és mentés</button>
+      <button type="button" class="s" id="upcancel" hidden>Mégse</button>
+    </form>
+    <p id="upst" class="st"></p>
+  </section>
+
+  <!-- számoló -->
+  <section id="app" hidden>
+    <div class="panel">
+      <div class="ver"><div><b id="vtitle"></b> <small id="vinfo"></small></div><button type="button" class="s" id="newlist">Új lista feltöltése</button></div>
+      <div class="row">
+        <label class="fld" style="flex:1 1 240px"><span>Munkatárs szintje (aki kötött)</span><select id="lvM"></select></label>
+        <label class="fld" style="flex:1 1 240px"><span>Vezetői szinted</span><select id="lvV"></select></label>
+        <div class="fld"><span>Sztornótartalék</span><div class="seg" id="storno" role="group" aria-label="Sztornótartalék"><button type="button" data-v="0">0%</button><button type="button" data-v="10">10%</button><button type="button" data-v="15">15%</button></div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Keresés: partner vagy termék, pl. „Generali kabala”" role="combobox" aria-expanded="false" aria-controls="dd" aria-autocomplete="list" autocomplete="off">
+        <div class="dd" id="dd" role="listbox" hidden></div>
+      </div>
+      <div class="top5" id="top5"></div>
+    </div>
+
+    <div class="items" id="items"></div>
+    <p class="st" id="emptyb">Még nincs kiválasztott termék. Keress rá fent, és add hozzá – több szerződés is felvehető, alul összeadom.</p>
+    <div class="tot" id="tot" hidden></div>
+    <p class="note" id="disc"></p>
+  </section>
+</main>
+
+<script type="importmap">{ "imports": {
+  "@noble/hashes/crypto": "https://cdn.jsdelivr.net/npm/@noble/hashes@1.5.0/esm/crypto.js"
+} }</script>
+<script type="module">
+import * as M from "./kulonbozet-motor.js?v=1";
+const $ = id => document.getElementById(id);
+const LS = { key: "jut_key", fp: "jut_fp", state: "jut_state" };
+const CDN = { xlsx: "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js", hf: "https://cdn.jsdelivr.net/npm/hyperformula@2.7.1/dist/hyperformula.full.min.js",
+              sha: "https://cdn.jsdelivr.net/npm/@noble/hashes@1.5.0/esm/sha512.js", aes: "https://cdn.jsdelivr.net/npm/@noble/ciphers@1.0.0/esm/aes.js" };
+const ft = v => Math.round(v).toLocaleString("hu-HU") + " Ft";
+const fu = v => (Math.round(v * 100) / 100).toLocaleString("hu-HU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const norm = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
+const script = src => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("Nem sikerült betölteni: " + src)); document.head.appendChild(s); });
+const ready = () => { try { window.CSKREADY && window.CSKREADY(); } catch (e) {} };
+const show = id => { for (const s of ["gate", "lock", "up", "app"]) $(s).hidden = s !== id; };
+
+await new Promise(r => { (function w() { if (window.CSK && window.CSK.ready) r(); else setTimeout(w, 100); })(); });
+const C = await window.CSK.ready;
+if (!C || !C.isAdmin) { show("gate"); ready(); throw new Error("nem admin"); }
+const { db, Fs } = C;
+
+let calc = null, state = { lvM: "", lvV: "", storno: 10, items: [] }, stats = {}, meta = null;
+try { Object.assign(state, JSON.parse(lsGet(LS.state) || "{}")); } catch (e) {}
+const save = () => lsSet(LS.state, JSON.stringify(state));
+
+/* ---------- tárolás: config/jutlista (+ darabok) ---------- */
+async function loadMeta() { const s = await Fs.getDoc(Fs.doc(db, "config", "jutlista")); return s.exists() ? s.data() : null; }
+async function loadBox(m) {
+  const parts = await Promise.all(Array.from({ length: m.n }, (_, i) => Fs.getDoc(Fs.doc(db, "config", "jutlista_" + (i + 1)))));
+  return { iv: m.iv, ct: parts.map(p => (p.exists() ? p.data().d : "")).join("") };
+}
+async function keyFor(m, pw) { return M.deriveKey(pw, m.salt); }
+async function unlock(m, key) {
+  const box = await loadBox(m); const model = await M.open(box, key);
+  if (!window.HyperFormula) await script(CDN.hf);
+  calc = M.createCalc(model, window.HyperFormula); meta = m; return calc;
+}
+
+/* ---------- indulás ---------- */
+async function start() {
+  let m = null; try { m = await loadMeta(); } catch (e) { $("upst").textContent = "A tár nem olvasható: " + e.message; }
+  if (!m) { show("up"); $("uph").textContent = "Első lépés: töltsd fel a jutaléklistát"; ready(); return; }
+  const k = lsGet(LS.key), fp = lsGet(LS.fp);
+  if (k && fp === m.salt) {
+    try { await unlock(m, await M.importKey(k)); return openApp(); } catch (e) { lsSet(LS.key, null); }
+  }
+  show("lock"); ready(); setTimeout(() => $("lockpw").focus(), 50);
+}
+$("lockf").addEventListener("submit", async e => {
+  e.preventDefault(); const st = $("lockst"); st.className = "st"; st.textContent = "Feloldás…";
+  try { const m = await loadMeta(); const key = await keyFor(m, $("lockpw").value);
+    await unlock(m, key); lsSet(LS.key, await M.exportKey(key)); lsSet(LS.fp, m.salt); $("lockpw").value = ""; openApp(); }
+  catch (err) { st.className = "st err"; st.textContent = "Hibás jelszó."; }
+});
+
+/* ---------- feltöltés ---------- */
+let upBytes = null, upEnc = false;
+function pickFile(f) {
+  if (!f) return; const st = $("upst"); st.className = "st"; st.textContent = "Beolvasás: " + f.name;
+  f.arrayBuffer().then(b => { upBytes = new Uint8Array(b); upEnc = M.isEncrypted(upBytes);
+    $("upf").hidden = false; $("xpwf").hidden = !upEnc; $("npwf").hidden = !!meta && !!calc; $("npw").required = !(meta && calc);
+    st.textContent = f.name + (upEnc ? " – jelszóval védett, add meg az Excel jelszavát." : " – kész a feldolgozásra.");
+    (upEnc ? $("xpw") : $("npwf").hidden ? $("upgo") : $("npw")).focus(); });
+}
+$("file").addEventListener("change", e => pickFile(e.target.files[0]));
+const drop = $("drop");
+["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("in"); }));
+["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("in"); }));
+drop.addEventListener("drop", e => pickFile(e.dataTransfer.files[0]));
+$("upcancel").addEventListener("click", () => openApp());
+$("newlist").addEventListener("click", () => { show("up"); $("uph").textContent = "Új jutaléklista feltöltése"; $("upcancel").hidden = false; $("upf").hidden = true; $("upst").textContent = ""; $("file").value = ""; });
+$("upf").addEventListener("submit", async e => {
+  e.preventDefault(); const st = $("upst"), go = $("upgo"); st.className = "st"; go.disabled = true;
+  try {
+    if (!upBytes) throw new Error("Válassz fájlt.");
+    st.textContent = "Könyvtárak betöltése…";
+    if (!window.XLSX) await script(CDN.xlsx);
+    if (!window.HyperFormula) await script(CDN.hf);
+    let bytes = upBytes;
+    if (upEnc) {
+      st.textContent = "Visszafejtés…"; await new Promise(r => setTimeout(r, 30));
+      const [{ sha512 }, { cbc }] = await Promise.all([import(CDN.sha), import(CDN.aes)]);
+      bytes = M.decryptOffice(upBytes, $("xpw").value, { CFB: window.XLSX.CFB, sha512, cbc });
+    }
+    st.textContent = "Feldolgozás…"; await new Promise(r => setTimeout(r, 30));
+    const model = M.buildModel(bytes, { XLSX: window.XLSX });
+    const test = M.createCalc(model, window.HyperFormula);   // próbaszámolás: minden termék lefut-e
+    test.calc(model.products.map(p => ({ id: p.id, dijs: p.dijs.map(() => 100000) })), { munkatars: model.levels.munkatars[0], vezeto: model.levels.vezeto[model.levels.vezeto.length - 1] }, 0);
+    // kulcs: meglévő listánál a régi, különben új jelszóból
+    let salt = meta && meta.salt, key = null;
+    if (meta && calc && lsGet(LS.key) && lsGet(LS.fp) === meta.salt) key = await M.importKey(lsGet(LS.key));
+    else { const pw = $("npw").value; if (pw.length < 8) throw new Error("A lista jelszava legalább 8 karakter legyen."); salt = M.newSalt(); key = await M.deriveKey(pw, salt); }
+    st.textContent = "Titkosítás és mentés…";
+    const box = await M.seal(model, key), CH = 700000, n = Math.ceil(box.ct.length / CH);
+    for (let i = 0; i < n; i++) await Fs.setDoc(Fs.doc(db, "config", "jutlista_" + (i + 1)), { d: box.ct.slice(i * CH, (i + 1) * CH) });
+    const m = { v: 1, salt, iv: box.iv, n, title: model.meta.title, ver: model.meta.ver, products: model.products.length, at: new Date().toISOString(), by: C.user || "" };
+    await Fs.setDoc(Fs.doc(db, "config", "jutlista"), m);
+    lsSet(LS.key, await M.exportKey(key)); lsSet(LS.fp, salt);
+    calc = test; meta = m; upBytes = null; $("xpw").value = ""; $("npw").value = "";
+    st.className = "st"; st.textContent = "";
+    openApp(`Kész: ${model.products.length} termék betöltve.`);
+  } catch (err) {
+    st.className = "st err"; st.textContent = /Hibás jelszó|bad decrypt/i.test(err.message) ? "Hibás Excel-jelszó." : err.message;
+  } finally { go.disabled = false; }
+});
+
+/* ---------- számoló ---------- */
+const P = () => calc.products;
+const byId = id => P().find(p => p.id === id);
+const skey = p => p.code.replace(/[^A-Za-z0-9_]/g, "_");
+function openApp(msg) {
+  show("app");
+  const L = calc.levels;
+  $("lvM").innerHTML = L.munkatars.map(x => `<option>${esc(x)}</option>`).join("");
+  $("lvV").innerHTML = L.vezeto.map(x => `<option>${esc(x)}</option>`).join("");
+  $("lvM").value = L.munkatars.includes(state.lvM) ? state.lvM : (L.munkatars.includes("Reprezentáns I") ? "Reprezentáns I" : L.munkatars[0]);
+  $("lvV").value = L.vezeto.includes(state.lvV) ? state.lvV : L.defVezeto || L.vezeto[0];
+  $("vtitle").textContent = (meta && meta.ver ? meta.ver + " · " : "") + "Vezetői jutaléklista";
+  $("vinfo").textContent = `${P().length} termék` + (meta && meta.at ? " · feltöltve " + new Date(meta.at).toLocaleDateString("hu-HU") : "") + (msg ? " · " + msg : "");
+  $("disc").textContent = "Tájékoztató számítás a vezetői jutaléklista képletei alapján. A kifizetett jutalék minden esetben a partnercégek jutalékjegyzéke szerint alakul, ettől eltérhet." + (meta && meta.title ? " Lista: " + meta.title : "");
+  state.items = state.items.filter(it => byId(it.id));
+  segSet(); render(); loadStats(); ready();
+}
+function segSet() { for (const b of $("storno").children) b.setAttribute("aria-pressed", String(+b.dataset.v === +state.storno)); }
+$("storno").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; state.storno = +b.dataset.v; segSet(); save(); compute(); });
+$("lvM").addEventListener("change", () => { state.lvM = $("lvM").value; save(); compute(); });
+$("lvV").addEventListener("change", () => { state.lvV = $("lvV").value; save(); compute(); });
+
+/* kereső */
+let hits = [], hi = -1;
+const label = p => `${p.partner} – ${p.name}`;
+function search(q) {
+  const t = norm(q).split(/\s+/).filter(Boolean); if (!t.length) return [];
+  const sc = []; for (const p of P()) { const h = norm(label(p) + " " + p.code); if (t.every(w => h.includes(w))) sc.push([p, (norm(p.name).startsWith(t[0]) ? 0 : 1) + (norm(p.partner).includes(t[0]) ? 0 : .5)]); }
+  return sc.sort((a, b) => a[1] - b[1] || label(a[0]).localeCompare(label(b[0]), "hu")).slice(0, 60).map(x => x[0]);
+}
+function hl(s, q) { let out = esc(s); for (const w of norm(q).split(/\s+/).filter(Boolean)) { const n = norm(s), i = n.indexOf(w); if (i >= 0) { out = esc(s.slice(0, i)) + "<mark>" + esc(s.slice(i, i + w.length)) + "</mark>" + esc(s.slice(i + w.length)); break; } } return out; }
+function drawDD() {
+  const q = $("q").value, dd = $("dd");
+  if (!q.trim()) { dd.hidden = true; $("q").setAttribute("aria-expanded", "false"); return; }
+  hits = search(q); hi = hits.length ? 0 : -1;
+  dd.innerHTML = hits.length ? hits.map((p, i) => `<div class="opt${i === hi ? " on" : ""}" role="option" id="o${i}" data-i="${i}"><span><span class="pp">${esc(p.partner)} – </span><span class="pn">${hl(p.name, q)}</span></span><code>${esc(p.code)}</code></div>`).join("") : `<div class="empty">Nincs találat.</div>`;
+  dd.hidden = false; $("q").setAttribute("aria-expanded", "true");
+}
+function moveHi(d) { if (!hits.length) return; hi = (hi + d + hits.length) % hits.length; [...$("dd").children].forEach((c, i) => c.classList.toggle("on", i === hi)); const el = $("o" + hi); el && el.scrollIntoView({ block: "nearest" }); $("q").setAttribute("aria-activedescendant", "o" + hi); }
+$("q").addEventListener("input", drawDD);
+$("q").addEventListener("focus", drawDD);
+$("q").addEventListener("keydown", e => {
+  if (e.key === "ArrowDown") { e.preventDefault(); moveHi(1); } else if (e.key === "ArrowUp") { e.preventDefault(); moveHi(-1); }
+  else if (e.key === "Enter") { e.preventDefault(); if (hits[hi]) add(hits[hi].id); } else if (e.key === "Escape") { $("dd").hidden = true; }
+});
+$("dd").addEventListener("mousedown", e => { const o = e.target.closest(".opt"); if (o) { e.preventDefault(); add(hits[+o.dataset.i].id); } });
+document.addEventListener("click", e => { if (!e.target.closest(".search")) $("dd").hidden = true; });
+
+/* legtöbbet keresett */
+async function loadStats() { try { const s = await Fs.getDoc(Fs.doc(db, "config", "jutstat")); stats = s.exists() ? s.data().c || {} : {}; } catch (e) { stats = {}; } drawTop(); }
+function drawTop() {
+  const list = P().map(p => [p, stats[skey(p)] || 0]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  $("top5").innerHTML = list.length ? `<span>Legtöbbet keresett</span>` + list.map(([p, n]) => `<button type="button" class="chip" data-id="${esc(p.id)}" title="${esc(label(p))}">${esc(p.name.length > 42 ? p.name.slice(0, 40) + "…" : p.name)} <small>${n}×</small></button>`).join("") : `<span>Legtöbbet keresett</span><small class="st">Még nincs adat – a hozzáadott termékekből áll össze.</small>`;
+}
+$("top5").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) add(b.dataset.id); });
+function bump(p) { stats[skey(p)] = (stats[skey(p)] || 0) + 1; drawTop(); Fs.setDoc(Fs.doc(db, "config", "jutstat"), { c: { [skey(p)]: Fs.increment(1) } }, { merge: true }).catch(() => {}); }
+
+/* kosár */
+function add(id) {
+  const p = byId(id); if (!p) return;
+  state.items.push({ k: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), id, dijs: p.dijs.map(() => ""), choices: Object.fromEntries(p.choices.map(c => [c.cell, String(c.def)])) });
+  $("q").value = ""; $("dd").hidden = true; save(); bump(p); render();
+  const last = $("items").lastElementChild; if (last) { last.scrollIntoView({ block: "nearest", behavior: "smooth" }); const i = last.querySelector("input"); i && i.focus(); }
+}
+const parseNum = s => { const v = Number(String(s).replace(/\s| /g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".")); return isFinite(v) ? v : 0; };
+function render() {
+  const box = $("items"); box.innerHTML = "";
+  for (const it of state.items) {
+    const p = byId(it.id), el = document.createElement("article"); el.className = "item"; el.dataset.k = it.k;
+    el.innerHTML = `<div class="ihd"><div><small>${esc(p.partner)}</small><b>${esc(p.name)}</b><code>${esc(p.code)}${p.storno ? " · sztornótartalék" : ""}</code></div><button type="button" class="x" aria-label="Törlés" title="Törlés">×</button></div>
+      <div class="row">${p.dijs.map((d, i) => `<label class="fld"><span>${esc(d.label)}</span><input type="text" inputmode="decimal" data-d="${i}" value="${esc(it.dijs[i] || "")}" placeholder="0"></label>`).join("")}
+      ${p.choices.map(c => `<label class="fld"><span>${esc(c.label)}</span><select data-c="${esc(c.cell)}">${c.options.map(o => `<option${String(o) === String(it.choices[c.cell]) ? " selected" : ""}>${esc(o)}</option>`).join("")}</select></label>`).join("")}
+      ${!p.dijs.length ? `<span class="st">Ehhez a termékhez a táblázat nem kér alapot.</span>` : ""}</div>
+      ${p.hint ? `<div class="hint">${esc(p.hint)}</div>` : ""}<div class="out"></div>`;
+    el.querySelector(".x").addEventListener("click", () => { state.items = state.items.filter(x => x.k !== it.k); save(); render(); });
+    el.querySelectorAll("input[data-d]").forEach(inp => {
+      inp.addEventListener("input", () => { it.dijs[+inp.dataset.d] = inp.value; save(); compute(); });
+      inp.addEventListener("blur", () => { const v = parseNum(inp.value); inp.value = v ? v.toLocaleString("hu-HU") : ""; it.dijs[+inp.dataset.d] = inp.value; save(); });
+    });
+    el.querySelectorAll("select[data-c]").forEach(s => s.addEventListener("change", () => { it.choices[s.dataset.c] = s.value; save(); compute(); }));
+    box.appendChild(el);
+  }
+  $("emptyb").hidden = state.items.length > 0; compute();
+}
+function compute() {
+  if (!calc) return;
+  const res = calc.calc(state.items.map(it => ({ id: it.id, dijs: it.dijs.map(parseNum), choices: it.choices })), { munkatars: $("lvM").value, vezeto: $("lvV").value }, state.storno);
+  let E = 0, J = 0, K = 0, JK = 0, KK = 0;
+  res.forEach((r, i) => {
+    const el = $("items").children[i]; if (!el) return;
+    const multi = r.lines.length > 1, st = r.stornoPct;
+    el.querySelector(".out").innerHTML = `<table class="res"><thead><tr><th>${multi ? "Év" : ""}</th><th>Egység</th><th>Munkatársi jutalék</th><th>Vezetői különbözet</th><th>Szorzók (M / V)</th></tr></thead><tbody>` +
+      r.lines.map((l, j) => `<tr><td>${esc(l.label || (multi ? j + 1 + ". év" : "Jutalék"))}</td><td>${j === 0 ? fu(l.egyseg) : "–"}</td><td>${ft(l.jutalek)}</td><td class="k">${ft(l.kulonbozet)}</td><td>${fu(l.szorzoM)} / ${fu(l.szorzoV)}</td></tr>`).join("") +
+      (multi || st ? `<tr><td><b>Összesen</b>${st ? `<span class="sub">${st}% sztornótartalék után</span>` : ""}</td><td>${fu(r.egyseg)}</td><td><b>${ft(r.jutalek)}</b>${st ? `<span class="sub">${ft(r.jutalekKifiz)}</span>` : ""}</td><td class="k">${ft(r.kulonbozet)}${st ? `<span class="sub">${ft(r.kulonbozetKifiz)}</span>` : ""}</td><td></td></tr>` : "") + `</tbody></table>`;
+    E += r.egyseg; J += r.jutalek; K += r.kulonbozet; JK += r.jutalekKifiz; KK += r.kulonbozetKifiz;
+  });
+  const t = $("tot"); t.hidden = !res.length;
+  t.innerHTML = `<div><span>Egység összesen</span><b>${fu(E)}</b></div><div><span>Munkatársi jutalék</span><b>${ft(J)}</b><small>sztornó után: ${ft(JK)}</small></div><div><span>Vezetői különbözet</span><b>${ft(K)}</b><small>sztornó után: ${ft(KK)}</small></div>`;
+}
+
+start().catch(e => { show("up"); $("upst").className = "st err"; $("upst").textContent = e.message; ready(); });
+if (self !== top) { document.documentElement.classList.add("emb"); const s = () => { try { parent.postMessage({ embh: document.documentElement.scrollHeight }, location.origin); } catch (e) {} }; new ResizeObserver(s).observe(document.documentElement); setInterval(s, 1200); }
+</script>
+<script src="anim.js?v=51" defer></script>
+</body>
+</html>
