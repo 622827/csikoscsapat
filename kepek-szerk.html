@@ -95,8 +95,12 @@ const { db, Fs } = C;
 const D = (...p) => Fs.doc(db, ...p);
 const CONT = { eu: "Európa", as: "Ázsia", af: "Afrika", na: "Észak-Amerika", sa: "Dél-Amerika", oc: "Óceánia", an: "Antarktisz", ru: "Oroszország", gl: "Grönland" };
 const ORSZ = await fetch("kepek-orszagok.json?v=1").then(r => r.json());
-const LIST = Object.entries(ORSZ).map(([iso, o]) => ({ iso, n: o.n, c: o.c })).sort((a, b) => a.n.localeCompare(b.n, "hu"));
-const norm = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const norm = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const huSlug = n => "HU_" + norm(n).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const HUD = await fetch("kepek-magyar.json?v=1").then(r => r.json());
+// Magyarországon belül városhoz kerülnek a képek (a térképen Magyarország városokra bomlik)
+const LIST = [...Object.entries(ORSZ).map(([iso, o]) => ({ iso, n: o.n, c: o.c, hu: iso === "HUN" })),
+              ...HUD.varosok.map(([n]) => ({ iso: huSlug(n), n, c: "eu", city: true }))].sort((a, b) => a.n.localeCompare(b.n, "hu"));
 let counts = {}, cur = null, items = [], albums = [];
 const HO = ["január","február","március","április","május","június","július","augusztus","szeptember","október","november","december"];
 function albName(a) {
@@ -123,7 +127,7 @@ function drawDD() {
   hits = LIST.filter(x => norm(x.n).includes(t)).sort((a, b) => (norm(a.n).startsWith(t) ? 0 : 1) - (norm(b.n).startsWith(t) ? 0 : 1)).slice(0, 40); hi = 0;
   dd.innerHTML = hits.length ? "" : '<div class="opt">Nincs ilyen ország.</div>';
   hits.forEach((x, i) => { const o = document.createElement("div"); o.className = "opt" + (i === hi ? " on" : ""); o.setAttribute("role", "option");
-    o.innerHTML = "<span></span><small></small>"; o.firstChild.textContent = x.n; o.lastChild.textContent = CONT[x.c] + (counts[x.iso] ? " · " + counts[x.iso] + " kép" : "");
+    o.innerHTML = "<span></span><small></small>"; o.firstChild.textContent = x.n; o.lastChild.textContent = (x.city ? "Magyarország · város" : x.hu ? "válassz várost" : CONT[x.c]) + (counts[x.iso] ? " · " + counts[x.iso] + " kép" : "");
     o.onmousedown = e => { e.preventDefault(); pick(x); }; dd.append(o); });
   dd.hidden = false;
 }
@@ -135,13 +139,14 @@ $("q").addEventListener("keydown", e => {
 document.addEventListener("click", e => { if (!e.target.closest(".search")) $("dd").hidden = true; });
 
 async function pick(x) {
+  if (x.hu) { $("q").value = ""; $("dd").hidden = true; $("q").placeholder = "Magyar város keresése, pl. „Siófok”"; $("q").focus(); flash("Magyarországon belül városhoz töltsd fel a képeket – írd be a város nevét.", false); return; }
   cur = x; $("q").value = ""; $("dd").hidden = true; $("cpanel").hidden = false; $("ust").textContent = "";
-  $("ct").textContent = x.n; $("cs").textContent = CONT[x.c] + " · betöltés…";
+  $("ct").textContent = x.n + (x.city ? " (Magyarország)" : ""); $("cs").textContent = CONT[x.c] + " · betöltés…";
   const s = await Fs.getDoc(D("config", "kepek_" + x.iso)); if (cur !== x) return;
   items = s.exists() ? (s.data().items || []) : []; albums = s.exists() ? (s.data().albums || []) : []; $("ask").hidden = true; drawGrid();
 }
 function drawGrid() {
-  $("cs").textContent = `${CONT[cur.c]} · ${items.length} kép · ${albums.length} album`;
+  $("cs").textContent = `${cur.city ? "Magyarország" : CONT[cur.c]} · ${items.length} kép · ${albums.length} album`;
   const g = $("grid"); g.innerHTML = "";
   const groups = albSorted().map(a => [a, items.filter(i => i.al === a.id)]);
   const loose = items.filter(i => !albums.some(a => a.id === i.al)); if (loose.length) groups.push([null, loose]);

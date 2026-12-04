@@ -27,6 +27,7 @@ Statikus oldal (GitHub Pages, `main` → éles, kb. 1–2 perc), build nincs. Mi
 
 ## Képek (`kepek.html`, feltöltés: `kepek-szerk.html` admin csempe)
 - 3D térkép (Three.js); kontinensre kattintva ráközelít, csak a képpel rendelkező országok választhatók. Országhatárok: `kepek-orszagok.json` (ISO3 → magyar név, kontinens, vetített körvonal; Natural Earth 50m, a `kepek.html` vetítésével).
+- Magyarország mindig választható Európában, és megyékre + város-tűkre bomlik (`kepek-magyar.json`: megyék körvonala, 1113 település koordinátája). A magyar képek **városhoz** kerülnek: kulcs `HU_<ékezet nélküli város>` (pl. `HU_siofok`), ugyanúgy a `config/kepek` `c` térképében és `config/kepek_HU_…` dokumentumban.
 - Firestore: `config/kepek` (`c`: ISO3 → képszám), `config/kepek_<ISO3>` (`items` + dátum szerinti `albums`: from/to; a kép `al` mezője), `config/kept_<id>` (bélyegkép), `config/kep_<id>` (kép, ≤1920 px JPEG data URL). HEIC-et a feltöltő a gépen JPEG-re alakítja (heic2any, csak ha a böngésző nem tudja). A `config` nyilvánosan olvasható.
 
 ## Egyéb

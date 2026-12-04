@@ -206,17 +206,17 @@ const LINE_W = innerWidth < 700 ? 1.6 : 2.4;
 const CAM_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8.5 6l1.5-2h4l1.5 2"/></svg>';
 
 /* Egy darab (kontinens vagy ország): vastag lap, színes körvonal, színes árnyék. muted = nem választható ország. */
-function makePiece(rings, color, depth, muted) {
+function makePiece(rings, color, depth, muted, opt = {}) {
   const shapes = toShapes(rings);
   const geo = new THREE.ExtrudeGeometry(shapes, { depth, bevelEnabled: !muted, bevelThickness: depth * .09, bevelSize: depth * .065, bevelSegments: 2, curveSegments: 1 });
   const col = new THREE.Color(color), side = col.clone().offsetHSL(0, -.04, -.08);
   const mTop = new THREE.MeshStandardMaterial({ color: muted ? MUTED_TOP : NEUTRAL_TOP, roughness: .85, metalness: 0, transparent: true });
   const mSide = new THREE.MeshStandardMaterial({ color: NEUTRAL_SIDE.clone(), roughness: .8, metalness: 0, emissive: col.clone(), emissiveIntensity: 0, transparent: true });
   const mesh = new THREE.Mesh(geo, [mTop, mSide]); mesh.rotation.x = -Math.PI / 2; mesh.position.y = -.2; scene.add(mesh);
-  const seg = [], zt = depth + (muted ? .002 : depth * .1);
+  const seg = [], zt = depth + (muted ? Math.min(.002, depth * .2) : depth * .1);
   for (const r of rings) for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length; const [x1, z1] = px2w(r[i], r[i + 1]), [x2, z2] = px2w(r[j], r[j + 1]); seg.push(x1, -z1, zt, x2, -z2, zt); }
   const lg = new LineSegmentsGeometry(); lg.setPositions(seg);
-  const lMat = new LineMaterial({ color: muted ? MUTED_LINE : col, linewidth: muted ? 1 : LINE_W, worldUnits: false, transparent: true }); LINE_MATS.push(lMat);
+  const lMat = new LineMaterial({ color: opt.line || (muted ? MUTED_LINE : col), linewidth: opt.lw || (muted ? 1 : LINE_W), worldUnits: false, transparent: true }); LINE_MATS.push(lMat);
   lMat.resolution.set(stage.clientWidth || 1, stage.clientHeight || 1);
   mesh.add(new LineSegments2(lg, lMat));
   let shadow = null, shMat = null;
@@ -261,8 +261,14 @@ async function loadCounts() {
   await loadOrsz(); applyCounts();
 }
 async function loadOrsz() { if (!ORSZ) ORSZ = await fetch("kepek-orszagok.json?v=1").then(r => r.json()); return ORSZ; }
+const norm = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const huSlug = n => "HU_" + norm(n).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+let huTotal = 0;
 function applyCounts() {
-  const per = {}; if (ORSZ) for (const iso in counts) { const o = ORSZ[iso]; if (o && counts[iso] > 0) per[o.c] = (per[o.c] || 0) + counts[iso]; }
+  const per = {}; huTotal = 0;
+  for (const k in counts) { const n = counts[k] || 0; if (n <= 0) continue;
+    if (k.startsWith("HU_")) { huTotal += n; per.eu = (per.eu || 0) + n; continue; }
+    const o = ORSZ && ORSZ[k]; if (o) per[o.c] = (per[o.c] || 0) + n; }
   for (const it of conts) setCount(it, per[it.id] || 0);
 }
 for (const it of conts) setCount(it, 0);
@@ -278,7 +284,7 @@ function buildGroup(cont) {
   const scale = Math.max(.12, Math.min(1, (x1 - x0) / 900));     // ráközelítve is ugyanakkorának látszódjon a vastagság
   const g = { act: [], flat: [], scale };
   for (const [iso, o] of list) {
-    const has = (counts[iso] || 0) > 0;
+    const has = iso === "HUN" || (counts[iso] || 0) > 0;   // Magyarország mindig választható (városokra bomlik)
     const it = Object.assign(makePiece(o.r, cont.c.color, DEPTH * scale * (has ? 1 : .35), !has), { kind: "country", id: iso, name: o.n, cont, has, scale });
     if (has) {
       it.mesh.userData.it = it;
@@ -287,7 +293,7 @@ function buildGroup(cont) {
       let sx = 0, sy = 0; for (let i = 0; i < big.length; i += 2) { sx += big[i]; sy += big[i + 1]; }
       const [ax, az] = px2w(sx / (big.length / 2), sy / (big.length / 2)); it.anchor = new THREE.Vector3(ax, 0, az);
       it.pin = makePin(o.n, cont.c.color, cont.c.on, fromPin => activate(it, fromPin), it); if (o.t) it.pin.classList.add("tiny");
-      setCount(it, counts[iso]); g.act.push(it);
+      setCount(it, iso === "HUN" ? huTotal : counts[iso]); g.act.push(it);
     } else { it.mesh.userData.flat = true; g.flat.push(it); }
     it.fade = 0; it.mesh.visible = false; if (it.shadow) it.shadow.visible = false; if (it.pin) it.pin.classList.add("hide");
   }
@@ -303,20 +309,22 @@ function buildGroup(cont) {
 
 /* ---------- Állapot: világ ↔ kontinens ---------- */
 let mode = null;                 // null = világ, különben a kontinens elem
-const interactive = () => mode ? groups[mode.id].act : conts;
+let sub = null, HUG = null, HUD = null;   // Magyarország: megyék + város-tűk
+const interactive = () => sub ? HUG.act : mode ? groups[mode.id].act : conts;
 let hover = null, selected = null, toastT = 0;
 function setHover(it) { hover = it; refresh(); }
 function refresh() {
   const act = hover || selected;
   for (const it of conts) it.pin.classList.toggle("on", it === act);
   if (mode) for (const it of groups[mode.id].act) it.pin.classList.toggle("on", it === act);
+  if (HUG) for (const it of HUG.act) it.pin.classList.toggle("on", it === act);
   stage.classList.toggle("hov", !!hover);
 }
 function toast(t) { toastEl.textContent = t; toastEl.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove("on"), 2600); }
 function activate(it, fromPin) {
   if (touchFirst && !fromPin && selected !== it) { selected = it; refresh(); return; }   // mobilon: 1. koppintás kiemel
   selected = it; refresh();
-  if (it.kind === "cont") enterCont(it); else openGallery(it);
+  if (it.kind === "cont") enterCont(it); else if (it.id === "HUN") enterHu(it); else openGallery(it);
 }
 async function enterCont(cont) {
   try { await loadOrsz(); } catch (e) { toast("Az országhatárok nem töltődtek be. Próbáld újra."); return; }
@@ -331,19 +339,62 @@ async function enterCont(cont) {
   aim(g.pts, true); refresh();
 }
 function leaveCont() {
-  if (!mode) return; const g = groups[mode.id];
+  if (!mode) return; if (sub) leaveHu(); const g = groups[mode.id];
   for (const it of g.act) it.pin.classList.add("hide");
   for (const c of conts) c.pin.classList.remove("hide");
   mode = null; hover = null; selected = null;
   $("back").hidden = true; $("sub").textContent = "Utazásaink a világ körül – válassz kontinenst."; $("hint").textContent = HINT.world;
   closeGallery(); aim(WORLD_PTS, true); refresh();
 }
-$("back").addEventListener("click", leaveCont);
+$("back").addEventListener("click", () => sub ? leaveHu() : leaveCont());
+
+/* ---------- Magyarország: megyék, rajtuk a képpel rendelkező városok tűként ---------- */
+function buildHu(huIt) {
+  if (HUG) return HUG;
+  const col = huIt.cont.c.color, all = Object.values(HUD.megyek).flat();
+  let x0 = 1e9, x1 = -1e9; for (const r of all) for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); }
+  const scale = (x1 - x0) / 900, g = { act: [], flat: [], scale };
+  for (const [n, rings] of Object.entries(HUD.megyek)) {
+    const it = Object.assign(makePiece(rings, col, DEPTH * scale * .5, true, { line: new THREE.Color(col).lerp(MUTED_LINE, .35), lw: 1.4 }), { kind: "megye", id: n, name: n, scale });
+    it.fade = 0; it.mesh.visible = false; g.flat.push(it);
+  }
+  const H = DEPTH * scale * 2.6, R = DEPTH * scale * .5, mat = () => new THREE.MeshStandardMaterial({ color: col, roughness: .5, metalness: .05, emissive: new THREE.Color(col), emissiveIntensity: 0, transparent: true });
+  for (const [n, x, y] of HUD.varosok) {
+    const id = huSlug(n), cnt = counts[id] || 0; if (cnt <= 0) continue;
+    const [wx, wz] = px2w(x, y), grp = new THREE.Group(), m1 = mat(), m2 = mat();
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(R * .28, R * .12, H, 10), m1); stem.position.y = H / 2;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(R, 18, 12), m2); head.position.y = H + R * .7;
+    const it = { kind: "city", id, name: n, scale, grp, hit: [stem, head], cmats: [m1, m2], lift: 0, fade: 0, H, R, depth: H + R * 2, anchor: new THREE.Vector3(wx, 0, wz), cont: huIt.cont };
+    stem.userData.it = head.userData.it = it;
+    grp.add(stem, head); grp.position.set(wx, -.2 + DEPTH * scale * .5, wz); grp.visible = false; scene.add(grp);
+    it.pin = makePin(n, col, huIt.cont.c.on, fromPin => activate(it, fromPin), it); it.pin.classList.add("hide"); setCount(it, cnt);
+    g.act.push(it);
+  }
+  g.pts = ptsOf([all], DEPTH * scale);
+  return HUG = g;
+}
+async function enterHu(huIt) {
+  try { if (!HUD) HUD = await fetch("kepek-magyar.json?v=1").then(r => r.json()); } catch (e) { toast("Magyarország térképe nem töltődött be. Próbáld újra."); return; }
+  const g = buildHu(huIt); sub = huIt; hover = null; selected = null; closeGallery();
+  for (const it of groups[mode.id].act) it.pin.classList.add("hide");
+  for (const it of g.act) it.pin.classList.remove("hide");
+  $("back").textContent = "← " + mode.name; $("sub").textContent = "Magyarország" + (g.act.length ? " – válassz várost." : " – itt még nincs feltöltött kép.");
+  $("hint").textContent = touchFirst ? "Koppints egy város tűjére, majd még egyszer a képekhez." : "A tűk azok a városok, ahol már vannak képek – kattints rá a képekhez.";
+  if (!g.act.length) toast("Magyarország: itt még nincsenek képek.");
+  aim(g.pts, true); refresh();
+}
+function leaveHu() {
+  if (!sub) return; for (const it of HUG.act) it.pin.classList.add("hide");
+  for (const it of groups[mode.id].act) it.pin.classList.remove("hide");
+  sub = null; hover = null; selected = null; closeGallery();
+  $("back").textContent = "← Világtérkép"; $("sub").textContent = mode.name + " – válassz országot."; $("hint").textContent = HINT.cont;
+  aim(groups[mode.id].pts, true); refresh();
+}
 
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 function pick(ev) { const r = renderer.domElement.getBoundingClientRect();
   ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
-  const h = ray.intersectObjects(interactive().map(i => i.mesh), false)[0]; return h ? h.object.userData.it : null; }
+  const h = ray.intersectObjects(interactive().flatMap(i => i.hit || [i.mesh]), false)[0]; return h ? h.object.userData.it : null; }
 renderer.domElement.addEventListener("pointermove", e => { if (e.pointerType === "mouse") { const it = pick(e); if (it !== hover) setHover(it); } });
 renderer.domElement.addEventListener("pointerleave", () => setHover(null));
 renderer.domElement.addEventListener("click", e => { const it = pick(e); if (it) activate(it, false); else { selected = null; refresh(); } });
@@ -354,18 +405,20 @@ let cam = null, from = null, goal = null, tw = 1, curPts = WORLD_PTS;
 function poseFor(pts) {
   const w = stage.clientWidth, h = stage.clientHeight;
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
-  const tgt = new THREE.Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2);
-  camera.clearViewOffset(); camera.aspect = w / h;
-  const place = d => { camera.position.set(tgt.x, Math.sin(TILT) * d, tgt.z + Math.cos(TILT) * d); camera.lookAt(tgt); camera.updateMatrixWorld(); camera.updateProjectionMatrix(); };
+  let ys = 0; for (const p of pts) ys += p.y;
+  const tgt = new THREE.Vector3((x0 + x1) / 2, ys / pts.length, (z0 + z1) / 2);   // a térkép magasságára nézzen (közelről ez számít)
+  camera.clearViewOffset(); camera.aspect = w / h; camera.near = .002; camera.far = 400;
+  const place = d => { camera.position.set(tgt.x, tgt.y + Math.sin(TILT) * d, tgt.z + Math.cos(TILT) * d); camera.lookAt(tgt); camera.updateMatrixWorld(); camera.updateProjectionMatrix(); };
   const q = new THREE.Vector3(), mx = mode ? .9 : .985, my = mode ? .82 : .9;
   const fits = d => { place(d); return pts.every(p => { q.copy(p).project(camera); return Math.abs(q.x) <= mx && Math.abs(q.y) <= my && q.z < 1; }); };
-  let lo = .3, hi = 200; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (fits(m)) hi = m; else lo = m; }
+  let lo = .02, hi = 200; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (fits(m)) hi = m; else lo = m; }
   place(hi);
   let ymin = 1, ymax = -1; for (const p of pts) { q.copy(p).project(camera); ymin = Math.min(ymin, q.y); ymax = Math.max(ymax, q.y); }
   return { pos: camera.position.clone(), tgt, off: -((ymin + ymax) / 2) * h / 2, w, h };
 }
 function applyPose(p) {
   camera.position.copy(p.pos); camera.lookAt(p.tgt); camera.aspect = p.w / p.h;
+  const dd = p.pos.distanceTo(p.tgt); camera.near = Math.max(.002, dd * .02); camera.far = dd * 30 + 20;   // ráközelítve is pontos mélység
   camera.setViewOffset(p.w, p.h, 0, p.off, p.w, p.h); camera.updateProjectionMatrix();
 }
 function aim(pts, animate) {
@@ -466,8 +519,7 @@ function frame() {
     cam = { pos: from.pos.clone().lerp(goal.pos, e), tgt: from.tgt.clone().lerp(goal.tgt, e), off: from.off + (goal.off - from.off) * e, w: goal.w, h: goal.h }; applyPose(cam); }
   const r = renderer.domElement.getBoundingClientRect();
   const g = mode && groups[mode.id];
-  const step = (it, show, pin) => {
-    const goalF = show ? (it.kind === "cont" && mode ? (it === mode ? 0 : .22) : 1) : 0;
+  const step = (it, goalF, pin) => {
     if (Math.abs(goalF - it.fade) > .001) setFade(it, it.fade + (goalF - it.fade) * kf); else if (it.fade !== goalF) setFade(it, goalF);
     if (!it.mesh.visible) return;
     const s = it.scale || 1, gl = it === act ? 1 : 0; it.lift += (gl - it.lift) * k; const e = it.lift;
@@ -477,8 +529,23 @@ function frame() {
     if (pin) { v.copy(it.anchor); v.y = it.mesh.position.y + it.depth + .12 * s; v.project(camera);
       it.pin.style.transform = `translate(${((v.x * .5 + .5) * r.width).toFixed(1)}px, ${((-v.y * .5 + .5) * r.height).toFixed(1)}px) translate(-50%, -100%)`; }
   };
-  for (const it of conts) step(it, true, !mode);
-  for (const id in groups) { const gg = groups[id], sh = gg === g; for (const it of gg.act) step(it, sh, sh); for (const it of gg.flat) step(it, sh, false); }
+  for (const it of conts) step(it, mode ? (it === mode ? 0 : .22) : 1, !mode);
+  for (const id in groups) { const gg = groups[id], sh = gg === g;
+    for (const it of gg.act) step(it, !sh ? 0 : sub ? (it === sub ? 0 : .22) : 1, sh && !sub);
+    for (const it of gg.flat) step(it, !sh ? 0 : sub ? .22 : 1, false); }
+  if (HUG) {
+    for (const it of HUG.flat) step(it, sub ? 1 : 0, false);
+    for (const it of HUG.act) {   // város-tűk: kiemeléskor megemelkednek és felnagyulnak
+      const goalF = sub ? 1 : 0; it.fade += (goalF - it.fade) * kf; if (Math.abs(goalF - it.fade) < .002) it.fade = goalF;
+      it.grp.visible = it.fade > .01; for (const m of it.cmats) { m.opacity = it.fade; m.depthWrite = it.fade > .99; }
+      if (!it.grp.visible) continue;
+      const gl = it === act ? 1 : 0; it.lift += (gl - it.lift) * k; const e = it.lift;
+      it.grp.position.y = -.2 + DEPTH * it.scale * .5 + e * it.H * .5; it.grp.scale.setScalar(1 + e * .35);
+      for (const m of it.cmats) m.emissiveIntensity = .25 * e;
+      if (sub) { v.copy(it.anchor); v.y = it.grp.position.y + (it.H + it.R * 2) * it.grp.scale.y + it.R; v.project(camera);
+        it.pin.style.transform = `translate(${((v.x * .5 + .5) * r.width).toFixed(1)}px, ${((-v.y * .5 + .5) * r.height).toFixed(1)}px) translate(-50%, -100%)`; }
+    }
+  }
   renderer.render(scene, camera);
 }
 frame();
