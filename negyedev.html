@@ -616,6 +616,7 @@
     var closed = {};   // lezárt hónapok mentett állása: closed[hónap][név] = {lead, el}
     (d.closed || []).forEach(function (r) {
       var m = +r.m; if (!r || QM.indexOf(m) < 0) return;
+      if (/^vas marietta$/i.test(String(r.name).trim())) r = Object.assign({}, r, { name: "Vas Marcsi" });   // ugyanaz a személy: a lap neve számít
       (closed[m] = closed[m] || {})[plain(r.name)] = { name: r.name, lead: +r.lead || 0, el: +r.el || 0 };
     });
     var hasClosed = Object.keys(closed).length > 0;

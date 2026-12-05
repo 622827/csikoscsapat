@@ -627,7 +627,7 @@
     }
     function quarterTeams(d) {
       var QM = qMonths(), P = (d && d.people) || [], closed = {};
-      ((d && d.closed) || []).forEach(function (r) { var m = +r.m; if (QM.indexOf(m) < 0) return; (closed[m] = closed[m] || {})[qPlain(r.name)] = r; });
+      ((d && d.closed) || []).forEach(function (r) { var m = +r.m; if (QM.indexOf(m) < 0) return; if (/^vas marietta$/i.test(String(r.name).trim())) r = Object.assign({}, r, { name: "Vas Marcsi" }); (closed[m] = closed[m] || {})[qPlain(r.name)] = r; });
       var hasClosed = Object.keys(closed).length > 0;
       if (!hasClosed && !P.some(function (x) { return x && x.proc; })) return null;
       var T = { csikos: { done: 0, outlook: 0 }, farkas: { done: 0, outlook: 0 } }, seen = {};
