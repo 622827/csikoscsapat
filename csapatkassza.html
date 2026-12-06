@@ -782,7 +782,7 @@
     r.keszBr = r.kesz;   // a megadott (kedvezmény előtti) havi készülékdíj: a szerkesztő űrlap ezt mutatja
     if (String(r.tipus || "") === "keszulek") { r.hav = Math.max(0, r.alap + r.admin); r.kesz = Math.max(0, r.kesz - r.kedv); }   // készüléknél az egyedi kedvezmény a havi készülékdíjból vonódik le
     else r.hav = Math.max(0, r.alap + r.admin - r.kedv);   // havi díj = csomagdíj + admin − egyedi kedvezmény
-    r.ossz = r.hav + r.forg + r.kesz + r.tart; r.egy = r.ossz - r.bef; r.fiz = !!r.fiz;
+    r.ossz = r.hav + r.forg + r.kesz + r.tart; r.egy = r.ossz - r.bef; r.fiz = r.ossz > 0 && r.egy <= 0;   // kifizetettnek a befizetett összeg számít, nem kézi jelölés
     ["nev", "tel", "csomag", "net", "megj", "datum", "szerz", "huseg", "gazda", "frissitve", "tipus", "fizeto", "email"].forEach(function (k) { r[k] = r[k] == null ? "" : String(r[k]); });
     r.chk = r.id; return r;
   }
@@ -1237,9 +1237,7 @@
       r.appendChild(el("span", "num", x.tart ? ft(x.tart) : "–")); r.appendChild(el("span", "num", ft(x.ossz)));
       var bf = el("span", "num", x.bef ? ft(x.bef) : "–"); if (x.datum) bf.appendChild(el("small", "", fhd(x.datum))); r.appendChild(bf);
       r.appendChild(egCell(x.egy));
-      var fz = el("span", "fz"), cb = el("input"); cb.type = "checkbox"; cb.checked = x.fiz; cb.title = "Fizetve";
-      cb.addEventListener("change", function () { fact({ op: "fiz", id: x.id, chk: fkey(x), fiz: cb.checked }, cb.checked ? "Fizetettnek jelölve." : "Visszavonva."); });
-      fz.appendChild(cb); r.appendChild(fz);
+      var fz = el("span", "fz"); if (x.fiz) { fz.textContent = "✓"; fz.title = "Kifizetve (a befizetett összeg fedezi)"; } r.appendChild(fz);
       var ac = el("div", "act"); if (single && x.egy > 0) { ac.appendChild(remBtn(g, [x.nev || ""], x.egy)); ac.appendChild(mlBtn(x)); }
       var grouped = !single && g && g.rows && g.rows.length > 1;   // csoportban a befizetés a személy során van, nem számonként/készülékenként
       [["+ Befizetés", "pay", function () { fpay(x); }], ["Szerkeszt", "", function () { fform(x); }]].filter(function (c) { return !(grouped && c[1] === "pay"); }).forEach(function (c) {
@@ -1527,7 +1525,6 @@
       f.fris = field("Számla alapján frissítve (dátum)", inp("date", x.frissitve || "")); f.szerz = field("Szerződéskötés", inp("date", x.szerz || "")); f.huseg = field("Hűség lejárta", inp("date", x.huseg || ""));
       f.bef = field("Befizetve összesen (Ft)", inp("text", x.bef || "", { inputmode: "numeric" })); f.datum = field("Befizetés dátuma", inp("date", x.datum || ""));
       if (!tfc) f.megj = field("Megjegyzés", inp("text", x.megj || ""));
-      var cl = el("label", "chk"); f.fiz = inp("checkbox"); f.fiz.checked = !!x.fiz; cl.appendChild(f.fiz); cl.appendChild(document.createTextNode("Fizetve")); fields.appendChild(cl);
       // Típus szerint: készüléknél csak a készülék neve, a gazda, a havi díj, a részletek és a befizetés kell; mobilszámnál minden, kivéve a gazda
       var simOnly = [f.fizeto.parentNode, f.tel.parentNode, f.email.parentNode, pk, pinfo, dvl, f.forg.parentNode, f.fris.parentNode, f.szerz.parentNode, f.huseg.parentNode], devOnly = [f.gazda.parentNode];
       var nevLab = f.nev.parentNode.firstChild, keszLab = f.kesz.parentNode.firstChild, kedvLab = f.kedv.parentNode.firstChild;
@@ -1555,7 +1552,7 @@
         if (!(num(f.kesz.value || 0) > 0) && !f.gazda.value.trim()) return Promise.reject(new Error("Válassz csomagot a listából (a Csomagok gombbal vihetsz fel újat). Készüléknél a csomag nem kötelező: add meg a Készülék gazdáját (vagy a készülék díját)."));
         var dn = f.dev.value.trim(); f.net.value = (dn === String(x.csomag || "").trim()) ? (x.net || "") : ""; f.csomag.value = dn;
       }
-      var row = { id: x.id || "", chk: x.id ? fkey(x) : "", fl: f.fl.value, nev: nv, tel: tl, tipus: isDev ? "keszulek" : "", gazda: isDev ? f.gazda.value.trim() : "", fizeto: isDev ? "" : f.fizeto.value.trim(), email: em, frissitve: f.fris.value, csomag: f.csomag.value.trim(), net: f.net.value.trim(), szerz: f.szerz.value, huseg: f.huseg.value, datum: f.datum.value, fiz: f.fiz.checked, megj: (f.megj ? f.megj.value : (x.megj || "")).replace(/\s*·?\s*még\s+\d+\s+részlet/ig, "").trim() };
+      var row = { id: x.id || "", chk: x.id ? fkey(x) : "", fl: f.fl.value, nev: nv, tel: tl, tipus: isDev ? "keszulek" : "", gazda: isDev ? f.gazda.value.trim() : "", fizeto: isDev ? "" : f.fizeto.value.trim(), email: em, frissitve: f.fris.value, csomag: f.csomag.value.trim(), net: f.net.value.trim(), szerz: f.szerz.value, huseg: f.huseg.value, datum: f.datum.value, fiz: !!x.fiz, megj: (f.megj ? f.megj.value : (x.megj || "")).replace(/\s*·?\s*még\s+\d+\s+részlet/ig, "").trim() };
       var rn = parseInt(f.rest.value, 10); if (rn > 0) row.megj = (row.megj ? row.megj + " · " : "") + "még " + rn + " részlet";
       ["alap", "admin", "kedv", "forg", "tart", "kesz", "bef"].forEach(function (k) { var v = f[k].value.trim(); row[k] = v === "" ? "" : num(v); });
       for (var k in { alap: 1, admin: 1, kedv: 1, forg: 1, tart: 1, kesz: 1, bef: 1 }) if (row[k] !== "" && !isFinite(row[k])) return Promise.reject(new Error("Az összegek számok legyenek."));
