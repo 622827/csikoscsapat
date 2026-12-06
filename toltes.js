@@ -132,9 +132,10 @@
       LP.step("Adatok lekérése");
       var t1 = Date.now(); last = Date.now();
       while (pend > 0 && Date.now() - t1 < 1200) await wait(60);   // az adatlekérést legfeljebb rövid ideig várjuk meg, az oldal addig is használható
+      while (window.CSK_HOLD && Date.now() - t1 < 90000 && alive()) await wait(80);   // az az oldal, amelyik CSK_HOLD = true-t állít, maga jelzi (CSK_HOLD = false), mikor van mit mutatni
       if (!alive()) return;
       LP.step("Oldal összeállítása"); LP.done();
     })().catch(function () { release(); });
-    setTimeout(function () { if (de.classList.contains("csk-tolt")) hide(); }, 30000);   // biztonsági feloldás
+    var tSafe = Date.now(); (function arm() { setTimeout(function () { if (!de.classList.contains("csk-tolt")) return; if (window.CSK_HOLD && Date.now() - tSafe < 95000) return arm(); hide(); }, 30000); })();   // biztonsági feloldás
   } catch (e) { try { document.documentElement.classList.remove("csk-tolt"); } catch (x) {} }
 })();

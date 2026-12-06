@@ -2,7 +2,8 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
-<script src="toltes.js?v=5"></script>
+<script>window.CSK_HOLD = true;   // a betöltőképernyő addig marad, amíg az állás meg nem jelenik</script>
+<script src="toltes.js?v=6"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- BELÉPÉS: jelszó a Google Apps Scriptben (nem az oldalon) -->
 <style>
@@ -621,10 +622,10 @@
     if (data.demo) txt = "Minta adatok (?demo), nem valódi állás.";
     $("meta").textContent = txt;
     $("msg").hidden = true;
-    $("content").hidden = false;
+    $("content").hidden = false; window.CSK_HOLD = false;
   }
 
-  function showMsg(html) { var m = $("msg"); m.textContent = ""; m.appendChild(html); m.hidden = false; $("content").hidden = true; }
+  function showMsg(html) { window.CSK_HOLD = false; var m = $("msg"); m.textContent = ""; m.appendChild(html); m.hidden = false; $("content").hidden = true; }
 
   var DEMO = {
     demo: true, updated: new Date().toISOString(),
@@ -646,7 +647,7 @@
     var cached = null; try { cached = JSON.parse(localStorage.getItem("verseny_last") || "null"); } catch (e) {}
     if (cached && cached.people && $("content").hidden) { try { render(cached); } catch (e) { cached = null; } }   // előbb az utoljára látott állás, a frissítés a háttérben fut
     if ($("content").hidden) $("meta").textContent = "Az állás betöltése… Az első betöltés akár fél percig is tarthat.";
-    if ($("content").hidden) document.body.classList.add("loading");   // betöltő csík csak akkor, ha még nincs mit mutatni
+    if ($("content").hidden && !window.CSKLP) document.body.classList.add("loading");
     var ctl = typeof AbortController === "function" ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { ctl.abort(); }, 90000) : null;
     fetch(API_URL + (API_URL.indexOf("?") > -1 ? "&" : "?") + "_=" + Date.now(), ctl ? { signal: ctl.signal } : undefined)
