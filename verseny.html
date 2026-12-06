@@ -643,8 +643,10 @@
       var p = el("p", "", "Az adatforrás még nincs bekötve: írd be a versenyállás Apps Script webalkalmazás címét az oldal tetején lévő API_URL sorba. Az ?demo végződéssel minta adatokkal megnézheted az oldalt.");
       showMsg(p); return;
     }
+    var cached = null; try { cached = JSON.parse(localStorage.getItem("verseny_last") || "null"); } catch (e) {}
+    if (cached && cached.people && $("content").hidden) { try { render(cached); } catch (e) { cached = null; } }   // előbb az utoljára látott állás, a frissítés a háttérben fut
     if ($("content").hidden) $("meta").textContent = "Az állás betöltése… Az első betöltés akár fél percig is tarthat.";
-    document.body.classList.add("loading");
+    if ($("content").hidden) document.body.classList.add("loading");   // betöltő csík csak akkor, ha még nincs mit mutatni
     var ctl = typeof AbortController === "function" ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { ctl.abort(); }, 90000) : null;
     fetch(API_URL + (API_URL.indexOf("?") > -1 ? "&" : "?") + "_=" + Date.now(), ctl ? { signal: ctl.signal } : undefined)
@@ -654,7 +656,7 @@
         if (d.error) throw new Error(d.error);
         if (!d.people) throw new Error("a megadott cím nem a versenyállás szkriptjéé (nincs benne people adat)");
         render(d);   // először a szkript adatával, majd a pipeline-tételekből újraszámolt értékekkel
-        return enrich(d).then(function (x) { if (x.changed) render(x.data); });
+        return enrich(d).then(function (x) { if (x.changed) render(x.data); try { localStorage.setItem("verseny_last", JSON.stringify(x.data)); } catch (e) {} });
       })
       .catch(function (e) {
         document.body.classList.remove("loading");
