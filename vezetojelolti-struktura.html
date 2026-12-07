@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Csapatstruktúra – Csikós BL csapat</title>
+<script src="toltes.js?v=6"></script>
+<link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-32.png" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" sizes="48x48" href="ikon/favicon-48.png">
+<link rel="apple-touch-icon" href="ikon/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#ffffff; --ink:#003366; --muted:#336699; --accent:#003366; --on-accent:#fff; --soft:#6699cc; --track:#e5e5e5; --card:#e5e5e5; --line:#6699cc; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#001f3d; --ink:#ffffff; --muted:#6699cc; --accent:#ff99cc; --on-accent:#001f3d; --soft:#336699; --track:#00305a; --card:#003366; --line:#336699; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 76px 16px 40px; background: var(--bg); color: var(--ink); font-family: "Instrument Sans", system-ui, sans-serif; }
+  .topnav { position: fixed; top: 0; left: 0; right: 0; z-index: 40; background: var(--bg); border-bottom: 1px solid var(--track); }
+  .topnav .in { max-width: 1100px; margin: 0 auto; padding: 0 16px; height: 56px; display: flex; align-items: center; gap: 20px; }
+  .topnav .brand { font-weight: 700; color: var(--ink); text-decoration: none; white-space: nowrap; font-size: 1.05rem; margin: 0; }
+  .topnav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; flex: 1; }
+  .topnav ul::-webkit-scrollbar { display: none; }
+  .topnav li a { display: block; padding: 8px 14px; border-radius: 999px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: .95rem; white-space: nowrap; }
+  .topnav li a:hover { background: var(--track); }
+  @media (max-width: 640px) { .topnav .brand { display: none; } .topnav .in { gap: 0; padding: 0 8px; } body { padding: 68px 10px 24px; } }
+  main { max-width: 1100px; margin: 0 auto; }
+  h1 { margin: 8px 0 4px; font-size: clamp(1.6rem, 3.4vw, 2.3rem); letter-spacing: -.02em; }
+  .sub { margin: 0 0 22px; color: var(--muted); font-weight: 600; }
+  .legend { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 24px; }
+  .chip { display: inline-block; font-size: .78rem; font-weight: 700; border-radius: 999px; padding: 3px 10px; background: var(--track); color: var(--ink); }
+  .chip.bl { background: var(--accent); color: var(--on-accent); } .chip.gst { background: #1f9d55; color: #fff; } .chip.vr { background: #cc0066; color: #fff; } .chip.r { background: var(--soft); color: #fff; }
+  .scroll { overflow-x: auto; padding-bottom: 14px; }
+  /* fa: ul/li, a vonalakat a ::before/::after rajzolja */
+  .tree { display: inline-block; min-width: 100%; text-align: center; }
+  .tree ul { display: flex; justify-content: center; padding: 22px 0 0; margin: 0; position: relative; list-style: none; }
+  .tree > ul { padding-top: 0; }
+  .tree li { position: relative; padding: 22px 10px 0; text-align: center; list-style: none; }
+  .tree > ul > li { padding-top: 0; }
+  .tree li::before, .tree li::after { content: ""; position: absolute; top: 0; right: 50%; width: 50%; height: 22px; border-top: 2px solid var(--line); }
+  .tree li::after { right: auto; left: 50%; border-left: 2px solid var(--line); }
+  .tree li:only-child::before, .tree li:only-child::after { display: none; } .tree li:only-child { padding-top: 0; }
+  .tree li:first-child::before, .tree li:last-child::after { border: 0 none; }
+  .tree li:last-child::before { border-right: 2px solid var(--line); border-radius: 0 10px 0 0; } .tree li:first-child::after { border-radius: 10px 0 0 0; }
+  .tree > ul > li::before, .tree > ul > li::after { display: none; }
+  .tree ul ul::before { content: ""; position: absolute; top: 0; left: 50%; border-left: 2px solid var(--line); height: 22px; }
+  .node { display: inline-flex; flex-direction: column; align-items: center; gap: 6px; min-width: 150px; padding: 12px 16px; border-radius: 16px; background: var(--card); border: 2px solid transparent; }
+  .node b { font-size: 1rem; line-height: 1.2; } .node.top { border-color: var(--accent); }
+  .lockbar { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--card); font-weight: 700; font-size: .85rem; margin-bottom: 14px; }
+  #soon { display: none; max-width: 520px; margin: 60px auto; text-align: center; } #soon h2 { margin: 0 0 8px; }
+  html.pub #app { display: none; } html.pub #soon { display: block; }
+</style>
+</head>
+<body>
+<nav class="topnav" aria-label="Főmenü"><div class="in"><a class="brand" href="index.html">Csikós BL csapat</a><ul><li><a href="index.html">Kezdőlap</a></li><li><a href="negyedev.html">Negyedéves cél</a></li><li><a href="verseny.html">Versenyek és utazások</a></li><li><a href="elemzo.html">Elemző füzet</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Teljesítmény 🔒</a></li><li><a href="vizsga.html">Vizsga gyakorló</a></li><li><a href="kampanynaptar.html">Kampánynaptár</a></li><li><a href="ppt.html">Tanácsadó PPT</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Vezetőjelölti 🔒</a></li></ul></div></nav>
+<main>
+  <div id="app">
+    <span class="lockbar">🔒 Lezárva · csak az admin látja</span>
+    <h1>A csapat felépítése</h1>
+    <p class="sub">Csikós BL csapat</p>
+    <div class="legend" aria-label="Jelmagyarázat"><span class="chip bl">BL</span><span class="chip gst">GST</span><span class="chip vr">VR4</span><span class="chip r">R2 – R4</span></div>
+    <div class="scroll"><div class="tree">
+      <ul><li><div class="node top"><b>Csikós Máté</b><span class="chip bl">BL</span></div>
+        <ul>
+          <li><div class="node"><b>Farkas Niki</b><span class="chip gst">GST</span></div>
+            <ul>
+              <li><div class="node"><b>Fehér Kitti</b><span class="chip r">R4</span></div></li>
+              <li><div class="node"><b>Vas Marietta</b><span class="chip r">R3</span></div>
+                <ul><li><div class="node"><b>Ágfalvi Flóra</b></div></li></ul></li>
+              <li><div class="node"><b>Kiss Ádám</b><span class="chip r">R2</span></div>
+                <ul><li><div class="node"><b>Bencze Boróka</b></div></li></ul></li>
+            </ul></li>
+          <li><div class="node"><b>Toth Oszkár</b><span class="chip vr">VR4</span></div></li>
+          <li><div class="node"><b>Gulyás Anna</b><span class="chip r">R3</span></div></li>
+          <li><div class="node"><b>Szilágyi Gyöngyi</b><span class="chip r">R2</span></div></li>
+        </ul></li></ul>
+    </div></div>
+  </div>
+  <div id="soon"><h2>Hamarosan elérhető</h2><p>Ez az oldal még le van zárva.</p></div>
+</main>
+<script>
+  // Még lezárva: addig csak az admin látja, amíg az oldaltérképen meg nem nyitod (a jelszókérő csak a felületet takarja)
+  document.documentElement.classList.add("pub");
+  (function w() {
+    if (window.CSK && window.CSK.ready) window.CSK.ready.then(function () { if (window.CSK.isAdmin) document.documentElement.classList.remove("pub"); }, function () {});
+    else setTimeout(w, 120);
+  })();
+</script>
+<script src="anim.js?v=51" defer></script>
+</body>
+</html>
