@@ -550,7 +550,7 @@
     </div>
     <div class="mg-wrap" id="vg-main" hidden>
       <p class="msg" id="vg-msg" role="status"><span class="ldp2"><span class="sp2"></span><span>Vagyon adatainak betöltése…</span></span><span class="ldsk"><i></i><i></i><i></i><i></i><i class="w"></i></span></p>
-      <div class="vg-tabs" role="tablist" aria-label="Vagyon"><button type="button" class="on" data-t="ingatlan" role="tab" aria-selected="true">Ingatlan</button><button type="button" data-t="ertekpapir" role="tab" aria-selected="false">Értékpapír</button></div>
+      <div class="vg-tabs" role="tablist" aria-label="Vagyon"><button type="button" class="on" data-t="ingatlan" role="tab" aria-selected="true">Ingatlan</button><button type="button" data-t="ertekpapir" role="tab" aria-selected="false">Befektetések</button></div>
       <div id="vg-ingatlan"></div>
       <div id="vg-ertekpapir" hidden></div>
       <p class="mg-note">Az adatok a „Magán Könyvelés 2026” táblázat „Ingatlan” lapjáról jönnek (ott szerkeszthetők). A törlesztési ütemterv annuitásos számítás a hitel adataiból. Ha az első törlesztés dátuma még nincs megadva, az ütemterv hónapsorszámmal látszik, és a hátralévő hitel a teljes összeg.</p>
@@ -2300,6 +2300,7 @@
   function epRender() {
     var box = $("vg-ertekpapir"); box.textContent = "";
     function mk(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x !== undefined) n.textContent = x; return n; }
+    var sub = mk("div", "vg-tabs"); sub.setAttribute("aria-label", "Befektetés kezelő modulok"); var sb = mk("button", "on", "Értékpapír"); sb.type = "button"; sub.appendChild(sb); box.appendChild(sub);   // a további modulok (pl. kriptó, alap) ide kerülnek
     var sum = mk("div", "ep-sum"); box.appendChild(sum);
     var tb = mk("table", "ep-t"), th = mk("thead"), hr = mk("tr"); ["Értékpapír", "Mennyiség", "Honnan (hol van)", "Megjegyzés", ""].forEach(function (h) { hr.appendChild(mk("th", "", h)); }); th.appendChild(hr); tb.appendChild(th);
     var bd = mk("tbody"); tb.appendChild(bd); box.appendChild(tb);
