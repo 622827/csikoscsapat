@@ -121,19 +121,20 @@ function epMent_(sorok) {
 
 // ---- Befektetési csoportok (pl. "Állampapír Erste"): befizetések (kitől), költségek, hozamok; a "Befektetések" lapra mentve ----
 // Oszlopok: A csoport, B típus (Befizetés / Költség / Hozam / Csoport = üres csoport), C név (kitől / megnevezés), D összeg, E dátum, F megjegyzés
-var BF_LAP = "Befektetések", BF_FEJ = ["Csoport", "Típus", "Kitől / megnevezés", "Összeg (Ft)", "Dátum", "Megjegyzés"], BF_TIP = ["Befizetés", "Költség", "Hozam"];
+var BF_LAP = "Befektetések", BF_FEJ = ["Csoport", "Típus", "Kitől / megnevezés", "Összeg (Ft)", "Dátum", "Megjegyzés", "Kikre (üres = mindenki)"], BF_TIP = ["Befizetés", "Költség", "Hozam"];
 function bfLap_() {
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID), lap = ss.getSheetByName(BF_LAP);
   if (!lap) { lap = ss.insertSheet(BF_LAP); lap.getRange(1, 1, 1, BF_FEJ.length).setValues([BF_FEJ]).setFontWeight("bold"); lap.setFrozenRows(1); }
+  if (String(lap.getRange(1, 7).getValue()).trim() === "") lap.getRange(1, 7).setValue(BF_FEJ[6]).setFontWeight("bold");
   return lap;
 }
 function bfOlvas_() {
   var lap = bfLap_(), n = lap.getLastRow() - 1, cs = [], idx = {}; if (n < 1) return cs;
-  lap.getRange(2, 1, n, 6).getValues().forEach(function (r) {
+  lap.getRange(2, 1, n, 7).getValues().forEach(function (r) {
     var g = String(r[0]).trim(); if (!g) return;
     if (!idx.hasOwnProperty(g)) { idx[g] = cs.length; cs.push({ nev: g, tetelek: [] }); }
     var t = String(r[1]).trim(); if (BF_TIP.indexOf(t) < 0) return;
-    cs[idx[g]].tetelek.push({ tip: t, nev: String(r[2]).trim(), osszeg: vagyonNum_(r[3]), datum: vagyonIso_(r[4]), megj: String(r[5]).trim() });
+    cs[idx[g]].tetelek.push({ tip: t, nev: String(r[2]).trim(), osszeg: vagyonNum_(r[3]), datum: vagyonIso_(r[4]), megj: String(r[5]).trim(), kikre: String(r[6] || "").split(";").map(function (x) { return x.trim(); }).filter(Boolean) });
   });
   return cs;
 }
@@ -143,17 +144,17 @@ function bfMent_(csoportok) {
   csoportok.forEach(function (c) {
     var g = String(c.nev || "").slice(0, 80).trim(); if (!g) return;
     var ts = Array.isArray(c.tetelek) ? c.tetelek.slice(0, 1000) : [];
-    if (!ts.length) rows.push([g, "Csoport", "", "", "", ""]);
+    if (!ts.length) rows.push([g, "Csoport", "", "", "", "", ""]);
     ts.forEach(function (t) {
       if (BF_TIP.indexOf(t.tip) < 0) return;
-      rows.push([g, t.tip, String(t.nev || "").slice(0, 120).trim(), vagyonNum_(t.osszeg), vagyonIso_(t.datum), String(t.megj || "").slice(0, 300).trim()]);
+      rows.push([g, t.tip, String(t.nev || "").slice(0, 120).trim(), vagyonNum_(t.osszeg), vagyonIso_(t.datum), String(t.megj || "").slice(0, 300).trim(), t.tip === "Befizetés" || !Array.isArray(t.kikre) ? "" : t.kikre.slice(0, 50).map(function (x) { return String(x).replace(/;/g, ",").trim(); }).filter(Boolean).join("; ")]);
     });
   });
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var lap = bfLap_(), n = lap.getLastRow() - 1;
-    if (n > 0) lap.getRange(2, 1, n, 6).clearContent();
-    if (rows.length) { lap.getRange(2, 5, rows.length, 1).setNumberFormat("@"); lap.getRange(2, 1, rows.length, 6).setValues(rows); }
+    if (n > 0) lap.getRange(2, 1, n, 7).clearContent();
+    if (rows.length) { lap.getRange(2, 5, rows.length, 1).setNumberFormat("@"); lap.getRange(2, 1, rows.length, 7).setValues(rows); }
     SpreadsheetApp.flush();
   } finally { lock.releaseLock(); }
   return { ok: true, csoportok: bfOlvas_() };
@@ -172,13 +173,17 @@ function bfNyilvanos_(pw) {
   if (!h) return { ok: false, error: "Az oldal még nincs beállítva." };
   if (bfHash_(String(pw || "")) !== h) { cache.put("bf_hiba", String(n + 1), 600); return { ok: false, error: "Hibás jelszó." }; }
   var cs = bfOlvas_().map(function (g) {
-    var by = {}, ord = [], inv = 0, cost = 0, yld = 0;
+    var by = {}, ord = [], inv = 0, cost = 0, yld = 0, pc = {}, py = {};
+    g.tetelek.forEach(function (t) { if (t.tip === "Befizetés") { var k = t.nev || "(nincs megadva)"; if (!by.hasOwnProperty(k)) { by[k] = 0; ord.push(k); } by[k] += t.osszeg; inv += t.osszeg; } });
     g.tetelek.forEach(function (t) {
-      if (t.tip === "Befizetés") { var k = t.nev || "(nincs megadva)"; if (!by.hasOwnProperty(k)) { by[k] = 0; ord.push(k); } by[k] += t.osszeg; inv += t.osszeg; }
-      else if (t.tip === "Költség") cost += t.osszeg; else if (t.tip === "Hozam") yld += t.osszeg;
+      if (t.tip !== "Költség" && t.tip !== "Hozam") return;
+      var low = (t.kikre || []).map(function (x) { return x.toLowerCase(); }), tg = ord.filter(function (k) { return !low.length || low.indexOf(k.toLowerCase()) > -1; });
+      if (!tg.length) tg = ord; var sum = 0; tg.forEach(function (k) { sum += by[k]; });
+      if (t.tip === "Költség") cost += t.osszeg; else yld += t.osszeg;
+      tg.forEach(function (k) { var sh = sum ? by[k] / sum : 1 / tg.length; if (t.tip === "Költség") pc[k] = (pc[k] || 0) + t.osszeg * sh; else py[k] = (py[k] || 0) + t.osszeg * sh; });
     });
     return { nev: g.nev, inv: inv, cost: cost, yld: yld, net: yld - cost, val: inv + yld - cost,
-      szemelyek: ord.map(function (k) { var sh = inv ? by[k] / inv : 0; return { nev: k, inv: by[k], sh: sh, cost: cost * sh, yld: yld * sh, net: (yld - cost) * sh, val: by[k] + (yld - cost) * sh }; }) };
+      szemelyek: ord.map(function (k) { var c = pc[k] || 0, y = py[k] || 0; return { nev: k, inv: by[k], sh: inv ? by[k] / inv : 0, cost: c, yld: y, net: y - c, val: by[k] + y - c }; }) };
   });
   return { ok: true, csoportok: cs, frissitve: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm") };
 }
