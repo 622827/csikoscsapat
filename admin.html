@@ -2389,7 +2389,9 @@
       var v = prompt("Új jelszó a külső oldalhoz (" + new URL("befektetesek.html", location.href).href + "), legalább 6 karakter:"); if (!v) return;
       st.textContent = "Jelszó mentése…"; bfCall({ action: "befektetes_jelszo", jelszo: v }).then(function () { st.textContent = "A külső oldal jelszava beállítva ✓"; }).catch(function (e) { st.textContent = "Nem sikerült: " + e.message; });
     });
-    bar.appendChild(nw); bar.appendChild(sv); bar.appendChild(pw); bar.appendChild(st); st.className = "st"; box.appendChild(bar);
+    var lk = bfMk("a", "", "Külső oldal ↗"); lk.href = "befektetesek.html"; lk.target = "_blank"; lk.rel = "noopener"; lk.style.cssText = "font-weight:700;color:var(--accent);text-decoration:underline";
+    var cp = bfMk("button", "s", "Link másolása"); cp.type = "button"; cp.addEventListener("click", function () { var u = new URL("befektetesek.html", location.href).href; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { st.textContent = "A külső oldal linkje a vágólapon ✓"; }, function () { prompt("Másold ki:", u); }); });
+    bar.appendChild(nw); bar.appendChild(sv); bar.appendChild(pw); bar.appendChild(lk); bar.appendChild(cp); bar.appendChild(st); st.className = "st"; box.appendChild(bar);
     box.appendChild(Object.assign(bfMk("p", "mg-note"), { textContent: "Az adatok a „Magán Könyvelés 2026” táblázat „Befektetések” lapjára mentődnek. Befizetés: ki mennyit tett be (külső személy). A költség és a hozam a befizetett összegek aránya szerint oszlik el a személyek között; negatív összeg kivétet jelent." }));
     draw();
   }
