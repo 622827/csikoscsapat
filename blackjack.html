@@ -538,6 +538,11 @@
   .odlr.swing .ohammer { animation: oswing .75s cubic-bezier(.5, 0, .2, 1) both; }
   @keyframes oswing { 0% { opacity: 0; transform: rotate(25deg); } 12% { opacity: 1; transform: rotate(38deg); } 30% { transform: rotate(-57deg); } 36% { transform: rotate(-47deg); } 44% { transform: rotate(-55deg); } 80% { opacity: 1; transform: rotate(-53deg); } 100% { opacity: 0; transform: rotate(-20deg); } }
   @media (prefers-reduced-motion: reduce) { .odlr.swing .ohammer { animation: none; opacity: 0; } }
+  .crmove { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 50; display: flex; gap: 10px; align-items: center; max-width: min(720px, calc(100vw - 20px)); padding: 9px 12px 9px 16px; border-radius: 14px; background: linear-gradient(180deg, #3a1519, #231014); border: 1px solid rgba(240, 212, 138, .4); box-shadow: 0 12px 34px rgba(0, 0, 0, .5); font-size: 13px; color: #f6ead6; }
+  .crmove[hidden] { display: none; }
+  .crmove a { white-space: nowrap; font-weight: 700; color: #2a1a0c; background: linear-gradient(180deg, #ffe3a0, #d6a64a); padding: 6px 12px; border-radius: 10px; text-decoration: none; }
+  .crmove button { background: none; border: 0; color: #cdb79a; font-size: 16px; cursor: pointer; }
+  @media (max-width: 560px) { .crmove { flex-wrap: wrap; bottom: 6px; } }
   /* lock */
   .lock { text-align: center; padding: 40px 20px; }
   .lock p { color: var(--muted); }
@@ -797,6 +802,11 @@
             <button class="next" id="iok" type="button">Got it</button>
           </div>
         </div>
+<div class="crmove" id="crmove" hidden>
+  <span>🎰 The trainer now has its own home: <b>casinorobber.eu</b> (installable app, English & Hungarian).</span>
+  <a id="crgo" href="https://casinorobber.eu/app/" target="_blank" rel="noopener">Move my stats →</a>
+  <button type="button" id="crx" aria-label="Hide">✕</button>
+</div>
 <div class="msg" id="msg" role="status"></div>
 
 <script>
@@ -2893,7 +2903,18 @@
     if (a.count && b.count && a.count.deck && b.count.deck) m.count.deck.best = Math.min(a.count.deck.best || 1e9, b.count.deck.best || 1e9) === 1e9 ? 0 : Math.min(a.count.deck.best || 1e9, b.count.deck.best || 1e9);
     m.at = Date.now(); m.synced = 0; return m;
   }
+  /* the trainer moved to casinorobber.eu: carry the stats over in the link (#import=…, never sent to a server) */
+  function crMove() {
+    var b = $("crmove"); if (!b) return;
+    try { if (localStorage.getItem("cr_moved_hide") === "1") return; } catch (e) {}
+    b.hidden = false;
+    $("crgo").onclick = function () {
+      try { var j = btoa(unescape(encodeURIComponent(JSON.stringify(S)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); this.href = "https://casinorobber.eu/app/#import=" + j; } catch (e) {}
+    };
+    $("crx").onclick = function () { b.hidden = true; try { localStorage.setItem("cr_moved_hide", "1"); } catch (e) {} };
+  }
   function enter() {
+    setTimeout(crMove, 1500);
     if (document.body.classList.contains("in")) { refreshViews(); return; }
     document.body.classList.add("in", "game"); sizeCards(); score(); deal();
   }
