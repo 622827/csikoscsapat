@@ -180,6 +180,12 @@
   .mg-note { color: var(--muted); font-size: .85rem; margin-top: 14px; }
   .vg-tabs { display: flex; gap: 8px; margin: 6px 0 12px; flex-wrap: wrap; }
   .vg-tabs button { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 8px 16px; cursor: pointer; background: var(--track); color: var(--ink); }
+  .ep-t { width: 100%; border-collapse: collapse; margin: 8px 0 14px; } .ep-t th { text-align: left; font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 6px 6px; }
+  .ep-t td { padding: 4px 6px; } .ep-t input { width: 100%; font: inherit; padding: 9px 10px; border: 1px solid var(--track); border-radius: 10px; background: var(--bg); color: var(--ink); box-sizing: border-box; } .ep-t input.n { text-align: right; }
+  .ep-t td.x { width: 44px; } .ep-t td.x button { font: inherit; font-size: 1.1rem; border: 0; background: var(--track); color: var(--ink); border-radius: 10px; width: 36px; height: 36px; cursor: pointer; }
+  .ep-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 8px 0; } .ep-bar button { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 9px 18px; cursor: pointer; background: var(--accent, #ff99cc); color: var(--on-accent, #001f3d); } .ep-bar button.s { background: var(--track); color: var(--ink); } .ep-bar .st { color: var(--muted); font-size: .9rem; }
+  .ep-sum { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0 12px; } .ep-sum span { background: var(--track); border-radius: 999px; padding: 6px 14px; font-size: .9rem; } .ep-sum b { font-weight: 800; }
+  @media (max-width: 640px) { .ep-t thead { display: none; } .ep-t, .ep-t tbody, .ep-t tr, .ep-t td { display: block; } .ep-t tr { border: 1px solid var(--track); border-radius: 14px; padding: 8px; margin-bottom: 10px; position: relative; } .ep-t td.x { position: absolute; right: 6px; top: 6px; width: auto; } }
   .vg-tabs button.on { background: var(--accent, #ff99cc); color: var(--on-accent, #001f3d); }
   .vg-h { margin: 22px 0 8px; font-size: 1.05rem; }
   .vg-sub { color: var(--muted); font-size: .9rem; margin: 0 0 6px; }
@@ -544,8 +550,9 @@
     </div>
     <div class="mg-wrap" id="vg-main" hidden>
       <p class="msg" id="vg-msg" role="status"><span class="ldp2"><span class="sp2"></span><span>Vagyon adatainak betöltése…</span></span><span class="ldsk"><i></i><i></i><i></i><i></i><i class="w"></i></span></p>
-      <div class="vg-tabs" role="tablist" aria-label="Vagyon"><button type="button" class="on" data-t="ingatlan" role="tab" aria-selected="true">Ingatlan</button></div>
+      <div class="vg-tabs" role="tablist" aria-label="Vagyon"><button type="button" class="on" data-t="ingatlan" role="tab" aria-selected="true">Ingatlan</button><button type="button" data-t="ertekpapir" role="tab" aria-selected="false">Értékpapír</button></div>
       <div id="vg-ingatlan"></div>
+      <div id="vg-ertekpapir" hidden></div>
       <p class="mg-note">Az adatok a „Magán Könyvelés 2026” táblázat „Ingatlan” lapjáról jönnek (ott szerkeszthetők). A törlesztési ütemterv annuitásos számítás a hitel adataiból. Ha az első törlesztés dátuma még nincs megadva, az ütemterv hónapsorszámmal látszik, és a hátralévő hitel a teljes összeg.</p>
     </div>
   </section>
@@ -2287,6 +2294,51 @@
     if (VGVIEW) { if (VG) vgRender(); else vgLoad(); }
   }
   $("mg-vagyon").addEventListener("click", function (e) { e.preventDefault(); showView(VGVIEW ? "mg" : "vagyon"); });
+  // ---- Értékpapír fül: mennyi van és honnan (a „Magán Könyvelés 2026” táblázat „Értékpapír” lapjára ment) ----
+  var EP = null, EPD = false;
+  function epCall(body) { return idToken().then(function (t) { if (!t) throw new Error("Lépj be adminként Google-fiókkal."); body.idToken = t; return fetch(VAPI, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) }); }).then(function (r) { return r.json(); }).then(function (d) { if (!d || !d.ok) throw new Error(d && d.error === "auth" ? "Adminként kell belépned." : (d && d.error) || "Nem sikerült."); return d; }); }
+  function epRender() {
+    var box = $("vg-ertekpapir"); box.textContent = "";
+    function mk(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x !== undefined) n.textContent = x; return n; }
+    var sum = mk("div", "ep-sum"); box.appendChild(sum);
+    var tb = mk("table", "ep-t"), th = mk("thead"), hr = mk("tr"); ["Értékpapír", "Mennyiség", "Honnan (hol van)", "Megjegyzés", ""].forEach(function (h) { hr.appendChild(mk("th", "", h)); }); th.appendChild(hr); tb.appendChild(th);
+    var bd = mk("tbody"); tb.appendChild(bd); box.appendChild(tb);
+    var hl = mk("datalist"); hl.id = "ep-honnan"; box.appendChild(hl);
+    function upd() {
+      var by = {}, tot = 0; [].forEach.call(bd.querySelectorAll("tr"), function (tr) { var i = tr.querySelectorAll("input"), h = i[2].value.trim() || "(nincs megadva)", d = num(i[1].value); if (i[0].value.trim()) { by[h] = (by[h] || 0) + 1; tot++; } });
+      sum.textContent = ""; sum.appendChild(Object.assign(mk("span"), { innerHTML: "<b>" + tot + "</b> értékpapír" }));
+      Object.keys(by).sort().forEach(function (h) { sum.appendChild(Object.assign(mk("span"), { innerHTML: esc(h) + ": <b>" + by[h] + "</b>" })); });
+      hl.textContent = ""; Object.keys(by).forEach(function (h) { if (h[0] !== "(") { var o = mk("option"); o.value = h; hl.appendChild(o); } });
+    }
+    function addRow(r) {
+      r = r || {}; var tr = mk("tr");
+      [["nev", "text", "pl. Apple (AAPL)"], ["db", "text", "pl. 12,5"], ["honnan", "text", "pl. Erste, Revolut, Lakossági állampapír"], ["megj", "text", ""]].forEach(function (f, i) {
+        var td = mk("td"), inp = mk("input"); inp.type = "text"; inp.placeholder = f[2]; inp.value = r[f[0]] != null && r[f[0]] !== 0 ? String(r[f[0]]).replace(".", f[0] === "db" ? "," : ".") : ""; if (f[0] === "db") { inp.className = "n"; inp.inputMode = "decimal"; } if (f[0] === "honnan") inp.setAttribute("list", "ep-honnan");
+        inp.addEventListener("input", function () { EPD = true; $("ep-st").textContent = "Nincs mentve"; upd(); }); td.appendChild(inp); tr.appendChild(td);
+      });
+      var tx = mk("td", "x"), b = mk("button", "", "×"); b.type = "button"; b.setAttribute("aria-label", "Sor törlése"); b.addEventListener("click", function () { tr.remove(); EPD = true; $("ep-st").textContent = "Nincs mentve"; upd(); }); tx.appendChild(b); tr.appendChild(tx); bd.appendChild(tr);
+    }
+    (EP || []).forEach(addRow); if (!(EP || []).length) addRow();
+    var bar = mk("div", "ep-bar"), add = mk("button", "s", "+ Új sor"), sv = mk("button", "", "Mentés"), st = mk("span", "st", ""); st.id = "ep-st"; add.type = sv.type = "button";
+    add.addEventListener("click", function () { addRow(); upd(); var l = bd.lastChild.querySelector("input"); if (l) l.focus(); });
+    sv.addEventListener("click", function () {
+      var sorok = [].map.call(bd.querySelectorAll("tr"), function (tr) { var i = tr.querySelectorAll("input"); return { nev: i[0].value.trim(), db: num(String(i[1].value).replace(",", ".")), honnan: i[2].value.trim(), megj: i[3].value.trim() }; }).filter(function (r) { return r.nev || r.honnan; });
+      sv.disabled = true; st.textContent = "Mentés…";
+      epCall({ action: "ertekpapir_mentes", sorok: sorok }).then(function (d) { EP = d.sorok; EPD = false; st.textContent = "Elmentve ✓"; }).catch(function (e) { st.textContent = "Nem sikerült: " + e.message; }).then(function () { sv.disabled = false; });
+    });
+    bar.appendChild(add); bar.appendChild(sv); bar.appendChild(st); box.appendChild(bar);
+    box.appendChild(Object.assign(mk("p", "mg-note"), { textContent: "Az adatok a „Magán Könyvelés 2026” táblázat „Értékpapír” lapjára mentődnek (ott is szerkeszthetők). Egy sor = egy értékpapír, a „Honnan” mező a számla vagy bróker, ahol tartod." })); upd();
+  }
+  function epLoad() {
+    var box = $("vg-ertekpapir"); box.textContent = "Értékpapírok betöltése…";
+    epCall({ action: "ertekpapir" }).then(function (d) { EP = d.sorok; epRender(); }).catch(function (e) { box.textContent = "Nem sikerült betölteni: " + e.message; });
+  }
+  [].forEach.call(document.querySelectorAll("#vg-main .vg-tabs button"), function (b) {
+    b.addEventListener("click", function () {
+      var t = b.getAttribute("data-t"); [].forEach.call(document.querySelectorAll("#vg-main .vg-tabs button"), function (x) { var on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-selected", on ? "true" : "false"); });
+      $("vg-ingatlan").hidden = t !== "ingatlan"; $("vg-ertekpapir").hidden = t !== "ertekpapir"; if (t === "ertekpapir" && !EP) epLoad();
+    });
+  });
   window.mgOpen = function () { showView("mg"); load(); };
 })();
 </script>
