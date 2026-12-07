@@ -12,6 +12,7 @@ function doGet() { return out_({ ok: true, msg: "Vagyon háttér működik. Adat
 function doPost(e) {
   try {
     var b = {}; try { b = JSON.parse(e.postData.contents); } catch (x) { return out_({ ok: false, error: "bad request" }); }
+    if (b.action === "befektetes_nyilvanos") return out_(bfNyilvanos_(b.jelszo));
     var em = emailFromToken_(b.idToken);
     if (!em || em !== ADMIN_EMAIL) return out_({ ok: false, error: "auth" });
     if (b.action === "vagyon") return out_(vagyonValasz_());
@@ -19,6 +20,7 @@ function doPost(e) {
     if (b.action === "ertekpapir_mentes") return out_(epMent_(b.sorok));
     if (b.action === "befektetes") return out_({ ok: true, csoportok: bfOlvas_() });
     if (b.action === "befektetes_mentes") return out_(bfMent_(b.csoportok));
+    if (b.action === "befektetes_jelszo") return out_(bfJelszoBeallit_(b.jelszo));
     return out_({ ok: false, error: "unknown action" });
   } catch (err) { return out_({ ok: false, error: "Háttér hiba: " + String(err && err.message || err) }); }
 }
@@ -155,4 +157,28 @@ function bfMent_(csoportok) {
     SpreadsheetApp.flush();
   } finally { lock.releaseLock(); }
   return { ok: true, csoportok: bfOlvas_() };
+}
+
+// ---- Külső (jelszavas) befektetés-állapot oldal: a jelszó SHA-256 kivonata a szkript tulajdonságai között van (nem a kódban, nem a repóban) ----
+function bfHash_(pw) { var raw = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, "bf-nyilvanos|" + pw, Utilities.Charset.UTF_8); return raw.map(function (b) { return ("0" + (b < 0 ? b + 256 : b).toString(16)).slice(-2); }).join(""); }
+function bfJelszoBeallit_(pw) {
+  pw = String(pw || ""); if (pw.length < 6 || pw.length > 100) return { ok: false, error: "A jelszó legalább 6 karakter legyen." };
+  PropertiesService.getScriptProperties().setProperty("BF_JELSZO_HASH", bfHash_(pw)); return { ok: true };
+}
+function bfNyilvanos_(pw) {
+  var cache = CacheService.getScriptCache(), n = Number(cache.get("bf_hiba") || 0);
+  if (n >= 10) return { ok: false, error: "Túl sok próbálkozás, próbáld újra 10 perc múlva." };
+  var h = PropertiesService.getScriptProperties().getProperty("BF_JELSZO_HASH");
+  if (!h) return { ok: false, error: "Az oldal még nincs beállítva." };
+  if (bfHash_(String(pw || "")) !== h) { cache.put("bf_hiba", String(n + 1), 600); return { ok: false, error: "Hibás jelszó." }; }
+  var cs = bfOlvas_().map(function (g) {
+    var by = {}, ord = [], inv = 0, cost = 0, yld = 0;
+    g.tetelek.forEach(function (t) {
+      if (t.tip === "Befizetés") { var k = t.nev || "(nincs megadva)"; if (!by.hasOwnProperty(k)) { by[k] = 0; ord.push(k); } by[k] += t.osszeg; inv += t.osszeg; }
+      else if (t.tip === "Költség") cost += t.osszeg; else if (t.tip === "Hozam") yld += t.osszeg;
+    });
+    return { nev: g.nev, inv: inv, cost: cost, yld: yld, net: yld - cost, val: inv + yld - cost,
+      szemelyek: ord.map(function (k) { var sh = inv ? by[k] / inv : 0; return { nev: k, inv: by[k], sh: sh, cost: cost * sh, yld: yld * sh, net: (yld - cost) * sh, val: by[k] + (yld - cost) * sh }; }) };
+  });
+  return { ok: true, csoportok: cs, frissitve: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm") };
 }

@@ -2366,7 +2366,12 @@
       sv.disabled = true; st.textContent = "Mentés…";
       bfCall({ action: "befektetes_mentes", csoportok: out }).then(function (d) { BG = d.csoportok; dirty = false; st.textContent = "Elmentve ✓"; draw(); }).catch(function (e) { st.textContent = "Nem sikerült: " + e.message; }).then(function () { sv.disabled = false; });
     });
-    bar.appendChild(nw); bar.appendChild(sv); bar.appendChild(st); st.className = "st"; box.appendChild(bar);
+    var pw = bfMk("button", "s", "Külső oldal jelszava"); pw.type = "button"; pw.title = "A befektetesek.html oldal jelszava (amit a befektetők kapnak)";
+    pw.addEventListener("click", function () {
+      var v = prompt("Új jelszó a külső oldalhoz (" + new URL("befektetesek.html", location.href).href + "), legalább 6 karakter:"); if (!v) return;
+      st.textContent = "Jelszó mentése…"; bfCall({ action: "befektetes_jelszo", jelszo: v }).then(function () { st.textContent = "A külső oldal jelszava beállítva ✓"; }).catch(function (e) { st.textContent = "Nem sikerült: " + e.message; });
+    });
+    bar.appendChild(nw); bar.appendChild(sv); bar.appendChild(pw); bar.appendChild(st); st.className = "st"; box.appendChild(bar);
     box.appendChild(Object.assign(bfMk("p", "mg-note"), { textContent: "Az adatok a „Magán Könyvelés 2026” táblázat „Befektetések” lapjára mentődnek. Befizetés: ki mennyit tett be (külső személy). A költség és a hozam a befizetett összegek aránya szerint oszlik el a személyek között; negatív összeg kivétet jelent." }));
     draw();
   }
