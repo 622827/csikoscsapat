@@ -31,6 +31,7 @@
   .grip { cursor:grab; color:var(--muted); font-size:1.1rem; text-align:center; user-select:none; }
   .nm { min-width:0; } .nm input.tt { width:100%; max-width:340px; font-weight:700; background:transparent; border:1px solid transparent; padding:3px 6px; }
   .nm input.tt:hover, .nm input.tt:focus { border-color:var(--bd); background:var(--inp); }
+  .nm input.hr { display:block; width:100%; font-family:ui-monospace,Menlo,monospace; font-size:.74rem; color:var(--muted); background:transparent; border:1px solid transparent; border-radius:8px; padding:2px 6px; } .nm input.hr:hover, .nm input.hr:focus { border-color:var(--muted); }
   .nm code { display:block; font-family:ui-monospace,Menlo,monospace; font-size:.74rem; color:var(--muted); padding-left:6px; overflow-wrap:anywhere; }
   .tags { display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:flex-end; }
   .chip { font-size:.72rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; padding:3px 9px; border-radius:999px; border:1px dashed #5d84b0; color:var(--muted); white-space:nowrap; }
@@ -129,7 +130,8 @@
       const nm = document.createElement("div"); nm.className = "nm";
       const ti = document.createElement("input"); ti.className = "tt"; ti.value = it.title; ti.setAttribute("aria-label", "Név");
       ti.onchange = () => { it.title = ti.value.trim() || it.title; save(); };
-      const co = document.createElement("code"); co.textContent = it.href || (it.parent === "menu" ? "csoport (nincs saját oldal)" : "–");
+      const co = document.createElement("input"); co.className = "hr"; co.value = it.href || ""; co.placeholder = it.parent === "menu" ? "csoport (nincs saját oldal) – ide írhatod az oldal címét" : "oldal címe, pl. vezetojelolti-struktura.html"; co.setAttribute("aria-label", "Oldal címe (fájlnév)"); co.spellcheck = false;
+      co.onchange = () => { it.href = co.value.trim().replace(/^\/+/, ""); changed(); };
       nm.appendChild(ti); nm.appendChild(co); row.appendChild(nm);
       const tg = document.createElement("div"); tg.className = "tags";
       const file = (it.href || "").split("#")[0];
