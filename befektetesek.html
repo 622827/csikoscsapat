@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Befektetések állása</title>
+<script src="toltes.js?v=6"></script>
 <style>
   :root { --bg:#ffffff; --ink:#003366; --muted:#336699; --accent:#003366; --on-accent:#ffffff; --track:#e5e5e5; --card:#f0f3f7; --ok:#0b7a4a; --err:#b3261e; }
   @media (prefers-color-scheme: dark) { :root { --bg:#001f3d; --ink:#ffffff; --muted:#99bbdd; --accent:#ff99cc; --on-accent:#001f3d; --track:#00305a; --card:#003366; --ok:#7fe0b0; --err:#ff8da1; } }
@@ -62,12 +63,15 @@
     $("f").hidden = true; $("sub").textContent = "A befektetések aktuális állapota.";
   }
   function load(pw, silent) {
-    $("go").disabled = true; $("err").textContent = silent ? "" : "Betöltés…";
+    var LP = window.CSKLP; $("go").disabled = true; $("err").textContent = "";
+    if (LP) { LP.open("Befektetések", "Állapot lekérése", true); LP.step("Jelszó ellenőrzése"); }
     return fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "befektetes_nyilvanos", jelszo: pw }) })
       .then(function (r) { return r.json(); }).then(function (d) {
-        if (!d || !d.ok) { try { sessionStorage.removeItem("bf_pw"); } catch (e) {} $("err").textContent = (d && d.error) || "Nem sikerült."; return; }
+        if (!d || !d.ok) { try { sessionStorage.removeItem("bf_pw"); } catch (e) {} $("err").textContent = (d && d.error) || "Nem sikerült."; if (LP) LP.fail($("err").textContent); return; }
+        if (LP) LP.step("Adatok feldolgozása");
         try { sessionStorage.setItem("bf_pw", pw); } catch (e) {} $("err").textContent = ""; draw(d);
-      }).catch(function () { $("err").textContent = "Nem sikerült betölteni, próbáld újra."; }).then(function () { $("go").disabled = false; });
+        if (LP) { LP.step("Oldal összeállítása"); LP.done(); }
+      }).catch(function () { $("err").textContent = "Nem sikerült betölteni, próbáld újra."; if (LP) LP.fail($("err").textContent); }).then(function () { $("go").disabled = false; });
   }
   $("f").addEventListener("submit", function (e) { e.preventDefault(); load($("pw").value, false); });
   var s = ""; try { s = sessionStorage.getItem("bf_pw") || ""; } catch (e) {} if (s) load(s, true);
