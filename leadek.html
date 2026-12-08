@@ -109,7 +109,7 @@
     return "<div class='sm'>Változás: " + esc((r.allapotValtas || "").slice(0, 10)) + x + (r.allapotMegj ? "<br>" + esc(r.allapotMegj) : "") + "</div>";
   }
   function stCell(r) {
-    if (!SPEC) return "<span class='chip'>" + esc(r.allapot) + "</span>" + stInfo(r);
+    if (!SPEC && !r.sajat) return "<span class='chip'>" + esc(r.allapot) + "</span>" + stInfo(r);
     return "<select class='sa'>" + ALL.filter(function (v) { return v !== "Aláírásra vár" || r.tipus === "Értékpapírszámla"; }).map(function (v) { return "<option" + (v === r.allapot ? " selected" : "") + ">" + esc(v) + "</option>"; }).join("") + "</select>" +
       "<input type='date' class='sn' value='" + esc(r.allapotNap) + "'><textarea class='sg' placeholder='Miben kér segítséget?'>" + esc(r.allapotMegj) + "</textarea>" +
       "<div class='sm'>Változás: " + esc((r.allapotValtas || "").slice(0, 10)) + "</div><div class='sm sr'></div>";
@@ -128,7 +128,7 @@
   function load() {
     return call({ action: "leadek_lista" }).then(function (d) {
       ROWS = d.sorok || []; SPEC = d.spec; ME = d.nev; if (!$("ado").value) $("ado").value = ME;
-      $("who").textContent = d.nev + " · " + (SPEC ? "specialista nézet (minden lead)" : "lead adó nézet (a saját leadjeid)");
+      $("who").textContent = d.nev + " · " + (SPEC ? "specialista nézet (minden lead)" : ROWS.some(function (r) { return r.sajat; }) ? "a saját és a hozzád rendelt leadek" : "lead adó nézet (a saját leadjeid)");
       $("lt").textContent = SPEC ? "Összes lead" : "Leadjeim"; $("filt").hidden = !SPEC;
       if (SPEC) {
         var u = function (k) { return ROWS.map(function (r) { return r[k]; }).filter(function (v, i, x) { return v && x.indexOf(v) === i; }).sort(function (p, q) { return p.localeCompare(q, "hu"); }); };

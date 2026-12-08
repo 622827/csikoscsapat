@@ -41,9 +41,11 @@ function leadLap_() {
   return lap;
 }
 function leadSor_(v) { var o = {}; LEAD_FEJ.forEach(function (k, i) { o[k] = v[i] == null ? "" : String(v[i]); }); if (!o.allapot) { o.allapot = LEAD_ALLAPOT[0]; o.allapotValtas = o.datum; } return o; }
+function leadNev_(x) { return String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }
+function leadSajat_(o, szerep) { return !!szerep.nev && leadNev_(o.specialista) === leadNev_(szerep.nev); }
 function leadLista_(em, szerep) {
   var l = leadLap_(), n = l.getLastRow(), sorok = [];
-  if (n > 1) l.getRange(2, 1, n - 1, LEAD_FEJ.length).getValues().forEach(function (v) { var o = leadSor_(v); if (szerep.spec || o.adoEmail === em) sorok.push(o); });
+  if (n > 1) l.getRange(2, 1, n - 1, LEAD_FEJ.length).getValues().forEach(function (v) { var o = leadSor_(v); o.sajat = leadSajat_(o, szerep); if (szerep.spec || o.adoEmail === em || o.sajat) sorok.push(o); });
   sorok.reverse();
   return { ok: true, spec: szerep.spec, nev: szerep.nev, email: em, sorok: sorok };
 }
@@ -66,7 +68,6 @@ function leadUj_(em, szerep, b) {
   return { ok: true };
 }
 function leadAllapot_(szerep, b) {
-  if (!szerep.spec) return { ok: false, error: "Az állapotot a specialisták állíthatják." };
   var al = String(b.allapot || ""), nap = String(b.nap || "").trim().slice(0, 10), megj = String(b.megj || "").trim().slice(0, 1000);
   if (LEAD_ALLAPOT.indexOf(al) < 0) return { ok: false, error: "Hibás állapot." };
   if ((al === "VH" || al === "Időpont") && !/^\d{4}-\d{2}-\d{2}$/.test(nap)) return { ok: false, error: "Add meg a dátumot." };
@@ -78,6 +79,7 @@ function leadAllapot_(szerep, b) {
     var ids = l.getRange(2, 1, n - 1, 1).getValues(), r = -1;
     for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(b.id)) { r = i + 2; break; }
     if (r < 0) return { ok: false, error: "Nincs ilyen lead." };
+    if (!szerep.spec && !leadSajat_({ specialista: l.getRange(r, 8).getValue() }, szerep)) return { ok: false, error: "Az állapotot a lead specialistája vagy a vezetők állíthatják." };
     if (al === "Aláírásra vár" && String(l.getRange(r, 9).getValue()) !== "Értékpapírszámla") return { ok: false, error: "Az Aláírásra vár csak értékpapírszámlánál választható." };
     var most = Utilities.formatDate(new Date(), "Europe/Budapest", "yyyy-MM-dd HH:mm"), reg = l.getRange(r, 13, 1, 4).getValues()[0];
     var valt = String(reg[0]) !== al ? most : String(reg[1] || most);
