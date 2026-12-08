@@ -3,7 +3,8 @@
  * Védelem: Firebase (Google) azonosító + a Firestore "users" dokumentum (a felhasználó saját tokenjével olvasva).
  * Az adat egy külön, a szkript által létrehozott táblázatban van (a táblázat azonosítója a Script Properties-ben).
  */
-var LEAD_FEJ = ["id", "datum", "adoEmail", "adoNev", "ugyfel", "telefon", "leiras", "specialista", "tipus", "kezelo", "termek", "jovedelem"];
+var LEAD_FEJ = ["id", "datum", "adoEmail", "adoNev", "ugyfel", "telefon", "leiras", "specialista", "tipus", "kezelo", "termek", "jovedelem", "allapot", "allapotValtas", "allapotNap", "allapotMegj"];
+var LEAD_ALLAPOT = ["Hívásra vár", "NVF", "VH", "Időpont", "Segítséget igényel", "Ügyfél elállt", "Szerződés kész", "100% Leadva"];
 var LEAD_SPEC = ["Csikós Máté", "Gulyás Anna", "Babinka Pál"];
 var LEAD_TIPUS = ["Bankszámla", "Értékpapírszámla"];
 var LEAD_BANK = ["Unicredit - Partner Aktív 0", "Unicredit Partner Prestige", "Erste Privilégium", "CIB Eco", "Raiffeisen Aktív", "Raiffeisen Prémium", "Raiffeisen Prémium Plus"];
@@ -33,11 +34,13 @@ function leadLap_() {
   if (id) ss = SpreadsheetApp.openById(id);
   else {
     ss = SpreadsheetApp.create("Leadek (Claude)"); p.setProperty("LEAD_SS", ss.getId());
-    var l = ss.getSheets()[0]; l.setName("Leadek"); l.getRange("A:L").setNumberFormat("@"); l.getRange(1, 1, 1, LEAD_FEJ.length).setValues([LEAD_FEJ]); l.setFrozenRows(1);
+    var l = ss.getSheets()[0]; l.setName("Leadek"); l.getRange("A:P").setNumberFormat("@"); l.getRange(1, 1, 1, LEAD_FEJ.length).setValues([LEAD_FEJ]); l.setFrozenRows(1);
   }
-  return ss.getSheetByName("Leadek");
+  var lap = ss.getSheetByName("Leadek");
+  if (lap.getLastColumn() < LEAD_FEJ.length) { lap.getRange("A:P").setNumberFormat("@"); lap.getRange(1, 1, 1, LEAD_FEJ.length).setValues([LEAD_FEJ]); }
+  return lap;
 }
-function leadSor_(v) { var o = {}; LEAD_FEJ.forEach(function (k, i) { o[k] = v[i] == null ? "" : String(v[i]); }); return o; }
+function leadSor_(v) { var o = {}; LEAD_FEJ.forEach(function (k, i) { o[k] = v[i] == null ? "" : String(v[i]); }); if (!o.allapot) { o.allapot = LEAD_ALLAPOT[0]; o.allapotValtas = o.datum; } return o; }
 function leadLista_(em, szerep) {
   var l = leadLap_(), n = l.getLastRow(), sorok = [];
   if (n > 1) l.getRange(2, 1, n - 1, LEAD_FEJ.length).getValues().forEach(function (v) { var o = leadSor_(v); if (szerep.spec || o.adoEmail === em) sorok.push(o); });
@@ -56,8 +59,27 @@ function leadUj_(em, szerep, b) {
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var l = leadLap_(), id = Utilities.getUuid().slice(0, 8), datum = Utilities.formatDate(new Date(), "Europe/Budapest", "yyyy-MM-dd HH:mm");
-    var sor = [id, datum, em, szerep.nev, o.ugyfel, o.telefon, o.leiras, o.specialista, o.tipus, o.kezelo, o.termek, o.jovedelem];
+    var sor = [id, datum, em, szerep.nev, o.ugyfel, o.telefon, o.leiras, o.specialista, o.tipus, o.kezelo, o.termek, o.jovedelem, LEAD_ALLAPOT[0], datum, "", ""];
     l.getRange(l.getLastRow() + 1, 1, 1, sor.length).setValues([sor]);
+  } finally { lock.releaseLock(); }
+  return { ok: true };
+}
+function leadAllapot_(szerep, b) {
+  if (!szerep.spec) return { ok: false, error: "Az állapotot a specialisták állíthatják." };
+  var al = String(b.allapot || ""), nap = String(b.nap || "").trim().slice(0, 10), megj = String(b.megj || "").trim().slice(0, 1000);
+  if (LEAD_ALLAPOT.indexOf(al) < 0) return { ok: false, error: "Hibás állapot." };
+  if ((al === "VH" || al === "Időpont") && !/^\d{4}-\d{2}-\d{2}$/.test(nap)) return { ok: false, error: "Add meg a dátumot." };
+  if (al === "Segítséget igényel" && !megj) return { ok: false, error: "Írd le, miben kér segítséget." };
+  if (al !== "VH" && al !== "Időpont") nap = ""; if (al !== "Segítséget igényel") megj = "";
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var l = leadLap_(), n = l.getLastRow(); if (n < 2) return { ok: false, error: "Nincs ilyen lead." };
+    var ids = l.getRange(2, 1, n - 1, 1).getValues(), r = -1;
+    for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(b.id)) { r = i + 2; break; }
+    if (r < 0) return { ok: false, error: "Nincs ilyen lead." };
+    var most = Utilities.formatDate(new Date(), "Europe/Budapest", "yyyy-MM-dd HH:mm"), reg = l.getRange(r, 13, 1, 4).getValues()[0];
+    var valt = String(reg[0]) !== al ? most : String(reg[1] || most);
+    l.getRange(r, 13, 1, 4).setValues([[al, valt, nap, megj]]);
   } finally { lock.releaseLock(); }
   return { ok: true };
 }
@@ -65,5 +87,6 @@ function leadKezel_(b, em) {
   var sz = leadSzerep_(em, b.idToken);
   if (!sz.ok) return { ok: false, error: "Nincs jogosultság." };
   if (b.action === "leadek_uj") return leadUj_(em, sz, b);
+  if (b.action === "leadek_allapot") return leadAllapot_(sz, b);
   return leadLista_(em, sz);
 }

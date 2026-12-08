@@ -42,6 +42,7 @@
   .tw { overflow-x: auto; } table { width: 100%; border-collapse: collapse; font-size: .92rem; }
   th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--track); vertical-align: top; } th { color: var(--muted); font-size: .8rem; white-space: nowrap; }
   .chip { display: inline-block; font-size: .75rem; font-weight: 700; border-radius: 999px; padding: 2px 10px; background: var(--accent); color: var(--on-accent); }
+  .st { min-width: 190px; } .st select, .st input, .st textarea { margin-top: 4px; padding: 6px 8px; font-size: .9rem; } .st textarea { min-height: 54px; } .st button { font: inherit; font-weight: 700; font-size: .82rem; padding: 6px 14px; border: 0; border-radius: 999px; cursor: pointer; background: var(--accent); color: var(--on-accent); margin-top: 6px; } .st .sm { font-size: .78rem; color: var(--muted); margin-top: 4px; }
   .empty { color: var(--muted); padding: 14px 0; } #gate { display: none; max-width: 520px; margin: 60px auto; text-align: center; }
   @media (max-width: 640px) { .tw table, .tw tbody, .tw tr, .tw td { display: block; } .tw thead { display: none; } .tw tr { border-bottom: 2px solid var(--track); padding: 8px 0; } .tw td { border: 0; padding: 3px 0; } .tw td::before { content: attr(data-l) ": "; font-weight: 700; color: var(--muted); } }
 </style>
@@ -72,8 +73,9 @@
       <div class="fl" id="filt" hidden>
         <label>Lead adó<select id="fa"><option value="">Mindenki</option></select></label>
         <label>Specialista<select id="fs"><option value="">Mindenki</option></select></label>
+        <label>Állapot<select id="fl"><option value="">Mind</option></select></label>
       </div>
-      <div class="tw"><table><thead><tr><th>Dátum</th><th>Lead adó</th><th>Ügyfél</th><th>Telefon</th><th>Specialista</th><th>Típus</th><th>Termék</th><th>Jövedelem</th><th>Ügyfélkezelő</th><th>Leírás</th></tr></thead><tbody id="tb"></tbody></table></div>
+      <div class="tw"><table><thead><tr><th>Állapot</th><th>Dátum</th><th>Lead adó</th><th>Ügyfél</th><th>Telefon</th><th>Specialista</th><th>Típus</th><th>Termék</th><th>Jövedelem</th><th>Ügyfélkezelő</th><th>Leírás</th></tr></thead><tbody id="tb"></tbody></table></div>
       <div class="empty" id="em" hidden>Még nincs lead.</div>
     </section>
   </div>
@@ -81,6 +83,7 @@
 <script>
 (function () {
   var API = "https://script.google.com/macros/s/AKfycbwWtz9MLLoc0NGajlXIyUm67yGKyib1M21-hj2gviek47bqXrj6sq7ZdIh2CCnI4i-e/exec";
+  var ALL = ["Hívásra vár", "NVF", "VH", "Időpont", "Segítséget igényel", "Ügyfél elállt", "Szerződés kész", "100% Leadva"];
   var BANK = ["Unicredit - Partner Aktív 0", "Unicredit Partner Prestige", "Erste Privilégium", "CIB Eco", "Raiffeisen Aktív", "Raiffeisen Prémium", "Raiffeisen Prémium Plus"];
   var $ = function (i) { return document.getElementById(i); }, ROWS = [], SPEC = false;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -94,14 +97,26 @@
   }
   function gate(t) { $("gate").style.display = "block"; $("gmsg").textContent = t; $("app").hidden = true; }
   function fill(sel, vals, all) { var cur = sel.value; sel.innerHTML = '<option value="">' + all + "</option>" + vals.map(function (v) { return "<option>" + esc(v) + "</option>"; }).join(""); sel.value = vals.indexOf(cur) >= 0 ? cur : ""; }
+  function stInfo(r) {
+    var x = r.allapot === "VH" || r.allapot === "Időpont" ? " · " + esc(r.allapotNap) : "";
+    return "<div class='sm'>Változás: " + esc((r.allapotValtas || "").slice(0, 10)) + x + (r.allapotMegj ? "<br>" + esc(r.allapotMegj) : "") + "</div>";
+  }
+  function stCell(r) {
+    if (!SPEC) return "<span class='chip'>" + esc(r.allapot) + "</span>" + stInfo(r);
+    return "<select class='sa'>" + ALL.map(function (v) { return "<option" + (v === r.allapot ? " selected" : "") + ">" + esc(v) + "</option>"; }).join("") + "</select>" +
+      "<input type='date' class='sn' value='" + esc(r.allapotNap) + "'><textarea class='sg' placeholder='Miben kér segítséget?'>" + esc(r.allapotMegj) + "</textarea>" +
+      "<button type='button' class='ss'>Mentés</button><div class='sm'>Változás: " + esc((r.allapotValtas || "").slice(0, 10)) + "</div><div class='sm sr'></div>";
+  }
+  function stShow(tr) { var v = tr.querySelector(".sa").value; tr.querySelector(".sn").hidden = !(v === "VH" || v === "Időpont"); tr.querySelector(".sg").hidden = v !== "Segítséget igényel"; }
   function draw() {
-    var a = $("fa").value, s = $("fs").value;
-    var list = ROWS.filter(function (r) { return (!a || r.adoNev === a) && (!s || r.specialista === s); });
+    var a = $("fa").value, s = $("fs").value, al = $("fl").value;
+    var list = ROWS.filter(function (r) { return (!a || r.adoNev === a) && (!s || r.specialista === s) && (!al || r.allapot === al); });
     $("tb").innerHTML = list.map(function (r) {
       var j = r.jovedelem ? Number(r.jovedelem).toLocaleString("hu-HU") + " Ft" : "";
-      return "<tr><td data-l='Dátum'>" + esc(r.datum) + "</td><td data-l='Lead adó'>" + esc(r.adoNev) + "</td><td data-l='Ügyfél'><b>" + esc(r.ugyfel) + "</b></td><td data-l='Telefon'>" + esc(r.telefon) + "</td><td data-l='Specialista'><span class='chip'>" + esc(r.specialista) + "</span></td><td data-l='Típus'>" + esc(r.tipus) + "</td><td data-l='Termék'>" + esc(r.termek) + "</td><td data-l='Jövedelem'>" + esc(j) + "</td><td data-l='Ügyfélkezelő'>" + esc(r.kezelo) + "</td><td data-l='Leírás'>" + esc(r.leiras) + "</td></tr>";
+      return "<tr data-id='" + esc(r.id) + "'><td data-l='Állapot' class='st'>" + stCell(r) + "</td><td data-l='Dátum'>" + esc(r.datum) + "</td><td data-l='Lead adó'>" + esc(r.adoNev) + "</td><td data-l='Ügyfél'><b>" + esc(r.ugyfel) + "</b></td><td data-l='Telefon'>" + esc(r.telefon) + "</td><td data-l='Specialista'><span class='chip'>" + esc(r.specialista) + "</span></td><td data-l='Típus'>" + esc(r.tipus) + "</td><td data-l='Termék'>" + esc(r.termek) + "</td><td data-l='Jövedelem'>" + esc(j) + "</td><td data-l='Ügyfélkezelő'>" + esc(r.kezelo) + "</td><td data-l='Leírás'>" + esc(r.leiras) + "</td></tr>";
     }).join("");
     $("em").hidden = list.length > 0;
+    Array.prototype.forEach.call($("tb").querySelectorAll("tr"), function (tr) { if (tr.querySelector(".sa")) stShow(tr); });
   }
   function load() {
     return call({ action: "leadek_lista" }).then(function (d) {
@@ -110,12 +125,19 @@
       $("lt").textContent = SPEC ? "Összes lead" : "Leadjeim"; $("filt").hidden = !SPEC;
       if (SPEC) {
         var u = function (k) { return ROWS.map(function (r) { return r[k]; }).filter(function (v, i, x) { return v && x.indexOf(v) === i; }).sort(function (p, q) { return p.localeCompare(q, "hu"); }); };
-        fill($("fa"), u("adoNev"), "Mindenki"); fill($("fs"), u("specialista"), "Mindenki");
+        fill($("fl"), ALL, "Mind"); fill($("fa"), u("adoNev"), "Mindenki"); fill($("fs"), u("specialista"), "Mindenki");
       }
       $("gate").style.display = "none"; $("app").hidden = false; draw();
     });
   }
-  $("fa").onchange = $("fs").onchange = draw;
+  $("fa").onchange = $("fs").onchange = $("fl").onchange = draw;
+  $("tb").addEventListener("change", function (e) { if (e.target.classList.contains("sa")) stShow(e.target.closest("tr")); });
+  $("tb").addEventListener("click", function (e) {
+    if (!e.target.classList.contains("ss")) return;
+    var tr = e.target.closest("tr"), m = tr.querySelector(".sr"), b = e.target; m.textContent = "Mentés…"; b.disabled = true;
+    call({ action: "leadek_allapot", id: tr.dataset.id, allapot: tr.querySelector(".sa").value, nap: tr.querySelector(".sn").value, megj: tr.querySelector(".sg").value })
+      .then(function () { return load(); }).catch(function (er) { m.textContent = er.message; m.style.color = "#cc0066"; b.disabled = false; });
+  });
   $("tipus").onchange = function () {
     var b = $("tipus").value === "Bankszámla", s = $("termekS");
     s.hidden = !b; $("termekT").hidden = b || !$("tipus").value;
