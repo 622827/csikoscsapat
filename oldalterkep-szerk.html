@@ -113,6 +113,8 @@
       let m = null; try { const s = await Fs.getDoc(Fs.doc(db, "config", "sitemap")); if (s.exists() && s.data().json) m = JSON.parse(s.data().json); } catch (e) {}
       if (m && m.items) { items = m.items; seeded = false; } else { items = await seedItems(); seeded = true; }
       if (!items.some(x => (x.href || "").split("#")[0] === "kepek.html")) { const vp = items.find(x => (x.href || "").split("#")[0] === "verseny.html" && x.parent === "menu"); if (vp) items.push({ id: "kepek", title: "Képek", href: "kepek.html", parent: vp.id, menu: "locked", access: "public" }); }
+      (function(items){ var p = items.filter(function (x) { return (x.href || "").split("#")[0] === "ppt.html" && x.parent === "menu"; })[0];
+    if (p && !items.some(function (x) { return x.id === "tanacsadoknak"; })) { items.splice(items.indexOf(p), 0, { id: "tanacsadoknak", title: "Tanácsadóknak", href: "", parent: "menu", menu: "show", access: "public" }); p.parent = "tanacsadoknak"; } })(items);
       $("seednote").hidden = !seeded; render();
     }
     function save(now) {
@@ -197,7 +199,7 @@
   }
   if (self !== top) { document.documentElement.classList.add("emb"); const s = () => { try { parent.postMessage({ embh: document.documentElement.scrollHeight }, location.origin); } catch (e) {} }; new ResizeObserver(s).observe(document.documentElement); setInterval(s, 1200); }
 </script>
-<script src="anim.js?v=51" defer>
+<script src="anim.js?v=52" defer>
     /* Húzás közben a lap görgetése (a beágyazó admin oldalé is) */
     (function () {
       let ty = null, tm = null;
