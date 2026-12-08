@@ -26,20 +26,21 @@ function rollVal_(v) {
 }
 function rollStr_(v) { return v && v.stringValue !== undefined ? String(v.stringValue) : ""; }
 function rollMonthDiff_(a, b) { var p = String(a).split("-"), q = String(b).split("-"); return (+q[0] * 12 + +q[1]) - (+p[0] * 12 + +p[1]); }
-function rollFutt_(token, dry) {
+function rollFutt_(token, dry, szim) {
   if (token !== ROLL_TITOK) return { ok: false, error: "auth" };
   var hash = PropertiesService.getScriptProperties().getProperty("FLOTTA_HASH");
   if (!hash) return { ok: false, error: "A flotta azonosítója még nincs beküldve (nyisd meg egyszer az admin Flotta fület)." };
   var lock = LockService.getScriptLock(); lock.waitLock(60000);
   try {
     var tz = "Europe/Budapest", now = new Date(), mk = Utilities.formatDate(now, tz, "yyyy-MM"), day = +Utilities.formatDate(now, tz, "d");
+    if (dry && /^\d{4}-\d{2}-\d{2}$/.test(szim || "")) { mk = szim.slice(0, 7); day = +szim.slice(8, 10); }   // száraz futásnál a dátum szimulálható
     var infoPath = "perf/" + hash + "/fl_meta/info", info = rollGet_(infoPath);
     var plan = rollPlan_(hash), mailRes = null;
     if (day === 9) mailRes = rollMail9_(hash, info, plan, mk, infoPath, dry);
     if (day < 10) return { ok: true, skip: "10. előtt", level: mailRes };
     var rl = info && info.fields && info.fields.roll && info.fields.roll.mapValue && info.fields.roll.mapValue.fields;
     var last = rl && rl.last ? rollStr_(rl.last) : "";
-    if (!last) return { ok: true, skip: "az első használatot a Flotta oldal kérdezi meg" };
+    if (!last) return { ok: true, skip: "az első használatot a Flotta oldal kérdezi meg", infoMezok: Object.keys(info && info.fields || {}), hist: Object.keys(info && info.fields && info.fields.hist && info.fields.hist.mapValue && info.fields.hist.mapValue.fields || {}) };
     var n = rollMonthDiff_(last, mk);
     if (n <= 0) return { ok: true, skip: "már átvezetve" };
     // sorok beolvasása
@@ -125,4 +126,15 @@ function rollMail9_(hash, info, plan, mk, infoPath, dry) {
   var base = ROLL_FS.replace("https://firestore.googleapis.com/v1/", "");
   var r2 = UrlFetchApp.fetch("https://firestore.googleapis.com/v1/projects/csikoscsapat/databases/(default)/documents:commit?key=" + rollKey_(), { method: "post", contentType: "application/json", payload: JSON.stringify({ writes: [{ update: { name: base + "/" + infoPath, fields: { mail9: { stringValue: mk } } }, updateMask: { fieldPaths: ["mail9"] } }] }), muteHttpExceptions: true });
   return { kuldve: ok, hiba: hiba };
+}
+
+// Egyszeri beállítás: az utolsó átvezetett hónap megadása (csak ha még nincs beállítva)
+function rollInit_(token, last) {
+  if (token !== ROLL_TITOK || !/^\d{4}-\d{2}$/.test(String(last || ""))) return { ok: false, error: "auth" };
+  var hash = PropertiesService.getScriptProperties().getProperty("FLOTTA_HASH"); if (!hash) return { ok: false, error: "nincs azonosító" };
+  var infoPath = "perf/" + hash + "/fl_meta/info", info = rollGet_(infoPath);
+  if (info && info.fields && info.fields.roll) return { ok: false, error: "már be van állítva" };
+  var base = ROLL_FS.replace("https://firestore.googleapis.com/v1/", ""), iso = Utilities.formatDate(new Date(), "UTC", "yyyy-MM-dd'T'HH:mm:ss'Z'");
+  var r = UrlFetchApp.fetch("https://firestore.googleapis.com/v1/projects/csikoscsapat/databases/(default)/documents:commit?key=" + rollKey_(), { method: "post", contentType: "application/json", payload: JSON.stringify({ writes: [{ update: { name: base + "/" + infoPath, fields: { roll: { mapValue: { fields: { on: { booleanValue: true }, last: { stringValue: last }, at: { stringValue: iso } } } } } }, updateMask: { fieldPaths: ["roll"] } }] }), muteHttpExceptions: true });
+  return r.getResponseCode() === 200 ? { ok: true, last: last } : { ok: false, error: "írás: " + r.getResponseCode() };
 }
