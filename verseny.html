@@ -759,7 +759,7 @@
 })();
 
 (function(){
-  var API="https://script.google.com/macros/s/AKfycbw8Y42fZakxtGzr1CwUwahYviEhkfktzV6JhYfmKXQPjOpZQ6jb7X2-gBQqchDkAKgkeQ/exec";
+  var API="https://script.google.com/macros/s/AKfycby57zFJOwGie9As1oVidk3CkFyzLvoNer5VYLdfm_OOyRpzhzrzNS7LPyJ_bzVb2KZM/exec",OLDAPI="https://script.google.com/macros/s/AKfycbw8Y42fZakxtGzr1CwUwahYviEhkfktzV6JhYfmKXQPjOpZQ6jb7X2-gBQqchDkAKgkeQ/exec";
   var W='<circle cx="11" cy="22" r="3.2" fill="#222"/><circle cx="37" cy="22" r="3.2" fill="#222"/>';
   var ICON={
     car:'<svg viewBox="0 0 48 28" aria-hidden="true"><path d="M4 21v-5l5-1 5-6h16l6 6 7 1v5z" fill="currentColor"/><path d="M15 10.5h7v5h-11zM24 10.5h6l4 5H24z" fill="#fff" opacity=".85"/>'+W+'</svg>',
@@ -785,9 +785,9 @@
     sync();
     function z(c){return st[c]!=null?st[c]:(cfg.def[c]||0)}
     var bar=document.createElement("div");bar.className="csb";bar.hidden=true;
-    bar.innerHTML='<span class="csr"><span>Nem mentett változtatás</span><input type="password" placeholder="Jelszó" autocomplete="off" aria-label="Mentési jelszó"><button type="button" class="ok">Mentés</button><button type="button" class="sec2">Elvetés</button></span><span class="csm" role="status"></span>';
+    bar.innerHTML='<span class="csr"><span>Nem mentett változtatás</span><button type="button" class="ok">Mentés</button><button type="button" class="sec2">Elvetés</button></span><span class="csm" role="status"></span>';
     root.appendChild(bar);
-    var pw=bar.querySelector("input"),msg=bar.querySelector(".csm"),row=bar.querySelector(".csr");
+    var pw={value:""},msg=bar.querySelector(".csm"),row=bar.querySelector(".csr");
     function say(t,c){msg.style.color=c||"#555";msg.textContent=t}
     function setDirty(v){dirty=v;bar.hidden=!v;if(!v)say("")}
     function render(){
@@ -801,22 +801,25 @@
     }
     function save(){
       say("Mentés…");
-      var body={lengyel:1,key:cfg.key,pw:pw.value,state:st};
-      if(cfg.key==="lengyelauto")body.lengyelauto=1;
+      var body={key:cfg.key,state:st};
+      
       fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)})
         .then(function(r){return r.json()}).then(function(d){
-          if(!d||!d.ok){say((d&&d.error)||"Hibás jelszó.","#c8102e");return;}
+          if(!d||!d.ok){say("Nem sikerült menteni.","#c8102e");return;}
           try{localStorage.setItem(cfg.ls,JSON.stringify(st))}catch(e){}
           saved=JSON.stringify(st);pw.value="";row.hidden=true;say("Elmentve.","#008009");
           setTimeout(function(){row.hidden=false;setDirty(false)},1600);
         }).catch(function(){say("Nem sikerült menteni, próbáld újra.","#c8102e")});
     }
-    bar.querySelector(".ok").addEventListener("click",function(){if(!pw.value){say("Add meg a jelszót.","#c8102e");return;}save()});
-    pw.addEventListener("keydown",function(e){if(e.key==="Enter")bar.querySelector(".ok").click()});
+    bar.querySelector(".ok").addEventListener("click",function(){save()});
+    
     bar.querySelector(".sec2").addEventListener("click",function(){st=JSON.parse(saved);setDirty(false);render()});
     function pull(){
       if(cur||dirty)return;
       fetch(API+"?key="+cfg.key+"&_="+Date.now()).then(function(r){return r.json()}).then(function(d){
+        if(d&&d.state&&Object.keys(d.state).length)return d;
+        return fetch(OLDAPI+"?key="+cfg.key+"&_="+Date.now()).then(function(r){return r.json()});
+      }).then(function(d){
         if(d&&d.state&&!cur&&!dirty&&Object.keys(d.state).length){st=norm(d.state);sync();saved=JSON.stringify(st);try{localStorage.setItem(cfg.ls,saved)}catch(e){}render();}
       }).catch(function(){});
     }
