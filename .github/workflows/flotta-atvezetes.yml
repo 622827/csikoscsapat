@@ -1,0 +1,17 @@
+# Flotta: automatikus havi átvezetés. Naponta egyszer meghívja a háttérszkriptet; az csak 10-én vagy utána, és hónaponként egyszer vezet át.
+name: Flotta havi átvezetés
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+jobs:
+  atvezetes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Háttérszkript meghívása
+        env:
+          TITOK: ${{ secrets.FLOTTA_ROLL_TOKEN }}
+        run: |
+          out=$(curl -sL --max-time 120 -d "{\"action\":\"flotta_roll\",\"token\":\"$TITOK\"}" "https://script.google.com/macros/s/AKfycbwWtz9MLLoc0NGajlXIyUm67yGKyib1M21-hj2gviek47bqXrj6sq7ZdIh2CCnI4i-e/exec")
+          echo "$out"
+          echo "$out" | grep -q '"ok":true'

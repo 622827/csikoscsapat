@@ -852,6 +852,17 @@
     }
     apply(fmDiff(rl.last, mk), rl.last);
   }
+  // A flotta azonosítóját az admin egyszer beküldi a háttérnek, hogy a havi átvezetés magától, az oldal megnyitása nélkül is lefusson
+  var FROLLV = "https://script.google.com/macros/s/AKfycbwWtz9MLLoc0NGajlXIyUm67yGKyib1M21-hj2gviek47bqXrj6sq7ZdIh2CCnI4i-e/exec";
+  function frollSync() {
+    var h = fid(); if (!h || FMODE !== "live") return;
+    try { if (localStorage.getItem("kassza_rollsync") === h) return; } catch (e) {}
+    var C = (window.CSK && window.CSK.auth) ? window.CSK : (window.parent && window.parent.CSK);
+    if (!C || !C.isAdmin || !C.auth || !C.auth.currentUser) return;
+    C.auth.currentUser.getIdToken().then(function (t) {
+      return fetch(FROLLV, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "flotta_roll_be", hash: h, idToken: t }) }).then(function (r) { return r.json(); });
+    }).then(function (d) { if (d && d.ok) { try { localStorage.setItem("kassza_rollsync", h); } catch (e) {} toast("A havi átvezetés mostantól a háttérben, magától is lefut (10-én)."); } }).catch(function () {});
+  }
   function fstart() {
     FUNSUB.forEach(function (u) { try { u(); } catch (e) {} }); FUNSUB = []; FD = null; FMODE = ""; PK = null;
     var F = FST.F, db = FST.db, id = fid();
@@ -862,7 +873,7 @@
       if (!d.exists() && d.metadata && d.metadata.fromCache) { if (FMODE !== "live") $("f-sub").textContent = "Kapcsolódás a közös tárhoz…"; return; }
       fsrv = true; clearTimeout(ftm);
       FMODE = d.exists() ? "live" : "new"; FINFO = d.exists() ? (d.data() || {}) : {}; ffix1();
-      if (FMODE === "live") { if (FD) { renderF(); rdy(); setTimeout(froll, 1200); } } else { fshowMigrate(); rdy(); }
+      if (FMODE === "live") { if (FD) { renderF(); rdy(); setTimeout(froll, 1200); setTimeout(frollSync, 2500); } } else { fshowMigrate(); rdy(); }
     }, function (e) { $("f-sub").textContent = "Nem sikerült betölteni: " + e.message; rdy(); }));
     FUNSUB.push(F.onSnapshot(F.doc(db, "perf", id, "fl_meta", "pkgs"), function (d) {
       try { PK = d.exists() ? JSON.parse(d.data().json) : null; } catch (e) { PK = null; }

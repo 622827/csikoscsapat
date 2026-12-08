@@ -1,0 +1,80 @@
+/**
+ * Flotta: automatikus havi átvezetés (minden hónap 10-én vagy utána, az első futáskor).
+ * A futtatást egy külső napi időzítő (GitHub Actions) indítja a közös titokkal; a Firestore-t a szkript a nyitott "perf" szabályokon át írja.
+ * A flotta azonosítóját (a jelszóból képzett kivonatot) az admin oldal küldi be egyszer (flotta_roll_be, admin Google-belépéssel).
+ */
+var ROLL_TITOK = "";
+var ROLL_FS = "https://firestore.googleapis.com/v1/projects/csikoscsapat/databases/(default)/documents";
+function rollKey_() { return FIREBASE_API_KEY; }
+function rollBe_(hash) {
+  if (!/^[0-9a-f]{64}$/.test(String(hash || ""))) return { ok: false, error: "Hibás azonosító." };
+  PropertiesService.getScriptProperties().setProperty("FLOTTA_HASH", hash);
+  return { ok: true };
+}
+function rollGet_(path) {
+  var r = UrlFetchApp.fetch(ROLL_FS + "/" + path + (path.indexOf("?") > -1 ? "&" : "?") + "key=" + rollKey_(), { muteHttpExceptions: true });
+  if (r.getResponseCode() === 404) return null;
+  if (r.getResponseCode() !== 200) throw new Error("Firestore olvasás: " + r.getResponseCode());
+  return JSON.parse(r.getContentText());
+}
+function rollVal_(v) {
+  if (!v) return 0;
+  if (v.integerValue !== undefined) return +v.integerValue;
+  if (v.doubleValue !== undefined) return +v.doubleValue;
+  if (v.stringValue !== undefined) { var x = parseFloat(String(v.stringValue).replace(/\s/g, "").replace(",", ".")); return isNaN(x) ? 0 : x; }
+  return 0;
+}
+function rollStr_(v) { return v && v.stringValue !== undefined ? String(v.stringValue) : ""; }
+function rollMonthDiff_(a, b) { var p = String(a).split("-"), q = String(b).split("-"); return (+q[0] * 12 + +q[1]) - (+p[0] * 12 + +p[1]); }
+function rollFutt_(token, dry) {
+  if (token !== ROLL_TITOK) return { ok: false, error: "auth" };
+  var hash = PropertiesService.getScriptProperties().getProperty("FLOTTA_HASH");
+  if (!hash) return { ok: false, error: "A flotta azonosítója még nincs beküldve (nyisd meg egyszer az admin Flotta fület)." };
+  var lock = LockService.getScriptLock(); lock.waitLock(60000);
+  try {
+    var tz = "Europe/Budapest", now = new Date(), mk = Utilities.formatDate(now, tz, "yyyy-MM"), day = +Utilities.formatDate(now, tz, "d");
+    if (day < 10) return { ok: true, skip: "10. előtt" };
+    var infoPath = "perf/" + hash + "/fl_meta/info", info = rollGet_(infoPath);
+    var rl = info && info.fields && info.fields.roll && info.fields.roll.mapValue && info.fields.roll.mapValue.fields;
+    var last = rl && rl.last ? rollStr_(rl.last) : "";
+    if (!last) return { ok: true, skip: "az első használatot a Flotta oldal kérdezi meg" };
+    var n = rollMonthDiff_(last, mk);
+    if (n <= 0) return { ok: true, skip: "már átvezetve" };
+    // sorok beolvasása
+    var docs = [], tok = "";
+    do {
+      var d = rollGet_("perf/" + hash + "/fl_rows?pageSize=300" + (tok ? "&pageToken=" + encodeURIComponent(tok) : ""));
+      (d && d.documents || []).forEach(function (x) { docs.push(x); }); tok = d && d.nextPageToken || "";
+    } while (tok);
+    var rows = docs.map(function (x) {
+      var f = x.fields || {}, g = function (k) { return rollVal_(f[k]); };
+      var tip = rollStr_(f.tipus), alap = g("alap"), adm = g("admin"), kedv = g("kedv"), kesz = g("kesz"), hav, ksz;
+      if (tip === "keszulek") { hav = Math.max(0, alap + adm); ksz = Math.max(0, kesz - kedv); } else { hav = Math.max(0, alap + adm - kedv); ksz = kesz; }
+      var forg = g("forg"), tart = g("tart"), bef = g("bef"), ossz = hav + forg + ksz + tart;
+      return { id: x.name.split("/").pop(), hav: hav, kesz: ksz, forg: forg, tart: tart, bef: bef, egy: ossz - bef, datum: rollStr_(f.datum), fiz: !!(f.fiz && f.fiz.booleanValue) };
+    });
+    if (dry) { var af = 0; rows.forEach(function (x) { var t = Math.round(x.egy + (n - 1) * (x.hav + x.kesz)) + x.hav + x.kesz; if (t > 0) af += t; }); var be = 0; rows.forEach(function (x) { if (x.egy > 0) be += x.egy; }); return { ok: true, dry: true, honapok: n, sorok: rows.length, tartozasElotte: Math.round(be), tartozasUtana: Math.round(af) }; }
+    // pillanatkép a lezárt hónapról + visszaállítási mentés
+    var mo = 0, fo = 0, ko = 0, pd = 0, db2 = 0;
+    rows.forEach(function (x) { mo += x.hav; fo += x.forg; ko += x.kesz; pd += x.bef; if (x.egy > 0) db2 += x.egy; });
+    var snap = { pt: Math.round(mo + fo + ko), ps: Math.round(mo + fo), pd: Math.round(ko), paid: Math.round(pd), debt: Math.round(db2) };
+    var I = function (v) { return { integerValue: String(Math.round(v)) }; }, S = function (v) { return { stringValue: String(v) }; };
+    var back = rows.map(function (x) { return { mapValue: { fields: { id: S(x.id), tart: I(x.tart), bef: I(x.bef), forg: I(x.forg), datum: S(x.datum), fiz: { booleanValue: x.fiz } } } }; });
+    var iso = Utilities.formatDate(now, "UTC", "yyyy-MM-dd'T'HH:mm:ss'Z'");
+    var base = ROLL_FS.replace("https://firestore.googleapis.com/v1/", "");
+    var writes = [{ update: { name: base + "/perf/" + hash + "/fl_meta/rollback_" + mk, fields: { at: S(iso), rows: { arrayValue: { values: back } } } } }];
+    rows.forEach(function (x) {
+      var t = Math.round(x.egy + (n - 1) * (x.hav + x.kesz));
+      writes.push({ update: { name: base + "/perf/" + hash + "/fl_rows/" + x.id, fields: { tart: I(t), bef: I(0), forg: I(0), datum: S(""), fiz: { booleanValue: (x.hav + x.kesz + t) <= 0 } } }, updateMask: { fieldPaths: ["tart", "bef", "forg", "datum", "fiz"] } });
+    });
+    // a rollback dokumentum külön, az átvezetés kötegekben, a végén az info (ez jelzi, hogy kész)
+    var commit = function (ws) {
+      var r = UrlFetchApp.fetch("https://firestore.googleapis.com/v1/projects/csikoscsapat/databases/(default)/documents:commit?key=" + rollKey_(), { method: "post", contentType: "application/json", payload: JSON.stringify({ writes: ws }), muteHttpExceptions: true });
+      if (r.getResponseCode() !== 200) throw new Error("Firestore írás: " + r.getResponseCode() + " " + r.getContentText().slice(0, 200));
+    };
+    for (var i = 0; i < writes.length; i += 400) commit(writes.slice(i, i + 400));
+    var snapF = { pt: I(snap.pt), ps: I(snap.ps), pd: I(snap.pd), paid: I(snap.paid), debt: I(snap.debt) };
+    commit([{ update: { name: base + "/" + infoPath, fields: { roll: { mapValue: { fields: { on: { booleanValue: true }, last: S(mk), at: S(iso) } } }, hist: { mapValue: { fields: (function () { var o = {}; o[last] = { mapValue: { fields: snapF } }; return o; })() } } } }, updateMask: { fieldPaths: ["roll", "hist.`" + last + "`"] } }]);
+    return { ok: true, atvezetve: mk, sorok: rows.length, tartozasElotte: snap.debt };
+  } finally { lock.releaseLock(); }
+}
