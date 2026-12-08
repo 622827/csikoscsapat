@@ -12,6 +12,12 @@ var LEAD_VEZETO = ["bl", "gts", "bd", "asszisztens"];
 var LEAD_PROJECT = "csikoscsapat";
 
 function leadSzerep_(em, tok) {
+  var cache = CacheService.getScriptCache(), hit = cache.get("r|" + em);
+  if (hit) return JSON.parse(hit);
+  var r = leadSzerepRaw_(em, tok); if (r.ok) cache.put("r|" + em, JSON.stringify(r), 300);
+  return r;
+}
+function leadSzerepRaw_(em, tok) {
   var r = { ok: false, spec: false, nev: em };
   try {
     var x = UrlFetchApp.fetch("https://firestore.googleapis.com/v1/projects/" + LEAD_PROJECT + "/databases/(default)/documents/users/" + encodeURIComponent(em), { headers: { Authorization: "Bearer " + tok }, muteHttpExceptions: true });
@@ -84,13 +90,58 @@ function leadAllapot_(szerep, b) {
     var most = Utilities.formatDate(new Date(), "Europe/Budapest", "yyyy-MM-dd HH:mm"), reg = l.getRange(r, 13, 1, 4).getValues()[0];
     var valt = String(reg[0]) !== al ? most : String(reg[1] || most);
     l.getRange(r, 13, 1, 4).setValues([[al, valt, nap, megj]]);
+    if (al === "Segítséget igényel" && (String(reg[0]) !== al || String(reg[3]) !== megj)) leadLevel_(l.getRange(r, 1, 1, LEAD_FEJ.length).getValues()[0], megj);
   } finally { lock.releaseLock(); }
   return { ok: true };
+}
+function leadSpec_(szerep, b) {
+  if (!szerep.spec) return { ok: false, error: "A specialistát a specialisták írhatják át." };
+  if (LEAD_SPEC.indexOf(String(b.specialista)) < 0) return { ok: false, error: "Hibás specialista." };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var l = leadLap_(), n = l.getLastRow(); if (n < 2) return { ok: false, error: "Nincs ilyen lead." };
+    var ids = l.getRange(2, 1, n - 1, 1).getValues();
+    for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(b.id)) { l.getRange(i + 2, 8).setValue(String(b.specialista)); return { ok: true }; }
+  } finally { lock.releaseLock(); }
+  return { ok: false, error: "Nincs ilyen lead." };
+}
+function leadLevelUzenet_(em, szerep, b) {
+  var uz = String(b.uzenet || "").trim().slice(0, 3000);
+  if (!uz) return { ok: false, error: "Írd meg az üzenetet." };
+  var l = leadLap_(), n = l.getLastRow(); if (n < 2) return { ok: false, error: "Nincs ilyen lead." };
+  var sorok = l.getRange(2, 1, n - 1, LEAD_FEJ.length).getValues();
+  for (var i = 0; i < sorok.length; i++) if (String(sorok[i][0]) === String(b.id)) {
+    var o = leadSor_(sorok[i]);
+    if (!szerep.spec && !leadSajat_(o, szerep)) return { ok: false, error: "Csak a lead specialistája vagy a vezetők írhatnak a lead adónak." };
+    if (!o.adoEmail) return { ok: false, error: "A lead adónak nincs e-mail-címe." };
+    var jov = o.jovedelem ? Number(o.jovedelem).toLocaleString("hu-HU") + " Ft" : "-";
+    var allapot = o.allapot + (o.allapotNap ? " (" + o.allapotNap + ")" : "") + (o.allapotMegj ? " – " + o.allapotMegj : "");
+    var szoveg = "Szia " + (o.adoNev || "") + "!\n\n" + szerep.nev + " üzenete a(z) " + o.ugyfel + " nevű leaddel kapcsolatban:\n\n" + uz + "\n\n---- A lead adatai ----\nÁllapot: " + allapot + "\nAz állapot változásának dátuma: " + (o.allapotValtas || "-") + "\nÜgyfél: " + o.ugyfel + "\nTelefon: " + (o.telefon || "-") + "\nLead típusa: " + o.tipus + "\nIgényelt termék: " + (o.termek || "-") + "\nÜgyfél jövedelme: " + jov + "\nÜgyfélkezelő: " + (o.kezelo || "-") + "\nSpecialista: " + o.specialista + "\nLead adó: " + (o.adoNev || "") + "\nLeadás dátuma: " + o.datum + "\nLeírás: " + (o.leiras || "-") + "\n\nVálaszolj neki ezen a címen: " + em + "\nA leadet itt találod: https://csikoscsapat.hu/leadek.html";
+    try {
+      var r = UrlFetchApp.fetch(LEAD_MAIL_URL, { method: "post", contentType: "text/plain", payload: JSON.stringify({ leadmail: LEAD_MAIL_TITOK, to: o.adoEmail, subject: "Lead: üzenet – " + o.ugyfel, body: szoveg }), muteHttpExceptions: true });
+      var j = {}; try { j = JSON.parse(r.getContentText()); } catch (x) {}
+      return j.ok ? { ok: true } : { ok: false, error: "A levél küldése nem sikerült." };
+    } catch (e) { return { ok: false, error: "A levél küldése nem sikerült." }; }
+  }
+  return { ok: false, error: "Nincs ilyen lead." };
 }
 function leadKezel_(b, em) {
   var sz = leadSzerep_(em, b.idToken);
   if (!sz.ok) return { ok: false, error: "Nincs jogosultság." };
   if (b.action === "leadek_uj") return leadUj_(em, sz, b);
+  if (b.action === "leadek_level") return leadLevelUzenet_(em, sz, b);
+  if (b.action === "leadek_spec") return leadSpec_(sz, b);
   if (b.action === "leadek_allapot") return leadAllapot_(sz, b);
   return leadLista_(em, sz);
+}
+
+// Értesítő levél a lead adónak (a küldést a Flotta levelek szkript végzi, a Gmail-engedélye ott van).
+var LEAD_MAIL_URL = "https://script.google.com/macros/s/AKfycbwgPPXQi9t43uKHUxsw6hWcOYpc8nlBX-p7PCePyeHA0aAcKJ3DfJ3mweNDdjVXSsUOjA/exec";
+var LEAD_MAIL_TITOK = "";
+function leadLevel_(v, megj) {
+  try {
+    var o = leadSor_(v);
+    var szoveg = "Szia " + (o.adoNev || "") + "!\n\nA(z) " + o.ugyfel + " nevű lead (" + o.tipus + ", " + o.termek + ") állapota: Segítséget igényel.\n\nMegjegyzés: " + megj + "\nSpecialista: " + o.specialista + "\n\nA leadet itt találod: https://csikoscsapat.hu/leadek.html\n\nÜdv,\nCsikós Máté";
+    UrlFetchApp.fetch(LEAD_MAIL_URL, { method: "post", contentType: "text/plain", payload: JSON.stringify({ leadmail: LEAD_MAIL_TITOK, to: o.adoEmail, subject: "Lead: segítséget kér – " + o.ugyfel, body: szoveg }), muteHttpExceptions: true });
+  } catch (e) {}
 }
