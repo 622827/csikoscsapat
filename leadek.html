@@ -27,6 +27,7 @@
   .topnav li a:hover { background: var(--track); }
   @media (max-width: 640px) { .topnav .brand { display: none; } .topnav .in { gap: 0; padding: 0 8px; } body { padding: 68px 10px 24px; } }
   main { max-width: 1900px; margin: 0 auto; padding: 0 28px; }
+  td select.sp { padding: 6px 34px 6px 10px; font-size: .9rem; min-width: 140px; }
   [hidden] { display: none !important; }
   td { white-space: nowrap; } td.st { white-space: normal; } .st select, .st input, .st textarea, .st button { display: block; } .st select { width: 100%; } td:last-child { white-space: normal; min-width: 260px; }
   h1 { margin: 8px 0 4px; font-size: clamp(1.6rem, 3.4vw, 2.3rem); letter-spacing: -.02em; }
@@ -117,7 +118,7 @@
     var list = ROWS.filter(function (r) { return (!a || r.adoNev === a) && (!s || r.specialista === s) && (!al || r.allapot === al); });
     $("tb").innerHTML = list.map(function (r) {
       var j = r.jovedelem ? Number(r.jovedelem).toLocaleString("hu-HU") + " Ft" : "";
-      return "<tr data-id='" + esc(r.id) + "'><td data-l='Állapot' class='st'>" + stCell(r) + "</td><td data-l='Dátum'>" + esc(r.datum) + "</td><td data-l='Lead adó'>" + esc(r.adoNev) + "</td><td data-l='Ügyfél'><b>" + esc(r.ugyfel) + "</b></td><td data-l='Telefon'>" + esc(r.telefon) + "</td><td data-l='Specialista'><span class='chip'>" + esc(r.specialista) + "</span></td><td data-l='Típus'>" + esc(r.tipus) + "</td><td data-l='Termék'>" + esc(r.termek) + "</td><td data-l='Jövedelem'>" + esc(j) + "</td><td data-l='Ügyfélkezelő'>" + esc(r.kezelo) + "</td><td data-l='Leírás'>" + esc(r.leiras) + "</td></tr>";
+      return "<tr data-id='" + esc(r.id) + "'><td data-l='Állapot' class='st'>" + stCell(r) + "</td><td data-l='Dátum'>" + esc(r.datum) + "</td><td data-l='Lead adó'>" + esc(r.adoNev) + "</td><td data-l='Ügyfél'><b>" + esc(r.ugyfel) + "</b></td><td data-l='Telefon'>" + esc(r.telefon) + "</td><td data-l='Specialista'>" + (SPEC ? "<select class='sp'>" + ["Csikós Máté", "Gulyás Anna", "Babinka Pál"].map(function (v) { return "<option" + (v === r.specialista ? " selected" : "") + ">" + v + "</option>"; }).join("") + "</select>" : "<span class='chip'>" + esc(r.specialista) + "</span>") + "</td><td data-l='Típus'>" + esc(r.tipus) + "</td><td data-l='Termék'>" + esc(r.termek) + "</td><td data-l='Jövedelem'>" + esc(j) + "</td><td data-l='Ügyfélkezelő'>" + esc(r.kezelo) + "</td><td data-l='Leírás'>" + esc(r.leiras) + "</td></tr>";
     }).join("");
     $("em").hidden = list.length > 0;
     Array.prototype.forEach.call($("tb").querySelectorAll("tr"), function (tr) { if (tr.querySelector(".sa")) stShow(tr); });
@@ -144,6 +145,11 @@
     call({ action: "leadek_allapot", id: tr.dataset.id, allapot: v, nap: tr.querySelector(".sn").value, megj: tr.querySelector(".sg").value })
       .then(function () { return load(); }).catch(function (er) { m.textContent = er.message; m.style.color = "#cc0066"; });
   }
+  $("tb").addEventListener("change", function (e) {
+    if (!e.target.classList.contains("sp")) return;
+    var tr = e.target.closest("tr"), sl = e.target; sl.disabled = true;
+    call({ action: "leadek_spec", id: tr.dataset.id, specialista: sl.value }).then(function () { return load(); }).catch(function (er) { alert(er.message); sl.disabled = false; });
+  });
   $("tb").addEventListener("change", function (e) {
     var c = e.target.classList, tr = e.target.closest("tr"); if (!tr || !(c.contains("sa") || c.contains("sn") || c.contains("sg"))) return;
     if (c.contains("sa")) stShow(tr); autoSave(tr);
