@@ -107,7 +107,7 @@
     if (!SPEC) return "<span class='chip'>" + esc(r.allapot) + "</span>" + stInfo(r);
     return "<select class='sa'>" + ALL.filter(function (v) { return v !== "Aláírásra vár" || r.tipus === "Értékpapírszámla"; }).map(function (v) { return "<option" + (v === r.allapot ? " selected" : "") + ">" + esc(v) + "</option>"; }).join("") + "</select>" +
       "<input type='date' class='sn' value='" + esc(r.allapotNap) + "'><textarea class='sg' placeholder='Miben kér segítséget?'>" + esc(r.allapotMegj) + "</textarea>" +
-      "<button type='button' class='ss'>Mentés</button><div class='sm'>Változás: " + esc((r.allapotValtas || "").slice(0, 10)) + "</div><div class='sm sr'></div>";
+      "<div class='sm'>Változás: " + esc((r.allapotValtas || "").slice(0, 10)) + "</div><div class='sm sr'></div>";
   }
   function stShow(tr) { var v = tr.querySelector(".sa").value; tr.querySelector(".sn").hidden = !(v === "VH" || v === "Időpont"); tr.querySelector(".sg").hidden = v !== "Segítséget igényel"; }
   function draw() {
@@ -133,12 +133,17 @@
     });
   }
   $("fa").onchange = $("fs").onchange = $("fl").onchange = draw;
-  $("tb").addEventListener("change", function (e) { if (e.target.classList.contains("sa")) stShow(e.target.closest("tr")); });
-  $("tb").addEventListener("click", function (e) {
-    if (!e.target.classList.contains("ss")) return;
-    var tr = e.target.closest("tr"), m = tr.querySelector(".sr"), b = e.target; m.textContent = "Mentés…"; b.disabled = true;
-    call({ action: "leadek_allapot", id: tr.dataset.id, allapot: tr.querySelector(".sa").value, nap: tr.querySelector(".sn").value, megj: tr.querySelector(".sg").value })
-      .then(function () { return load(); }).catch(function (er) { m.textContent = er.message; m.style.color = "#cc0066"; b.disabled = false; });
+  function autoSave(tr) {
+    var m = tr.querySelector(".sr"), v = tr.querySelector(".sa").value, need = v === "VH" || v === "Időpont" || v === "Segítséget igényel";
+    m.style.color = ""; 
+    if (need && ((v !== "Segítséget igényel" && !tr.querySelector(".sn").value) || (v === "Segítséget igényel" && !tr.querySelector(".sg").value.trim()))) { m.textContent = v === "Segítséget igényel" ? "Írd le, miben kér segítséget – utána automatikusan mentődik." : "Add meg a dátumot – utána automatikusan mentődik."; return; }
+    m.textContent = "Mentés…";
+    call({ action: "leadek_allapot", id: tr.dataset.id, allapot: v, nap: tr.querySelector(".sn").value, megj: tr.querySelector(".sg").value })
+      .then(function () { return load(); }).catch(function (er) { m.textContent = er.message; m.style.color = "#cc0066"; });
+  }
+  $("tb").addEventListener("change", function (e) {
+    var c = e.target.classList, tr = e.target.closest("tr"); if (!tr || !(c.contains("sa") || c.contains("sn") || c.contains("sg"))) return;
+    if (c.contains("sa")) stShow(tr); autoSave(tr);
   });
   $("tipus").onchange = function () {
     var b = $("tipus").value === "Bankszámla", s = $("termekS");
