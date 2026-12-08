@@ -58,8 +58,8 @@
     <h1>Leadek</h1>
     <p class="sub" id="who"></p>
     <section class="card" id="formc">
-      <h2>Új lead leadása</h2>
-      <form id="f" autocomplete="off"><div class="fg">
+      <button class="go" id="nb" type="button" aria-expanded="false" style="margin:0">＋ Új lead</button>
+      <form id="f" autocomplete="off" hidden style="margin-top:14px"><div class="fg">
         <label>Lead adó<input id="ado" maxlength="80" required></label>
         <label>Ügyfél neve<input id="ugyfel" maxlength="120" required></label>
         <label>Telefonszáma<input id="telefon" type="tel" maxlength="40" required></label>
@@ -134,6 +134,7 @@
       $("gate").style.display = "none"; $("app").hidden = false; draw();
     });
   }
+  $("nb").onclick = function () { var f = $("f"), o = f.hidden; f.hidden = !o; $("nb").setAttribute("aria-expanded", o ? "true" : "false"); $("nb").textContent = o ? "✕ Bezár" : "＋ Új lead"; if (o) $("ugyfel").focus(); };
   $("fa").onchange = $("fs").onchange = $("fl").onchange = draw;
   function autoSave(tr) {
     var m = tr.querySelector(".sr"), v = tr.querySelector(".sa").value, need = v === "VH" || v === "Időpont" || v === "Segítséget igényel";
@@ -157,7 +158,7 @@
     e.preventDefault(); var m = $("fm"), tip = $("tipus").value;
     var body = { action: "leadek_uj", ado: $("ado").value, ugyfel: $("ugyfel").value, telefon: $("telefon").value, specialista: $("specialista").value, tipus: tip, kezelo: $("kezelo").value, termek: tip === "Bankszámla" ? $("termekS").value : $("termekT").value, jovedelem: $("jovedelem").value || 0, leiras: $("leiras").value };
     m.className = "msg"; m.textContent = "Küldés…"; $("send").disabled = true;
-    call(body).then(function () { m.className = "msg ok"; m.textContent = "A lead rögzítve."; $("f").reset(); $("ado").value = ME; $("tipus").onchange(); return load(); })
+    call(body).then(function () { m.className = "msg ok"; m.textContent = "A lead rögzítve."; $("f").hidden = true; $("nb").setAttribute("aria-expanded", "false"); $("nb").textContent = "＋ Új lead"; $("f").reset(); $("ado").value = ME; $("tipus").onchange(); return load(); })
       .catch(function (er) { m.className = "msg err"; m.textContent = er.message; }).then(function () { $("send").disabled = false; });
   };
   (function w() {
