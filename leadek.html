@@ -50,6 +50,29 @@
   .st { min-width: 190px; } .st select, .st input, .st textarea { margin-top: 4px; padding: 6px 8px; font-size: .9rem; } .st textarea { min-height: 54px; } .st button { font: inherit; font-weight: 700; font-size: .82rem; padding: 6px 14px; border: 0; border-radius: 999px; cursor: pointer; background: var(--accent); color: var(--on-accent); margin-top: 6px; } .st .sm { font-size: .78rem; color: var(--muted); margin-top: 4px; }
   .empty { color: var(--muted); padding: 14px 0; } #gate { display: none; max-width: 520px; margin: 60px auto; text-align: center; }
   @media (max-width: 640px) { td { white-space: normal; } .tw table, .tw tbody, .tw tr, .tw td { display: block; } .tw thead { display: none; } .tw tr { border-bottom: 2px solid var(--track); padding: 8px 0; } .tw td { border: 0; padding: 3px 0; } .tw td::before { content: attr(data-l) ": "; font-weight: 700; color: var(--muted); } }
+
+  .chip[data-a="Hívásra vár"] { background: #6699cc; color: #fff; } .chip[data-a="NVF"] { background: #e67e22; color: #fff; } .chip[data-a="VH"] { background: #f1c40f; color: #3d2f00; }
+  .chip[data-a="Időpont"] { background: #2d7ff9; color: #fff; } .chip[data-a="Segítséget igényel"] { background: #cc0066; color: #fff; } .chip[data-a="Ügyfél elállt"] { background: #8a8a8a; color: #fff; }
+  .chip[data-a="Aláírásra vár"] { background: #8e44ad; color: #fff; } .chip[data-a="Szerződés kész"] { background: #138d90; color: #fff; } .chip[data-a="100% Leadva"] { background: #1f9d55; color: #fff; }
+  td a[href^="tel:"] { color: inherit; font-weight: 700; text-decoration: none; }
+  @media (max-width: 640px) {
+    main { padding: 0 4px; } .card { padding: 14px; border-radius: 16px; }
+    .tw tr { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 2px 12px; align-items: start; background: var(--bg); border: 0; border-radius: 14px; padding: 14px 14px 12px; margin: 0 0 12px; box-shadow: 0 1px 4px rgba(0,51,102,.12); }
+    .tw td { padding: 0; font-size: .9rem; } .tw td::before { content: none; } .tw td.e { display: none; }
+    .tw td.c-ugy { grid-column: 1; grid-row: 1; font-size: 1.2rem; line-height: 1.25; }
+    .tw td.st { grid-column: 2; grid-row: 1; min-width: 0; text-align: right; } .tw td.st .sm { display: none; }
+    .tw td.c-tel { grid-column: 1 / -1; grid-row: 2; font-size: 1.05rem; margin-bottom: 6px; }
+    .tw td.c-tip, .tw td.c-ter { grid-column: 1 / -1; font-weight: 600; color: var(--ink); }
+    .tw td.c-tip::after { content: none; }
+    .tw td.c-spe, .tw td.c-ado, .tw td.c-dat, .tw td.c-jov, .tw td.c-kez { grid-column: 1 / -1; color: var(--muted); font-size: .84rem; }
+    .tw td.c-spe::before, .tw td.c-ado::before, .tw td.c-dat::before, .tw td.c-jov::before, .tw td.c-kez::before { content: attr(data-l) ": "; font-weight: 700; }
+        .tw td.c-lei { grid-column: 1 / -1; margin-top: 8px; padding: 8px 10px; background: var(--card); border-radius: 10px; font-size: .88rem; white-space: pre-wrap; }
+    .tw.ed td.st { grid-column: 1 / -1; grid-row: auto; text-align: left; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--track); } .tw.ed td.st .sm { display: block; }
+    .tw.ed td.st::before { content: "Állapot"; display: block; font-weight: 700; font-size: .8rem; color: var(--muted); }
+    .chip { font-size: .8rem; padding: 4px 12px; white-space: nowrap; }
+    .tw td.c-tip { order: 2; } .tw td.c-ter { order: 3; } .tw td.c-spe { order: 4; } .tw td.c-ado { order: 5; } .tw td.c-dat { order: 6; } .tw td.c-jov { order: 7; } .tw td.c-kez { order: 8; } .tw td.c-lei { order: 9; } .tw.ed td.st { order: 10; }
+    .tw td.c-tip { margin-top: 2px; } .tw td.c-spe { margin-top: 8px; }
+  }
 </style>
 </head>
 <body>
@@ -109,7 +132,7 @@
     return "<div class='sm'>Változás: " + esc((r.allapotValtas || "").slice(0, 10)) + x + (r.allapotMegj ? "<br>" + esc(r.allapotMegj) : "") + "</div>";
   }
   function stCell(r) {
-    if (!SPEC && !r.sajat) return "<span class='chip'>" + esc(r.allapot) + "</span>" + stInfo(r);
+    if (!SPEC && !r.sajat) return "<span class='chip' data-a='" + esc(r.allapot) + "'>" + esc(r.allapot) + "</span>" + stInfo(r);
     return "<select class='sa'>" + ALL.filter(function (v) { return v !== "Aláírásra vár" || r.tipus === "Értékpapírszámla"; }).map(function (v) { return "<option" + (v === r.allapot ? " selected" : "") + ">" + esc(v) + "</option>"; }).join("") + "</select>" +
       "<input type='date' class='sn' value='" + esc(r.allapotNap) + "'><textarea class='sg' placeholder='Miben kér segítséget?'>" + esc(r.allapotMegj) + "</textarea>" +
       "<div class='sm'>Változás: " + esc((r.allapotValtas || "").slice(0, 10)) + "</div><div class='sm sr'></div>";
@@ -120,8 +143,12 @@
     var list = ROWS.filter(function (r) { return (!a || r.adoNev === a) && (!s || r.specialista === s) && (!al || r.allapot === al); });
     $("tb").innerHTML = list.map(function (r) {
       var j = r.jovedelem ? Number(r.jovedelem).toLocaleString("hu-HU") + " Ft" : "";
-      return "<tr data-id='" + esc(r.id) + "'><td data-l='Állapot' class='st'>" + stCell(r) + "</td><td data-l='Dátum'>" + esc(r.datum) + "</td><td data-l='Lead adó'>" + esc(r.adoNev) + "</td><td data-l='Ügyfél'><b>" + esc(r.ugyfel) + "</b></td><td data-l='Telefon'>" + esc(r.telefon) + "</td><td data-l='Specialista'>" + (SPEC ? "<select class='sp'>" + ["Csikós Máté", "Gulyás Anna", "Babinka Pál"].map(function (v) { return "<option" + (v === r.specialista ? " selected" : "") + ">" + v + "</option>"; }).join("") + "</select>" : "<span class='chip'>" + esc(r.specialista) + "</span>") + "</td><td data-l='Típus'>" + esc(r.tipus) + "</td><td data-l='Termék'>" + esc(r.termek) + "</td><td data-l='Jövedelem'>" + esc(j) + "</td><td data-l='Ügyfélkezelő'>" + esc(r.kezelo) + "</td><td data-l='Leírás'>" + esc(r.leiras) + "</td></tr>";
+      var td = function (cls, l, v, raw) { var e = v == null || String(v) === ""; return "<td data-l='" + l + "' class='" + cls + (e ? " e" : "") + "'>" + (raw ? v : esc(v)) + "</td>"; };
+      var tel = r.telefon ? "<a href='tel:" + esc(String(r.telefon).replace(/[^0-9+]/g, "")) + "'>" + esc(r.telefon) + "</a>" : "";
+      var spec = SPEC ? "<select class='sp'>" + ["Csikós Máté", "Gulyás Anna", "Babinka Pál"].map(function (v) { return "<option" + (v === r.specialista ? " selected" : "") + ">" + v + "</option>"; }).join("") + "</select>" : "<span class='chip sc'>" + esc(r.specialista) + "</span>";
+      return "<tr data-id='" + esc(r.id) + "'><td data-l='Állapot' class='st'>" + stCell(r) + "</td>" + td("c-dat", "Dátum", r.datum) + td("c-ado", "Lead adó", r.adoNev) + td("c-ugy", "Ügyfél", "<b>" + esc(r.ugyfel) + "</b>", true) + td("c-tel", "Telefon", tel, true) + "<td data-l='Specialista' class='c-spe'>" + spec + "</td>" + td("c-tip", "Típus", r.tipus) + td("c-ter", "Termék", r.termek) + td("c-jov", "Jövedelem", j) + td("c-kez", "Ügyfélkezelő", r.kezelo) + td("c-lei", "Leírás", r.leiras) + "</tr>";
     }).join("");
+    document.querySelector(".tw").classList.toggle("ed", SPEC || list.some(function (r) { return r.sajat; }));
     $("em").hidden = list.length > 0;
     Array.prototype.forEach.call($("tb").querySelectorAll("tr"), function (tr) { if (tr.querySelector(".sa")) stShow(tr); });
   }
