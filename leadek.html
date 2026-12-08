@@ -85,7 +85,7 @@
 <script>
 (function () {
   var API = "https://script.google.com/macros/s/AKfycbwWtz9MLLoc0NGajlXIyUm67yGKyib1M21-hj2gviek47bqXrj6sq7ZdIh2CCnI4i-e/exec";
-  var ALL = ["Hívásra vár", "NVF", "VH", "Időpont", "Segítséget igényel", "Ügyfél elállt", "Szerződés kész", "100% Leadva"];
+  var ALL = ["Hívásra vár", "NVF", "VH", "Időpont", "Segítséget igényel", "Ügyfél elállt", "Aláírásra vár", "Szerződés kész", "100% Leadva"];
   var BANK = ["Unicredit - Partner Aktív 0", "Unicredit Partner Prestige", "Erste Privilégium", "CIB Eco", "Raiffeisen Aktív", "Raiffeisen Prémium", "Raiffeisen Prémium Plus"];
   var $ = function (i) { return document.getElementById(i); }, ROWS = [], SPEC = false;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -105,7 +105,7 @@
   }
   function stCell(r) {
     if (!SPEC) return "<span class='chip'>" + esc(r.allapot) + "</span>" + stInfo(r);
-    return "<select class='sa'>" + ALL.map(function (v) { return "<option" + (v === r.allapot ? " selected" : "") + ">" + esc(v) + "</option>"; }).join("") + "</select>" +
+    return "<select class='sa'>" + ALL.filter(function (v) { return v !== "Aláírásra vár" || r.tipus === "Értékpapírszámla"; }).map(function (v) { return "<option" + (v === r.allapot ? " selected" : "") + ">" + esc(v) + "</option>"; }).join("") + "</select>" +
       "<input type='date' class='sn' value='" + esc(r.allapotNap) + "'><textarea class='sg' placeholder='Miben kér segítséget?'>" + esc(r.allapotMegj) + "</textarea>" +
       "<button type='button' class='ss'>Mentés</button><div class='sm'>Változás: " + esc((r.allapotValtas || "").slice(0, 10)) + "</div><div class='sm sr'></div>";
   }

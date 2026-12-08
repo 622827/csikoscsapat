@@ -4,7 +4,7 @@
  * Az adat egy külön, a szkript által létrehozott táblázatban van (a táblázat azonosítója a Script Properties-ben).
  */
 var LEAD_FEJ = ["id", "datum", "adoEmail", "adoNev", "ugyfel", "telefon", "leiras", "specialista", "tipus", "kezelo", "termek", "jovedelem", "allapot", "allapotValtas", "allapotNap", "allapotMegj"];
-var LEAD_ALLAPOT = ["Hívásra vár", "NVF", "VH", "Időpont", "Segítséget igényel", "Ügyfél elállt", "Szerződés kész", "100% Leadva"];
+var LEAD_ALLAPOT = ["Hívásra vár", "NVF", "VH", "Időpont", "Segítséget igényel", "Ügyfél elállt", "Aláírásra vár", "Szerződés kész", "100% Leadva"];
 var LEAD_SPEC = ["Csikós Máté", "Gulyás Anna", "Babinka Pál"];
 var LEAD_TIPUS = ["Bankszámla", "Értékpapírszámla"];
 var LEAD_BANK = ["Unicredit - Partner Aktív 0", "Unicredit Partner Prestige", "Erste Privilégium", "CIB Eco", "Raiffeisen Aktív", "Raiffeisen Prémium", "Raiffeisen Prémium Plus"];
@@ -77,6 +77,7 @@ function leadAllapot_(szerep, b) {
     var ids = l.getRange(2, 1, n - 1, 1).getValues(), r = -1;
     for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(b.id)) { r = i + 2; break; }
     if (r < 0) return { ok: false, error: "Nincs ilyen lead." };
+    if (al === "Aláírásra vár" && String(l.getRange(r, 9).getValue()) !== "Értékpapírszámla") return { ok: false, error: "Az Aláírásra vár csak értékpapírszámlánál választható." };
     var most = Utilities.formatDate(new Date(), "Europe/Budapest", "yyyy-MM-dd HH:mm"), reg = l.getRange(r, 13, 1, 4).getValues()[0];
     var valt = String(reg[0]) !== al ? most : String(reg[1] || most);
     l.getRange(r, 13, 1, 4).setValues([[al, valt, nap, megj]]);
