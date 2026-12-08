@@ -1,0 +1,69 @@
+/**
+ * Leadek: a lead adók leadeket adnak le, a specialisták (és a vezetők, asszisztensek) mindet látják.
+ * Védelem: Firebase (Google) azonosító + a Firestore "users" dokumentum (a felhasználó saját tokenjével olvasva).
+ * Az adat egy külön, a szkript által létrehozott táblázatban van (a táblázat azonosítója a Script Properties-ben).
+ */
+var LEAD_FEJ = ["id", "datum", "adoEmail", "adoNev", "ugyfel", "telefon", "leiras", "specialista", "tipus", "kezelo", "termek", "jovedelem"];
+var LEAD_SPEC = ["Csikós Máté", "Gulyás Anna", "Babinka Pál"];
+var LEAD_TIPUS = ["Bankszámla", "Értékpapírszámla"];
+var LEAD_BANK = ["Unicredit - Partner Aktív 0", "Unicredit Partner Prestige", "Erste Privilégium", "CIB Eco", "Raiffeisen Aktív", "Raiffeisen Prémium", "Raiffeisen Prémium Plus"];
+var LEAD_VEZETO = ["bl", "gts", "bd", "asszisztens"];
+var LEAD_PROJECT = "csikoscsapat";
+
+function leadSzerep_(em, tok) {
+  var r = { ok: false, spec: false, nev: em };
+  try {
+    var x = UrlFetchApp.fetch("https://firestore.googleapis.com/v1/projects/" + LEAD_PROJECT + "/databases/(default)/documents/users/" + encodeURIComponent(em), { headers: { Authorization: "Bearer " + tok }, muteHttpExceptions: true });
+    if (x.getResponseCode() === 200) {
+      var f = JSON.parse(x.getContentText()).fields || {};
+      var s = function (k) { return f[k] && f[k].stringValue || ""; };
+      r.ok = true; r.nev = s("name") || em;
+      var szerepek = [s("role")];
+      ((f.extra && f.extra.arrayValue && f.extra.arrayValue.values) || []).forEach(function (v) { var m = v.mapValue && v.mapValue.fields; if (m && m.role) szerepek.push(m.role.stringValue || ""); });
+      if (f.asszisztens && f.asszisztens.booleanValue === true) szerepek.push("asszisztens");
+      if (f.admin && f.admin.booleanValue === true) r.spec = true;
+      szerepek.forEach(function (z) { if (LEAD_VEZETO.indexOf(z) >= 0 || z === "admin") r.spec = true; });
+    }
+  } catch (e) {}
+  if (em === ADMIN_EMAIL) { r.ok = true; r.spec = true; r.nev = r.nev === em ? "Csikós Máté" : r.nev; }
+  return r;
+}
+function leadLap_() {
+  var p = PropertiesService.getScriptProperties(), id = p.getProperty("LEAD_SS"), ss;
+  if (id) ss = SpreadsheetApp.openById(id);
+  else {
+    ss = SpreadsheetApp.create("Leadek (Claude)"); p.setProperty("LEAD_SS", ss.getId());
+    var l = ss.getSheets()[0]; l.setName("Leadek"); l.getRange("A:L").setNumberFormat("@"); l.getRange(1, 1, 1, LEAD_FEJ.length).setValues([LEAD_FEJ]); l.setFrozenRows(1);
+  }
+  return ss.getSheetByName("Leadek");
+}
+function leadSor_(v) { var o = {}; LEAD_FEJ.forEach(function (k, i) { o[k] = v[i] == null ? "" : String(v[i]); }); return o; }
+function leadLista_(em, szerep) {
+  var l = leadLap_(), n = l.getLastRow(), sorok = [];
+  if (n > 1) l.getRange(2, 1, n - 1, LEAD_FEJ.length).getValues().forEach(function (v) { var o = leadSor_(v); if (szerep.spec || o.adoEmail === em) sorok.push(o); });
+  sorok.reverse();
+  return { ok: true, spec: szerep.spec, nev: szerep.nev, email: em, sorok: sorok };
+}
+function leadUj_(em, szerep, b) {
+  var t = function (x, max) { return String(x == null ? "" : x).replace(/\s+/g, " ").trim().slice(0, max); };
+  var o = { ugyfel: t(b.ugyfel, 120), telefon: t(b.telefon, 40), leiras: String(b.leiras == null ? "" : b.leiras).trim().slice(0, 1500), specialista: t(b.specialista, 60), tipus: t(b.tipus, 40), kezelo: t(b.kezelo, 120), termek: t(b.termek, 120), jovedelem: String(Math.round(+b.jovedelem || 0)) };
+  if (!o.ugyfel || !o.telefon) return { ok: false, error: "Az ügyfél neve és telefonszáma kötelező." };
+  if (LEAD_SPEC.indexOf(o.specialista) < 0) return { ok: false, error: "Válassz specialistát." };
+  if (LEAD_TIPUS.indexOf(o.tipus) < 0) return { ok: false, error: "Válaszd ki a lead típusát." };
+  if (o.tipus === "Bankszámla" && LEAD_BANK.indexOf(o.termek) < 0) return { ok: false, error: "Válaszd ki az igényelt terméket." };
+  if (o.tipus !== "Bankszámla" && !o.termek) return { ok: false, error: "Add meg az igényelt terméket." };
+  if (!(+b.jovedelem >= 0)) return { ok: false, error: "Hibás jövedelem." };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var l = leadLap_(), id = Utilities.getUuid().slice(0, 8), datum = Utilities.formatDate(new Date(), "Europe/Budapest", "yyyy-MM-dd HH:mm");
+    var sor = [id, datum, em, szerep.nev, o.ugyfel, o.telefon, o.leiras, o.specialista, o.tipus, o.kezelo, o.termek, o.jovedelem];
+    l.getRange(l.getLastRow() + 1, 1, 1, sor.length).setValues([sor]);
+  } finally { lock.releaseLock(); }
+  return { ok: true };
+}
+function leadKezel_(b, em) {
+  var sz = leadSzerep_(em, b.idToken);
+  if (!sz.ok) return { ok: false, error: "Nincs jogosultság." };
+  if (b.action === "leadek_uj") return leadUj_(em, sz, b);
+  return leadLista_(em, sz);
+}

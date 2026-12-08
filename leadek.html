@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Leadek – Csikós BL csapat</title>
+<script src="toltes.js?v=6"></script>
+<link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-32.png" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" sizes="48x48" href="ikon/favicon-48.png">
+<link rel="apple-touch-icon" href="ikon/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#ffffff; --ink:#003366; --muted:#336699; --accent:#003366; --on-accent:#fff; --soft:#6699cc; --track:#e5e5e5; --card:#e5e5e5; --line:#6699cc; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#001f3d; --ink:#ffffff; --muted:#6699cc; --accent:#ff99cc; --on-accent:#001f3d; --soft:#336699; --track:#00305a; --card:#003366; --line:#336699; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 76px 16px 40px; background: var(--bg); color: var(--ink); font-family: "Instrument Sans", system-ui, sans-serif; }
+  .topnav { position: fixed; top: 0; left: 0; right: 0; z-index: 40; background: var(--bg); border-bottom: 1px solid var(--track); }
+  .topnav .in { max-width: 1100px; margin: 0 auto; padding: 0 16px; height: 56px; display: flex; align-items: center; gap: 20px; }
+  .topnav .brand { font-weight: 700; color: var(--ink); text-decoration: none; white-space: nowrap; font-size: 1.05rem; margin: 0; }
+  .topnav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; flex: 1; }
+  .topnav ul::-webkit-scrollbar { display: none; }
+  .topnav li a { display: block; padding: 8px 14px; border-radius: 999px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: .95rem; white-space: nowrap; }
+  .topnav li a:hover { background: var(--track); }
+  @media (max-width: 640px) { .topnav .brand { display: none; } .topnav .in { gap: 0; padding: 0 8px; } body { padding: 68px 10px 24px; } }
+  main { max-width: 1100px; margin: 0 auto; }
+  h1 { margin: 8px 0 4px; font-size: clamp(1.6rem, 3.4vw, 2.3rem); letter-spacing: -.02em; }
+  .sub { margin: 0 0 18px; color: var(--muted); font-weight: 600; }
+  .card { background: var(--card); border-radius: 18px; padding: 18px; margin: 0 0 20px; }
+  .card h2 { margin: 0 0 12px; font-size: 1.15rem; }
+  .fg { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  label { display: block; font-weight: 600; font-size: .88rem; color: var(--muted); }
+  input, select, textarea { width: 100%; margin-top: 4px; font: inherit; font-size: 1rem; padding: 10px 12px; border-radius: 10px; border: 2px solid var(--track); background: var(--bg); color: var(--ink); }
+  textarea { min-height: 90px; resize: vertical; } .wide { grid-column: 1 / -1; }
+  button.go { font: inherit; font-weight: 700; padding: 11px 22px; border: 0; border-radius: 999px; cursor: pointer; background: var(--accent); color: var(--on-accent); margin-top: 14px; }
+  button.go[disabled] { opacity: .6; cursor: wait; }
+  .msg { min-height: 1.4em; margin-top: 8px; font-weight: 600; } .msg.err { color: #cc0066; } .msg.ok { color: #1f9d55; }
+  .fl { display: flex; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; } .fl label { flex: 1 1 200px; }
+  .tw { overflow-x: auto; } table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--track); vertical-align: top; } th { color: var(--muted); font-size: .8rem; white-space: nowrap; }
+  .chip { display: inline-block; font-size: .75rem; font-weight: 700; border-radius: 999px; padding: 2px 10px; background: var(--accent); color: var(--on-accent); }
+  .empty { color: var(--muted); padding: 14px 0; } #gate { display: none; max-width: 520px; margin: 60px auto; text-align: center; }
+  @media (max-width: 640px) { .tw table, .tw tbody, .tw tr, .tw td { display: block; } .tw thead { display: none; } .tw tr { border-bottom: 2px solid var(--track); padding: 8px 0; } .tw td { border: 0; padding: 3px 0; } .tw td::before { content: attr(data-l) ": "; font-weight: 700; color: var(--muted); } }
+</style>
+</head>
+<body>
+<nav class="topnav" aria-label="Főmenü"><div class="in"><a class="brand" href="index.html">Csikós BL csapat</a><ul><li><a href="index.html">Kezdőlap</a></li><li><a href="negyedev.html">Negyedéves cél</a></li><li><a href="verseny.html">Versenyek és utazások</a></li><li><a href="elemzo.html">Elemző füzet</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Teljesítmény 🔒</a></li><li><a href="vizsga.html">Vizsga gyakorló</a></li><li><a href="kampanynaptar.html">Kampánynaptár</a></li><li><a href="ppt.html">Tanácsadó PPT</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Vezetőjelölti 🔒</a></li></ul></div></nav>
+<main>
+  <div id="gate"><h2>Leadek</h2><p id="gmsg">Betöltés…</p></div>
+  <div id="app" hidden>
+    <h1>Leadek</h1>
+    <p class="sub" id="who"></p>
+    <section class="card" id="formc">
+      <h2>Új lead leadása</h2>
+      <form id="f" autocomplete="off"><div class="fg">
+        <label>Ügyfél neve<input id="ugyfel" maxlength="120" required></label>
+        <label>Telefonszáma<input id="telefon" type="tel" maxlength="40" required></label>
+        <label>Specialista<select id="specialista"><option value="">Válassz…</option><option>Csikós Máté</option><option>Gulyás Anna</option><option>Babinka Pál</option></select></label>
+        <label>Lead típusa<select id="tipus"><option value="">Válassz…</option><option>Bankszámla</option><option>Értékpapírszámla</option></select></label>
+        <label>Ügyfélkezelő<input id="kezelo" maxlength="120"></label>
+        <label>Igényelt termék<select id="termekS" hidden></select><input id="termekT" maxlength="120" placeholder="Először válaszd ki a lead típusát"></label>
+        <label>Ügyfél jövedelme (Ft)<input id="jovedelem" type="number" min="0" step="1000" inputmode="numeric"></label>
+        <label class="wide">Leírás<textarea id="leiras" maxlength="1500"></textarea></label>
+      </div>
+      <button class="go" id="send" type="submit">Lead leadása</button><div class="msg" id="fm" role="status"></div></form>
+    </section>
+    <section class="card">
+      <h2 id="lt">Leadjeim</h2>
+      <div class="fl" id="filt" hidden>
+        <label>Lead adó<select id="fa"><option value="">Mindenki</option></select></label>
+        <label>Specialista<select id="fs"><option value="">Mindenki</option></select></label>
+      </div>
+      <div class="tw"><table><thead><tr><th>Dátum</th><th>Lead adó</th><th>Ügyfél</th><th>Telefon</th><th>Specialista</th><th>Típus</th><th>Termék</th><th>Jövedelem</th><th>Ügyfélkezelő</th><th>Leírás</th></tr></thead><tbody id="tb"></tbody></table></div>
+      <div class="empty" id="em" hidden>Még nincs lead.</div>
+    </section>
+  </div>
+</main>
+<script>
+(function () {
+  var API = "https://script.google.com/macros/s/AKfycbwWtz9MLLoc0NGajlXIyUm67yGKyib1M21-hj2gviek47bqXrj6sq7ZdIh2CCnI4i-e/exec";
+  var BANK = ["Unicredit - Partner Aktív 0", "Unicredit Partner Prestige", "Erste Privilégium", "CIB Eco", "Raiffeisen Aktív", "Raiffeisen Prémium", "Raiffeisen Prémium Plus"];
+  var $ = function (i) { return document.getElementById(i); }, ROWS = [], SPEC = false;
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function call(body) {
+    var c = window.CSK;
+    return Promise.resolve(c.auth && c.auth.currentUser ? c.auth.currentUser.getIdToken() : null).then(function (t) {
+      if (!t) throw new Error("Jelentkezz be a leadek megtekintéséhez.");
+      body.idToken = t;
+      return fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) }).then(function (r) { return r.json(); });
+    }).then(function (d) { if (!d || !d.ok) throw new Error((d && d.error) || "Hiba történt."); return d; });
+  }
+  function gate(t) { $("gate").style.display = "block"; $("gmsg").textContent = t; $("app").hidden = true; }
+  function fill(sel, vals, all) { var cur = sel.value; sel.innerHTML = '<option value="">' + all + "</option>" + vals.map(function (v) { return "<option>" + esc(v) + "</option>"; }).join(""); sel.value = vals.indexOf(cur) >= 0 ? cur : ""; }
+  function draw() {
+    var a = $("fa").value, s = $("fs").value;
+    var list = ROWS.filter(function (r) { return (!a || r.adoNev === a) && (!s || r.specialista === s); });
+    $("tb").innerHTML = list.map(function (r) {
+      var j = r.jovedelem ? Number(r.jovedelem).toLocaleString("hu-HU") + " Ft" : "";
+      return "<tr><td data-l='Dátum'>" + esc(r.datum) + "</td><td data-l='Lead adó'>" + esc(r.adoNev) + "</td><td data-l='Ügyfél'><b>" + esc(r.ugyfel) + "</b></td><td data-l='Telefon'>" + esc(r.telefon) + "</td><td data-l='Specialista'><span class='chip'>" + esc(r.specialista) + "</span></td><td data-l='Típus'>" + esc(r.tipus) + "</td><td data-l='Termék'>" + esc(r.termek) + "</td><td data-l='Jövedelem'>" + esc(j) + "</td><td data-l='Ügyfélkezelő'>" + esc(r.kezelo) + "</td><td data-l='Leírás'>" + esc(r.leiras) + "</td></tr>";
+    }).join("");
+    $("em").hidden = list.length > 0;
+  }
+  function load() {
+    return call({ action: "leadek_lista" }).then(function (d) {
+      ROWS = d.sorok || []; SPEC = d.spec;
+      $("who").textContent = d.nev + " · " + (SPEC ? "specialista nézet (minden lead)" : "lead adó nézet (a saját leadjeid)");
+      $("lt").textContent = SPEC ? "Összes lead" : "Leadjeim"; $("filt").hidden = !SPEC;
+      if (SPEC) {
+        var u = function (k) { return ROWS.map(function (r) { return r[k]; }).filter(function (v, i, x) { return v && x.indexOf(v) === i; }).sort(function (p, q) { return p.localeCompare(q, "hu"); }); };
+        fill($("fa"), u("adoNev"), "Mindenki"); fill($("fs"), u("specialista"), "Mindenki");
+      }
+      $("gate").style.display = "none"; $("app").hidden = false; draw();
+    });
+  }
+  $("fa").onchange = $("fs").onchange = draw;
+  $("tipus").onchange = function () {
+    var b = $("tipus").value === "Bankszámla", s = $("termekS");
+    s.hidden = !b; $("termekT").hidden = b || !$("tipus").value;
+    if (b) s.innerHTML = '<option value="">Válassz…</option>' + BANK.map(function (x) { return "<option>" + esc(x) + "</option>"; }).join("");
+    $("termekT").placeholder = "pl. a számla / csomag neve";
+  };
+  $("f").onsubmit = function (e) {
+    e.preventDefault(); var m = $("fm"), tip = $("tipus").value;
+    var body = { action: "leadek_uj", ugyfel: $("ugyfel").value, telefon: $("telefon").value, specialista: $("specialista").value, tipus: tip, kezelo: $("kezelo").value, termek: tip === "Bankszámla" ? $("termekS").value : $("termekT").value, jovedelem: $("jovedelem").value || 0, leiras: $("leiras").value };
+    m.className = "msg"; m.textContent = "Küldés…"; $("send").disabled = true;
+    call(body).then(function () { m.className = "msg ok"; m.textContent = "A lead rögzítve."; $("f").reset(); $("tipus").onchange(); return load(); })
+      .catch(function (er) { m.className = "msg err"; m.textContent = er.message; }).then(function () { $("send").disabled = false; });
+  };
+  (function w() {
+    if (!(window.CSK && window.CSK.ready)) return setTimeout(w, 120);
+    window.CSK.ready.then(function () {
+      if (!window.CSK.user) return gate("A leadek megtekintéséhez jelentkezz be a csapat Google-fiókjával.");
+      load().catch(function (er) { gate(er.message); });
+    }, function () { gate("Nem sikerült a belépés ellenőrzése."); });
+  })();
+})();
+</script>
+<script src="anim.js?v=54" defer></script>
+</body>
+</html>

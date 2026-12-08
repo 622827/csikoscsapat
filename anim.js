@@ -10,7 +10,8 @@
   // Tanácsadóknak csoport: a Tanácsadó PPT ide kerül (ha az oldaltérkép még nem tartalmazza)
   if (window.__cskMap) (function(items){ var p = items.filter(function (x) { return (x.href || "").split("#")[0] === "ppt.html" && x.parent === "menu"; })[0];
     if (p && !items.some(function (x) { return x.id === "tanacsadoknak"; })) { items.splice(items.indexOf(p), 0, { id: "tanacsadoknak", title: "Tanácsadóknak", href: "", parent: "menu", menu: "show", access: "public" }); p.parent = "tanacsadoknak"; }
-    if (items.some(function (x) { return x.id === "tanacsadoknak"; }) && !items.some(function (x) { return x.id === "leadek"; })) items.push({ id: "leadek", title: "Leadek", href: "", parent: "tanacsadoknak", menu: "locked", access: "public" }); })(window.__cskMap.items);
+    if (items.some(function (x) { return x.id === "tanacsadoknak"; }) && !items.some(function (x) { return x.id === "leadek"; })) items.push({ id: "leadek", title: "Leadek", href: "leadek.html", parent: "tanacsadoknak", menu: "locked", access: "any" });
+    items.forEach(function (x) { if (x.id === "leadek" && !x.href) { x.href = "leadek.html"; x.access = "any"; } }); })(window.__cskMap.items);
   window.__cskKids = function (id) { return ((window.__cskMap && window.__cskMap.items) || []).filter(function (x) { return x.parent === id; }); };
   if (self !== top) return;
   fetch("firebase-config.json").then(function (r) { return r.json(); }).then(function (c) {
