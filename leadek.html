@@ -174,17 +174,31 @@
   var CTP = { "Bankszámla": "#0e7490", "Értékpapírszámla": "#9333ea" };
   function sty(m, v) { var c = m[v] || "#6699cc"; return "background-color:" + c + ";color:" + (c === "#f1c40f" ? "#3d2f00" : "#fff") + ";border-color:" + c; }
   function paint(sel, m) { sel.setAttribute("style", sty(m, sel.value)); }
-  function mascot(a) {
+  var FIG = {
+    "Gulyás Anna": { sk: "#f6d2b4", body: "#1d1d22",
+      back: "<path d='M17 42C13 70 17 84 25 92L55 92C63 84 67 70 63 42C63 20 51 10 40 10C29 10 17 20 17 42Z' fill='#b5502b'/>",
+      inner: "<path d='M33 63L40 76L47 63Z' fill='#2b2b33'/><path d='M36 64Q40 72 44 64' stroke='#e8c46a' stroke-width='1' fill='none'/>",
+      hair: "<path d='M24 40C23 24 33 17 42 19C52 19 57 27 56 40C52 31 44 27 36 29C31 31 27 35 24 40Z' fill='#b5502b'/><g transform='translate(0 -1)'><rect x='23' y='15' width='15' height='8' rx='3.5' fill='#16161a'/><rect x='42' y='15' width='15' height='8' rx='3.5' fill='#16161a'/><rect x='37' y='17' width='6' height='2' fill='#16161a'/><path d='M26 17h6' stroke='#5a5a66' stroke-width='1.2' stroke-linecap='round'/><path d='M45 17h6' stroke='#5a5a66' stroke-width='1.2' stroke-linecap='round'/></g>", face: "" },
+    "Csikós Máté": { sk: "#f2c4a0", body: "#1b2a4a",
+      back: "",
+      inner: "<path d='M33 63L40 80L47 63Z' fill='#f4f4f4'/><path d='M33 63L38 78L28 70Z' fill='#142038'/><path d='M47 63L42 78L52 70Z' fill='#142038'/><rect x='50' y='73' width='6' height='3' rx='1' fill='#ff8fb8'/>",
+      hair: "<path d='M24.5 40C23 22 32 14 42 14C52 14 58 23 55.5 40C53 31 48 24 40 24C33 24 28 30 24.5 40Z' fill='#5a3b26'/><path d='M30 20C34 12 46 12 52 20' stroke='#6e4a31' stroke-width='3' fill='none' stroke-linecap='round'/>",
+      face: "<path d='M26.5 46Q27 58 40 60.5Q53 58 53.5 46Q47 55 40 55Q33 55 26.5 46Z' fill='#7a5a45' opacity='.32'/><circle cx='34' cy='43' r='6.2' fill='none' stroke='#6b6f78' stroke-width='1.2'/><circle cx='46' cy='43' r='6.2' fill='none' stroke='#6b6f78' stroke-width='1.2'/><path d='M40 42.5h0M40.2 42.3Q40 41.6 39.8 42.3' stroke='#6b6f78' stroke-width='1.2' fill='none'/>" },
+    "Babinka Pál": { sk: "#eec1a0", body: "#34404c",
+      back: "",
+      inner: "<path d='M33 63L40 80L47 63Z' fill='#f4f4f4'/><path d='M33 63L38 78L28 70Z' fill='#27313b'/><path d='M47 63L42 78L52 70Z' fill='#27313b'/>",
+      hair: "<path d='M24.5 40C23 23 32 15 41 15C51 15 58 23 55.5 40C53 32 48 26 40 26C33 26 28 31 24.5 40Z' fill='#2f2a28'/>", face: "" }
+  };
+  function mascot(a, who) {
+    var F = FIG[who] || FIG["Gulyás Anna"];
     var cf = [[6, "#ff5c8a", 0], [20, "#ffd23f", .4], [34, "#3bb2f6", .8], [48, "#6bd968", .2], [62, "#ff9f1c", .6], [74, "#c77dff", 1]].map(function (c) { return "<rect class='cf' x='" + c[0] + "' y='0' width='4' height='7' rx='1' fill='" + c[1] + "' style='animation-delay:" + c[2] + "s'/>"; }).join("");
     return "<span class='mc' data-a='" + esc(a) + "' title='" + esc(a) + "' aria-hidden='true'><svg viewBox='0 0 80 96'>" +
       "<g class='all'>" +
-      "<path d='M17 42C13 70 17 84 25 92L55 92C63 84 67 70 63 42C63 20 51 10 40 10C29 10 17 20 17 42Z' fill='#b5502b'/>" +
-      "<path d='M15 96L15 76C15 67 26 63 40 63C54 63 65 67 65 76L65 96Z' fill='#1d1d22'/><path d='M33 63L40 76L47 63Z' fill='#2b2b33'/><path d='M36 64Q40 72 44 64' stroke='#e8c46a' stroke-width='1' fill='none'/>" +
-      "<g class='arm-up p p-seg'><rect x='5' y='54' width='9' height='24' rx='4.5' fill='#1d1d22'/><circle cx='9.5' cy='52' r='5' fill='#f6d2b4'/></g>" +
-      "<g class='head'><rect x='35' y='54' width='10' height='11' rx='3' fill='#f6d2b4'/><ellipse cx='40' cy='42' rx='15' ry='17' fill='#f6d2b4'/>" +
-      "<path d='M24 40C23 24 33 17 42 19C52 19 57 27 56 40C52 31 44 27 36 29C31 31 27 35 24 40Z' fill='#b5502b'/>" +
-      "<g transform='translate(0 -1)'><rect x='23' y='15' width='15' height='8' rx='3.5' fill='#16161a'/><rect x='42' y='15' width='15' height='8' rx='3.5' fill='#16161a'/><rect x='37' y='17' width='6' height='2' fill='#16161a'/><path d='M26 17h6' stroke='#5a5a66' stroke-width='1.2' stroke-linecap='round'/><path d='M45 17h6' stroke='#5a5a66' stroke-width='1.2' stroke-linecap='round'/></g>" +
-      "<ellipse class='eye' cx='34' cy='43' rx='1.9' ry='2.3' fill='#2b2b2b'/><ellipse class='eye' cx='46' cy='43' rx='1.9' ry='2.3' fill='#2b2b2b'/>" +
+      F.back +
+      "<path d='M15 96L15 76C15 67 26 63 40 63C54 63 65 67 65 76L65 96Z' fill='" + F.body + "'/>" + F.inner +
+      "<g class='arm-up p p-seg'><rect x='5' y='54' width='9' height='24' rx='4.5' fill='" + F.body + "'/><circle cx='9.5' cy='52' r='5' fill='" + F.sk + "'/></g>" +
+      "<g class='head'><rect x='35' y='54' width='10' height='11' rx='3' fill='" + F.sk + "'/><ellipse cx='40' cy='42' rx='15' ry='17' fill='" + F.sk + "'/>" + F.hair +
+      "<ellipse class='eye' cx='34' cy='43' rx='1.9' ry='2.3' fill='#2b2b2b'/><ellipse class='eye' cx='46' cy='43' rx='1.9' ry='2.3' fill='#2b2b2b'/>" + F.face +
       "<circle cx='29.5' cy='48' r='3' fill='#ff8fa8' opacity='.45'/><circle cx='50.5' cy='48' r='3' fill='#ff8fa8' opacity='.45'/>" +
       "<path class='m-s' d='M35 50Q40 56 45 50' stroke='#b0453b' stroke-width='1.8' fill='none' stroke-linecap='round'/>" +
       "<path class='m-f' d='M35 54Q40 49 45 54' stroke='#b0453b' stroke-width='1.8' fill='none' stroke-linecap='round'/>" +
@@ -197,8 +211,8 @@
       "<g class='p p-ip'><rect x='56' y='4' width='20' height='19' rx='3' fill='#fff' stroke='#2d7ff9' stroke-width='1.6'/><rect x='56' y='4' width='20' height='6' rx='3' fill='#2d7ff9'/><path d='M61 16.5l3.2 3.2 6.2-6.4' stroke='#1f9d55' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/></g>" +
       "<g class='q p p-seg'><circle cx='14' cy='8' r='8' fill='#cc0066'/><text x='14' y='12.5' font-size='12' font-weight='800' text-anchor='middle' fill='#fff' font-family='sans-serif'>?</text></g>" +
       "<g class='p p-al'><rect x='20' y='72' width='40' height='24' rx='2' fill='#fff' stroke='#8e44ad' stroke-width='1.4'/><path d='M26 79h28M26 84h28M26 89h16' stroke='#c9b3d9' stroke-width='1.6'/><g class='pen'><path d='M50 92L58 80' stroke='#8e44ad' stroke-width='2.6' stroke-linecap='round'/><circle cx='49.2' cy='93' r='1.3' fill='#222'/></g></g>" +
-      "<g class='p p-sz'><rect x='54' y='68' width='15' height='13' rx='4' fill='#f6d2b4'/><g class='thumb'><rect x='57' y='56' width='6' height='14' rx='3' fill='#f6d2b4'/></g><circle cx='70' cy='54' r='2' fill='#ffd23f'/><circle cx='11' cy='62' r='1.6' fill='#ffd23f'/></g>" +
-      "<g class='p p-100'><rect x='60' y='42' width='9' height='30' rx='3' fill='#1b3d2a'/><rect x='62.5' y='32' width='4' height='12' rx='1.5' fill='#d9b44a'/><rect x='60' y='54' width='9' height='9' fill='#ff4d9d'/><circle cx='56' cy='72' r='5' fill='#f6d2b4'/></g>" +
+      "<g class='p p-sz'><rect x='54' y='68' width='15' height='13' rx='4' fill='" + F.sk + "'/><g class='thumb'><rect x='57' y='56' width='6' height='14' rx='3' fill='" + F.sk + "'/></g><circle cx='70' cy='54' r='2' fill='#ffd23f'/><circle cx='11' cy='62' r='1.6' fill='#ffd23f'/></g>" +
+      "<g class='p p-100'><rect x='60' y='42' width='9' height='30' rx='3' fill='#1b3d2a'/><rect x='62.5' y='32' width='4' height='12' rx='1.5' fill='#d9b44a'/><rect x='60' y='54' width='9' height='9' fill='#ff4d9d'/><circle cx='56' cy='72' r='5' fill='" + F.sk + "'/></g>" +
       "</g><g class='p p-100'>" + cf + "</g></svg></span>";
   }
   function stInfo(r) {
@@ -221,7 +235,7 @@
       var td = function (cls, l, v, raw) { var e = v == null || String(v) === ""; return "<td data-l='" + l + "' class='" + cls + (e ? " e" : "") + "'>" + (raw ? v : esc(v)) + "</td>"; };
       var tel = r.telefon ? "<a href='tel:" + esc(String(r.telefon).replace(/[^0-9+]/g, "")) + "'>" + esc(r.telefon) + "</a>" : "";
       var spec = SPEC ? "<select class='sp'>" + ["Csikós Máté", "Gulyás Anna", "Babinka Pál"].map(function (v) { return "<option" + (v === r.specialista ? " selected" : "") + ">" + v + "</option>"; }).join("") + "</select>" : "<span class='chip sc' style='" + sty(CSP, r.specialista) + "'>" + esc(r.specialista) + "</span>";
-      return "<tr data-id='" + esc(r.id) + "'><td data-l='Állapot' class='st'>" + stCell(r) + "</td>" + td("c-dat", "Dátum", r.datum) + td("c-ado", "Lead adó", r.adoNev) + td("c-ugy", "Ügyfél", "<b>" + esc(r.ugyfel) + "</b>", true) + td("c-tel", "Telefon", tel, true) + "<td data-l='Specialista' class='c-spe'>" + spec + "</td>" + td("c-tip", "Típus", r.tipus ? "<span class='chip' style='" + sty(CTP, r.tipus) + "'>" + esc(r.tipus) + "</span>" : "", true) + td("c-ter", "Termék", r.termek) + td("c-jov", "Jövedelem", j) + td("c-kez", "Ügyfélkezelő", r.kezelo) + td("c-lei", "Leírás", r.leiras) + "<td class='c-mc'>" + mascot(r.allapot) + "</td></tr>";
+      return "<tr data-id='" + esc(r.id) + "'><td data-l='Állapot' class='st'>" + stCell(r) + "</td>" + td("c-dat", "Dátum", r.datum) + td("c-ado", "Lead adó", r.adoNev) + td("c-ugy", "Ügyfél", "<b>" + esc(r.ugyfel) + "</b>", true) + td("c-tel", "Telefon", tel, true) + "<td data-l='Specialista' class='c-spe'>" + spec + "</td>" + td("c-tip", "Típus", r.tipus ? "<span class='chip' style='" + sty(CTP, r.tipus) + "'>" + esc(r.tipus) + "</span>" : "", true) + td("c-ter", "Termék", r.termek) + td("c-jov", "Jövedelem", j) + td("c-kez", "Ügyfélkezelő", r.kezelo) + td("c-lei", "Leírás", r.leiras) + "<td class='c-mc'>" + mascot(r.allapot, r.specialista) + "</td></tr>";
     }).join("");
     document.querySelector(".tw").classList.toggle("ed", SPEC || list.some(function (r) { return r.sajat; }));
     $("em").hidden = list.length > 0;
