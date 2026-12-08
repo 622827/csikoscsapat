@@ -59,6 +59,7 @@
     <section class="card" id="formc">
       <h2>Új lead leadása</h2>
       <form id="f" autocomplete="off"><div class="fg">
+        <label>Lead adó<input id="ado" maxlength="80" required></label>
         <label>Ügyfél neve<input id="ugyfel" maxlength="120" required></label>
         <label>Telefonszáma<input id="telefon" type="tel" maxlength="40" required></label>
         <label>Specialista<select id="specialista"><option value="">Válassz…</option><option>Csikós Máté</option><option>Gulyás Anna</option><option>Babinka Pál</option></select></label>
@@ -87,7 +88,7 @@
   var API = "https://script.google.com/macros/s/AKfycbwWtz9MLLoc0NGajlXIyUm67yGKyib1M21-hj2gviek47bqXrj6sq7ZdIh2CCnI4i-e/exec";
   var ALL = ["Hívásra vár", "NVF", "VH", "Időpont", "Segítséget igényel", "Ügyfél elállt", "Aláírásra vár", "Szerződés kész", "100% Leadva"];
   var BANK = ["Unicredit - Partner Aktív 0", "Unicredit Partner Prestige", "Erste Privilégium", "CIB Eco", "Raiffeisen Aktív", "Raiffeisen Prémium", "Raiffeisen Prémium Plus"];
-  var $ = function (i) { return document.getElementById(i); }, ROWS = [], SPEC = false;
+  var $ = function (i) { return document.getElementById(i); }, ROWS = [], SPEC = false, ME = "";
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function call(body) {
     var c = window.CSK;
@@ -122,7 +123,7 @@
   }
   function load() {
     return call({ action: "leadek_lista" }).then(function (d) {
-      ROWS = d.sorok || []; SPEC = d.spec;
+      ROWS = d.sorok || []; SPEC = d.spec; ME = d.nev; if (!$("ado").value) $("ado").value = ME;
       $("who").textContent = d.nev + " · " + (SPEC ? "specialista nézet (minden lead)" : "lead adó nézet (a saját leadjeid)");
       $("lt").textContent = SPEC ? "Összes lead" : "Leadjeim"; $("filt").hidden = !SPEC;
       if (SPEC) {
@@ -153,9 +154,9 @@
   };
   $("f").onsubmit = function (e) {
     e.preventDefault(); var m = $("fm"), tip = $("tipus").value;
-    var body = { action: "leadek_uj", ugyfel: $("ugyfel").value, telefon: $("telefon").value, specialista: $("specialista").value, tipus: tip, kezelo: $("kezelo").value, termek: tip === "Bankszámla" ? $("termekS").value : $("termekT").value, jovedelem: $("jovedelem").value || 0, leiras: $("leiras").value };
+    var body = { action: "leadek_uj", ado: $("ado").value, ugyfel: $("ugyfel").value, telefon: $("telefon").value, specialista: $("specialista").value, tipus: tip, kezelo: $("kezelo").value, termek: tip === "Bankszámla" ? $("termekS").value : $("termekT").value, jovedelem: $("jovedelem").value || 0, leiras: $("leiras").value };
     m.className = "msg"; m.textContent = "Küldés…"; $("send").disabled = true;
-    call(body).then(function () { m.className = "msg ok"; m.textContent = "A lead rögzítve."; $("f").reset(); $("tipus").onchange(); return load(); })
+    call(body).then(function () { m.className = "msg ok"; m.textContent = "A lead rögzítve."; $("f").reset(); $("ado").value = ME; $("tipus").onchange(); return load(); })
       .catch(function (er) { m.className = "msg err"; m.textContent = er.message; }).then(function () { $("send").disabled = false; });
   };
   (function w() {
