@@ -2,6 +2,7 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
+<script>window.CSK_HOLD = true;   // a betöltőképernyő addig marad, amíg az első adat meg nem jelenik</script>
 <script src="toltes.js?v=6"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- BELÉPÉS: jelszó a Google Apps Scriptben (nem az oldalon) -->
@@ -679,7 +680,6 @@
   function load() {
     if (!TOTAL_URL) { $("status").textContent = "Az adatforrás még nincs bekötve."; return; }
     if (!$("basis").innerHTML) $("status").textContent = "Az adatok betöltése… Az első betöltés akár fél percig is tarthat.";
-    document.body.classList.add("loading");
     var ctl = typeof AbortController === "function" ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { ctl.abort(); }, 90000) : null;
     fetch(TOTAL_URL + (TOTAL_URL.indexOf("?") > -1 ? "&" : "?") + "_=" + Date.now(), ctl ? { signal: ctl.signal } : undefined)
@@ -689,10 +689,10 @@
         if (d.error) throw new Error(d.error);
         if (!d.counter) throw new Error("a szkript még nem a legújabb verzió (nincs benne counter adat)");
         try { localStorage.setItem("nev_cache_v1", JSON.stringify({ t: Date.now(), d: d })); } catch (e) {}
-        window.__lastD = d; applyData(d); LAST = Date.now(); stamp();
+        window.__lastD = d; applyData(d); LAST = Date.now(); stamp(); window.CSK_HOLD = false;
       })
       .catch(function (e) {
-        document.body.classList.remove("loading");
+        document.body.classList.remove("loading"); window.CSK_HOLD = false;
         if (timer) clearTimeout(timer);
         if ($("basis").innerHTML) { $("status").textContent = "A frissítés most nem sikerült" + (e && e.message ? " (" + (e.name === "AbortError" ? "időtúllépés" : e.message) + ")" : "") + ", ezért a " + hm(LAST) + "-kor letöltött adat látszik. Fél perc múlva újrapróbálom."; clearTimeout(RETRY); RETRY = setTimeout(load, 30000); }
         if (!$("basis").innerHTML) $("status").textContent = "Az adatok betöltése most nem sikerült" + (e && e.message ? ": " + e.message : "") + ". Frissítsd az oldalt egy perc múlva.";
@@ -707,7 +707,7 @@
   /* gyorsítótár: az utoljára látott adat azonnal megjelenik, a friss betöltés közben frissül */
   try {
     var cc = JSON.parse(localStorage.getItem("nev_cache_v1") || "null");
-    if (cc && cc.d && cc.d.counter && Date.now() - cc.t < 7 * 86400000) { applyData(cc.d); LAST = cc.t; $("status").textContent = "Frissítés… (a " + hm(cc.t) + "-kori adat látszik)"; }
+    if (cc && cc.d && cc.d.counter && Date.now() - cc.t < 7 * 86400000) { applyData(cc.d); window.CSK_HOLD = false; LAST = cc.t; $("status").textContent = "Frissítés… (a " + hm(cc.t) + "-kori adat látszik)"; }
   } catch (e) {}
   fetch("negyedev-zaras.json?_=" + Date.now()).then(function (r) { return r.ok ? r.json() : null; })
     .then(function (j) { if (j && j.closed) { ZARAS = j.closed; if (window.__lastD) applyData(window.__lastD); } }).catch(function () {});
