@@ -30,6 +30,7 @@
   main { max-width: 1900px; margin: 0 auto; padding: 0 28px; }
   td select.sp { padding: 6px 34px 6px 10px; font-size: .9rem; min-width: 140px; }
   option { background: var(--bg); color: var(--ink); } .st select, td select.sp { font-weight: 700; }
+  html { scroll-behavior: auto !important; overflow-anchor: none; } body { overflow-y: scroll; }
   [hidden] { display: none !important; }
   td { white-space: nowrap; } td.st { white-space: normal; } .st select, .st input, .st textarea, .st button { display: block; } .st select { width: 100%; } td:last-child { white-space: normal; min-width: 260px; }
   h1 { margin: 8px 0 4px; font-size: clamp(1.6rem, 3.4vw, 2.3rem); letter-spacing: -.02em; }
@@ -145,6 +146,7 @@
   }
   function stShow(tr) { var v = tr.querySelector(".sa").value; tr.querySelector(".sn").hidden = !(v === "VH" || v === "Időpont"); tr.querySelector(".sg").hidden = v !== "Segítséget igényel"; }
   function draw() {
+    var y = window.pageYOffset, tw = document.querySelector(".tw"), sx = tw ? tw.scrollLeft : 0;
     var a = $("fa").value, s = $("fs").value, al = $("fl").value;
     var list = ROWS.filter(function (r) { return (!a || r.adoNev === a) && (!s || r.specialista === s) && (!al || r.allapot === al); });
     $("tb").innerHTML = list.map(function (r) {
@@ -157,6 +159,7 @@
     document.querySelector(".tw").classList.toggle("ed", SPEC || list.some(function (r) { return r.sajat; }));
     $("em").hidden = list.length > 0;
     Array.prototype.forEach.call($("tb").querySelectorAll("tr"), function (tr) { if (tr.querySelector(".sa")) { stShow(tr); paint(tr.querySelector(".sa"), CST); paint(tr.querySelector(".sp"), CSP); } });
+    if (tw) tw.scrollLeft = sx; window.scrollTo(0, y);
   }
   function load() {
     return call({ action: "leadek_lista" }).then(function (d) {
@@ -170,14 +173,14 @@
       $("gate").style.display = "none"; $("app").hidden = false; draw(); rel();
     });
   }
-  $("nb").onclick = function () { var f = $("f"), o = f.hidden; f.hidden = !o; $("nb").setAttribute("aria-expanded", o ? "true" : "false"); $("nb").textContent = o ? "✕ Bezár" : "＋ Új lead"; if (o) $("ugyfel").focus(); };
+  $("nb").onclick = function () { var f = $("f"), o = f.hidden; f.hidden = !o; $("nb").setAttribute("aria-expanded", o ? "true" : "false"); $("nb").textContent = o ? "✕ Bezár" : "＋ Új lead"; if (o) $("ugyfel").focus({ preventScroll: true }); };
   function mail(tr) {
     var r = ROWS.filter(function (x) { return x.id === tr.dataset.id; })[0]; if (!r) return;
     var o = document.createElement("div");
     o.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px";
     o.innerHTML = "<div style='background:var(--bg);color:var(--ink);border-radius:18px;padding:20px;width:100%;max-width:520px'><h2 style='margin:0 0 4px'>Email a lead adónak</h2><p style='margin:0 0 12px;color:var(--muted);font-weight:600'>" + esc(r.adoNev) + " · " + esc(r.ugyfel) + "</p><label>Üzenet<textarea id='mu' style='min-height:130px' placeholder='Mit szeretnél írni?'></textarea></label><p style='margin:8px 0 0;font-size:.82rem;color:var(--muted)'>A levélben az üzeneted mellett a lead összes adata és az aktuális állapota is benne lesz.</p><div class='msg' id='mm' role='status'></div><div style='display:flex;gap:10px;margin-top:6px'><button class='go' id='ms' type='button' style='margin:0'>Küldés</button><button class='go' id='mc' type='button' style='margin:0;background:var(--track);color:var(--ink)'>Mégse</button></div></div>";
     document.body.appendChild(o);
-    var close = function () { o.remove(); }, ta = o.querySelector("#mu"), m = o.querySelector("#mm"), b = o.querySelector("#ms"); ta.focus();
+    var close = function () { o.remove(); }, ta = o.querySelector("#mu"), m = o.querySelector("#mm"), b = o.querySelector("#ms"); ta.focus({ preventScroll: true });
     o.querySelector("#mc").onclick = close; o.addEventListener("click", function (e) { if (e.target === o) close(); });
     b.onclick = function () {
       if (!ta.value.trim()) { m.className = "msg err"; m.textContent = "Írd meg az üzenetet."; return; }
