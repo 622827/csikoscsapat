@@ -855,8 +855,9 @@
   // A flotta azonosítóját az admin egyszer beküldi a háttérnek, hogy a havi átvezetés magától, az oldal megnyitása nélkül is lefusson
   var FROLLV = "https://script.google.com/macros/s/AKfycbwWtz9MLLoc0NGajlXIyUm67yGKyib1M21-hj2gviek47bqXrj6sq7ZdIh2CCnI4i-e/exec";
   var FROLLN = 0;
+  setTimeout(function () { frollSync(); }, 4000);
   function frollSync() {
-    var h = fid(); if (!h || FMODE !== "live") return;
+    var h = fid(); if (!h || FMODE !== "live") { FROLLN = (FROLLN || 0) + 1; if (FROLLN < 40) setTimeout(frollSync, 2000); return; }
     try { if (localStorage.getItem("kassza_rollsync") === h) return; } catch (e) {}
     var C = (window.CSK && window.CSK.ready) ? window.CSK : (window.parent && window.parent.CSK);
     if (!C || !C.ready) { FROLLN = (FROLLN || 0) + 1; if (FROLLN < 20) setTimeout(frollSync, 1500); return; }
