@@ -854,12 +854,17 @@
   }
   // A flotta azonosítóját az admin egyszer beküldi a háttérnek, hogy a havi átvezetés magától, az oldal megnyitása nélkül is lefusson
   var FROLLV = "https://script.google.com/macros/s/AKfycbwWtz9MLLoc0NGajlXIyUm67yGKyib1M21-hj2gviek47bqXrj6sq7ZdIh2CCnI4i-e/exec";
+  var FROLLN = 0;
   function frollSync() {
     var h = fid(); if (!h || FMODE !== "live") return;
     try { if (localStorage.getItem("kassza_rollsync") === h) return; } catch (e) {}
-    var C = (window.CSK && window.CSK.auth) ? window.CSK : (window.parent && window.parent.CSK);
-    if (!C || !C.isAdmin || !C.auth || !C.auth.currentUser) return;
-    C.auth.currentUser.getIdToken().then(function (t) {
+    var C = (window.CSK && window.CSK.ready) ? window.CSK : (window.parent && window.parent.CSK);
+    if (!C || !C.ready) { FROLLN = (FROLLN || 0) + 1; if (FROLLN < 20) setTimeout(frollSync, 1500); return; }
+    Promise.resolve(C.ready).then(function () {
+      if (!C.isAdmin || !C.auth || !C.auth.currentUser) { FROLLN = (FROLLN || 0) + 1; if (FROLLN < 20) setTimeout(frollSync, 1500); return null; }
+      return C.auth.currentUser.getIdToken();
+    }).then(function (t) {
+      if (!t) return null;
       return fetch(FROLLV, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "flotta_roll_be", hash: h, idToken: t }) }).then(function (r) { return r.json(); });
     }).then(function (d) { if (d && d.ok) { try { localStorage.setItem("kassza_rollsync", h); } catch (e) {} toast("A havi átvezetés mostantól a háttérben, magától is lefut (10-én)."); } }).catch(function () {});
   }
