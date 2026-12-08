@@ -59,7 +59,8 @@ function leadUj_(em, szerep, b) {
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var l = leadLap_(), id = Utilities.getUuid().slice(0, 8), datum = Utilities.formatDate(new Date(), "Europe/Budapest", "yyyy-MM-dd HH:mm");
-    var sor = [id, datum, em, szerep.nev, o.ugyfel, o.telefon, o.leiras, o.specialista, o.tipus, o.kezelo, o.termek, o.jovedelem, LEAD_ALLAPOT[0], datum, "", ""];
+    var ado = t(b.ado, 80) || szerep.nev;
+    var sor = [id, datum, em, ado, o.ugyfel, o.telefon, o.leiras, o.specialista, o.tipus, o.kezelo, o.termek, o.jovedelem, LEAD_ALLAPOT[0], datum, "", ""];
     l.getRange(l.getLastRow() + 1, 1, 1, sor.length).setValues([sor]);
   } finally { lock.releaseLock(); }
   return { ok: true };
