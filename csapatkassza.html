@@ -854,8 +854,24 @@
   }
   // A flotta azonosítóját az admin egyszer beküldi a háttérnek, hogy a havi átvezetés magától, az oldal megnyitása nélkül is lefusson
   var FROLLV = "https://script.google.com/macros/s/AKfycbwWtz9MLLoc0NGajlXIyUm67yGKyib1M21-hj2gviek47bqXrj6sq7ZdIh2CCnI4i-e/exec";
+  // A címzettek terve a háttérnek (9-i levél, a 10-i késedelmi díj kivételei): fl_meta/plan, az admin Flotta fül megnyitásakor frissül
+  function fplanSync() {
+    if (FMODE !== "live" || !FD || !FD.rows) return;
+    var C = (window.CSK && window.CSK.ready) ? window.CSK : (window.parent && window.parent.CSK);
+    if (!C || !C.isAdmin) return;
+    var seen = {}, list = [];
+    fgroupRows(FD.rows, FD.rows, true).forEach(function (g) {
+      var hd = fhead(g); if (hd.err) return;
+      var k = hd.h.email.toLowerCase(), ids = g.rows.filter(function (r) { return r.id; }).map(function (r) { return r.id; });
+      if (seen[k]) { seen[k].r = seen[k].r.concat(ids); return; }
+      seen[k] = { k: k, e: hd.h.email, n: hd.h.nev || "", r: ids }; list.push(seen[k]);
+    });
+    var j = JSON.stringify(list), sig = fid() + ":" + j.length + ":" + j.split("").reduce(function (a2, c) { return (a2 * 31 + c.charCodeAt(0)) | 0; }, 7);
+    try { if (localStorage.getItem("kassza_plansig") === sig) return; } catch (e) {}
+    FST.F.setDoc(FST.F.doc(FST.db, "perf", fid(), "fl_meta", "plan"), { json: j, at: new Date().toISOString() }).then(function () { try { localStorage.setItem("kassza_plansig", sig); } catch (e) {} }).catch(function () {});
+  }
   var FROLLN = 0;
-  setTimeout(function () { frollSync(); }, 4000);
+  setTimeout(function () { frollSync(); fplanSync(); }, 4000); setTimeout(fplanSync, 12000);
   function frollSync() {
     var h = fid(); if (!h || FMODE !== "live") { FROLLN = (FROLLN || 0) + 1; if (FROLLN < 40) setTimeout(frollSync, 2000); return; }
     try { if (localStorage.getItem("kassza_rollsync") === h) return; } catch (e) {}
