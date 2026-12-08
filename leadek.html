@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Leadek – Csikós BL csapat</title>
+<script>window.CSK_HOLD = true;</script>
 <script src="toltes.js?v=6"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
@@ -100,7 +101,8 @@
       return fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) }).then(function (r) { return r.json(); });
     }).then(function (d) { if (!d || !d.ok) throw new Error((d && d.error) || "Hiba történt."); return d; });
   }
-  function gate(t) { $("gate").style.display = "block"; $("gmsg").textContent = t; $("app").hidden = true; }
+  function rel() { window.CSK_HOLD = false; }
+  function gate(t) { rel(); $("gate").style.display = "block"; $("gmsg").textContent = t; $("app").hidden = true; }
   function fill(sel, vals, all) { var cur = sel.value; sel.innerHTML = '<option value="">' + all + "</option>" + vals.map(function (v) { return "<option>" + esc(v) + "</option>"; }).join(""); sel.value = vals.indexOf(cur) >= 0 ? cur : ""; }
   function stInfo(r) {
     var x = r.allapot === "VH" || r.allapot === "Időpont" ? " · " + esc(r.allapotNap) : "";
@@ -132,7 +134,7 @@
         var u = function (k) { return ROWS.map(function (r) { return r[k]; }).filter(function (v, i, x) { return v && x.indexOf(v) === i; }).sort(function (p, q) { return p.localeCompare(q, "hu"); }); };
         fill($("fl"), ALL, "Mind"); fill($("fa"), u("adoNev"), "Mindenki"); fill($("fs"), u("specialista"), "Mindenki");
       }
-      $("gate").style.display = "none"; $("app").hidden = false; draw();
+      $("gate").style.display = "none"; $("app").hidden = false; draw(); rel();
     });
   }
   $("nb").onclick = function () { var f = $("f"), o = f.hidden; f.hidden = !o; $("nb").setAttribute("aria-expanded", o ? "true" : "false"); $("nb").textContent = o ? "✕ Bezár" : "＋ Új lead"; if (o) $("ugyfel").focus(); };
