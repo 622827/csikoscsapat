@@ -114,7 +114,8 @@
       if (m && m.items) { items = m.items; seeded = false; } else { items = await seedItems(); seeded = true; }
       if (!items.some(x => (x.href || "").split("#")[0] === "kepek.html")) { const vp = items.find(x => (x.href || "").split("#")[0] === "verseny.html" && x.parent === "menu"); if (vp) items.push({ id: "kepek", title: "Képek", href: "kepek.html", parent: vp.id, menu: "locked", access: "public" }); }
       (function(items){ var p = items.filter(function (x) { return (x.href || "").split("#")[0] === "ppt.html" && x.parent === "menu"; })[0];
-    if (p && !items.some(function (x) { return x.id === "tanacsadoknak"; })) { items.splice(items.indexOf(p), 0, { id: "tanacsadoknak", title: "Tanácsadóknak", href: "", parent: "menu", menu: "show", access: "public" }); p.parent = "tanacsadoknak"; } })(items);
+    if (p && !items.some(function (x) { return x.id === "tanacsadoknak"; })) { items.splice(items.indexOf(p), 0, { id: "tanacsadoknak", title: "Tanácsadóknak", href: "", parent: "menu", menu: "show", access: "public" }); p.parent = "tanacsadoknak"; }
+    if (items.some(function (x) { return x.id === "tanacsadoknak"; }) && !items.some(function (x) { return x.id === "leadek"; })) items.push({ id: "leadek", title: "Leadek", href: "", parent: "tanacsadoknak", menu: "locked", access: "public" }); })(items);
       $("seednote").hidden = !seeded; render();
     }
     function save(now) {
@@ -199,7 +200,7 @@
   }
   if (self !== top) { document.documentElement.classList.add("emb"); const s = () => { try { parent.postMessage({ embh: document.documentElement.scrollHeight }, location.origin); } catch (e) {} }; new ResizeObserver(s).observe(document.documentElement); setInterval(s, 1200); }
 </script>
-<script src="anim.js?v=52" defer>
+<script src="anim.js?v=53" defer>
     /* Húzás közben a lap görgetése (a beágyazó admin oldalé is) */
     (function () {
       let ty = null, tm = null;
