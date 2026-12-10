@@ -1095,18 +1095,18 @@
     if (C && C.ready) Promise.resolve(C.ready).then(function () { if (C.user && C.Fs && C.db) return C.Fs.getDocs(C.Fs.collection(C.db, "users")).then(got); throw 0; }).catch(direct);
     else direct();
   }
-  /* ---- Ki mit lát: az admin mindent; az asszisztens csak azt, ahol ő a felelős, vagy amit ő adott le. ---- */
+  /* ---- Ki mit lát: az admin és az asszisztensek mindent; mindenki más csak azt, ahol ő a felelős, vagy amit ő adott le. ---- */
   var AS_ALL = [], ME = null;
   function asVisible(x) {
     if (!ME || !ME.email) return false;
-    if (ME.admin) return true;
+    if (ME.admin || ME.all) return true;
     return String(x.owner || "").toLowerCase() === ME.email || String(x.by || "").toLowerCase() === ME.email;
   }
   function asCanCreate() { return !!(ME && ME.email && (ME.admin || ME.ass)); }
   function asApplyVis() {
     AS = AS_ALL.filter(asVisible);
     var f = $("as-form"); if (f) f.hidden = !asCanCreate();
-    var fo = $("as-f-owner"); if (fo) { fo.hidden = !(ME && ME.admin); if (fo.hidden) fo.value = ""; }
+    var fo = $("as-f-owner"); if (fo) { fo.hidden = !(ME && (ME.admin || ME.all)); if (fo.hidden) fo.value = ""; }
     /* "Ki adta be" szűrő: a listában szereplő beadók közül (a saját magad elöl) */
     var fb = $("as-f-by"); if (fb) {
       var bys = {}; AS.forEach(function (x) { var k = String(x.by || "").toLowerCase(); if (k && !bys[k]) bys[k] = x.byName || TEAM[k] || AS_OWNERS[k] || k; });
@@ -1123,7 +1123,7 @@
     var tries = 0;
     (function wait() {
       var c = window.CSK;
-      if (c && c.ready) { Promise.resolve(c.ready).then(function () { ME = { email: String(c.user || "").toLowerCase(), admin: !!c.isAdmin, ass: !!c.asszisztens, name: c.name || "" }; asApplyVis(); }); return; }
+      if (c && c.ready) { Promise.resolve(c.ready).then(function () { var sz = c.szerepek || [c.role]; ME = { email: String(c.user || "").toLowerCase(), admin: !!c.isAdmin, ass: !!c.asszisztens, all: sz.indexOf("asszisztens") > -1 || (!!c.asszisztens && ["bl", "gts"].indexOf(c.role) < 0), name: c.name || "" }; asApplyVis(); }); return; }
       if (++tries > 200) { ME = { email: "", admin: false, ass: false, name: "" }; asApplyVis(); return; }
       setTimeout(wait, 50);
     })();
