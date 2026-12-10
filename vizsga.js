@@ -11,7 +11,7 @@
       ["2026.12.16–12.19", "2027.01.21", "tantermi", "2027.01.02"],
       ["2027.01.06–01.09", "2027.01.28", "tantermi", "2027.01.09"] ] },
     { t: "Pénzügyi képzések", c: "#e2448f", r: [
-      ["2026.11.09–11.11", "2026.12.07", "online", "2026.11.18"],
+      ["2026.11.09–11.11", "2026.12.07", "online", "2026.11.18", ["2027.01.28", "tantermi"]],
       ["2026.11.23–11.25", "2027.01.21", "tantermi", "2027.01.02"],
       ["2026.11.30–12.02", "2027.01.21", "tantermi", "2027.01.02"],
       ["2026.12.14–12.16", "2027.01.21", "tantermi", "2027.01.02", ["2027.01.25", "online"]],
@@ -21,12 +21,12 @@
   ];
   // Ki mikor megy képzésre / vizsgázik (csak név és időpont; k = képzés kezdete–vége, v = [vizsga napja, típusa]). Új sor = új munkatárs; a kabala a mascot.js-ben van.
   var PPL = [
-    { n: "Baki-Szilágyi Georgina", k: "2027.01.11–01.13", v: ["2027.02.22", "online"] },
-    { n: "Adorjáni-Vas Marietta", k: "2026.11.09–11.11", v: ["2027.01.28", "tantermi"] }
+    { n: "Baki-Szilágyi Georgina", k: "2027.01.11–01.13", vr: "2027.01.11–01.13", v: ["2027.02.22", "online"] },
+    { n: "Adorjáni-Vas Marietta", k: "2026.11.09–11.11", vr: "2026.11.09–11.11", v: ["2027.01.28", "tantermi"] }
   ];
   function who(f) { return PPL.filter(f); }
-  function mas(td, list) {
-    list.forEach(function (p) { var m = e("span", "vkm"); m.setAttribute("data-n", p.n); m.setAttribute("data-w", p.n); m.tabIndex = 0; m.setAttribute("aria-label", p.n); td.appendChild(m); });
+  function mas(td, list, kt) {
+    list.forEach(function (p) { var m = e("span", "vkm" + (kt ? " kt" : "")); m.setAttribute("data-n", p.n); m.setAttribute("data-w", p.n); m.tabIndex = 0; m.setAttribute("aria-label", p.n); td.appendChild(m); });
   }
   function fillM() { if (!window.cskMascot) return; document.querySelectorAll(".vkm[data-w]").forEach(function (m) { if (!m.firstChild) m.innerHTML = window.cskMascot("", m.getAttribute("data-w")); }); }
   if (!window.cskMascot) { var ms = document.createElement("script"); ms.src = "mascot.js?v=3"; ms.onload = fillM; document.head.appendChild(ms); }
@@ -41,7 +41,7 @@
     ".vkp table{width:100%;border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}" +
     ".vkp th{text-align:left;font-weight:600;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:7px 14px 5px;border-bottom:2px solid var(--vkc)}" +
     ".vkp td{padding:7px 14px;border-bottom:1px solid var(--track);white-space:nowrap}" +
-    ".vkp tr.past td{opacity:.38}.vkp tr.next td{background:color-mix(in srgb,var(--vkc) 13%,transparent);font-weight:700}" +
+    ".vkp tr.past td{color:color-mix(in srgb,currentColor 38%,transparent)}.vkp tr.past .tag{opacity:.38}.vkp tr.past .vkm.kt{opacity:.38}.vkp tr.past .vkl.fut{color:var(--ink)}.vkp tr.past .vkl.fut .tag{opacity:1}.vkp tr.next td{background:color-mix(in srgb,var(--vkc) 13%,transparent);font-weight:700}" +
     ".vkp tr.next td:first-child{box-shadow:inset 4px 0 0 var(--vkc)}" +
     ".vkp .tag{display:inline-block;font-size:.72rem;font-weight:700;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px}" +
     ".vkp .tag.on{background:#e3f0ff;color:#1f5ea8}.vkp .tag.ta{background:#fde7f1;color:#a3215e}" +
@@ -71,11 +71,11 @@
       var tr = e("tr"), past = endOf(r[0]) < now;
       var c1 = e("td"), l1 = e("div", "vkl", r[0]); c1.appendChild(l1);
       if (!past && !next) { l1.appendChild(e("span", "nb", "következő")); }
-      mas(l1, who(function (p) { return p.k === r[0]; }));
+      mas(l1, who(function (p) { return p.k === r[0]; }), true);
       var c2 = e("td"), l2 = e("div", "vkl", r[1]); c2.appendChild(l2); l2.appendChild(tag(r[2]));
       function onEx(x) { return who(function (p) { return p.v && p.v[0] === x[0] && p.v[1] === x[1] && (!p.vr || p.vr === r[0]); }); }
       mas(l2, onEx([r[1], r[2]]));
-      if (r[4]) { var l3 = e("div", "vkl", r[4][0]); l3.appendChild(tag(r[4][1])); mas(l3, onEx(r[4])); c2.appendChild(l3); }
+      if (r[4]) { var l3 = e("div", "vkl" + (d(r[4][0]) >= now ? " fut" : ""), r[4][0]); l3.appendChild(tag(r[4][1])); mas(l3, onEx(r[4])); c2.appendChild(l3); }
       var c3 = e("td", "", r[3]);
       tr.appendChild(c1); tr.appendChild(c2); tr.appendChild(c3);
       if (past) tr.className = "past"; else if (!next) { tr.className = "next"; next = true; }
