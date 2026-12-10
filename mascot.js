@@ -1,4 +1,4 @@
-/* Csapat-kabalák: Anna, Máté, Pál, Niki – SVG figurák az állapotnak megfelelő animációval.
+/* Csapat-kabalák: Anna, Máté, Pál, Niki, Georgina, Marietta – SVG figurák az állapotnak megfelelő animációval.
    Használat: window.cskMascot(allapot, nev) → HTML; a CSS-t ez a fájl tölti be. */
 (function () {
   var st = document.createElement("style"); st.textContent = `  /* Anna, a lead-kabala: az állapotnak megfelelően mozog */
@@ -53,12 +53,24 @@
       back: "<circle cx='40' cy='9' r='6' fill='#3a2a22'/>",
       inner: "<path d='M15 96L15 76C15 68 21 64.5 28 63.5L31 82L20 96Z' fill='#dcd6c4'/><path d='M65 96L65 76C65 68 59 64.5 52 63.5L49 82L60 96Z' fill='#dcd6c4'/><path d='M18 78v16M22 74v18M62 78v16M58 74v18' stroke='#3a3a3a' stroke-width='1' opacity='.7'/><path d='M33 63L40 80L47 63Z' fill='#e9e4d6'/><path d='M36 64Q40 71 44 64' stroke='#d3dae0' stroke-width='1.1' fill='none'/><path d='M38 66v12M42 66v12' stroke='#3a3a3a' stroke-width='.8' opacity='.6'/>",
       hair: "<path d='M24.5 40C23 24 32 15 41 15C51 15 57 24 55.5 40C52 31 47 25 40 25C33 25 28 30 24.5 40Z' fill='#3a2a22'/><g transform='translate(0 -1)'><rect x='23' y='15' width='15' height='8' rx='3.5' fill='#16161a'/><rect x='42' y='15' width='15' height='8' rx='3.5' fill='#16161a'/><rect x='37' y='17' width='6' height='2' fill='#16161a'/><path d='M26 17h6' stroke='#5a5a66' stroke-width='1.2' stroke-linecap='round'/><path d='M45 17h6' stroke='#5a5a66' stroke-width='1.2' stroke-linecap='round'/></g>", face: "" },
+    "Baki-Szilágyi Georgina": { sk: "#f1cfb2", body: "#d8b98f",
+      back: "<path d='M16 42C11 72 16 88 25 95L55 95C64 88 69 72 64 42C64 20 52 10 40 10C28 10 16 20 16 42Z' fill='#17121a'/>",
+      inner: "<path d='M33 63L40 78L47 63Z' fill='#faf7f2'/><path d='M33 63L38 78L28 71Z' fill='#bd9a70'/><path d='M47 63L42 78L52 71Z' fill='#bd9a70'/><circle cx='36' cy='86' r='1.2' fill='#8a6a3f'/><circle cx='44' cy='86' r='1.2' fill='#8a6a3f'/>",
+      hair: "<path d='M23.5 42C22 24 32 14.5 41 14.5C52 14.5 58 25 56.5 42C54 32 48 23.5 41 23.5C34 23.5 28 32 23.5 42Z' fill='#17121a'/><path d='M30 20C35 15 46 15 52 21' stroke='#3a3040' stroke-width='1.6' fill='none' stroke-linecap='round'/>",
+      face: "<path d='M30.5 38.5Q34 36.5 37.5 38' stroke='#17121a' stroke-width='1.3' fill='none' stroke-linecap='round'/><path d='M49.5 38.5Q46 36.5 42.5 38' stroke='#17121a' stroke-width='1.3' fill='none' stroke-linecap='round'/>" },
+    "Adorjáni-Vas Marietta": { sk: "#f4d5c0", body: "#3b3a52",
+      back: "<path d='M17 42C14 62 16 74 22 80L58 80C64 74 66 62 63 42C63 20 52 11 40 11C28 11 17 20 17 42Z' fill='#5b2630'/>",
+      inner: "<path d='M33.5 63L40 75L46.5 63Z' fill='#f4d5c0'/><path d='M32 62L38 75L30 69Z' fill='#4b4a68'/><path d='M48 62L42 75L50 69Z' fill='#4b4a68'/><path d='M34 65Q40 80 46 65' stroke='#e8c46a' stroke-width='1' fill='none'/><circle cx='40' cy='76' r='1.5' fill='#e8c46a'/>",
+      hair: "<path d='M23.5 42C22 23 32 13.5 42 13.5C53 13.5 58.5 24 56.5 42C54.5 34 51 27.5 45 24C38 27 29.5 30 23.5 42Z' fill='#5b2630'/><path d='M32 19C37 14.5 46 14.5 52 20' stroke='#7e3a46' stroke-width='1.6' fill='none' stroke-linecap='round'/>",
+      face: "<path d='M30.5 38.8Q34 37 37.5 38.4' stroke='#3d1a20' stroke-width='1.2' fill='none' stroke-linecap='round'/><path d='M49.5 38.8Q46 37 42.5 38.4' stroke='#3d1a20' stroke-width='1.2' fill='none' stroke-linecap='round'/>" },
     "Babinka Pál": { lift: 7, sk: "#efbf9b", body: "#8fb4de",
       back: "",
       inner: "<path d='M34 63L40 74L46 63Z' fill='#efbf9b'/><path d='M32 62L38 74L30 68Z' fill='#a9c6e8'/><path d='M48 62L42 74L50 68Z' fill='#a9c6e8'/><path d='M40 74V96' stroke='#6e93bf' stroke-width='1' stroke-dasharray='2 3'/>",
       hair: "<path d='M25 38C24 24 32 17 41 17C51 17 57 24 55 38C53 30 48 25 40 25C33 25 28 30 25 38Z' fill='#6f5232'/>",
       face: "<path d='M26.5 46Q27 59 40 61.5Q53 59 53.5 46Q47 54 40 54Q33 54 26.5 46Z' fill='#8a6a45' opacity='.42'/>" }
   };
+  FIG["Szilágyi Georgina"] = FIG["Baki Georgina"] = FIG["Baki-Szilágyi Georgina Gyöngyi"] = FIG["Baki-Szilágyi Georgina"];
+  FIG["Vas Marietta"] = FIG["Vas Marcsi"] = FIG["Adorjáni Marietta"] = FIG["Adorjáni-Vas Marietta"];
   function mascot(a, who) {
     var F = FIG[who] || FIG["Gulyás Anna"];
     var cf = [[6, "#ff5c8a", 0], [20, "#ffd23f", .4], [34, "#3bb2f6", .8], [48, "#6bd968", .2], [62, "#ff9f1c", .6], [74, "#c77dff", 1]].map(function (c) { return "<rect class='cf' x='" + c[0] + "' y='0' width='4' height='7' rx='1' fill='" + c[1] + "' style='animation-delay:" + c[2] + "s'/>"; }).join("");

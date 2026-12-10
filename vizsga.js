@@ -14,11 +14,12 @@
       ["2026.11.09–11.11", "2026.12.07", "online", "2026.11.18"],
       ["2026.11.23–11.25", "2027.01.21", "tantermi", "2027.01.02"],
       ["2026.11.30–12.02", "2027.01.21", "tantermi", "2027.01.02"],
-      ["2026.12.14–12.16", "2027.01.21", "tantermi", "2027.01.02"] ] },
+      ["2026.12.14–12.16", "2027.01.21", "tantermi", "2027.01.02", ["2027.01.25", "online"]],
+      ["2027.01.11–01.13", "2027.02.11", "tantermi", "–", ["2027.02.22", "online"]] ] },
     { t: "Tőkepiaci képzések", c: "#3fa9ab", r: [
       ["2026.11.16–11.18", "2026.12.07", "online", "2026.11.18"] ] }
   ];
-  var TANT = ["2026.11.19", "2026.12.10", "2027.01.21", "2027.01.28"], ONL = ["2026.11.16", "2026.12.07", "2027.01.25"], VC = "#8a5cc2";
+  var TANT = ["2026.11.19", "2026.12.10", "2027.01.21", "2027.01.28", "2027.02.11"], ONL = ["2026.11.16", "2026.12.07", "2027.01.25", "2027.02.22"], VC = "#8a5cc2";
   function d(s) { var p = s.slice(0, 10).split("."); return new Date(+p[0], +p[1] - 1, +p[2], 23, 59); }
   function endOf(s) { var m = s.match(/(\d{4})\.(\d{2})\.(\d{2})–(\d{2})\.(\d{2})/); if (!m) return d(s); var y = +m[1]; if (+m[4] < +m[2]) y++; return new Date(y, +m[4] - 1, +m[5], 23, 59); }
   function md(s) { return s.slice(5).replace(/^0/, "").replace(".0", ".").replace(/\.$/, ""); } // 2026.11.04 -> 11.4
@@ -56,6 +57,7 @@
       var tr = e("tr"), past = endOf(r[0]) < now;
       var c1 = e("td", "", r[0]); if (!past && !next) { c1.appendChild(e("span", "nb", "következő")); }
       var c2 = e("td", "", r[1]); c2.appendChild(tag(r[2]));
+      if (r[4]) { c2.appendChild(e("br")); c2.appendChild(document.createTextNode(r[4][0])); c2.appendChild(tag(r[4][1])); }
       var c3 = e("td", "", r[3]);
       tr.appendChild(c1); tr.appendChild(c2); tr.appendChild(c3);
       if (past) tr.className = "past"; else if (!next) { tr.className = "next"; next = true; }
