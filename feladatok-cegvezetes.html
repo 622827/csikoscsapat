@@ -319,6 +319,8 @@
   .pg .as-s { display: flex; align-items: center; gap: 10px; padding: 3px 0; font-size: .92rem; }
   .pg .as-s input { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
   .pg .as-s.done span { text-decoration: line-through; color: var(--muted); }
+  .pg .as-s .as-sd { margin-left: auto; color: var(--muted); font-size: .78rem; white-space: nowrap; }
+  .pg .as-s .as-sd + .x { margin-left: 0; }
   .pg .as-s .x { margin-left: auto; background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 1.05rem; }
   .pg .sb-c { padding: 14px 16px; margin-bottom: 12px; background: var(--bg); border: 2px solid var(--track, #e5e5e5); border-radius: 14px; }
   .pg .sb-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -1199,14 +1201,14 @@
         subs.forEach(function (u, i) {
           var ro = el("label", "as-s" + (u.done ? " done" : "") + (!firstRun && !asSeen[u.id] ? " enter" : "")), c2 = el("input"); c2.type = "checkbox"; c2.checked = !!u.done;
           c2.addEventListener("change", function () { hold(); ro.classList.toggle("done", c2.checked); var n = subs.map(function (z) { return Object.assign({}, z); }); n[i].done = c2.checked; asUpd(x.id, { subs: n }); });
-          asSeen[u.id] = 1; ro.appendChild(c2); ro.appendChild(el("span", "", u.t));
+          asSeen[u.id] = 1; ro.appendChild(c2); ro.appendChild(el("span", "", u.t)); if (u.at) { var ad = el("small", "as-sd", u.at.replace(/-/g, ".") + "." + (u.bn ? " · " + u.bn : "")); ad.title = "Alfeladatot megadta: " + (u.bn || "ismeretlen") + ", " + u.at.replace(/-/g, ".") + "."; ro.appendChild(ad); }
           var d2 = el("button", "x", "×"); d2.type = "button"; d2.title = "Alfeladat törlése";
           d2.addEventListener("click", function (ev) { ev.preventDefault(); asUpd(x.id, { subs: subs.filter(function (z, j) { return j !== i; }) }); });
           ro.appendChild(d2); sw.appendChild(ro);
         });
         var sf = el("form", "as-sadd"), si = el("input"); si.type = "text"; si.maxLength = 160; si.placeholder = "Alfeladat hozzáadása…"; si.setAttribute("aria-label", "Alfeladat");
         var sb = el("button", "sm", "+"); sb.type = "submit"; sb.title = "Alfeladat hozzáadása"; sf.appendChild(si); sf.appendChild(sb);
-        sf.addEventListener("submit", function (ev) { ev.preventDefault(); var t = si.value.trim(); if (!t) return; var n = subs.slice(); n.push({ id: "s" + Date.now().toString(36) + Math.floor(Math.random() * 1000), t: t, done: false }); si.value = ""; asUpd(x.id, { subs: n }); });
+        sf.addEventListener("submit", function (ev) { ev.preventDefault(); var t = si.value.trim(); if (!t) return; var n = subs.slice(); n.push({ id: "s" + Date.now().toString(36) + Math.floor(Math.random() * 1000), t: t, done: false, at: todayIso(), bn: (ME && (ME.name || ME.email)) || "" }); si.value = ""; asUpd(x.id, { subs: n }); });
         sw.appendChild(sf);
         var wrap = el("div", "as-sb" + (asOpen[x.id] ? " open" : "")), sh = el("button", "as-sh" + (asOpen[x.id] ? " open" : "")); sh.type = "button";
         sh.innerHTML = '<span class="chev">▸</span>';
@@ -1271,14 +1273,14 @@
     subs.forEach(function (u, i) {
       var ro = el("label", "as-s" + (u.done ? " done" : "")), c2 = el("input"); c2.type = "checkbox"; c2.checked = !!u.done;
       c2.addEventListener("change", function () { hold(); ro.classList.toggle("done", c2.checked); var nn = subs.map(function (z) { return Object.assign({}, z); }); nn[i].done = c2.checked; asUpd(x.id, { subs: nn }); });
-      ro.appendChild(c2); ro.appendChild(el("span", "", u.t));
+      ro.appendChild(c2); ro.appendChild(el("span", "", u.t)); if (u.at) { var ad = el("small", "as-sd", u.at.replace(/-/g, ".") + "." + (u.bn ? " · " + u.bn : "")); ad.title = "Alfeladatot megadta: " + (u.bn || "ismeretlen") + ", " + u.at.replace(/-/g, ".") + "."; ro.appendChild(ad); }
       var d2 = el("button", "x", "×"); d2.type = "button"; d2.title = "Alfeladat törlése";
       d2.addEventListener("click", function (ev) { ev.preventDefault(); asUpd(x.id, { subs: subs.filter(function (z, j) { return j !== i; }) }); });
       ro.appendChild(d2); sw.appendChild(ro);
     });
     var sf = el("form", "as-sadd"), si = el("input"); si.type = "text"; si.maxLength = 160; si.placeholder = "Alfeladat hozzáadása…"; si.setAttribute("aria-label", "Alfeladat");
     var sb = el("button", "sm", "+"); sb.type = "submit"; sb.title = "Alfeladat hozzáadása"; sf.appendChild(si); sf.appendChild(sb);
-    sf.addEventListener("submit", function (ev) { ev.preventDefault(); var t = si.value.trim(); if (!t) return; var nn = subs.slice(); nn.push({ id: "s" + Date.now().toString(36) + Math.floor(Math.random() * 1000), t: t, done: false }); si.value = ""; asOpen[x.id] = true; asUpd(x.id, { subs: nn }); });
+    sf.addEventListener("submit", function (ev) { ev.preventDefault(); var t = si.value.trim(); if (!t) return; var nn = subs.slice(); nn.push({ id: "s" + Date.now().toString(36) + Math.floor(Math.random() * 1000), t: t, done: false, at: todayIso(), bn: (ME && (ME.name || ME.email)) || "" }); si.value = ""; asOpen[x.id] = true; asUpd(x.id, { subs: nn }); });
     sw.appendChild(sf);
     var dr = el("tr", "d"); dr.hidden = !asOpen[x.id]; dr.appendChild(el("td")); var dd = el("td"); dd.colSpan = 10; dd.appendChild(sw); dr.appendChild(dd); tb.appendChild(dr);
     function toggle() { var o = dr.hidden; dr.hidden = !o; asOpen[x.id] = o; tb.classList.toggle("open", o); sh.classList.toggle("open", o); sh.setAttribute("aria-expanded", o ? "true" : "false"); }
