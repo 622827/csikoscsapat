@@ -99,9 +99,9 @@
   <div id="soon"><h2>Hamarosan elérhető</h2><p>Ez az oldal még le van zárva.</p></div>
 </main>
 <script>
-  // Még lezárva (OPEN = false): csak az admin látja. Megnyitáskor OPEN = true, és az oldaltérképen a Modul I–III címkékkel (és a vezetőkkel) engedélyezd.
-  // Szerkeszteni a vezetők (BL, GST, admin) tudnak; a vezetőjelöltek (Modul I-től) csak a saját soruk olvashatják.
-  var OPEN = false, EDIT = false, ME = "";
+  // Szerkeszteni csak az admin tud. Látják a vezetők (BL, GST) – mindenkit, olvasható nézetben.
+  // A vezetőjelöltek (Modul I-től) csak akkor érik el, ha OPEN = true (és az oldaltérképen a Modul I–III címkékkel engedélyezed): ők csak a saját soruk olvashatják.
+  var OPEN = false, EDIT = false, ALL = false, ME = "";
   document.documentElement.classList.add("pub");
   var MODS = [
     { id: "m1", nev: "Modul I – Mérés indításhoz", g: [
@@ -119,7 +119,7 @@
   function topics(m) { var a = []; m.g.forEach(function (g) { g[1].forEach(function (t) { a.push(t); }); }); return a; }
   function pct(p, m, f) { var ts = topics(m), n = 0; ts.forEach(function (t) { if (((p.d || {})[key(m.id, t)] || {})[f]) n++; }); return { n: n, of: ts.length, p: Math.round(100 * n / ts.length) }; }
   function nrm(x) { return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]/g, ""); }
-  function vis() { return EDIT ? DATA.people : DATA.people.filter(function (p) { return nrm(p.name) === ME; }); }
+  function vis() { return ALL ? DATA.people : DATA.people.filter(function (p) { return nrm(p.name) === ME; }); }
   function person() { return vis().filter(function (p) { return p.id === cur; })[0]; }
   function bar(lbl, r) { return '<div class="pb"><small>' + lbl + ' ' + r.n + '/' + r.of + '</small><i><u style="width:' + r.p + '%"></u></i></div>'; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -131,7 +131,7 @@
       return '<div class="sc"><b>' + esc(p.name) + '</b>' + MODS.map(function (m) { return '<div class="mini"><small style="min-width:62px;font-weight:700">' + m.nev.split(" –")[0] + "</small>" + bar("Leoktattam", pct(p, m, "l")) + bar("Vizsgázott", pct(p, m, "v")) + "</div>"; }).join("") + "</div>";
     }).join("");
     var p = person(), c = $("cols");
-    if (!p) { c.innerHTML = '<div class="empty">' + (EDIT ? "Add hozzá az első vezetőjelöltet a fenti mezővel." : "Még nincs hozzád rendelt haladás lap.") + "</div>"; return; }
+    if (!p) { c.innerHTML = '<div class="empty">' + (EDIT ? "Add hozzá az első vezetőjelöltet a fenti mezővel." : ALL ? "Még nincs vezetőjelölt felvéve." : "Még nincs hozzád rendelt haladás lap.") + "</div>"; return; }
     c.innerHTML = MODS.map(function (m) {
       var rows = m.g.map(function (g) {
         return (g[0] ? '<tr class="grp"><td colspan="4">' + g[0] + "</td></tr>" : "") + g[1].map(function (t) {
@@ -168,11 +168,11 @@
   (function w() {
     if (!(window.CSK && window.CSK.ready)) return setTimeout(w, 120);
     window.CSK.ready.then(function () {
-      var C = window.CSK, boss = C.isAdmin || C.role === "bl" || C.role === "gts";
-      if (!(C.isAdmin || (OPEN && C.role))) return;
-      EDIT = !!boss; ME = nrm(C.name);
+      var C = window.CSK, sz = C.szerepek || [C.role], lead = sz.indexOf("bl") > -1 || sz.indexOf("gts") > -1;
+      if (!(C.isAdmin || lead || (OPEN && C.role))) return;
+      EDIT = !!C.isAdmin; ALL = EDIT || lead; ME = nrm(C.name);
       document.getElementById("adm").hidden = !EDIT;
-      document.getElementById("lk").hidden = OPEN;
+      var lk = document.getElementById("lk"); lk.textContent = EDIT ? "✎ Szerkesztheted · a vezetők olvashatják" : "👁 Olvasható nézet · szerkeszteni az admin tud"; lk.hidden = !ALL;
       document.documentElement.classList.remove("pub");
       FB = { db: window.CSK.db, Fs: window.CSK.Fs };
       FB.Fs.getDoc(FB.Fs.doc(FB.db, "perf", "vj-haladas-v1", "pub", "lista")).then(function (s) {
