@@ -22,7 +22,7 @@
   // Ki mikor megy képzésre / vizsgázik (csak név és időpont; k = képzés kezdete–vége, v = [vizsga napja, típusa]). Új sor = új munkatárs; a kabala a mascot.js-ben van.
   var PPL = [
     { n: "Baki-Szilágyi Georgina", k: "2027.01.11–01.13", v: ["2027.02.22", "online"] },
-    { n: "Adorjáni-Vas Marietta", v: ["2027.01.28", "tantermi"] }
+    { n: "Adorjáni-Vas Marietta", k: "2026.11.09–11.11", v: ["2027.01.28", "tantermi"] }
   ];
   function who(f) { return PPL.filter(f); }
   function mas(td, list) {
@@ -73,7 +73,7 @@
       if (!past && !next) { l1.appendChild(e("span", "nb", "következő")); }
       mas(l1, who(function (p) { return p.k === r[0]; }));
       var c2 = e("td"), l2 = e("div", "vkl", r[1]); c2.appendChild(l2); l2.appendChild(tag(r[2]));
-      function onEx(x) { return who(function (p) { return p.v && p.v[0] === x[0] && p.v[1] === x[1] && (!p.k || p.k === r[0]); }); }
+      function onEx(x) { return who(function (p) { return p.v && p.v[0] === x[0] && p.v[1] === x[1] && (!p.vr || p.vr === r[0]); }); }
       mas(l2, onEx([r[1], r[2]]));
       if (r[4]) { var l3 = e("div", "vkl", r[4][0]); l3.appendChild(tag(r[4][1])); mas(l3, onEx(r[4])); c2.appendChild(l3); }
       var c3 = e("td", "", r[3]);
