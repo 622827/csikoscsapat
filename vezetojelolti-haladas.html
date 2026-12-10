@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Vezetőjelölti haladás – Csikós BL csapat</title>
+<script src="toltes.js?v=6"></script>
+<link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-32.png" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" sizes="48x48" href="ikon/favicon-48.png">
+<link rel="apple-touch-icon" href="ikon/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#ffffff; --ink:#003366; --muted:#336699; --accent:#003366; --on-accent:#fff; --soft:#6699cc; --track:#e5e5e5; --card:#e5e5e5; --line:#6699cc; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#001f3d; --ink:#ffffff; --muted:#6699cc; --accent:#ff99cc; --on-accent:#001f3d; --soft:#336699; --track:#00305a; --card:#003366; --line:#336699; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 76px 16px 40px; background: var(--bg); color: var(--ink); font-family: "Instrument Sans", system-ui, sans-serif; }
+  .topnav { position: fixed; top: 0; left: 0; right: 0; z-index: 40; background: var(--bg); border-bottom: 1px solid var(--track); }
+  .topnav .in { max-width: 1100px; margin: 0 auto; padding: 0 16px; height: 56px; display: flex; align-items: center; gap: 20px; }
+  .topnav .brand { font-weight: 700; color: var(--ink); text-decoration: none; white-space: nowrap; font-size: 1.05rem; margin: 0; }
+  .topnav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; flex: 1; }
+  .topnav ul::-webkit-scrollbar { display: none; }
+  .topnav li a { display: block; padding: 8px 14px; border-radius: 999px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: .95rem; white-space: nowrap; }
+  .topnav li a:hover { background: var(--track); }
+  @media (max-width: 640px) { .topnav .brand { display: none; } .topnav .in { gap: 0; padding: 0 8px; } body { padding: 68px 10px 24px; } }
+  main { max-width: 1100px; margin: 0 auto; }
+  h1 { margin: 8px 0 4px; font-size: clamp(1.6rem, 3.4vw, 2.3rem); letter-spacing: -.02em; }
+  .sub { margin: 0 0 22px; color: var(--muted); font-weight: 600; }
+  .legend { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 24px; }
+  .chip { display: inline-block; font-size: .78rem; font-weight: 700; border-radius: 999px; padding: 3px 10px; background: var(--track); color: var(--ink); }
+  .chip.bl { background: var(--accent); color: var(--on-accent); } .chip.gst { background: #1f9d55; color: #fff; } .chip.vr { background: #cc0066; color: #fff; } .chip.r { background: var(--soft); color: #fff; }
+  .scroll { overflow-x: auto; padding-bottom: 14px; }
+  /* fa: ul/li, a vonalakat a ::before/::after rajzolja */
+  .tree { display: inline-block; min-width: 100%; text-align: center; }
+  .tree ul { display: flex; justify-content: center; padding: 22px 0 0; margin: 0; position: relative; list-style: none; }
+  .tree > ul { padding-top: 0; }
+  .tree li { position: relative; padding: 22px 10px 0; text-align: center; list-style: none; }
+  .tree > ul > li { padding-top: 0; }
+  .tree li::before, .tree li::after { content: ""; position: absolute; top: 0; right: 50%; width: 50%; height: 22px; border-top: 2px solid var(--line); }
+  .tree li::after { right: auto; left: 50%; border-left: 2px solid var(--line); }
+  .tree li:only-child::before, .tree li:only-child::after { display: none; } .tree li:only-child { padding-top: 0; }
+  .tree li:first-child::before, .tree li:last-child::after { border: 0 none; }
+  .tree li:last-child::before { border-right: 2px solid var(--line); border-radius: 0 10px 0 0; } .tree li:first-child::after { border-radius: 10px 0 0 0; }
+  .tree > ul > li::before, .tree > ul > li::after { display: none; }
+  .tree ul ul::before { content: ""; position: absolute; top: 0; left: 50%; border-left: 2px solid var(--line); height: 22px; }
+  .node { display: inline-flex; flex-direction: column; align-items: center; gap: 6px; min-width: 150px; padding: 12px 16px; border-radius: 16px; background: var(--card); border: 2px solid transparent; }
+  .node b { font-size: 1rem; line-height: 1.2; } .node.top { border-color: var(--accent); }
+  .lockbar { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--card); font-weight: 700; font-size: .85rem; margin-bottom: 14px; }
+  #soon { display: none; max-width: 520px; margin: 60px auto; text-align: center; } #soon h2 { margin: 0 0 8px; }
+  html.pub #app { display: none; } html.pub #soon { display: block; }
+  main { max-width: 1280px; }
+  body.ro td.ck input { cursor: default; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0 0 16px; }
+  .bar input, .bar select { font: inherit; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); min-width: 200px; }
+  .btn { font: inherit; font-weight: 700; padding: 8px 14px; border-radius: 10px; border: 0; background: var(--accent); color: var(--on-accent); cursor: pointer; }
+  .btn.ghost { background: var(--track); color: var(--ink); }
+  .st { color: var(--muted); font-weight: 600; font-size: .85rem; } .st.err { color: #cc0066; }
+  .sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 0 0 22px; }
+  .sc { background: var(--card); border-radius: 14px; padding: 12px 14px; }
+  .sc b { display: block; } .sc .mini { display: flex; gap: 8px; margin-top: 8px; }
+  .pb { flex: 1; } .pb i { display: block; height: 8px; border-radius: 99px; background: var(--bg); overflow: hidden; margin-top: 3px; } .pb i u { display: block; height: 100%; background: #1f9d55; text-decoration: none; }
+  .pb small { font-weight: 700; font-size: .72rem; color: var(--muted); }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 14px; align-items: start; }
+  .mod { border: 2px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .mod h2 { margin: 0; padding: 12px 14px; background: var(--card); font-size: 1.05rem; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .mod h2 span { font-size: .8rem; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th { text-align: left; font-size: .78rem; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 4px 8px; border-bottom: 1px solid var(--track); vertical-align: middle; }
+  tr.grp td { text-align: center; font-weight: 700; background: var(--track); padding: 6px; }
+  td.ck { width: 78px; text-align: center; } td.ck.l { background: rgba(31,157,85,.14); } td.ck.v { background: rgba(204,0,102,.12); }
+  td.ck input { width: 18px; height: 18px; cursor: pointer; }
+  td.ck.l input { accent-color: #1f9d55; } td.ck.v input { accent-color: #cc0066; }
+  td.nt input { width: 100%; font: inherit; border: 0; border-bottom: 1px dashed var(--line); background: transparent; color: var(--ink); padding: 3px 2px; min-width: 90px; }
+  tr.done td.tp { font-weight: 700; } tr.done td.tp::after { content: " ✓"; color: #1f9d55; }
+  .empty { padding: 30px; text-align: center; color: var(--muted); font-weight: 600; }
+</style>
+</head>
+<body>
+<nav class="topnav" aria-label="Főmenü"><div class="in"><a class="brand" href="index.html">Csikós BL csapat</a><ul><li><a href="index.html">Kezdőlap</a></li><li><a href="negyedev.html">Negyedéves cél</a></li><li><a href="verseny.html">Versenyek és utazások</a></li><li><a href="elemzo.html">Elemző füzet</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Teljesítmény 🔒</a></li><li><a href="vizsga.html">Vizsga gyakorló</a></li><li><a href="kampanynaptar.html">Kampánynaptár</a></li><li><a href="ppt.html">Tanácsadó PPT</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Vezetőjelölti 🔒</a></li></ul></div></nav>
+<main>
+  <div id="app">
+    <span class="lockbar" id="lk">🔒 Lezárva · csak az admin látja</span>
+    <h1>Vezetőjelölti haladás</h1>
+    <p class="sub">Modul I–III · mit oktattunk le és miből vizsgázott a vezetőjelölt</p>
+    <div class="bar">
+      <select id="who" aria-label="Vezetőjelölt"></select>
+      <span id="adm" hidden><input id="nn" placeholder="Új vezetőjelölt neve" aria-label="Új vezetőjelölt neve">
+      <button class="btn" id="add">＋ Hozzáadás</button>
+      <button class="btn ghost" id="del">Törlés</button></span>
+      <span class="st" id="st"></span>
+    </div>
+    <div class="sum" id="sum"></div>
+    <div class="cols" id="cols"></div>
+  </div>
+  <div id="soon"><h2>Hamarosan elérhető</h2><p>Ez az oldal még le van zárva.</p></div>
+</main>
+<script>
+  // Még lezárva (OPEN = false): csak az admin látja. Megnyitáskor OPEN = true, és az oldaltérképen a Modul I–III címkékkel (és a vezetőkkel) engedélyezd.
+  // Szerkeszteni a vezetők (BL, GST, admin) tudnak; a vezetőjelöltek (Modul I-től) csak a saját soruk olvashatják.
+  var OPEN = false, EDIT = false, ME = "";
+  document.documentElement.classList.add("pub");
+  var MODS = [
+    { id: "m1", nev: "Modul I – Mérés indításhoz", g: [
+      ["1. modul", ["MT ajánláskérés", "Toborzási technikák", "Bemutatkozó szöveg", "Híd", "Prezi hívás", "Próbaelemzés felügyelet"]],
+      ["2. modul", ["Bemutató igényfelmérés", "1. szb", "2. szb", "3. szb", "5. szb", "6. szb / lezáró szb / vizsgafelkészítés", "Kontroll szb", "Prezi tartás", "MEP"]] ] },
+    { id: "m2", nev: "Modul II – Előléptetéshez", g: [
+      ["", ["Regisztráció", "Szülő elemzés", "Minőség ellenőrzés hívás", "Interjú", "Vizsga utáni szb", "Karrier szb"]] ] },
+    { id: "m3", nev: "Modul III – Vezetőként", g: [
+      ["", ["Kiégés kezelése", "Oktatások feladása MT-nek", "Célalkotás", "Haladó munkatársak kezelése", "Vezetői rendszer alkotás", "Kampányok generálása", "Fi-Üf.", "Asszisztencia kiépítése"]] ] }
+  ];
+  var DOC = null, DATA = { people: [] }, cur = "", FB = null, T = 0;
+  function $(i) { return document.getElementById(i); }
+  function say(t, e) { var n = $("st"); n.textContent = t; n.className = "st" + (e ? " err" : ""); }
+  function key(m, t) { return m + "|" + t; }
+  function topics(m) { var a = []; m.g.forEach(function (g) { g[1].forEach(function (t) { a.push(t); }); }); return a; }
+  function pct(p, m, f) { var ts = topics(m), n = 0; ts.forEach(function (t) { if (((p.d || {})[key(m.id, t)] || {})[f]) n++; }); return { n: n, of: ts.length, p: Math.round(100 * n / ts.length) }; }
+  function nrm(x) { return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]/g, ""); }
+  function vis() { return EDIT ? DATA.people : DATA.people.filter(function (p) { return nrm(p.name) === ME; }); }
+  function person() { return vis().filter(function (p) { return p.id === cur; })[0]; }
+  function bar(lbl, r) { return '<div class="pb"><small>' + lbl + ' ' + r.n + '/' + r.of + '</small><i><u style="width:' + r.p + '%"></u></i></div>'; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function draw() {
+    var sel = $("who"), L = vis();
+    document.body.classList.toggle("ro", !EDIT);
+    sel.innerHTML = L.map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === cur ? " selected" : "") + ">" + esc(p.name) + "</option>"; }).join("") || "<option>(még nincs vezetőjelölt)</option>";
+    $("sum").innerHTML = L.map(function (p) {
+      return '<div class="sc"><b>' + esc(p.name) + '</b>' + MODS.map(function (m) { return '<div class="mini"><small style="min-width:62px;font-weight:700">' + m.nev.split(" –")[0] + "</small>" + bar("Leoktattam", pct(p, m, "l")) + bar("Vizsgázott", pct(p, m, "v")) + "</div>"; }).join("") + "</div>";
+    }).join("");
+    var p = person(), c = $("cols");
+    if (!p) { c.innerHTML = '<div class="empty">' + (EDIT ? "Add hozzá az első vezetőjelöltet a fenti mezővel." : "Még nincs hozzád rendelt haladás lap.") + "</div>"; return; }
+    c.innerHTML = MODS.map(function (m) {
+      var rows = m.g.map(function (g) {
+        return (g[0] ? '<tr class="grp"><td colspan="4">' + g[0] + "</td></tr>" : "") + g[1].map(function (t) {
+          var e = (p.d || {})[key(m.id, t)] || {};
+          return '<tr class="' + (e.v ? "done" : "") + '"><td class="tp">' + esc(t) + '</td><td class="ck l"><input type="checkbox" data-k="' + esc(key(m.id, t)) + '" data-f="l"' + (e.l ? " checked" : "") + (EDIT ? "" : " disabled") + '></td><td class="ck v"><input type="checkbox" data-k="' + esc(key(m.id, t)) + '" data-f="v"' + (e.v ? " checked" : "") + (EDIT ? "" : " disabled") + '></td><td class="nt"><input data-k="' + esc(key(m.id, t)) + '" data-f="n" value="' + esc(e.n || "") + '" placeholder="' + (EDIT ? "Megjegyzés" : "") + '"' + (EDIT ? "" : " disabled") + '></td></tr>';
+        }).join("");
+      }).join("");
+      return '<div class="mod"><h2>' + m.nev + "<span>" + pct(p, m, "l").p + "% leoktatva · " + pct(p, m, "v").p + "% vizsga</span></h2><table><thead><tr><th>Téma</th><th>Leoktattam</th><th>Vizsgázott</th><th>Megjegyzés</th></tr></thead><tbody>" + rows + "</tbody></table></div>";
+    }).join("");
+  }
+  function save() {
+    clearTimeout(T);
+    T = setTimeout(function () {
+      if (!FB) return;
+      say("Mentés…");
+      FB.Fs.setDoc(FB.Fs.doc(FB.db, "perf", "vj-haladas-v1", "pub", "lista"), { upd: new Date().toISOString(), people: DATA.people }).then(function () { say("Mentve ✓"); }, function (e) { say("Mentés sikertelen: " + e.message, true); });
+    }, 500);
+  }
+  document.addEventListener("change", function (ev) {
+    var t = ev.target, k = t.getAttribute && t.getAttribute("data-k"); if (!k) return;
+    var p = person(); if (!p) return; p.d = p.d || {}; var e = p.d[k] = p.d[k] || {}, f = t.getAttribute("data-f");
+    e[f] = f === "n" ? t.value : t.checked; if (f === "v" && t.checked) e.l = true;
+    var y = window.scrollY; draw(); window.scrollTo(0, y); save();
+  });
+  $("who").addEventListener("change", function () { cur = this.value; draw(); });
+  $("add").addEventListener("click", function () {
+    var n = $("nn").value.trim(); if (!n) return;
+    var p = { id: "p" + Date.now().toString(36), name: n, d: {} }; DATA.people.push(p); cur = p.id; $("nn").value = ""; draw(); save();
+  });
+  $("del").addEventListener("click", function () {
+    var p = person(); if (!p || !confirm(p.name + " törlése a haladás lapról? Nem vonható vissza.")) return;
+    DATA.people = DATA.people.filter(function (x) { return x !== p; }); cur = DATA.people.length ? DATA.people[0].id : ""; draw(); save();
+  });
+  (function w() {
+    if (!(window.CSK && window.CSK.ready)) return setTimeout(w, 120);
+    window.CSK.ready.then(function () {
+      var C = window.CSK, boss = C.isAdmin || C.role === "bl" || C.role === "gts";
+      if (!(C.isAdmin || (OPEN && C.role))) return;
+      EDIT = !!boss; ME = nrm(C.name);
+      document.getElementById("adm").hidden = !EDIT;
+      document.getElementById("lk").hidden = OPEN;
+      document.documentElement.classList.remove("pub");
+      FB = { db: window.CSK.db, Fs: window.CSK.Fs };
+      FB.Fs.getDoc(FB.Fs.doc(FB.db, "perf", "vj-haladas-v1", "pub", "lista")).then(function (s) {
+        if (s.exists()) DATA.people = s.data().people || [];
+        cur = vis().length ? vis()[0].id : ""; draw(); say("");
+      }, function (e) { say("Betöltés sikertelen: " + e.message, true); });
+    }, function () {});
+  })();
+</script>
+<script src="anim.js?v=56" defer></script>
+</body>
+</html>
