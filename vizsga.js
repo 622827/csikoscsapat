@@ -19,6 +19,17 @@
     { t: "Tőkepiaci képzések", c: "#3fa9ab", r: [
       ["2026.11.16–11.18", "2026.12.07", "online", "2026.11.18"] ] }
   ];
+  // Ki mikor megy képzésre / vizsgázik (csak név és időpont; k = képzés kezdete–vége, v = [vizsga napja, típusa]). Új sor = új munkatárs; a kabala a mascot.js-ben van.
+  var PPL = [
+    { n: "Baki-Szilágyi Georgina", k: "2027.01.11–01.13", v: ["2027.02.22", "online"] },
+    { n: "Adorjáni-Vas Marietta", v: ["2027.01.28", "tantermi"] }
+  ];
+  function who(f) { return PPL.filter(f); }
+  function mas(td, list) {
+    list.forEach(function (p) { var m = e("span", "vkm"); m.setAttribute("data-n", p.n); m.setAttribute("data-w", p.n); m.tabIndex = 0; m.setAttribute("aria-label", p.n); td.appendChild(m); });
+  }
+  function fillM() { if (!window.cskMascot) return; document.querySelectorAll(".vkm[data-w]").forEach(function (m) { if (!m.firstChild) m.innerHTML = window.cskMascot("", m.getAttribute("data-w")); }); }
+  if (!window.cskMascot) { var ms = document.createElement("script"); ms.src = "mascot.js?v=3"; ms.onload = fillM; document.head.appendChild(ms); }
   var TANT = ["2026.11.19", "2026.12.10", "2027.01.21", "2027.01.28", "2027.02.11"], ONL = ["2026.11.16", "2026.12.07", "2027.01.25", "2027.02.22"], VC = "#8a5cc2";
   function d(s) { var p = s.slice(0, 10).split("."); return new Date(+p[0], +p[1] - 1, +p[2], 23, 59); }
   function endOf(s) { var m = s.match(/(\d{4})\.(\d{2})\.(\d{2})–(\d{2})\.(\d{2})/); if (!m) return d(s); var y = +m[1]; if (+m[4] < +m[2]) y++; return new Date(y, +m[4] - 1, +m[5], 23, 59); }
@@ -42,6 +53,9 @@
     ".zm.vk .panel.vkp{position:fixed;left:8px!important;right:8px!important;top:64px;width:auto!important}" +
     ".vkp td,.vkp th{padding-left:7px;padding-right:7px}.vkp table{font-size:.8rem}.vkp .hl{display:none}.vkp .hs{display:inline}" +
     ".vkp .nb{font-size:0;padding:0;width:8px;height:8px;margin-left:5px;vertical-align:1px}.vkp .tag{font-size:.66rem;padding:1px 5px;margin-left:4px}.vkp .vkh{font-size:.92rem;padding:8px 10px}}";
+  css += ".vkp .vkm{display:inline-block;position:relative;vertical-align:middle;margin:-10px 0 -10px 8px;cursor:default;outline:0}" +
+    ".vkp .vkm .mc{width:28px;margin:0}.vkp .vkm .mc svg{width:28px;height:34px}" +
+    ".vkp .vkm:hover::after,.vkp .vkm:focus::after{content:attr(data-n);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:2px;background:#001f3d;color:#fff;border:1px solid #6699cc;padding:3px 9px;border-radius:8px;font-size:.75rem;font-weight:700;white-space:nowrap;z-index:9;pointer-events:none}";
   document.head.appendChild(e("style", "", css));
   var wrap = e("div", "zm dv vk"), btn = e("button"), panel = e("div", "panel vkp");
   btn.type = "button"; btn.setAttribute("aria-expanded", "false"); btn.setAttribute("aria-haspopup", "true");
@@ -56,8 +70,11 @@
     k.r.forEach(function (r) {
       var tr = e("tr"), past = endOf(r[0]) < now;
       var c1 = e("td", "", r[0]); if (!past && !next) { c1.appendChild(e("span", "nb", "következő")); }
+      mas(c1, who(function (p) { return p.k === r[0]; }));
       var c2 = e("td", "", r[1]); c2.appendChild(tag(r[2]));
-      if (r[4]) { c2.appendChild(e("br")); c2.appendChild(document.createTextNode(r[4][0])); c2.appendChild(tag(r[4][1])); }
+      function onEx(x) { return who(function (p) { return p.v && p.v[0] === x[0] && p.v[1] === x[1] && (!p.k || p.k === r[0]); }); }
+      mas(c2, onEx([r[1], r[2]]));
+      if (r[4]) { c2.appendChild(e("br")); c2.appendChild(document.createTextNode(r[4][0])); c2.appendChild(tag(r[4][1])); mas(c2, onEx(r[4])); }
       var c3 = e("td", "", r[3]);
       tr.appendChild(c1); tr.appendChild(c2); tr.appendChild(c3);
       if (past) tr.className = "past"; else if (!next) { tr.className = "next"; next = true; }
@@ -69,7 +86,7 @@
   [["Tantermi vizsga", TANT], ["Online vizsga", ONL]].forEach(function (col) {
     var tb = e("table"), th = e("thead"), hr = e("tr"); hr.appendChild(e("th", "", col[0])); th.appendChild(hr); tb.appendChild(th);
     var body = e("tbody"), next = false;
-    col[1].forEach(function (v) { var tr = e("tr"), past = d(v) < now, td = e("td", "", v); if (!past && !next) td.appendChild(e("span", "nb", "következő")); tr.appendChild(td); if (past) tr.className = "past"; else if (!next) { tr.className = "next"; next = true; } body.appendChild(tr); });
+    col[1].forEach(function (v) { var tr = e("tr"), past = d(v) < now, td = e("td", "", v); mas(td, who(function (p) { return p.v && p.v[0] === v && (col[0] === "Tantermi vizsga") === (p.v[1] === "tantermi"); })); if (!past && !next) td.appendChild(e("span", "nb", "következő")); tr.appendChild(td); if (past) tr.className = "past"; else if (!next) { tr.className = "next"; next = true; } body.appendChild(tr); });
     tb.appendChild(body); two.appendChild(tb);
   });
   vb.appendChild(two);
@@ -77,6 +94,7 @@
   wrap.appendChild(btn); wrap.appendChild(panel);
   var hl = null; host.querySelectorAll(".zm.dv").forEach(function (z) { if (!hl && /Hasznos linkek/.test(z.textContent)) hl = z; });
   if (hl) host.insertBefore(wrap, hl); else { var z = host.querySelector(".zm"); if (z) host.insertBefore(wrap, z); else host.appendChild(wrap); }
+  fillM();
   function set(open) { panel.hidden = !open; btn.setAttribute("aria-expanded", open ? "true" : "false"); }
   btn.addEventListener("click", function (ev) { ev.stopPropagation(); set(panel.hidden); });
   document.addEventListener("click", function (ev) { if (!wrap.contains(ev.target)) set(false); });
