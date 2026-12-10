@@ -53,8 +53,9 @@
     ".zm.vk .panel.vkp{position:fixed;left:8px!important;right:8px!important;top:64px;width:auto!important}" +
     ".vkp td,.vkp th{padding-left:7px;padding-right:7px}.vkp table{font-size:.8rem}.vkp .hl{display:none}.vkp .hs{display:inline}" +
     ".vkp .nb{font-size:0;padding:0;width:8px;height:8px;margin-left:5px;vertical-align:1px}.vkp .tag{font-size:.66rem;padding:1px 5px;margin-left:4px}.vkp .vkh{font-size:.92rem;padding:8px 10px}}";
-  css += ".vkp .vkm{display:inline-block;position:relative;vertical-align:middle;margin:-10px 0 -10px 8px;cursor:default;outline:0}" +
-    ".vkp .vkm .mc{width:28px;margin:0}.vkp .vkm .mc svg{width:28px;height:34px}" +
+  css += ".vkp .vkl{display:flex;align-items:center;gap:6px;white-space:nowrap}.vkp .vkl .tag,.vkp .vkl .nb{margin-left:0}" +
+    ".vkp .vkm{display:block;flex:none;position:relative;width:28px;height:34px;margin:-3px 0 -3px 2px;cursor:default;outline:0}" +
+    ".vkp .vkm .mc{display:block;width:28px;margin:0}.vkp .vkm .mc svg{width:28px;height:34px}" +
     ".vkp .vkm:hover::after,.vkp .vkm:focus::after{content:attr(data-n);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:2px;background:#001f3d;color:#fff;border:1px solid #6699cc;padding:3px 9px;border-radius:8px;font-size:.75rem;font-weight:700;white-space:nowrap;z-index:9;pointer-events:none}";
   document.head.appendChild(e("style", "", css));
   var wrap = e("div", "zm dv vk"), btn = e("button"), panel = e("div", "panel vkp");
@@ -69,12 +70,13 @@
     var th = e("thead"); th.appendChild(hr); tb.appendChild(th); var body = e("tbody");
     k.r.forEach(function (r) {
       var tr = e("tr"), past = endOf(r[0]) < now;
-      var c1 = e("td", "", r[0]); if (!past && !next) { c1.appendChild(e("span", "nb", "következő")); }
-      mas(c1, who(function (p) { return p.k === r[0]; }));
-      var c2 = e("td", "", r[1]); c2.appendChild(tag(r[2]));
+      var c1 = e("td"), l1 = e("div", "vkl", r[0]); c1.appendChild(l1);
+      if (!past && !next) { l1.appendChild(e("span", "nb", "következő")); }
+      mas(l1, who(function (p) { return p.k === r[0]; }));
+      var c2 = e("td"), l2 = e("div", "vkl", r[1]); c2.appendChild(l2); l2.appendChild(tag(r[2]));
       function onEx(x) { return who(function (p) { return p.v && p.v[0] === x[0] && p.v[1] === x[1] && (!p.k || p.k === r[0]); }); }
-      mas(c2, onEx([r[1], r[2]]));
-      if (r[4]) { c2.appendChild(e("br")); c2.appendChild(document.createTextNode(r[4][0])); c2.appendChild(tag(r[4][1])); mas(c2, onEx(r[4])); }
+      mas(l2, onEx([r[1], r[2]]));
+      if (r[4]) { var l3 = e("div", "vkl", r[4][0]); l3.appendChild(tag(r[4][1])); mas(l3, onEx(r[4])); c2.appendChild(l3); }
       var c3 = e("td", "", r[3]);
       tr.appendChild(c1); tr.appendChild(c2); tr.appendChild(c3);
       if (past) tr.className = "past"; else if (!next) { tr.className = "next"; next = true; }
@@ -86,7 +88,7 @@
   [["Tantermi vizsga", TANT], ["Online vizsga", ONL]].forEach(function (col) {
     var tb = e("table"), th = e("thead"), hr = e("tr"); hr.appendChild(e("th", "", col[0])); th.appendChild(hr); tb.appendChild(th);
     var body = e("tbody"), next = false;
-    col[1].forEach(function (v) { var tr = e("tr"), past = d(v) < now, td = e("td", "", v); mas(td, who(function (p) { return p.v && p.v[0] === v && (col[0] === "Tantermi vizsga") === (p.v[1] === "tantermi"); })); if (!past && !next) td.appendChild(e("span", "nb", "következő")); tr.appendChild(td); if (past) tr.className = "past"; else if (!next) { tr.className = "next"; next = true; } body.appendChild(tr); });
+    col[1].forEach(function (v) { var tr = e("tr"), past = d(v) < now, td = e("td"), ln = e("div", "vkl", v); td.appendChild(ln); mas(ln, who(function (p) { return p.v && p.v[0] === v && (col[0] === "Tantermi vizsga") === (p.v[1] === "tantermi"); })); if (!past && !next) ln.appendChild(e("span", "nb", "következő")); tr.appendChild(td); if (past) tr.className = "past"; else if (!next) { tr.className = "next"; next = true; } body.appendChild(tr); });
     tb.appendChild(body); two.appendChild(tb);
   });
   vb.appendChild(two);
