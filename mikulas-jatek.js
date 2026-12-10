@@ -6,7 +6,7 @@
   "use strict";
   const ADMIN = !!window.MK_ADMIN;
   const DEMO = /[?&]demo=1\b/.test(location.search);
-  const GOAL = 50, KEY = 25, COLS = 9;
+  const GOAL = 50, KEY = 25, COLS = 9, BOOST_GAP = 12, BOOST = 2;
   const V = "https://www.gstatic.com/firebasejs/10.14.1/";
 
   /* ---------- A pálya (mindkét csapatnál ugyanaz, hogy igazságos legyen) ---------- */
@@ -50,7 +50,8 @@
     const t = e.t, o = 1 - t, from = st.pos[t];
     const res = { id: e.id, t, r: e.r, n: e.n || "", b: !!e.b, real: !!e.real, from, path: [], stop: false, land: from, f: null, jump: null, trap: null, candy: null, again: false, win: false, keyNew: false, skip: false };
     if (st.win >= 0) { res.skip = true; return res; }
-    let to = from + e.r;
+    const boost = st.pos[o] - from >= BOOST_GAP ? BOOST : 0; res.boost = boost;
+    let to = from + e.r + boost;
     if (!st.key[t] && from < KEY && to > KEY) { to = KEY; res.stop = true; }
     if (to > GOAL) to = GOAL;
     for (let i = from + 1; i <= to; i++) res.path.push(i);
@@ -132,6 +133,76 @@
     fanfare() { [[523, 0], [659, .15], [784, .3], [1046, .45], [784, .7], [1046, .85]].forEach(([f, a]) => this.tone(f, a > .8 ? .9 : .2, "square", .08, a)); }
   };
 
+
+  /* ---------- Háttérzene: 8-bites karácsonyi egyveleg (közkincs dallamok, a böngésző szintetizálja) ---------- */
+  const MUS = (() => {
+    const N = { C: 0, "C#": 1, D: 2, "D#": 3, E: 4, F: 5, "F#": 6, G: 7, "G#": 8, A: 9, B: 10 };
+    const hz = n => { const m = /^([A-G]#?)(\d)$/.exec(n); return 440 * Math.pow(2, (N[m[1]] + 12 * (+m[2] + 1) - 69) / 12); };
+    const seq = str => str.trim().split(/\s+/).map(x => { const [n, d] = x.split(":"); return [n === "-" ? null : hz(n), +d]; });
+    // dallam (hang:ütem) és basszus (hang:ütem)
+    const SONGS = [
+      { // Jingle Bells (1857)
+        mel: seq(`E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 E5:1 D5:1 D5:1 E5:1 D5:2 G5:2
+          E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1 F5:1 F5:1 E5:1 E5:1 E5:.5 E5:.5 G5:1 G5:1 F5:1 D5:1 C5:4`),
+        bass: "C C C C F C D G C C C C F C G C", beats: 4 },
+      { // We Wish You a Merry Christmas (hagyományos)
+        mel: seq(`D5:1 G5:1 G5:.5 A5:.5 G5:.5 F#5:.5 E5:1 E5:1 E5:1 A5:1 A5:.5 B5:.5 A5:.5 G5:.5 F#5:1 D5:1 D5:1 B5:1 B5:.5 C6:.5 B5:.5 A5:.5 G5:1 E5:1 D5:.5 D5:.5 E5:1 A5:1 F#5:1 G5:2`),
+        bass: "G C A D E C D G", beats: 3, pick: 1 },
+      { // Deck the Halls (hagyományos)
+        mel: seq(`G5:1.5 F5:.5 E5:1 D5:1 C5:1 D5:1 E5:1 C5:1 D5:.5 E5:.5 F5:.5 D5:.5 E5:1.5 D5:.5 C5:1 B4:1 C5:2
+          G5:1.5 F5:.5 E5:1 D5:1 C5:1 D5:1 E5:1 C5:1 D5:.5 E5:.5 F5:.5 D5:.5 E5:1.5 D5:.5 C5:1 B4:1 C5:2`),
+        bass: "C C G C C C G C", beats: 4 }
+    ];
+    const BR = { C: "C3", D: "D3", E: "E3", F: "F3", G: "G2", A: "A2", B: "B2" };
+    let ctx = null, out = null, timer = null, on = false, song = 0, ni = 0, nextT = 0, bi = 0, bassT = 0, beatT = 0, songStart = 0;
+    let tempoFn = () => 1;
+    function voice(f, t, d, type, vol) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+      g.gain.setValueAtTime(vol, t + Math.max(0.02, d * 0.7)); g.gain.exponentialRampToValueAtTime(0.0001, t + d * 0.95);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + d);
+    }
+    function bell(t) { // csilingelő ütem
+      const n = Math.floor(ctx.sampleRate * 0.06), b = ctx.createBuffer(1, n, ctx.sampleRate), c = b.getChannelData(0);
+      for (let i = 0; i < n; i++) c[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = "highpass"; f.frequency.value = 6000; g.gain.value = 0.5;
+      s.buffer = b; s.connect(f); f.connect(g); g.connect(out); s.start(t);
+    }
+    function startSong(t) { const S = SONGS[song]; ni = 0; bi = 0; nextT = t; songStart = t; bassT = t + (S.pick || 0) * beatLen(); beatT = t; }
+    const beatLen = () => 60 / (138 * tempoFn());
+    function pump() {
+      if (!on) return;
+      const ahead = ctx.currentTime + 0.25, S = SONGS[song], bl = beatLen(), bars = S.bass.split(" ");
+      while (nextT < ahead) {
+        if (ni >= S.mel.length) { song = (song + 1) % SONGS.length; startSong(nextT + bl); return pump(); }
+        const [f, d] = S.mel[ni++], dur = d * bl;
+        if (f) { voice(f, nextT, dur, "square", 0.05); voice(f * 2, nextT, Math.min(dur, bl * .5), "triangle", 0.02); }
+        nextT += dur;
+      }
+      while (bassT < ahead && bi < bars.length * S.beats) {
+        const root = hz(BR[bars[Math.floor(bi / S.beats)]]), up = bi % 2 ? 2 : 1;
+        voice(root * up, bassT, bl * 0.9, "triangle", 0.09);
+        bassT += bl; bi++;
+      }
+      while (beatT < ahead && beatT < nextT) { bell(beatT); beatT += bl; }
+    }
+    return {
+      get on() { return on; },
+      setTempo(fn) { tempoFn = fn; },
+      start() {
+        try {
+          SND.init(); ctx = SND.ctx; if (!ctx) return;
+          if (!out) { out = ctx.createGain(); out.gain.value = 0.55; out.connect(ctx.destination); }
+          out.gain.setTargetAtTime(0.55, ctx.currentTime, 0.1);
+          on = true; startSong(ctx.currentTime + 0.1); clearInterval(timer); timer = setInterval(pump, 90); pump();
+        } catch (e) { console.warn(e); }
+      },
+      stop() { on = false; clearInterval(timer); if (out && ctx) out.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.05); setTimeout(() => { if (!on && out) { out.disconnect(); out = null; } }, 300); },
+      duck(v) { if (out && ctx && on) out.gain.setTargetAtTime(v ? 0.2 : 0.55, ctx.currentTime, 0.08); }
+    };
+  })();
+
   /* ---------- Stílus ---------- */
   const CSS = `
   :root{--night:#061428;--night2:#0b2345;--ink:#eaf2ff;--mut:#9fb6d6;--red:#d6243f;--red2:#ff6b81;--green:#1fa356;--green2:#6be39a;--gold:#f7c948;--snow:#f4f8ff;--card:rgba(13,35,70,.82);--line:rgba(255,255,255,.12)}
@@ -140,9 +211,9 @@
   body.tv{overflow:hidden}
   #mk-snow{position:fixed;inset:0;pointer-events:none;z-index:0}
   #mk-fx{position:fixed;inset:0;pointer-events:none;z-index:60}
-  .mk{position:relative;z-index:1;display:flex;flex-direction:column;min-height:100vh}
+  .mk{position:relative;display:flex;flex-direction:column;min-height:100vh}
   body.tv .mk{height:100vh}
-  .mk-head{display:flex;align-items:center;gap:14px;padding:10px 18px;flex-wrap:wrap}
+  .mk-head{display:flex;align-items:center;gap:14px;padding:10px 18px;flex-wrap:wrap;position:relative;z-index:45}
   .mk-title{font-family:"Mountains of Christmas","Instrument Sans",cursive;font-weight:700;font-size:clamp(26px,3.4vw,54px);line-height:1;letter-spacing:.5px;text-shadow:0 3px 0 rgba(0,0,0,.35);margin:0;white-space:nowrap}
   .mk-title b{color:var(--gold)}
   .mk-sp{flex:1}
@@ -337,7 +408,8 @@
         <span class="mk-sp"></span>
         <span class="mk-live" id="mk-live"><i></i><span>kapcsolódás…</span></span>
         <div class="mk-timer" id="mk-timer">60:00<small>hátralévő idő</small></div>
-        <button class="mk-ib" id="mk-snd" type="button" title="Hang be/ki">🔇 Hang</button>
+        <button class="mk-ib" id="mk-mus" type="button" title="Karácsonyi zene be/ki">🎵 Zene</button>
+        <button class="mk-ib" id="mk-snd" type="button" title="Hanghatások be/ki">🔇 Hang</button>
         <button class="mk-ib" id="mk-fs" type="button" title="Teljes képernyő (TV)">⛶</button>
       </header>
       ${ADMIN ? `<section class="mk-ctrl" id="mk-ctrl"></section>` : ""}
@@ -372,18 +444,24 @@
         <div><b>🍬</b>Szaloncukor-mezők: néha a dobó kap, néha az egész csapat, néha mindenki.</div>
         <div><b>🦌</b>Rénszarvas = előreugrás, <b>🌨️</b> hóvihar = visszacsúszás.</div>
         <div><b>🪤</b>Csapda: a másik csapat csúszik vissza. <b>🎲</b> Ráadás: még egy dobás.</div>
+        <div><b>💨</b>Hátszél: aki legalább ${BOOST_GAP} mezővel le van maradva, minden dobásához +${BOOST} mezőt kap.</div>
       </div>
       <div class="mk-wait" id="mk-wait">A játék hamarosan indul…</div>
     </div></div>
     <div class="mk-ov" id="mk-end"><div class="mk-ovc" id="mk-endc"></div></div>
     <div id="mk-toast"></div>`);
     $("#mk-snd").onclick = () => { SND.on = !SND.on; SND.init(); try { localStorage.setItem("mk_snd", SND.on ? "1" : "0"); } catch (e) {} sndBtn(); if (SND.on) SND.bell(); wake(); };
+    $("#mk-mus").onclick = () => { if (MUS.on) MUS.stop(); else { MUS.start(); wake(); } try { localStorage.setItem("mk_mus", MUS.on ? "1" : "0"); } catch (e) {} musBtn(); };
+    MUS.setTempo(() => { if (!S || !S.timer || !S.timer.start || S.timer.paused) return 1; const tl = timeLeft(S, Date.now()); return tl <= 120000 ? 1.45 : tl <= 300000 ? 1.2 : 1; });
+    try { if (localStorage.getItem("mk_mus") === "1" && !ADMIN) document.addEventListener("pointerdown", () => { if (!MUS.on) { MUS.start(); musBtn(); } }, { once: true }); } catch (e) {}
+    musBtn();
     $("#mk-fs").onclick = () => { const d = document; if (!d.fullscreenElement) (d.documentElement.requestFullscreen || function () {}).call(d.documentElement); else d.exitFullscreen(); SND.init(); wake(); };
     try { if (localStorage.getItem("mk_snd") === "1" && !ADMIN) { SND.on = true; document.addEventListener("pointerdown", () => SND.init(), { once: true }); } } catch (e) {}
     sndBtn();
     snow();
     setInterval(tickTimer, 500);
   }
+  function musBtn() { const b = $("#mk-mus"); b.textContent = MUS.on ? "🎵 Zene: be" : "🎵 Zene"; b.style.borderColor = MUS.on ? "var(--gold)" : ""; }
   function sndBtn() { $("#mk-snd").textContent = SND.on ? "🔊 Hang" : "🔇 Hang"; }
   let wl = null; function wake() { try { if (!wl && navigator.wakeLock) navigator.wakeLock.request("screen").then(w => { wl = w; w.addEventListener("release", () => { wl = null; }); }).catch(() => {}); } catch (e) {} }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && (SND.on || document.fullscreenElement)) wake(); });
@@ -442,8 +520,8 @@
     const p = $("#mk-pop");
     const id = (pop.n = (pop.n || 0) + 1);
     p.className = cls || ""; p.innerHTML = `<div class="ic">${ic}</div><h2>${esc(title)}</h2><p>${esc(text)}</p>${who ? `<div class="who">${esc(who)}</div>` : ""}`;
-    void p.offsetWidth; p.classList.add("on");
-    return sleep(ms || 2800).then(() => { if (pop.n === id) p.classList.remove("on"); return sleep(300); });
+    void p.offsetWidth; p.classList.add("on"); MUS.duck(true);
+    return sleep(ms || 2800).then(() => { if (pop.n === id) { p.classList.remove("on"); MUS.duck(false); } return sleep(300); });
   }
 
   async function animate(e) {
@@ -452,6 +530,7 @@
     const t = res.t, cls = TEAM[t].cls, nm = res.n || "A dobó";
     $("#mk-board").classList.toggle("act0", t === 0); $("#mk-board").classList.toggle("act1", t === 1);
     await rollDice(res.r, res.n || (res.b ? "Ráadás dobás" : "Dobás"), t, res.real);
+    if (res.boost) { SND.up(); await pop("💨", "Hátszél! +" + res.boost + " mező", "Aki legalább " + BOOST_GAP + " mezővel le van maradva, minden dobásához +" + res.boost + " mezőt kap.", res.r + " + " + res.boost + " = " + (res.r + res.boost) + " lépés", cls, 1900); }
     for (const i of res.path) { SND.tick(); await hop(t, i, 300, 26); }
     if (res.stop) await pop("✋", "Állj! Kötelező megálló", TEAM[t].keyT, "", cls, 1700);
     const f = fieldOf(res.f, t);
@@ -517,13 +596,13 @@
     const last = res.filter(r => !r.skip).slice(-1)[0];
     if (last) {
       const f = fieldOf(last.f, last.t), quiet = f.k === "key" && !last.keyNew;
-      $("#mk-last").innerHTML = `<span class="big">${f.ic || "🎲"}</span><div class="txt"><b style="color:${last.t ? "var(--green2)" : "var(--red2)"}">${esc(last.n || "Névtelen")} · ${last.r}${last.real ? " (igazi kocka)" : ""}</b>${esc(S.names[last.t])}: ${last.from} → ${last.jump != null ? last.jump : last.land}${f.t && f.k !== "start" && !quiet ? "<br>" + esc(f.t) : ""}</div>`;
+      $("#mk-last").innerHTML = `<span class="big">${f.ic || "🎲"}</span><div class="txt"><b style="color:${last.t ? "var(--green2)" : "var(--red2)"}">${esc(last.n || "Névtelen")} · ${last.r}${last.boost ? " +" + last.boost + " hátszél" : ""}${last.real ? " (igazi kocka)" : ""}</b>${esc(S.names[last.t])}: ${last.from} → ${last.jump != null ? last.jump : last.land}${f.t && f.k !== "start" && !quiet ? "<br>" + esc(f.t) : ""}</div>`;
     } else $("#mk-last").innerHTML = `<span class="mk-empty">Még nem dobott senki.</span>`;
     $("#mk-score").innerHTML = [0, 1].map(t => `<div class="${TEAM[t].cls}"><b>${s.idop[t]}</b><small>${esc(S.names[t])}</small></div>`).join("");
     $("#mk-top").innerHTML = s.list.length ? `<table>${s.list.slice(0, 15).map((p, i) => `<tr class="${TEAM[p.t].cls}"><td class="md">${["🥇", "🥈", "🥉"][i] || (i + 1) + "."}</td><td>${esc(p.n)}</td><td class="n">${p.idop} 📞</td><td class="n">${p.cukor} 🍬</td></tr>`).join("")}</table>` : `<span class="mk-empty">Az első lekötött időpont után itt jelennek meg a nevek.</span>`;
     $("#mk-log").innerHTML = res.slice().reverse().filter(r => !r.skip).map(r => {
       const f = fieldOf(r.f, r.t), end = r.jump != null ? r.jump : r.land;
-      return `<div><b style="color:${r.t ? "var(--green2)" : "var(--red2)"}">${esc(r.n || "Névtelen")}</b>${r.b ? " (ráadás)" : ""}: 🎲${r.r}${r.real ? "*" : ""} · ${r.from}→${end}${f.t && f.k !== "start" ? " · " + esc(f.t) : ""}</div>`;
+      return `<div><b style="color:${r.t ? "var(--green2)" : "var(--red2)"}">${esc(r.n || "Névtelen")}</b>${r.b ? " (ráadás)" : ""}: 🎲${r.r}${r.real ? "*" : ""}${r.boost ? "+" + r.boost + "💨" : ""} · ${r.from}→${end}${f.t && f.k !== "start" ? " · " + esc(f.t) : ""}</div>`;
     }).join("") || `<span class="mk-empty">–</span>`;
   }
 
