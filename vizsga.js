@@ -30,7 +30,6 @@
   }
   function fillM() { if (!window.cskMascot) return; document.querySelectorAll(".vkm[data-w]").forEach(function (m) { if (!m.firstChild) m.innerHTML = window.cskMascot("", m.getAttribute("data-w")); }); }
   if (!window.cskMascot) { var ms = document.createElement("script"); ms.src = "mascot.js?v=3"; ms.onload = fillM; document.head.appendChild(ms); }
-  var TANT = ["2026.11.19", "2026.12.10", "2027.01.21", "2027.01.28", "2027.02.11"], ONL = ["2026.11.16", "2026.12.07", "2027.01.25", "2027.02.22"], VC = "#8a5cc2";
   function d(s) { var p = s.slice(0, 10).split("."); return new Date(+p[0], +p[1] - 1, +p[2], 23, 59); }
   function endOf(s) { var m = s.match(/(\d{4})\.(\d{2})\.(\d{2})–(\d{2})\.(\d{2})/); if (!m) return d(s); var y = +m[1]; if (+m[4] < +m[2]) y++; return new Date(y, +m[4] - 1, +m[5], 23, 59); }
   function md(s) { return s.slice(5).replace(/^0/, "").replace(".0", ".").replace(/\.$/, ""); } // 2026.11.04 -> 11.4
@@ -84,14 +83,6 @@
     });
     tb.appendChild(body); b.appendChild(tb);
   });
-  var vb = block("Vizsganapok – 2026 vége, 2027 eleje", VC), two = e("div", "two");
-  [["Tantermi vizsga", TANT], ["Online vizsga", ONL]].forEach(function (col) {
-    var tb = e("table"), th = e("thead"), hr = e("tr"); hr.appendChild(e("th", "", col[0])); th.appendChild(hr); tb.appendChild(th);
-    var body = e("tbody"), next = false;
-    col[1].forEach(function (v) { var tr = e("tr"), past = d(v) < now, td = e("td"), ln = e("div", "vkl", v); td.appendChild(ln); mas(ln, who(function (p) { return p.v && p.v[0] === v && (col[0] === "Tantermi vizsga") === (p.v[1] === "tantermi"); })); if (!past && !next) ln.appendChild(e("span", "nb", "következő")); tr.appendChild(td); if (past) tr.className = "past"; else if (!next) { tr.className = "next"; next = true; } body.appendChild(tr); });
-    tb.appendChild(body); two.appendChild(tb);
-  });
-  vb.appendChild(two);
   panel.appendChild(e("p", "vkn", "A halványak már lezajlottak, a kiemelt a következő. Forrás: OVB képzési naptár."));
   wrap.appendChild(btn); wrap.appendChild(panel);
   var hl = null; host.querySelectorAll(".zm.dv").forEach(function (z) { if (!hl && /Hasznos linkek/.test(z.textContent)) hl = z; });
