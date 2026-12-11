@@ -63,6 +63,11 @@
       inner: "<path d='M33.5 63L40 75L46.5 63Z' fill='#f4d5c0'/><path d='M32 62L38 75L30 69Z' fill='#4b4a68'/><path d='M48 62L42 75L50 69Z' fill='#4b4a68'/><path d='M34 65Q40 80 46 65' stroke='#e8c46a' stroke-width='1' fill='none'/><circle cx='40' cy='76' r='1.5' fill='#e8c46a'/>",
       hair: "<path d='M23.5 42C22 23 32 13.5 42 13.5C53 13.5 58.5 24 56.5 42C54.5 34 51 27.5 45 24C38 27 29.5 30 23.5 42Z' fill='#5b2630'/><path d='M32 19C37 14.5 46 14.5 52 20' stroke='#7e3a46' stroke-width='1.6' fill='none' stroke-linecap='round'/>",
       face: "<path d='M30.5 38.8Q34 37 37.5 38.4' stroke='#3d1a20' stroke-width='1.2' fill='none' stroke-linecap='round'/><path d='M49.5 38.8Q46 37 42.5 38.4' stroke='#3d1a20' stroke-width='1.2' fill='none' stroke-linecap='round'/>" },
+    "Ónodi Virág": { sk: "#f6d3b8", body: "#2b3047",
+      back: "<path d='M49 13C66 14 76 34 72 58C71 70 68 82 63 90C61 78 62 66 60 52C58 36 52 25 44 18Z' fill='#e6cd92'/><path d='M60 30C68 40 69 58 66 76' stroke='#f4e3b0' stroke-width='1.6' fill='none' stroke-linecap='round'/>",
+      inner: "<path d='M31 62L40 79L49 62Z' fill='#17171c'/><path d='M31 62L38 79L26 71Z' fill='#222840'/><path d='M49 62L42 79L54 71Z' fill='#222840'/>",
+      hair: "<path d='M24.5 40C23 22 32 13.5 41 13.5C52 13.5 58 23 55.5 40C53 31.5 48 24.5 40 24.5C33 24.5 28 30 24.5 40Z' fill='#e6cd92'/><path d='M27 31C31 24 38 22 46 23C51 24 54 28 55 33' stroke='#9a7646' stroke-width='1.5' fill='none' stroke-linecap='round' opacity='.75'/><path d='M30 18C35 14 45 14 51 19' stroke='#f4e3b0' stroke-width='1.4' fill='none' stroke-linecap='round'/><rect x='52' y='15' width='5' height='4' rx='1.5' fill='#17171c' transform='rotate(25 54 17)'/>",
+      face: "<path d='M29.5 37.2Q33.5 35.6 37.5 37' stroke='#a07a4e' stroke-width='1.2' fill='none' stroke-linecap='round'/><path d='M50.5 37.2Q46.5 35.6 42.5 37' stroke='#a07a4e' stroke-width='1.2' fill='none' stroke-linecap='round'/><path d='M27.5 39.2L38.6 40.4Q39.6 47.6 34 48.6Q28 48.6 27.5 43Z' fill='#cfe3f5' fill-opacity='.18' stroke='#17171c' stroke-width='1.7' stroke-linejoin='round'/><path d='M52.5 39.2L41.4 40.4Q40.4 47.6 46 48.6Q52 48.6 52.5 43Z' fill='#cfe3f5' fill-opacity='.18' stroke='#17171c' stroke-width='1.7' stroke-linejoin='round'/><path d='M39 42Q40 41 41 42' stroke='#17171c' stroke-width='1.3' fill='none'/><path d='M27.5 39.2L24.5 38M52.5 39.2L55.5 38' stroke='#17171c' stroke-width='1.4' stroke-linecap='round'/><circle cx='54.6' cy='52' r='2.4' fill='none' stroke='#e0b84a' stroke-width='1.1'/>" },
     "Babinka Pál": { lift: 7, sk: "#efbf9b", body: "#8fb4de",
       back: "",
       inner: "<path d='M34 63L40 74L46 63Z' fill='#efbf9b'/><path d='M32 62L38 74L30 68Z' fill='#a9c6e8'/><path d='M48 62L42 74L50 68Z' fill='#a9c6e8'/><path d='M40 74V96' stroke='#6e93bf' stroke-width='1' stroke-dasharray='2 3'/>",
@@ -70,6 +75,7 @@
       face: "<path d='M26.5 46Q27 59 40 61.5Q53 59 53.5 46Q47 54 40 54Q33 54 26.5 46Z' fill='#8a6a45' opacity='.42'/>" }
   };
   FIG["Szilágyi Georgina"] = FIG["Baki Georgina"] = FIG["Baki-Szilágyi Georgina Gyöngyi"] = FIG["Baki-Szilágyi Georgina"];
+  FIG["Onodi Virag"] = FIG["Ónodi Virág"];
   FIG["Vas Marietta"] = FIG["Vas Marcsi"] = FIG["Adorjáni Marietta"] = FIG["Adorjáni-Vas Marietta"];
   function mascot(a, who) {
     var F = FIG[who] || FIG["Gulyás Anna"];

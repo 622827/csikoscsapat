@@ -29,7 +29,7 @@
     list.forEach(function (p) { var m = e("span", "vkm" + (kt ? " kt" : "")); m.setAttribute("data-n", p.n); m.setAttribute("data-w", p.n); m.tabIndex = 0; m.setAttribute("aria-label", p.n); td.appendChild(m); });
   }
   function fillM() { if (!window.cskMascot) return; document.querySelectorAll(".vkm[data-w]").forEach(function (m) { if (!m.firstChild) m.innerHTML = window.cskMascot("", m.getAttribute("data-w")); }); }
-  if (!window.cskMascot) { var ms = document.createElement("script"); ms.src = "mascot.js?v=3"; ms.onload = fillM; document.head.appendChild(ms); }
+  if (!window.cskMascot) { var ms = document.createElement("script"); ms.src = "mascot.js?v=4"; ms.onload = fillM; document.head.appendChild(ms); }
   function d(s) { var p = s.slice(0, 10).split("."); return new Date(+p[0], +p[1] - 1, +p[2], 23, 59); }
   function endOf(s) { var m = s.match(/(\d{4})\.(\d{2})\.(\d{2})–(\d{2})\.(\d{2})/); if (!m) return d(s); var y = +m[1]; if (+m[4] < +m[2]) y++; return new Date(y, +m[4] - 1, +m[5], 23, 59); }
   function md(s) { return s.slice(5).replace(/^0/, "").replace(".0", ".").replace(/\.$/, ""); } // 2026.11.04 -> 11.4
