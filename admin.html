@@ -2319,7 +2319,8 @@
     var sub = bfMk("div", "vg-tabs"); sub.setAttribute("aria-label", "Befektetés kezelő modulok"); var sb = bfMk("button", "on", "Értékpapír"); sb.type = "button"; sub.appendChild(sb); box.appendChild(sub);   // a további modulok ide kerülnek
     var list = bfMk("div", "bf-list"); box.appendChild(list);
     var dirty = false, st = bfMk("span", "st", "");
-    function mark() { dirty = true; st.textContent = "Nincs mentve"; }
+    var ver = 0, tmr = 0, busy = false;
+    function mark() { dirty = true; ver++; st.textContent = "Mentés folyamatban…"; clearTimeout(tmr); tmr = setTimeout(function () { save(true); }, 1200); }
     function names() { var o = {}; BG.forEach(function (g) { g.tetelek.forEach(function (t) { if (t.tip === "Befizetés" && t.nev) o[t.nev] = 1; }); }); return Object.keys(o); }
     function draw(openIdx) {
       list.textContent = "";
@@ -2355,7 +2356,7 @@
         g.tetelek.forEach(addRow);
         var bar = bfMk("div", "ep-bar"), ad = bfMk("button", "s", "+ Új tétel"), rm = bfMk("button", "s", "Csoport törlése"); ad.type = rm.type = "button";
         ad.addEventListener("click", function () { g.tetelek.push({ tip: "Befizetés", nev: "", osszeg: "", datum: "", megj: "" }); mark(); draw(gi); });
-        rm.addEventListener("click", function () { if (confirm("Törlöd a(z) „" + g.nev + "” csoportot az összes tételével? (A mentésig még visszavonható: frissítsd az oldalt.)")) { BG.splice(gi, 1); mark(); draw(); } });
+        rm.addEventListener("click", function () { if (confirm("Törlöd a(z) „" + g.nev + "” csoportot az összes tételével?")) { BG.splice(gi, 1); mark(); draw(); } });
         bar.appendChild(ad); bar.appendChild(rm); det.appendChild(bar);
         var res = bfMk("div", "bf-res"); det.appendChild(res);
         function upd() {
@@ -2379,11 +2380,19 @@
     var dl0 = bfMk("datalist"); dl0.id = "bf-nevek"; box.appendChild(dl0);
     var bar = bfMk("div", "ep-bar"), nw = bfMk("button", "s", "+ Új befektetési csoport"), sv = bfMk("button", "", "Mentés"); nw.type = sv.type = "button";
     nw.addEventListener("click", function () { var n = prompt("A csoport neve:", BG.length ? "" : "Állampapír Erste"); n = n && n.trim(); if (!n) return; if (BG.some(function (g) { return g.nev.toLowerCase() === n.toLowerCase(); })) { alert("Ilyen nevű csoport már van."); return; } BG.push({ nev: n, tetelek: [{ tip: "Befizetés", nev: "", osszeg: "", datum: "", megj: "" }] }); mark(); draw(BG.length - 1); });
-    sv.addEventListener("click", function () {
+    function save(auto) {
+      clearTimeout(tmr);
+      if (busy) { tmr = setTimeout(function () { save(auto); }, 600); return; }
+      var v0 = ver;
       var out = BG.map(function (g) { return { nev: g.nev, tetelek: g.tetelek.filter(function (t) { return t.nev || num(t.osszeg) || t.megj; }).map(function (t) { return { tip: t.tip, nev: String(t.nev || "").trim(), osszeg: num(t.osszeg), datum: t.datum || "", megj: String(t.megj || "").trim(), kikre: t.tip === "Befizetés" ? [] : (t.kikre || []) }; }) }; });
-      sv.disabled = true; st.textContent = "Mentés…";
-      bfCall({ action: "befektetes_mentes", csoportok: out }).then(function (d) { BG = d.csoportok; dirty = false; st.textContent = "Elmentve ✓"; draw(); }).catch(function (e) { st.textContent = "Nem sikerült: " + e.message; }).then(function () { sv.disabled = false; });
-    });
+      busy = true; if (!auto) sv.disabled = true; st.textContent = "Mentés…";
+      bfCall({ action: "befektetes_mentes", csoportok: out }).then(function (d) {
+        if (v0 === ver) { dirty = false; st.textContent = "Elmentve ✓"; if (!auto) { BG = d.csoportok; draw(); } }
+        else st.textContent = "Mentés folyamatban…";
+      }).catch(function (e) { st.textContent = "Nem sikerült menteni: " + e.message + " – újrapróbálom"; tmr = setTimeout(function () { save(true); }, 5000); }).then(function () { busy = false; sv.disabled = false; });
+    }
+    sv.addEventListener("click", function () { save(false); });
+    window.addEventListener("beforeunload", function (e) { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
     var pw = bfMk("button", "s", "Külső oldal jelszava"); pw.type = "button"; pw.title = "A befektetesek.html oldal jelszava (amit a befektetők kapnak)";
     pw.addEventListener("click", function () {
       var v = prompt("Új jelszó a külső oldalhoz (" + new URL("befektetesek.html", location.href).href + "), legalább 6 karakter:"); if (!v) return;
