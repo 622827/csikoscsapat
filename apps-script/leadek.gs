@@ -30,6 +30,7 @@ function leadSzerepRaw_(em, tok) {
       if (f.asszisztens && f.asszisztens.booleanValue === true) szerepek.push("asszisztens");
       if (f.admin && f.admin.booleanValue === true) r.spec = true;
       szerepek.forEach(function (z) { if (LEAD_VEZETO.indexOf(z) >= 0 || z === "admin") r.spec = true; });
+      if (LEAD_SPEC.indexOf(r.nev) >= 0) r.spec = true;   // a specialisták (pl. Ónodi Virág) a teljes specialista nézetet látják
     }
   } catch (e) {}
   if (em === ADMIN_EMAIL) { r.ok = true; r.spec = true; r.nev = r.nev === em ? "Csikós Máté" : r.nev; }
