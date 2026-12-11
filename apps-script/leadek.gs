@@ -72,6 +72,7 @@ function leadUj_(em, szerep, b) {
     var sor = [id, datum, em, ado, o.ugyfel, o.telefon, o.leiras, o.specialista, o.tipus, o.kezelo, o.termek, o.jovedelem, LEAD_ALLAPOT[0], datum, "", ""];
     l.getRange(l.getLastRow() + 1, 1, 1, sor.length).setValues([sor]);
   } finally { lock.releaseLock(); }
+  leadUjLevel_(em, ado, id, datum, o);
   return { ok: true };
 }
 function leadAllapot_(szerep, b) {
@@ -154,6 +155,16 @@ function leadKezel_(b, em) {
 // Értesítő levél a lead adónak (a küldést a Flotta levelek szkript végzi, a Gmail-engedélye ott van).
 var LEAD_MAIL_URL = "https://script.google.com/macros/s/AKfycbwgPPXQi9t43uKHUxsw6hWcOYpc8nlBX-p7PCePyeHA0aAcKJ3DfJ3mweNDdjVXSsUOjA/exec";
 var LEAD_MAIL_TITOK = "";
+// Új lead: értesítő levél a kiválasztott specialistának (ha nem ő maga adta le).
+var LEAD_SPEC_EMAIL = { "Csikós Máté": "csikos.mate.ovb@gmail.com", "Gulyás Anna": "gulyas.anna.ovb@gmail.com", "Ónodi Virág": "onodi.virag.ovb@gmail.com", "Babinka Pál": "" };
+function leadUjLevel_(em, ado, id, datum, o) {
+  try {
+    var to = LEAD_SPEC_EMAIL[o.specialista] || ""; if (!to || to === em) return;
+    var jov = o.jovedelem ? Number(o.jovedelem).toLocaleString("hu-HU") + " Ft" : "-";
+    var szoveg = "Szia " + o.specialista.split(" ").pop() + "!\n\nÚj leadet rögzítettek neked.\n\n---- A lead adatai ----\nÜgyfél: " + o.ugyfel + "\nTelefon: " + (o.telefon || "-") + "\nLead típusa: " + o.tipus + "\nIgényelt termék: " + (o.termek || "-") + "\nÜgyfél jövedelme: " + jov + "\nÜgyfélkezelő: " + (o.kezelo || "-") + "\nLead adó: " + ado + "\nLeadás dátuma: " + datum + "\nLeírás: " + (o.leiras || "-") + "\n\nA leadet itt találod: https://csikoscsapat.hu/leadek.html";
+    UrlFetchApp.fetch(LEAD_MAIL_URL, { method: "post", contentType: "text/plain", payload: JSON.stringify({ leadmail: LEAD_MAIL_TITOK, to: to, subject: "Új lead – " + o.ugyfel, body: szoveg }), muteHttpExceptions: true });
+  } catch (e) {}
+}
 function leadLevel_(v, megj) {
   try {
     var o = leadSor_(v);
