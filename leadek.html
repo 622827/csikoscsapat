@@ -92,7 +92,7 @@
     <section class="card" id="formc">
       <button class="go" id="nb" type="button" aria-expanded="false" style="margin:0">＋ Új lead</button>
       <form id="f" autocomplete="off" hidden style="margin-top:14px"><div class="fg">
-        <label>Lead adó<input id="ado" maxlength="80" required></label>
+        <label>Lead adó<input id="ado" maxlength="80" required list="adonevek" autocomplete="off"></label><datalist id="adonevek"></datalist>
         <label>Ügyfél neve<input id="ugyfel" maxlength="120" required></label>
         <label>Telefonszáma<input id="telefon" type="tel" maxlength="40" required></label>
         <label>Specialista<select id="specialista"><option value="">Válassz…</option><option>Csikós Máté</option><option>Gulyás Anna</option><option>Babinka Pál</option></select></label>
@@ -167,9 +167,22 @@
     Array.prototype.forEach.call($("tb").querySelectorAll("tr"), function (tr) { if (tr.querySelector(".sa")) { stShow(tr); paint(tr.querySelector(".sa"), CST); paint(tr.querySelector(".sp"), CSP); } });
     if (tw) tw.scrollLeft = sx; window.scrollTo(0, y);
   }
+  /* Lead adó javaslatok: a regisztrált felhasználók nevei (ha a lista olvasható), a korábbi leadek adói és te magad */
+  var USERN = [];
+  function fillAdo() {
+    var set = {}, out = [];
+    USERN.concat(ME ? [ME] : [], ROWS.map(function (r) { return r.adoNev; })).forEach(function (n) { n = String(n || "").trim(); if (n && !set[n.toLowerCase()]) { set[n.toLowerCase()] = 1; out.push(n); } });
+    out.sort(function (p, q) { return p.localeCompare(q, "hu"); });
+    var dl = $("adonevek"); dl.textContent = "";
+    out.forEach(function (n) { var o = document.createElement("option"); o.value = n; dl.appendChild(o); });
+  }
+  function loadUsers() {
+    var c = window.CSK; if (!c || !c.Fs || !c.db) return;
+    try { c.Fs.getDocs(c.Fs.collection(c.db, "users")).then(function (snap) { USERN = snap.docs.map(function (d) { var u = d.data() || {}; return u.name || ""; }); fillAdo(); }).catch(function () {}); } catch (e) {}
+  }
   function load() {
     return call({ action: "leadek_lista" }).then(function (d) {
-      ROWS = d.sorok || []; SPEC = d.spec; ME = d.nev; if (!$("ado").value) $("ado").value = ME;
+      ROWS = d.sorok || []; SPEC = d.spec; ME = d.nev; if (!$("ado").value) $("ado").value = ME; fillAdo();
       $("who").textContent = d.nev + " · " + (SPEC ? "specialista nézet (minden lead)" : ROWS.some(function (r) { return r.sajat; }) ? "a saját és a hozzád rendelt leadek" : "lead adó nézet (a saját leadjeid)");
       $("lt").textContent = SPEC ? "Összes lead" : "Leadjeim"; $("filt").hidden = !SPEC;
       if (SPEC) {
@@ -232,7 +245,7 @@
     if (!(window.CSK && window.CSK.ready)) return setTimeout(w, 120);
     window.CSK.ready.then(function () {
       if (!window.CSK.user) return gate("A leadek megtekintéséhez jelentkezz be a csapat Google-fiókjával.");
-      load().catch(function (er) { gate(er.message); });
+      loadUsers(); load().catch(function (er) { gate(er.message); });
     }, function () { gate("Nem sikerült a belépés ellenőrzése."); });
   })();
 })();
