@@ -152,8 +152,8 @@
   VZ.waitCSK().then(function (C) {
     var Fs = C.Fs, db = C.db, A = $("vz-a"), P = $("vz-p"), S = $("vz-st");
     if (!C.user) {
-      P.textContent = "A vizsgát itt, az oldalon töltöd ki: lépj be a csapat Google-fiókjával, és a vizsga kezdetekor indítsd el.";
-      var b = document.createElement("button"); b.className = "vbtn"; b.textContent = "Belépés"; b.onclick = function () { C.signIn().then(function () { location.reload(); }); }; A.appendChild(b); return;
+      P.textContent = "A vizsgát itt, az oldalon töltöd ki. A vizsga még nem indítható: lépj be a csapat Google-fiókjával, és december 18-án 14:30-kor indítsd el.";
+      var b = document.createElement("button"); b.className = "vbtn"; b.textContent = "Belépés"; b.onclick = function () { C.signIn().then(function () { location.reload(); }); }; A.appendChild(b); A.appendChild(btn("Vizsga indítása", "vizsga-kitoltes.html", true)); return;
     }
     var meta = null, sub = null, r = null;
     function draw() {
@@ -165,7 +165,7 @@
         if (sub) { P.textContent = "Elkezdted a vizsgát – folytasd, az óra közben is jár."; A.insertBefore(btn("Vizsga folytatása", "vizsga-kitoltes.html"), A.firstChild); }
         else { P.textContent = "A vizsga elkezdődött! Indítsd el: " + ((meta && meta.durationMin) || 90) + " perced lesz a kitöltésre."; A.insertBefore(btn("Vizsga indítása", "vizsga-kitoltes.html"), A.firstChild); }
       } else if (st === "closed") P.textContent = sub ? "A vizsga lezárult." : "A vizsga lezárult.";
-      else P.textContent = "A vizsga december 18-án 14:30-kor nyílik meg itt. Amikor Máté elindítja, ezen a helyen megjelenik az „Vizsga indítása” gomb.";
+      else { P.textContent = "A vizsga még nem indítható. December 18-án 14:30-kor nyílik meg: akkor a lenti gombbal tudod elindítani, a megnyíló oldal magától frissül."; A.insertBefore(btn("Vizsga indítása", "vizsga-kitoltes.html"), A.firstChild); }
       drawRes();
     }
     function drawRes() {
