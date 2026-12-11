@@ -98,7 +98,7 @@
         <label>Specialista<select id="specialista"><option value="">Válassz…</option><option>Csikós Máté</option><option>Gulyás Anna</option><option>Babinka Pál</option></select></label>
         <label>Lead típusa<select id="tipus"><option value="">Válassz…</option><option>Bankszámla</option><option>Értékpapírszámla</option></select></label>
         <label>Ügyfélkezelő<input id="kezelo" maxlength="120"></label>
-        <label>Igényelt termék<select id="termekS" hidden></select><input id="termekT" maxlength="120" placeholder="Először válaszd ki a lead típusát"></label>
+        <label>Igényelt termék (nem kötelező)<select id="termekS" hidden></select><input id="termekT" maxlength="120" placeholder="Először válaszd ki a lead típusát"></label>
         <label>Ügyfél jövedelme (Ft)<input id="jovedelem" type="number" min="0" step="1000" inputmode="numeric"></label>
         <label class="wide">Leírás<textarea id="leiras" maxlength="1500"></textarea></label>
       </div>
@@ -167,6 +167,11 @@
     Array.prototype.forEach.call($("tb").querySelectorAll("tr"), function (tr) { if (tr.querySelector(".sa")) { stShow(tr); paint(tr.querySelector(".sa"), CST); paint(tr.querySelector(".sp"), CSP); } });
     if (tw) tw.scrollLeft = sx; window.scrollTo(0, y);
   }
+  /* Az ügyfélkezelő automatikusan a lead adó neve, amíg kézzel át nem írod */
+  var KEZ_SAJAT = false;
+  function syncKez() { if (!KEZ_SAJAT) $("kezelo").value = $("ado").value; }
+  $("ado").addEventListener("input", syncKez);
+  $("kezelo").addEventListener("input", function () { KEZ_SAJAT = !!$("kezelo").value.trim() && $("kezelo").value !== $("ado").value; if (!$("kezelo").value.trim()) KEZ_SAJAT = false; });
   /* Lead adó javaslatok: a regisztrált felhasználók nevei (ha a lista olvasható), a korábbi leadek adói és te magad */
   var USERN = [];
   function fillAdo() {
@@ -182,7 +187,7 @@
   }
   function load() {
     return call({ action: "leadek_lista" }).then(function (d) {
-      ROWS = d.sorok || []; SPEC = d.spec; ME = d.nev; if (!$("ado").value) $("ado").value = ME; fillAdo();
+      ROWS = d.sorok || []; SPEC = d.spec; ME = d.nev; if (!$("ado").value) $("ado").value = ME; fillAdo(); syncKez();
       $("who").textContent = d.nev + " · " + (SPEC ? "specialista nézet (minden lead)" : ROWS.some(function (r) { return r.sajat; }) ? "a saját és a hozzád rendelt leadek" : "lead adó nézet (a saját leadjeid)");
       $("lt").textContent = SPEC ? "Összes lead" : "Leadjeim"; $("filt").hidden = !SPEC;
       if (SPEC) {
@@ -231,14 +236,14 @@
   $("tipus").onchange = function () {
     var b = $("tipus").value === "Bankszámla", s = $("termekS");
     s.hidden = !b; $("termekT").hidden = b || !$("tipus").value;
-    if (b) s.innerHTML = '<option value="">Válassz…</option>' + BANK.map(function (x) { return "<option>" + esc(x) + "</option>"; }).join("");
-    $("termekT").placeholder = "pl. a számla / csomag neve";
+    if (b) s.innerHTML = '<option value="">Nincs megadva</option>' + BANK.map(function (x) { return "<option>" + esc(x) + "</option>"; }).join("");
+    $("termekT").placeholder = "pl. a számla / csomag neve (nem kötelező)";
   };
   $("f").onsubmit = function (e) {
     e.preventDefault(); var m = $("fm"), tip = $("tipus").value;
     var body = { action: "leadek_uj", ado: $("ado").value, ugyfel: $("ugyfel").value, telefon: $("telefon").value, specialista: $("specialista").value, tipus: tip, kezelo: $("kezelo").value, termek: tip === "Bankszámla" ? $("termekS").value : $("termekT").value, jovedelem: $("jovedelem").value || 0, leiras: $("leiras").value };
     m.className = "msg"; m.textContent = "Küldés…"; $("send").disabled = true;
-    call(body).then(function () { m.className = "msg ok"; m.textContent = "A lead rögzítve."; $("f").hidden = true; $("nb").setAttribute("aria-expanded", "false"); $("nb").textContent = "＋ Új lead"; $("f").reset(); $("ado").value = ME; $("tipus").onchange(); return load(); })
+    call(body).then(function () { m.className = "msg ok"; m.textContent = "A lead rögzítve."; $("f").hidden = true; $("nb").setAttribute("aria-expanded", "false"); $("nb").textContent = "＋ Új lead"; $("f").reset(); $("ado").value = ME; KEZ_SAJAT = false; syncKez(); $("tipus").onchange(); return load(); })
       .catch(function (er) { m.className = "msg err"; m.textContent = er.message; }).then(function () { $("send").disabled = false; });
   };
   (function w() {

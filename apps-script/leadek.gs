@@ -61,8 +61,7 @@ function leadUj_(em, szerep, b) {
   if (!o.ugyfel || !o.telefon) return { ok: false, error: "Az ügyfél neve és telefonszáma kötelező." };
   if (LEAD_SPEC.indexOf(o.specialista) < 0) return { ok: false, error: "Válassz specialistát." };
   if (LEAD_TIPUS.indexOf(o.tipus) < 0) return { ok: false, error: "Válaszd ki a lead típusát." };
-  if (o.tipus === "Bankszámla" && LEAD_BANK.indexOf(o.termek) < 0) return { ok: false, error: "Válaszd ki az igényelt terméket." };
-  if (o.tipus !== "Bankszámla" && !o.termek) return { ok: false, error: "Add meg az igényelt terméket." };
+  if (o.tipus === "Bankszámla" && o.termek && LEAD_BANK.indexOf(o.termek) < 0) return { ok: false, error: "Válaszd ki az igényelt terméket." };
   if (!(+b.jovedelem >= 0)) return { ok: false, error: "Hibás jövedelem." };
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
@@ -141,7 +140,7 @@ var LEAD_MAIL_TITOK = "";
 function leadLevel_(v, megj) {
   try {
     var o = leadSor_(v);
-    var szoveg = "Szia " + (o.adoNev || "") + "!\n\nA(z) " + o.ugyfel + " nevű lead (" + o.tipus + ", " + o.termek + ") állapota: Segítséget igényel.\n\nMegjegyzés: " + megj + "\nSpecialista: " + o.specialista + "\n\nA leadet itt találod: https://csikoscsapat.hu/leadek.html\n\nÜdv,\nCsikós Máté";
+    var szoveg = "Szia " + (o.adoNev || "") + "!\n\nA(z) " + o.ugyfel + " nevű lead (" + o.tipus + (o.termek ? ", " + o.termek : "") + ") állapota: Segítséget igényel.\n\nMegjegyzés: " + megj + "\nSpecialista: " + o.specialista + "\n\nA leadet itt találod: https://csikoscsapat.hu/leadek.html\n\nÜdv,\nCsikós Máté";
     UrlFetchApp.fetch(LEAD_MAIL_URL, { method: "post", contentType: "text/plain", payload: JSON.stringify({ leadmail: LEAD_MAIL_TITOK, to: o.adoEmail, subject: "Lead: segítséget kér – " + o.ugyfel, body: szoveg }), muteHttpExceptions: true });
   } catch (e) {}
 }
