@@ -29,7 +29,7 @@ function leadSzerepRaw_(em, tok) {
       ((f.extra && f.extra.arrayValue && f.extra.arrayValue.values) || []).forEach(function (v) { var m = v.mapValue && v.mapValue.fields; if (m && m.role) szerepek.push(m.role.stringValue || ""); });
       if (f.asszisztens && f.asszisztens.booleanValue === true) szerepek.push("asszisztens");
       if (f.admin && f.admin.booleanValue === true) r.spec = true;
-      szerepek.forEach(function (z) { if (LEAD_VEZETO.indexOf(z) >= 0 || z === "admin") r.spec = true; });
+      szerepek.forEach(function (z) { if (z === "admin") r.spec = true; });   // minden leadet csak az admin lát; a vezetők, asszisztensek és specialisták a saját (beadott / hozzájuk rendelt) leadjeiket
       // a specialisták (pl. Ónodi Virág) csak a saját (hozzájuk rendelt) leadjeiket látják; a teljes nézet a vezetőké, asszisztenseké és az adminé
     }
   } catch (e) {}
