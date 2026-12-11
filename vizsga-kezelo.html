@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Vizsgakezelő – Csikós BL csapat</title>
+<link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-32.png" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#ffffff; --ink:#003366; --muted:#336699; --accent:#003366; --on-accent:#fff; --track:#e5e5e5; --card:#f1f3f6; --line:#c9d6e6; --ok:#1f9d55; --warn:#e67e22; --bad:#cc0066; --hl:#f2b134; --sel:#e3eefb; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#001f3d; --ink:#ffffff; --muted:#99bbdd; --accent:#ff99cc; --on-accent:#001f3d; --track:#00305a; --card:#002a52; --line:#1c4a78; --sel:#0b3b6b; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Instrument Sans", system-ui, sans-serif; }
+  [hidden] { display: none !important; }
+  header { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); }
+  header .in { max-width: 1280px; margin: 0 auto; padding: 10px 16px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 1.25rem; flex: 1; min-width: 200px; }
+  header a { color: inherit; font-weight: 700; text-decoration: none; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tabs button { font: inherit; font-weight: 700; border: 2px solid var(--line); background: transparent; color: var(--ink); border-radius: 999px; padding: 7px 16px; cursor: pointer; }
+  .tabs button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  main { max-width: 1280px; margin: 0 auto; padding: 20px 16px 80px; }
+  .card { background: var(--card); border-radius: 18px; padding: 18px 20px; margin: 0 0 18px; }
+  .card h2 { margin: 0 0 12px; font-size: 1.15rem; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .btn { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 10px 20px; cursor: pointer; background: var(--accent); color: var(--on-accent); }
+  .btn.ghost { background: transparent; border: 2px solid var(--line); color: var(--ink); }
+  .btn.bad { background: var(--bad); color: #fff; } .btn.ok { background: var(--ok); color: #fff; }
+  .btn.sm { padding: 6px 12px; font-size: .85rem; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .pill { display: inline-block; border-radius: 999px; padding: 5px 14px; font-weight: 700; font-size: .9rem; background: var(--track); }
+  .pill.open { background: var(--ok); color: #fff; } .pill.closed { background: var(--bad); color: #fff; } .pill.draft { background: var(--hl); color: #3d2f00; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
+  .stats div { background: var(--bg); border-radius: 12px; padding: 10px 14px; } .stats span { display: block; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); } .stats b { font-size: 1.3rem; }
+  label { display: block; font-weight: 600; font-size: .85rem; color: var(--muted); }
+  input, textarea, select { width: 100%; margin-top: 4px; font: inherit; font-size: .95rem; padding: 9px 11px; border-radius: 10px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); }
+  textarea { min-height: 120px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .82rem; }
+  .fg { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .msg { min-height: 1.3em; font-weight: 600; margin-top: 8px; } .msg.err { color: var(--bad); } .msg.ok { color: var(--ok); }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .tw { overflow-x: auto; }
+  .tag { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: .78rem; font-weight: 700; }
+  .t-run { background: var(--hl); color: #3d2f00; } .t-sub { background: var(--ok); color: #fff; } .t-auto { background: var(--muted); color: #fff; } .t-bad { background: var(--bad); color: #fff; } .t-wait { background: var(--track); }
+  .warnc { color: var(--bad); font-weight: 700; }
+  .gl { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 860px) { .gl { grid-template-columns: 1fr; } }
+  .plist { background: var(--card); border-radius: 18px; padding: 10px; position: sticky; top: 70px; max-height: calc(100vh - 90px); overflow: auto; }
+  .plist button { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; font: inherit; border: 0; background: transparent; color: var(--ink); border-radius: 10px; padding: 9px 10px; cursor: pointer; font-weight: 600; }
+  .plist button[aria-current="true"] { background: var(--sel); }
+  .plist small { color: var(--muted); font-weight: 700; }
+  .gq { background: var(--card); border-radius: 16px; padding: 14px 16px; margin: 0 0 10px; display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 14px; }
+  @media (max-width: 700px) { .gq { grid-template-columns: 1fr; } }
+  .gq .ql { font-weight: 700; } .gq .qt { font-size: .9rem; color: var(--muted); margin: 4px 0 8px; line-height: 1.45; }
+  .ans { background: var(--bg); border-radius: 10px; padding: 10px 12px; white-space: pre-wrap; line-height: 1.45; min-height: 40px; }
+  .ans.empty { color: var(--muted); font-style: italic; }
+  .key { margin-top: 8px; font-size: .86rem; line-height: 1.45; border-left: 4px solid var(--ok); padding: 6px 10px; background: color-mix(in srgb, var(--ok) 8%, var(--bg)); border-radius: 0 10px 10px 0; }
+  .key.none { border-color: var(--hl); background: color-mix(in srgb, var(--hl) 12%, var(--bg)); }
+  .sc input[type=number] { font-size: 1.2rem; font-weight: 700; text-align: center; }
+  .sc .mx { text-align: center; color: var(--muted); font-weight: 700; font-size: .85rem; margin-top: 4px; }
+  .sc .au { text-align: center; font-size: .78rem; font-weight: 700; margin-top: 4px; }
+  .sc input.c { font-size: .85rem; margin-top: 8px; }
+  .gq.todo { outline: 3px solid var(--hl); }
+  .sum { position: sticky; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding: 12px 0; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .sum b { font-size: 1.2rem; }
+  .opt { display: block; font-size: .88rem; } .opt.k { color: var(--ok); font-weight: 700; } .opt.a { text-decoration: underline; }
+  #gate { max-width: 520px; margin: 80px auto; text-align: center; }
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1>Vizsgakezelő <span id="h-st" class="pill">…</span></h1>
+  <div class="tabs" id="tabs"><button data-t="vez" aria-pressed="true">Vezérlés</button><button data-t="elo">Élő</button><button data-t="jav">Javítás</button><button data-t="ered">Eredmények</button></div>
+  <a href="szakmai-szombat-vizsga.html">← Vizsgaoldal</a>
+</div></header>
+
+<div id="gate" hidden><h2 id="g-h">Belépés szükséges</h2><p id="g-p">A vizsgakezelőt csak admin és a kijelölt javítók használhatják.</p><button class="btn" id="g-b" hidden>Belépés Google-fiókkal</button></div>
+
+<main id="app" hidden>
+  <!-- VEZÉRLÉS -->
+  <section data-p="vez">
+    <div class="card" id="c-init" hidden><h2>A vizsga még nincs létrehozva</h2><p>Azonosító: <b id="i-id"></b></p><button class="btn" id="i-b">Vizsga létrehozása</button><div class="msg" id="i-m"></div></div>
+    <div class="card" id="c-ctl">
+      <h2>Vizsga állapota</h2>
+      <div class="row">
+        <button class="btn ok" id="b-open">Vizsga megnyitása</button>
+        <button class="btn bad" id="b-close">Vizsga lezárása</button>
+        <button class="btn ghost" id="b-draft">Vissza előkészítésbe</button>
+        <a class="btn ghost" id="b-prev" href="vizsga-kitoltes.html?preview=1" target="_blank" rel="noopener">Előnézet (próbakitöltés)</a>
+      </div>
+      <div class="msg" id="ctl-m"></div>
+      <div class="stats" id="ctl-s"></div>
+    </div>
+    <div class="card" id="c-set">
+      <h2>Beállítások</h2>
+      <div class="fg">
+        <label>Cím<input id="s-title"></label>
+        <label>Időtartam (perc)<input id="s-dur" type="number" min="5" max="300"></label>
+        <label>Sikeres (%)<input id="s-pass" type="number" min="1" max="100"></label>
+        <label>Javítók e-mail címe (vesszővel)<input id="s-jav" placeholder="valaki@gmail.com"></label>
+      </div>
+      <button class="btn" id="s-save">Mentés</button><div class="msg" id="s-m"></div>
+    </div>
+    <div class="card" id="c-q">
+      <h2>Kérdéssor és megoldókulcs</h2>
+      <p id="q-sum" style="margin:0 0 12px;font-weight:600"></p>
+      <details><summary style="cursor:pointer;font-weight:700">Új kérdéssor / kulcs feltöltése (JSON)</summary>
+        <div class="fg" style="margin-top:12px">
+          <label>Kérdéssor JSON (fájl vagy beillesztés)<input type="file" id="q-f1" accept=".json,application/json"><textarea id="q-t1" placeholder='{"title":"…","sections":[…]}'></textarea></label>
+          <label>Megoldókulcs JSON<input type="file" id="q-f2" accept=".json,application/json"><textarea id="q-t2" placeholder='{"I1":{"answer":"…"}}'></textarea></label>
+        </div>
+        <button class="btn" id="q-save">Ellenőrzés és mentés</button><div class="msg" id="q-m"></div>
+      </details>
+      <p style="margin:12px 0 0;color:var(--muted);font-size:.85rem">A kérdések a zárt adatbázisban vannak: a vizsgázók csak megnyitott vizsga alatt látják őket, a kulcsot csak a javítók. A weboldal kódjába nem kerülnek.</p>
+    </div>
+  </section>
+
+  <!-- ÉLŐ -->
+  <section data-p="elo" hidden>
+    <div class="card"><h2>Élő figyelés</h2><div class="stats" id="e-s"></div></div>
+    <div class="card tw"><table><thead><tr><th>Név</th><th>Kezdés</th><th>Hátralévő</th><th>Kitöltve</th><th>Lapelhagyás</th><th>Állapot</th><th></th></tr></thead><tbody id="e-tb"></tbody></table><p id="e-empty" style="color:var(--muted)">Még senki nem kezdte el a vizsgát.</p></div>
+  </section>
+
+  <!-- JAVÍTÁS -->
+  <section data-p="jav" hidden>
+    <div class="gl">
+      <div class="plist" id="j-list"></div>
+      <div id="j-main"><div class="card"><p>Válassz vizsgázót a listából. A feleletválasztós és az üresen hagyott kérdéseket a rendszer előre pontozza, neked a kifejtős válaszokat kell értékelned (sárga keret).</p></div></div>
+    </div>
+  </section>
+
+  <!-- EREDMÉNYEK -->
+  <section data-p="ered" hidden>
+    <div class="card">
+      <h2>Eredmények</h2>
+      <div class="row"><button class="btn ok" id="r-pub">Eredmények közzététele</button><button class="btn ghost" id="r-unpub">Közzététel visszavonása</button><button class="btn ghost" id="r-csv">Letöltés (CSV)</button></div>
+      <div class="msg" id="r-m"></div>
+    </div>
+    <div class="card tw"><table><thead><tr><th>Név</th><th>Pont</th><th>%</th><th>Eredmény</th><th>Javítás</th><th>Próbálkozás</th><th></th></tr></thead><tbody id="r-tb"></tbody></table></div>
+  </section>
+</main>
+
+<script src="vizsga-modul.js?v=1"></script>
+<script type="module" src="auth.js?v=11"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var VID = VZ.id(), C, Fs, db, metaRef, meta = null, Q = null, K = {}, L = [], subs = {}, res = {}, isAdm = false, sel = null;
+  var NIKI = "farkas.nikolett.julianna.ovb@gmail.com";
+
+  function say(id, t, cls) { var e = $(id); e.textContent = t || ""; e.className = "msg" + (cls ? " " + cls : ""); }
+  function hm(ts) { if (!ts) return "–"; var d = ts.toDate ? ts.toDate() : new Date(ts); return d.toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" }); }
+  function fmt(ms) { ms = Math.max(0, ms); var s = Math.ceil(ms / 1000), m = Math.floor(s / 60), x = s % 60; return m + ":" + (x < 10 ? "0" : "") + x; }
+  function dur() { return (meta && +meta.durationMin) || 85; }
+  function maxP() { return (meta && meta.maxPoints) || (Q ? VZ.maxPoints(Q) : 0); }
+  function err(e) { return e && e.code === "permission-denied" ? "Nincs jogosultság (ellenőrizd a Firestore-szabályokat)." : (e && (e.message || e.code)) || String(e); }
+
+  document.querySelectorAll("#tabs button").forEach(function (b) {
+    b.onclick = function () {
+      document.querySelectorAll("#tabs button").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      document.querySelectorAll("main > section").forEach(function (s) { s.hidden = s.getAttribute("data-p") !== b.getAttribute("data-t"); });
+      if (b.getAttribute("data-t") === "jav") renderList();
+      if (b.getAttribute("data-t") === "ered") renderRes();
+    };
+  });
+
+  VZ.waitCSK().then(function (csk) {
+    C = csk; Fs = C.Fs; db = C.db; metaRef = Fs.doc(db, "vizsgak", VID);
+    if (!C.user) { $("gate").hidden = false; $("g-b").hidden = false; $("g-b").onclick = function () { C.signIn().then(function () { location.reload(); }); }; return; }
+    isAdm = !!C.isAdmin;
+    Fs.onSnapshot(metaRef, function (s) {
+      meta = s.exists() ? s.data() : null;
+      var jav = isAdm || (meta && (meta.javitok || []).indexOf(C.user) >= 0);
+      if (!jav) { $("gate").hidden = false; $("g-h").textContent = "Ehhez nincs jogosultságod"; $("app").hidden = true; return; }
+      $("gate").hidden = true; $("app").hidden = false;
+      renderMeta();
+      if (!started) startData();
+    }, function (e) { $("gate").hidden = false; $("g-h").textContent = "Nem sikerült betölteni"; $("g-p").textContent = err(e); });
+  });
+
+  var started = false;
+  function startData() {
+    if (!meta) return; started = true;
+    loadQK();
+    Fs.onSnapshot(Fs.collection(db, "vizsgak", VID, "beadasok"), function (qs) { subs = {}; qs.forEach(function (d) { subs[d.id] = d.data(); }); renderLive(); renderList(); renderRes(); renderMeta(); }, function (e) { say("ctl-m", "Beadások: " + err(e), "err"); });
+    Fs.onSnapshot(Fs.collection(db, "vizsgak", VID, "eredmenyek"), function (qs) { res = {}; qs.forEach(function (d) { res[d.id] = d.data(); }); renderList(); renderRes(); }, function () {});
+    setInterval(renderLive, 1000);
+  }
+  function loadQK() {
+    return Promise.all([Fs.getDoc(Fs.doc(db, "vizsgak", VID, "titkos", "kerdesek")), Fs.getDoc(Fs.doc(db, "vizsgak", VID, "titkos", "kulcs"))]).then(function (r) {
+      Q = r[0].exists() ? JSON.parse(r[0].data().json) : null; K = r[1].exists() ? JSON.parse(r[1].data().json) : {};
+      L = Q ? VZ.leaves(Q) : []; renderMeta(); renderList();
+    }).catch(function (e) { $("q-sum").textContent = "A kérdéssor nem olvasható: " + err(e); });
+  }
+
+  /* ---------- Vezérlés ---------- */
+  function renderMeta() {
+    $("i-id").textContent = VID;
+    $("c-init").hidden = !!meta || !isAdm; ["c-ctl", "c-set", "c-q"].forEach(function (id) { $(id).hidden = !meta || !isAdm; });
+    if (!meta) { $("h-st").textContent = "nincs létrehozva"; return; }
+    var st = meta.status || "draft", P = { draft: "Előkészítés", open: "Nyitva", closed: "Lezárva" };
+    $("h-st").textContent = P[st] + (meta.published ? " · eredmény kint" : ""); $("h-st").className = "pill " + st;
+    $("b-open").disabled = st === "open" || !Q; $("b-close").disabled = st !== "open"; $("b-draft").disabled = st === "draft";
+    var all = Object.keys(subs).map(function (k) { return subs[k]; }), run = all.filter(function (s) { return !s.submitted; }).length, sb = all.length - run;
+    $("ctl-s").innerHTML = "<div><span>Állapot</span><b>" + P[st] + "</b></div><div><span>Megnyitva</span><b>" + hm(meta.openedAt) + "</b></div><div><span>Folyamatban</span><b>" + run + "</b></div><div><span>Beadva</span><b>" + sb + "</b></div><div><span>Időtartam</span><b>" + dur() + " perc</b></div>";
+    if (document.activeElement && /^s-/.test(document.activeElement.id)) return;
+    $("s-title").value = meta.title || ""; $("s-dur").value = dur(); $("s-pass").value = meta.passPct || 75; $("s-jav").value = (meta.javitok || []).join(", ");
+    if (Q) {
+      var keyed = L.filter(function (l) { return K[l.id]; }).length, auto = L.filter(function (l) { return K[l.id] && Array.isArray(K[l.id].correct); }).length;
+      $("q-sum").textContent = (Q.title || "Kérdéssor") + ": " + Q.sections.length + " rész, " + L.length + " kérdés, " + VZ.maxPoints(Q) + " pont (+" + (VZ.maxPoints(Q, true) - VZ.maxPoints(Q)) + " bónusz). Kulcs: " + keyed + "/" + L.length + " kérdéshez, ebből " + auto + " gépi javítású.";
+    } else $("q-sum").textContent = "Még nincs feltöltött kérdéssor.";
+  }
+  $("i-b").onclick = function () {
+    Fs.setDoc(metaRef, { title: "Szakmai szombat vizsga", status: "draft", durationMin: 85, passPct: 75, javitok: [NIKI], published: false, sikeresek: [], ujra: {}, createdAt: Fs.serverTimestamp() })
+      .then(function () { say("i-m", "Létrehozva.", "ok"); }).catch(function (e) { say("i-m", err(e), "err"); });
+  };
+  function setStatus(st) {
+    var u = { status: st, updatedAt: Fs.serverTimestamp() }; if (st === "open") u.openedAt = Fs.serverTimestamp(); if (st === "closed") u.closedAt = Fs.serverTimestamp();
+    return Fs.updateDoc(metaRef, u).then(function () { say("ctl-m", st === "open" ? "A vizsga nyitva: a vizsgázók elindíthatják." : st === "closed" ? "Lezárva: a még kitöltők válaszait a gépük automatikusan beadja." : "Előkészítésben.", "ok"); }).catch(function (e) { say("ctl-m", err(e), "err"); });
+  }
+  $("b-open").onclick = function () { if (confirm("Megnyitod a vizsgát? Ettől kezdve a vizsgázók látják a kérdéseket, és elindíthatják.")) setStatus("open"); };
+  $("b-close").onclick = function () { if (confirm("Lezárod a vizsgát? A még kitöltők válaszait azonnal beadjuk, új indítás nem lehetséges.")) setStatus("closed"); };
+  $("b-draft").onclick = function () { if (confirm("Visszaállítod előkészítésbe? A vizsgázók nem látják a kérdéseket.")) setStatus("draft"); };
+  $("s-save").onclick = function () {
+    var d = Math.round(+$("s-dur").value), p = Math.round(+$("s-pass").value);
+    if (!(d >= 5 && d <= 300) || !(p >= 1 && p <= 100)) return say("s-m", "Az időtartam 5–300 perc, a sikeres arány 1–100% lehet.", "err");
+    var jv = $("s-jav").value.split(/[,;\s]+/).map(function (x) { return x.trim().toLowerCase(); }).filter(function (x) { return /@/.test(x); });
+    Fs.updateDoc(metaRef, { title: $("s-title").value.trim() || "Szakmai szombat vizsga", durationMin: d, passPct: p, javitok: jv }).then(function () { say("s-m", "Mentve.", "ok"); }).catch(function (e) { say("s-m", err(e), "err"); });
+  };
+  [["q-f1", "q-t1"], ["q-f2", "q-t2"]].forEach(function (p) { $(p[0]).onchange = function () { var f = this.files[0]; if (f) f.text().then(function (t) { $(p[1]).value = t; }); }; });
+  $("q-save").onclick = function () {
+    var q, k;
+    try { q = $("q-t1").value.trim() ? JSON.parse($("q-t1").value) : Q; k = $("q-t2").value.trim() ? JSON.parse($("q-t2").value) : K; } catch (e) { return say("q-m", "Hibás JSON: " + e.message, "err"); }
+    if (!q || !Array.isArray(q.sections) || !q.sections.length) return say("q-m", "A kérdéssorban nincs egy rész sem.", "err");
+    var ls = VZ.leaves(q), ids = {}, bad = [];
+    ls.forEach(function (l) { if (!l.id || ids[l.id]) bad.push("duplikált/üres azonosító: " + l.id); ids[l.id] = 1; if (["mc", "multi", "text", "long", "calc"].indexOf(l.type) < 0) bad.push(l.id + ": ismeretlen típus " + l.type); if ((l.type === "mc" || l.type === "multi") && !(l.options && l.options.length > 1)) bad.push(l.id + ": nincs válaszlehetőség"); if (!(l.points >= 0)) bad.push(l.id + ": pontszám"); });
+    Object.keys(k || {}).forEach(function (id) { if (!ids[id]) bad.push("a kulcsban ismeretlen kérdés: " + id); });
+    if (bad.length) return say("q-m", "Hibák: " + bad.slice(0, 6).join("; "), "err");
+    var mx = VZ.maxPoints(q), bx = VZ.maxPoints(q, true) - mx;
+    Promise.all([
+      Fs.setDoc(Fs.doc(db, "vizsgak", VID, "titkos", "kerdesek"), { json: JSON.stringify(q), at: Fs.serverTimestamp(), by: C.user }),
+      Fs.setDoc(Fs.doc(db, "vizsgak", VID, "titkos", "kulcs"), { json: JSON.stringify(k || {}), at: Fs.serverTimestamp(), by: C.user }),
+      Fs.updateDoc(metaRef, { maxPoints: mx, bonusMax: bx, questions: ls.length })
+    ]).then(function () { say("q-m", "Mentve: " + ls.length + " kérdés, " + mx + " pont + " + bx + " bónusz.", "ok"); $("q-t1").value = ""; $("q-t2").value = ""; loadQK(); }).catch(function (e) { say("q-m", err(e), "err"); });
+  };
+
+  /* ---------- Élő ---------- */
+  function countAns(s) { return L.filter(function (l) { return !l.optional && VZ.answered(l, (s.answers || {})[l.id]); }).length; }
+  function reqN() { return L.filter(function (l) { return !l.optional; }).length; }
+  function renderLive() {
+    var tb = $("e-tb"); if (!tb || $("app").hidden) return;
+    var ks = Object.keys(subs).sort(function (a, b) { return (subs[a].name || a).localeCompare(subs[b].name || b, "hu"); });
+    $("e-empty").hidden = ks.length > 0; tb.textContent = "";
+    var run = 0, sb = 0, au = 0;
+    ks.forEach(function (k) {
+      var s = subs[k], st = s.startedAt ? s.startedAt.toMillis() : 0, left = st + dur() * 60000 - Date.now(), tr = document.createElement("tr");
+      if (s.submitted) { sb++; if (s.auto) au++; } else run++;
+      var away = Math.round((s.awayMs || 0) / 1000), lv = s.leaves || 0;
+      tr.innerHTML = "<td><b>" + VZ.esc(s.name || k) + "</b><br><small style='color:var(--muted)'>" + VZ.esc(k) + (s.attempt > 1 ? " · " + s.attempt + ". próbálkozás" : "") + "</small></td><td>" + hm(s.startedAt) + "</td><td>" + (s.submitted ? "beadva " + hm(s.submittedAt) : (left > 0 ? fmt(left) : "<span class='warnc'>lejárt</span>")) + "</td><td>" + (L.length ? countAns(s) + "/" + reqN() : "–") + "</td><td" + (lv ? " class='warnc'" : "") + ">" + (lv ? lv + "× · " + (away >= 60 ? Math.floor(away / 60) + " p " : "") + (away % 60) + " mp" : "–") + "</td><td>" + (s.submitted ? (s.auto ? "<span class='tag t-auto'>automatikusan beadva</span>" : "<span class='tag t-sub'>beadta</span>") : "<span class='tag t-run'>kitölti</span>") + "</td>";
+      var td = document.createElement("td");
+      if (!s.submitted && isAdm) { var b = document.createElement("button"); b.className = "btn sm ghost"; b.textContent = "Beadottnak jelöl"; b.onclick = function () { if (confirm(s.name + " vizsgáját beadottnak jelölöd? Az eddig mentett válaszai számítanak.")) Fs.updateDoc(Fs.doc(db, "vizsgak", VID, "beadasok", k), { submitted: true, submittedAt: Fs.serverTimestamp(), auto: true }).catch(function (e) { alert(err(e)); }); }; td.appendChild(b); }
+      tr.appendChild(td); tb.appendChild(tr);
+    });
+    $("e-s").innerHTML = "<div><span>Elkezdte</span><b>" + ks.length + "</b></div><div><span>Kitölti</span><b>" + run + "</b></div><div><span>Beadta</span><b>" + sb + "</b></div><div><span>Ebből automatikusan</span><b>" + au + "</b></div>";
+  }
+
+  /* ---------- Javítás ---------- */
+  function gradeOf(k) {
+    var s = subs[k], r = res[k] || {}, sc = r.scores || {}, out = { scores: {}, todo: 0, total: 0 };
+    L.forEach(function (l) {
+      var v = (s.answers || {})[l.id], p = sc[l.id];
+      if (p == null) { var a = VZ.auto(l, v, K); if (a != null) p = a; else if (!VZ.answered(l, v)) p = 0; }
+      if (p == null) out.todo++; else { out.scores[l.id] = p; out.total += +p; }
+    });
+    return out;
+  }
+  function renderList() {
+    var el = $("j-list"); if (!el) return; el.textContent = "";
+    var ks = Object.keys(subs).filter(function (k) { return subs[k].submitted; }).sort(function (a, b) { return (subs[a].name || a).localeCompare(subs[b].name || b, "hu"); });
+    if (!ks.length) { el.innerHTML = "<p style='padding:8px;color:var(--muted)'>Még nincs beadott vizsga.</p>"; return; }
+    ks.forEach(function (k) {
+      var g = L.length ? gradeOf(k) : { todo: "?", total: 0 }, b = document.createElement("button"); b.setAttribute("aria-current", sel === k ? "true" : "false");
+      b.innerHTML = "<span>" + VZ.esc(subs[k].name || k) + "</span><small>" + (g.todo ? g.todo + " javítandó" : VZ.fmtPts(g.total) + " p ✓") + "</small>";
+      b.onclick = function () { sel = k; renderList(); renderGrade(); }; el.appendChild(b);
+    });
+  }
+  var saveT = null;
+  function renderGrade() {
+    var m = $("j-main"), k = sel, s = subs[k]; if (!s) return; m.textContent = "";
+    if (!L.length) { m.innerHTML = "<div class='card'>A kérdéssor nem olvasható.</div>"; return; }
+    var r = res[k] || {}, sc = Object.assign({}, r.scores || {}), cm = Object.assign({}, r.comments || {});
+    var hd = document.createElement("div"); hd.className = "card";
+    hd.innerHTML = "<h2>" + VZ.esc(s.name || k) + "</h2><div style='color:var(--muted);font-weight:600'>" + VZ.esc(k) + " · beadva " + hm(s.submittedAt) + (s.auto ? " (automatikusan)" : "") + (s.leaves ? " · <span class='warnc'>" + s.leaves + "× elhagyta a lapot (" + Math.round((s.awayMs || 0) / 1000) + " mp)</span>" : "") + "</div>" +
+      "<label style='margin-top:10px;display:flex;gap:8px;align-items:center;font-weight:700'><input type='checkbox' id='j-only' style='width:auto;margin:0'> Csak a javítandók</label>";
+    m.appendChild(hd);
+    var wrap = document.createElement("div"); m.appendChild(wrap);
+    var sum = document.createElement("div"); sum.className = "sum"; m.appendChild(sum);
+    function total() { var t = 0, todo = 0; L.forEach(function (l) { var p = val(l); if (p == null) todo++; else t += +p; }); return { t: t, todo: todo }; }
+    function val(l) { if (sc[l.id] != null && sc[l.id] !== "") return +sc[l.id]; var v = (s.answers || {})[l.id], a = VZ.auto(l, v, K); if (a != null) return a; if (!VZ.answered(l, v)) return 0; return null; }
+    function drawSum(st) {
+      var x = total(), mx = maxP(), pp = VZ.passPoints(meta, mx);
+      sum.innerHTML = "<b>" + VZ.fmtPts(x.t) + " / " + mx + " pont</b><span>" + (mx ? Math.round(100 * x.t / mx) : 0) + "% · sikeres: " + pp + " ponttól → " + (x.todo ? "<span class='tag t-wait'>még " + x.todo + " javítandó</span>" : (x.t >= pp ? "<span class='tag t-sub'>SIKERES</span>" : "<span class='tag t-bad'>NEM SIKERES</span>")) + "</span><span style='color:var(--muted);font-weight:600'>" + (st || "") + "</span>";
+      var nx = document.createElement("button"); nx.className = "btn sm"; nx.textContent = "Következő vizsgázó →"; nx.style.marginLeft = "auto";
+      nx.onclick = function () { var ks = Object.keys(subs).filter(function (q) { return subs[q].submitted; }).sort(function (a, b) { return (subs[a].name || a).localeCompare(subs[b].name || b, "hu"); }); var i = ks.indexOf(k); if (i >= 0 && i < ks.length - 1) { sel = ks[i + 1]; renderList(); renderGrade(); window.scrollTo(0, 0); } };
+      sum.appendChild(nx);
+    }
+    function persist() {
+      clearTimeout(saveT); drawSum("Mentés…");
+      saveT = setTimeout(function () {
+        var x = total(), mx = maxP(), pp = VZ.passPoints(meta, mx), full = {}, items = [];
+        L.forEach(function (l) { var p = val(l); if (p != null) full[l.id] = p; items.push({ l: l.label, p: p, m: l.points, c: cm[l.id] || "", o: l.optional ? 1 : 0 }); });
+        Fs.setDoc(Fs.doc(db, "vizsgak", VID, "eredmenyek", k), { email: k, name: s.name || k, attempt: s.attempt || 1, scores: full, comments: cm, total: x.t, max: mx, pct: mx ? Math.round(1000 * x.t / mx) / 10 : 0,
+          passed: !x.todo && x.t >= pp, graded: !x.todo, items: items, gradedBy: C.user, updatedAt: Fs.serverTimestamp() })
+          .then(function () { drawSum("Mentve ✓"); }).catch(function (e) { drawSum("<span class='warnc'>Mentési hiba: " + VZ.esc(err(e)) + "</span>"); });
+      }, 700);
+    }
+    var cur = -1;
+    L.forEach(function (l) {
+      if (l.si !== cur) { cur = l.si; var h = document.createElement("h3"); h.textContent = (Q.sections[l.si].num || Q.sections[l.si].id) + ". " + Q.sections[l.si].title; h.style.margin = "18px 0 8px"; wrap.appendChild(h); }
+      var v = (s.answers || {})[l.id], au = VZ.auto(l, v, K), kk = K[l.id], el = document.createElement("div");
+      el.className = "gq" + (val(l) == null ? " todo" : ""); el.setAttribute("data-todo", val(l) == null ? "1" : "0");
+      var left = "<div class='ql'>" + VZ.esc(l.label) + " · " + VZ.fmtPts(l.points) + " p" + (l.optional ? " (bónusz)" : "") + "</div><div class='qt'>" + (l.item && l.part ? VZ.rich(l.item.text) + "<br>" : "") + VZ.rich(l.text) + "</div>";
+      if (l.options) {
+        var ch = Array.isArray(v) ? v : [];
+        left += "<div class='ans'>" + l.options.map(function (o, i) { var isK = kk && kk.correct && kk.correct.indexOf(i) >= 0, isA = ch.indexOf(i) >= 0; return "<span class='opt" + (isK ? " k" : "") + (isA ? " a" : "") + "'>" + (isA ? "● " : "○ ") + VZ.letter(i) + ") " + VZ.esc(o) + (isK ? " ✓" : "") + "</span>"; }).join("") + (ch.length ? "" : "<i style='color:var(--muted)'>Nem jelölt semmit.</i>") + "</div>";
+      } else left += "<div class='ans" + (VZ.answered(l, v) ? "" : " empty") + "'>" + (VZ.answered(l, v) ? VZ.esc(v) : "Üresen hagyta.") + "</div>";
+      left += kk && (kk.answer || kk.note) ? "<div class='key'><b>Kulcs:</b> " + VZ.rich(kk.answer || "") + (kk.note ? "<br><i>" + VZ.rich(kk.note) + "</i>" : "") + "</div>" : (l.options ? "" : "<div class='key none'>Ehhez a kérdéshez nincs megoldókulcs.</div>");
+      el.innerHTML = "<div>" + left + "</div>";
+      var scd = document.createElement("div"); scd.className = "sc";
+      var inp = document.createElement("input"); inp.type = "number"; inp.min = 0; inp.max = l.points; inp.step = 0.5; inp.value = sc[l.id] != null ? sc[l.id] : (au != null ? au : (!VZ.answered(l, v) ? 0 : "")); inp.setAttribute("aria-label", l.label + " pontszám");
+      inp.oninput = function () { var x = inp.value === "" ? null : Math.max(0, Math.min(l.points, +inp.value)); if (x == null) delete sc[l.id]; else sc[l.id] = x; el.classList.toggle("todo", val(l) == null); el.setAttribute("data-todo", val(l) == null ? "1" : "0"); persist(); };
+      var mx = document.createElement("div"); mx.className = "mx"; mx.textContent = "/ " + VZ.fmtPts(l.points) + " pont";
+      scd.appendChild(inp); scd.appendChild(mx);
+      if (au != null) { var a = document.createElement("div"); a.className = "au"; a.style.color = au ? "var(--ok)" : "var(--bad)"; a.textContent = au ? "Gépi: helyes" : "Gépi: hibás"; scd.appendChild(a); }
+      var c = document.createElement("input"); c.className = "c"; c.placeholder = "Megjegyzés (a vizsgázó látja)"; c.value = cm[l.id] || ""; c.oninput = function () { if (c.value.trim()) cm[l.id] = c.value.trim(); else delete cm[l.id]; persist(); };
+      scd.appendChild(c); el.appendChild(scd); wrap.appendChild(el);
+    });
+    $("j-only").onchange = function () { var on = this.checked; wrap.querySelectorAll(".gq").forEach(function (g) { g.hidden = on && g.getAttribute("data-todo") !== "1"; }); };
+    drawSum(res[k] ? "Mentve" : "Még nincs mentve");
+    if (!res[k]) persist();
+  }
+
+  /* ---------- Eredmények ---------- */
+  function rows() {
+    return Object.keys(subs).sort(function (a, b) { return (subs[a].name || a).localeCompare(subs[b].name || b, "hu"); }).map(function (k) {
+      var s = subs[k], r = res[k], mx = maxP(), pp = VZ.passPoints(meta, mx), g = L.length && s.submitted ? gradeOf(k) : null;
+      var t = r ? r.total : (g ? g.total : 0), done = !!(r && r.graded) || (g && !g.todo);
+      return { k: k, name: s.name || k, sub: !!s.submitted, t: t, pct: mx ? Math.round(1000 * t / mx) / 10 : 0, done: done, passed: done && t >= pp, attempt: s.attempt || 1, saved: !!r };
+    });
+  }
+  function renderRes() {
+    var tb = $("r-tb"); if (!tb) return; tb.textContent = "";
+    rows().forEach(function (x) {
+      var tr = document.createElement("tr");
+      tr.innerHTML = "<td><b>" + VZ.esc(x.name) + "</b></td><td>" + (x.sub ? VZ.fmtPts(x.t) + " / " + maxP() : "–") + "</td><td>" + (x.sub ? VZ.fmtPts(x.pct) + "%" : "–") + "</td><td>" + (!x.sub ? "<span class='tag t-run'>kitölti</span>" : !x.done ? "<span class='tag t-wait'>javítás alatt</span>" : x.passed ? "<span class='tag t-sub'>sikeres</span>" : "<span class='tag t-bad'>nem sikeres</span>") + "</td><td>" + (x.saved ? (x.done ? "kész" : "folyamatban") : (x.sub ? "nincs elkezdve" : "–")) + "</td><td>" + x.attempt + ".</td>";
+      var td = document.createElement("td");
+      if (isAdm && x.sub && x.done && !x.passed) {
+        var b = document.createElement("button"); b.className = "btn sm ghost"; b.textContent = "Pótvizsga engedélyezése";
+        b.onclick = function () { if (confirm(x.name + " új próbálkozást kap (" + (x.attempt + 1) + "."+"). Az eddigi beadását és eredményét archiváljuk, és a vizsga megnyitásakor újra kitöltheti. Mehet?")) retake(x.k, x.attempt); };
+        td.appendChild(b);
+      }
+      tr.appendChild(td); tb.appendChild(tr);
+    });
+    $("r-pub").disabled = !isAdm || !meta || meta.published; $("r-unpub").disabled = !isAdm || !meta || !meta.published;
+    if (meta && meta.published) say("r-m", "Az eredmények kint vannak a vizsga oldalán. Sikeresek: " + ((meta.sikeresek || []).join(", ") || "–"), "ok");
+  }
+  $("r-pub").onclick = function () {
+    var rs = rows().filter(function (x) { return x.sub; }), open = rs.filter(function (x) { return !x.done || !x.saved; });
+    if (!rs.length) return say("r-m", "Még nincs beadott vizsga.", "err");
+    if (open.length) return say("r-m", "Előbb fejezd be és mentsd a javítást: " + open.map(function (x) { return x.name; }).join(", "), "err");
+    if (!confirm("Közzéteszed az eredményeket? Mindenki látja a sajátját, a sikeresek nevét pedig mindenki.")) return;
+    Fs.updateDoc(metaRef, { published: true, publishedAt: Fs.serverTimestamp(), sikeresek: rs.filter(function (x) { return x.passed; }).map(function (x) { return x.name; }) })
+      .then(function () { say("r-m", "Közzétéve.", "ok"); }).catch(function (e) { say("r-m", err(e), "err"); });
+  };
+  $("r-unpub").onclick = function () { if (confirm("Visszavonod a közzétételt?")) Fs.updateDoc(metaRef, { published: false }).catch(function (e) { say("r-m", err(e), "err"); }); };
+  $("r-csv").onclick = function () {
+    var lines = [["Név", "E-mail", "Pont", "Max", "%", "Eredmény", "Próbálkozás"].join(";")];
+    rows().forEach(function (x) { lines.push([x.name, x.k, VZ.fmtPts(x.t), maxP(), VZ.fmtPts(x.pct), !x.sub ? "kitölti" : !x.done ? "javítás alatt" : x.passed ? "sikeres" : "nem sikeres", x.attempt].join(";")); });
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" })); a.download = "vizsga-eredmenyek-" + VID + ".csv"; a.click();
+  };
+  function retake(k, attempt) {
+    var b = Fs.writeBatch(db), sref = Fs.doc(db, "vizsgak", VID, "beadasok", k), rref = Fs.doc(db, "vizsgak", VID, "eredmenyek", k);
+    b.set(Fs.doc(db, "vizsgak", VID, "archiv", k + "__" + attempt), { beadas: subs[k], eredmeny: res[k] || null, at: Fs.serverTimestamp() });
+    b.delete(sref); b.delete(rref);
+    b.update(metaRef, new Fs.FieldPath("ujra", k), attempt + 1);
+    b.commit().then(function () { say("r-m", "Pótvizsga engedélyezve.", "ok"); }).catch(function (e) { say("r-m", err(e), "err"); });
+  }
+})();
+</script>
+</body>
+</html>

@@ -30,6 +30,11 @@ Statikus oldal (GitHub Pages, `main` → éles, kb. 1–2 perc), build nincs. Mi
 - Magyarország mindig választható Európában, és megyékre + város-tűkre bomlik (`kepek-magyar.json`: megyék körvonala, 1113 település koordinátája). A magyar képek **városhoz** kerülnek: kulcs `HU_<ékezet nélküli város>` (pl. `HU_siofok`), ugyanúgy a `config/kepek` `c` térképében és `config/kepek_HU_…` dokumentumban.
 - Firestore: `config/kepek` (`c`: ISO3 → képszám), `config/kepek_<ISO3>` (`items` + dátum szerinti `albums`: from/to; a kép `al` mezője), `config/kept_<id>` (bélyegkép), `config/kep_<id>` (kép, ≤1920 px JPEG data URL). Duplikátumszűrés: `config/kephash` (`s`: fájl SHA-256 → kulcs/id, `p`: dHash → kulcs/id; a régi képeké a bélyegképből pótlódik). HEIC-et a feltöltő a gépen JPEG-re alakítja (heic-to, csak ha a böngésző nem tudja). A `config` nyilvánosan olvasható.
 
+## Online vizsga (`szakmai-szombat-vizsga.html` → `vizsga-kitoltes.html`, kezelő: `vizsga-kezelo.html`, közös: `vizsga-modul.js`)
+- Firestore `vizsgak/<id>` (alap: `szszv-2026-12`, `?v=` paraméterrel más vizsga): állapot `draft/open/closed`, `durationMin`, `passPct`, `javitok`, `published`, `sikeresek`, `ujra` (pótvizsga). Alkollekciók: `titkos/kerdesek` és `titkos/kulcs` (JSON szövegként), `beadasok/<email>`, `eredmenyek/<email>`, `archiv`. Szabályok: `firestore-szabalyok-vizsga.txt`.
+- A **kérdéssor és a kulcs soha nem kerül a repóba** (nyilvános); a kezelőben JSON-ként töltjük fel. A kérdés csak nyitott vizsga alatt olvasható, az idő a szerveridőhöz igazodik, a beadást a szabály is lezárja (időkeret + 2 perc).
+- Tesztelés: az `auth.js`-t Playwrightban egy memóriás Firestore-utánzatra kell cserélni (a gstatic nem érhető el a konténerből).
+
 ## Egyéb
 - `teljesitmeny-szerk.html` és a `feladatok-*.html` változatok ugyanazt a kódot használják: módosításnál nézd meg, melyikben kell még.
 - Az oldalak statikus fájljai **nyilvánosak**, a jelszókérő csak a felületet takarja: **soha ne tegyél a repóba jelszót, tokent, bankszámlaszámot, munkatársak teljesítményadatait**.

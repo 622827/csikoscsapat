@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Vizsga – Csikós BL csapat</title>
+<link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-32.png" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="ikon/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#ffffff; --ink:#003366; --muted:#336699; --accent:#003366; --on-accent:#fff; --soft:#6699cc; --track:#e5e5e5; --card:#f1f3f6; --line:#c9d6e6;
+    --ok:#1f9d55; --warn:#e67e22; --bad:#cc0066; --hl:#f2b134; --sel:#e3eefb; --shadow:0 1px 3px rgba(0,51,102,.12); }
+  @media (prefers-color-scheme: dark) { :root { --bg:#001f3d; --ink:#ffffff; --muted:#99bbdd; --accent:#ff99cc; --on-accent:#001f3d; --soft:#336699; --track:#00305a; --card:#002a52; --line:#1c4a78; --sel:#0b3b6b; --shadow:none; } }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Instrument Sans", system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+  [hidden] { display: none !important; }
+  button { font: inherit; cursor: pointer; }
+  .btn { font-weight: 700; border: 0; border-radius: 999px; padding: 12px 24px; background: var(--accent); color: var(--on-accent); font-size: 1rem; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn.ghost { background: transparent; color: var(--ink); border: 2px solid var(--line); }
+  .btn.big { padding: 16px 34px; font-size: 1.1rem; }
+  .btn:focus-visible, .opt:focus-within, textarea:focus { outline: 3px solid var(--hl); outline-offset: 2px; }
+
+  /* Előtér / üzenet képernyők */
+  .scr { min-height: 100vh; display: grid; place-items: center; padding: 28px 18px; }
+  .panel { width: 100%; max-width: 640px; background: var(--card); border-radius: 22px; padding: 30px 28px; box-shadow: var(--shadow); }
+  .panel h1 { margin: 0 0 6px; font-size: clamp(1.6rem, 4.5vw, 2.2rem); letter-spacing: -.02em; line-height: 1.1; }
+  .panel .lead { margin: 0 0 20px; color: var(--muted); font-weight: 600; }
+  .kv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 20px; }
+  .kv div { background: var(--bg); border-radius: 14px; padding: 12px 14px; }
+  .kv span { display: block; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .kv b { font-size: 1.2rem; }
+  @media (max-width: 520px) { .kv { grid-template-columns: 1fr 1fr; } }
+  .rules { margin: 0 0 22px; padding: 0; list-style: none; }
+  .rules li { padding: 8px 0 8px 30px; position: relative; line-height: 1.4; border-bottom: 1px solid var(--line); }
+  .rules li:last-child { border: 0; }
+  .rules li::before { content: "✓"; position: absolute; left: 4px; top: 8px; font-weight: 700; color: var(--ok); }
+  .rules li.x::before { content: "✕"; color: var(--bad); }
+  .ack { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 18px; font-weight: 600; cursor: pointer; }
+  .ack input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex: none; }
+  .who { font-size: .9rem; color: var(--muted); margin-top: 14px; }
+  .state { padding: 12px 16px; border-radius: 12px; background: var(--bg); font-weight: 600; margin: 0 0 18px; }
+  .state.wait::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--warn); margin-right: 8px; animation: pulse 1.6s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .center { text-align: center; }
+  .big-ico { font-size: 3.2rem; line-height: 1; margin-bottom: 10px; }
+
+  /* Vizsga felület */
+  #exam { min-height: 100vh; }
+  .bar { position: sticky; top: 0; z-index: 30; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .bar .in { max-width: 1240px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+  .bar .t { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+  .bar .t small { display: block; font-weight: 600; color: var(--muted); font-size: .8rem; }
+  .clock { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 1.35rem; padding: 6px 14px; border-radius: 12px; background: var(--card); min-width: 104px; text-align: center; }
+  .clock.warn { background: var(--hl); color: #3d2f00; }
+  .clock.crit { background: var(--bad); color: #fff; animation: pulse 1s infinite; }
+  .save { font-size: .82rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .save.err { color: var(--bad); }
+  .prog { height: 4px; background: var(--track); } .prog i { display: block; height: 100%; width: 0; background: var(--ok); transition: width .4s; }
+  @media (max-width: 640px) { .bar .t small, .save { display: none; } .clock { font-size: 1.15rem; min-width: 88px; padding: 6px 10px; } #b-sub { padding: 10px 16px; } }
+
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 18px 16px 120px; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 24px; align-items: start; }
+  .wrap > * { min-width: 0; }
+  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } }
+  .nav { position: sticky; top: 84px; background: var(--card); border-radius: 18px; padding: 14px; max-height: calc(100vh - 100px); overflow: auto; }
+  .navb { display: none; border: 2px solid var(--line); background: transparent; color: var(--ink); border-radius: 12px; padding: 7px 12px; font-weight: 700; white-space: nowrap; }
+  .scrim { position: fixed; inset: 0; z-index: 55; background: rgba(0,15,35,.45); }
+  @media (max-width: 900px) {
+    .navb { display: inline-block; }
+    .nav { position: fixed; top: 0; right: 0; bottom: 0; left: auto; width: min(86vw, 340px); max-height: none; z-index: 60; border-radius: 0; transform: translateX(105%); transition: transform .25s; padding-top: 18px; box-shadow: -10px 0 30px rgba(0,0,0,.2); }
+    .nav.open { transform: none; }
+    .qh { flex-wrap: wrap; } .qh .qt { order: 5; flex-basis: 100%; } .qh .pt { margin-left: auto; }
+    .q { padding: 16px; } .part { padding: 12px; }
+  }
+  .nav h3 { margin: 10px 4px 6px; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); display: flex; justify-content: space-between; cursor: pointer; }
+  .nav h3:first-child { margin-top: 0; }
+  .nav h3.cur { color: var(--ink); }
+  .dots { display: flex; flex-wrap: wrap; gap: 6px; }
+  .dot { width: 36px; height: 32px; border-radius: 9px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); font-weight: 700; font-size: .78rem; position: relative; padding: 0; }
+  .dot.done { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .dot.flag::after { content: ""; position: absolute; top: -4px; right: -4px; width: 11px; height: 11px; border-radius: 50%; background: var(--hl); border: 2px solid var(--bg); }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; font-size: .75rem; color: var(--muted); font-weight: 600; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; vertical-align: -2px; margin-right: 4px; border: 2px solid var(--line); }
+  .legend i.d { background: var(--accent); border-color: var(--accent); } .legend i.f { background: var(--hl); border-color: var(--hl); border-radius: 50%; }
+
+  .sec-h { margin: 0 0 4px; font-size: clamp(1.4rem, 3vw, 1.8rem); letter-spacing: -.02em; }
+  .sec-i { margin: 0 0 20px; color: var(--muted); font-weight: 600; }
+  .q { background: var(--card); border-radius: 18px; padding: 20px 22px; margin: 0 0 16px; scroll-margin-top: 90px; border: 2px solid transparent; transition: border-color .2s; }
+  .q.focus { border-color: var(--soft); }
+  .qh { display: flex; gap: 12px; align-items: flex-start; }
+  .qn { flex: none; font-weight: 700; background: var(--bg); border-radius: 10px; padding: 4px 10px; font-size: .85rem; }
+  .qt { flex: 1; font-weight: 600; line-height: 1.5; font-size: 1.04rem; }
+  .pt { flex: none; font-size: .78rem; font-weight: 700; color: var(--muted); white-space: nowrap; padding-top: 4px; }
+  .fl { flex: none; border: 2px solid var(--line); background: transparent; color: var(--muted); border-radius: 999px; padding: 4px 10px; font-size: .78rem; font-weight: 700; }
+  .fl[aria-pressed="true"] { background: var(--hl); border-color: var(--hl); color: #3d2f00; }
+  .hint { margin: 8px 0 0; font-size: .86rem; color: var(--muted); font-style: italic; }
+  .opts { display: grid; gap: 8px; margin-top: 14px; }
+  .opt { display: flex; align-items: center; gap: 12px; background: var(--bg); border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; cursor: pointer; transition: border-color .15s, background .15s; user-select: none; }
+  .opt:hover { border-color: var(--soft); }
+  .opt input { position: absolute; opacity: 0; pointer-events: none; }
+  .opt .lt { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; border: 2px solid var(--line); }
+  .opt.multi .lt { border-radius: 8px; }
+  .opt.on { border-color: var(--accent); background: var(--sel); }
+  .opt.on .lt { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  textarea { width: 100%; margin-top: 14px; font: inherit; font-size: 1rem; line-height: 1.5; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); resize: vertical; min-height: 76px; }
+  textarea.calc { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .95rem; }
+  .cc { font-size: .74rem; color: var(--muted); text-align: right; margin-top: 4px; font-weight: 600; }
+  .grp { margin-top: 12px; display: grid; gap: 12px; }
+  .part { background: var(--bg); border-radius: 14px; padding: 14px 16px; border: 2px solid transparent; scroll-margin-top: 90px; }
+  .part.focus { border-color: var(--soft); }
+  .part textarea { background: var(--card); }
+  .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 22px; }
+
+  /* Áttekintés */
+  .rv { background: var(--card); border-radius: 18px; padding: 20px 22px; margin: 0 0 14px; }
+  .rv h3 { margin: 0 0 10px; display: flex; justify-content: space-between; gap: 10px; }
+  .rv h3 small { color: var(--muted); font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 0; border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: .82rem; }
+  .chip.miss { background: color-mix(in srgb, var(--bad) 16%, var(--bg)); color: var(--bad); }
+  .chip.flg { background: color-mix(in srgb, var(--hl) 35%, var(--bg)); color: var(--ink); }
+  .okline { color: var(--ok); font-weight: 700; }
+
+  /* Ablakok */
+  .modal { position: fixed; inset: 0; z-index: 100; background: rgba(0,15,35,.55); display: grid; place-items: center; padding: 18px; }
+  .modal .box { width: 100%; max-width: 460px; background: var(--bg); border-radius: 20px; padding: 26px 24px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  .modal h2 { margin: 0 0 8px; } .modal p { margin: 0 0 18px; color: var(--muted); line-height: 1.45; font-weight: 600; }
+  .modal .row { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); opacity: 0; z-index: 120; background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 12px; font-weight: 700; max-width: 92vw; transition: .25s; pointer-events: none; }
+  .toast.on { opacity: 1; transform: translateX(-50%); }
+  .toast.bad { background: var(--bad); color: #fff; }
+  .pv { background: var(--hl); color: #3d2f00; text-align: center; font-weight: 700; padding: 6px 10px; font-size: .9rem; }
+  .spin { width: 34px; height: 34px; border-radius: 50%; border: 4px solid var(--track); border-top-color: var(--accent); animation: sp 1s linear infinite; margin: 0 auto 14px; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div id="s-load" class="scr"><div class="center"><div class="spin"></div><b>Vizsga betöltése…</b></div></div>
+
+<div id="s-msg" class="scr" hidden><div class="panel center"><div class="big-ico" id="m-ico"></div><h1 id="m-h"></h1><p class="lead" id="m-p"></p><div id="m-act"></div><p class="who"><a href="szakmai-szombat-vizsga.html" style="color:inherit;font-weight:700">← Vissza a vizsga oldalára</a></p></div></div>
+
+<div id="s-lobby" class="scr" hidden>
+  <div class="panel">
+    <h1 id="l-title">Szakmai szombat vizsga</h1>
+    <p class="lead" id="l-lead">Tanácsadói vizsga az őszi szakmai szombatok anyagából</p>
+    <div class="kv"><div><span>Időtartam</span><b id="l-dur">85 perc</b></div><div><span>Pontszám</span><b id="l-max">105 pont</b></div><div><span>Sikeres</span><b id="l-pass">79 ponttól</b></div></div>
+    <div class="state" id="l-state"></div>
+    <ul class="rules">
+      <li>Az idő az indítás pillanatától fut, és a végén a válaszaidat automatikusan beadjuk.</li>
+      <li>Minden válaszod magától mentődik. Ha megszakad a net vagy bezárod a lapot, ugyanonnan folytathatod, de az óra közben is jár.</li>
+      <li>A kérdések között szabadon lépkedhetsz, és megjelölheted, amelyikre vissza akarsz térni.</li>
+      <li>Számológép használható.</li>
+      <li class="x">Jegyzet, más alkalmazás és más weboldal nem használható. Ha a vizsga alatt elhagyod ezt a lapot, azt rögzítjük, és a javító látja.</li>
+      <li class="x">A beadás után már nem módosíthatsz.</li>
+    </ul>
+    <label class="ack"><input type="checkbox" id="l-ack"> Elolvastam a szabályokat, és önállóan töltöm ki a vizsgát.</label>
+    <button class="btn big" id="l-go" disabled>Vizsga indítása</button>
+    <p class="who" id="l-who"></p>
+  </div>
+</div>
+
+<div id="exam" hidden>
+  <div class="pv" id="pv" hidden>Előnézet – ez csak a kérdéssor ellenőrzése, semmi nem mentődik.</div>
+  <div class="bar"><div class="in">
+    <div class="t"><span id="e-title">Szakmai szombat vizsga</span><small id="e-who"></small></div>
+    <span class="save" id="e-save" aria-live="polite"></span>
+    <button class="navb" id="b-nav" aria-controls="e-nav" aria-expanded="false">☰ <span id="b-navn"></span></button>
+    <div class="clock" id="e-clock" role="timer" aria-live="off">--:--</div>
+    <button class="btn" id="b-sub">Beadás</button>
+  </div><div class="prog"><i id="e-prog"></i></div></div>
+  <div class="wrap">
+    <aside class="nav" id="e-nav" aria-label="Kérdések"></aside>
+    <div class="scrim" id="scrim" hidden></div>
+    <main id="e-main"></main>
+  </div>
+</div>
+
+<div class="modal" id="mdl" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="mdl-h"><h2 id="mdl-h"></h2><p id="mdl-p"></p><div class="row" id="mdl-row"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="vizsga-modul.js?v=1"></script>
+<script type="module" src="auth.js?v=11"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var VID = VZ.id(), PREVIEW = /[?&]preview=1/.test(location.search);
+  var C, Fs, db, metaRef, subRef, meta = null, Q = null, L = [], byId = {};
+  var answers = {}, flags = {}, sub = null, startedMs = 0, offset = 0, deadline = 0, running = false, finishing = false, done = false;
+  var leaves = 0, awayMs = 0, hiddenAt = 0, saveT = null, dirty = false, saving = false, lastOk = 0, saveBlocked = false;
+  var cur = 0, warned10 = false, warned2 = false, LSK = "";
+
+  function show(id) { ["s-load", "s-msg", "s-lobby", "exam"].forEach(function (s) { $(s).hidden = s !== id; }); window.scrollTo(0, 0); }
+  function msg(ico, h, p, act) { $("m-ico").textContent = ico; $("m-h").textContent = h; $("m-p").textContent = p || ""; var a = $("m-act"); a.textContent = ""; if (act) a.appendChild(act); show("s-msg"); }
+  function toast(t, bad) { var e = $("toast"); e.textContent = t; e.className = "toast on" + (bad ? " bad" : ""); clearTimeout(toast.t); toast.t = setTimeout(function () { e.className = "toast"; }, 4200); }
+  function modal(h, p, btns) {
+    $("mdl-h").textContent = h; $("mdl-p").textContent = p; var r = $("mdl-row"); r.textContent = "";
+    btns.forEach(function (b) { var x = document.createElement("button"); x.className = "btn" + (b.ghost ? " ghost" : ""); x.textContent = b.t; x.onclick = function () { $("mdl").hidden = true; if (b.f) b.f(); }; r.appendChild(x); });
+    $("mdl").hidden = false; var f = r.querySelector(".btn:last-child"); if (f) f.focus();
+  }
+  function now() { return Date.now() + offset; }
+  function fmt(ms) { ms = Math.max(0, ms); var s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ":" + (m < 10 ? "0" : "") : "") + m + ":" + (x < 10 ? "0" : "") + x; }
+  function durMin() { return (meta && +meta.durationMin) || 85; }
+
+  /* ---------- Indulás ---------- */
+  VZ.waitCSK().then(function (csk) {
+    C = csk; Fs = C.Fs; db = C.db;
+    if (!C.user) {
+      var b = document.createElement("button"); b.className = "btn big"; b.textContent = "Belépés Google-fiókkal";
+      b.onclick = function () { C.signIn().then(function () { location.reload(); }).catch(function (e) { toast("A belépés nem sikerült: " + (e && e.code || e), 1); }); };
+      return msg("🔐", "Lépj be a vizsgához", "A vizsgát a csapat Google-fiókjával tudod kitölteni.", b);
+    }
+    LSK = "csk_vz_" + VID + "_" + C.user;
+    metaRef = Fs.doc(db, "vizsgak", VID); subRef = Fs.doc(db, "vizsgak", VID, "beadasok", C.user);
+    if (PREVIEW) return startPreview();
+    Fs.onSnapshot(metaRef, function (s) {
+      meta = s.exists() ? s.data() : null;
+      if (running && meta && meta.status !== "open" && !finishing) { finish(true, "A vizsgát lezárták, a válaszaidat beadtuk."); return; }
+      if (!running && !done) lobby();
+    }, function (e) { msg("⚠️", "Nem sikerült betölteni a vizsgát", hint(e)); });
+  }).catch(function (e) { msg("⚠️", "Hiba történt", String(e)); });
+
+  function hint(e) { return e && e.code === "permission-denied" ? "Nincs jogosultságod, vagy a vizsga még nincs megnyitva. Kérdezd Mátét." : "Ellenőrizd az internetkapcsolatot, és frissítsd az oldalt. (" + (e && (e.code || e.message) || e) + ")"; }
+
+  var lobbyLoaded = false;
+  function lobby() {
+    if (!meta) return msg("📭", "Ez a vizsga még nincs előkészítve", "Nézz vissza később a vizsga oldalán.");
+    var p = lobbyLoaded ? Promise.resolve(sub) : Fs.getDoc(subRef).then(function (s) { lobbyLoaded = true; sub = s.exists() ? s.data() : null; return sub; });
+    p.then(function () {
+      if (sub && sub.submitted) { done = true; return msg("✅", "Beadtad a vizsgát", "Köszönjük! Az eredményt a vizsga oldalán hirdetjük ki, amint a javítás elkészült."); }
+      $("l-title").textContent = meta.title || "Szakmai szombat vizsga";
+      $("l-dur").textContent = durMin() + " perc";
+      if (meta.maxPoints) { $("l-max").textContent = meta.maxPoints + " pont"; $("l-pass").textContent = VZ.passPoints(meta, meta.maxPoints) + " ponttól"; }
+      $("l-who").textContent = "Belépve: " + (C.name || C.user) + " (" + C.user + ")";
+      var st = $("l-state"), go = $("l-go"), ack = $("l-ack");
+      if (meta.status === "open") {
+        if (sub && sub.startedAt) {
+          var left = sub.startedAt.toMillis() + durMin() * 60000 - Date.now();
+          st.className = "state"; st.textContent = left > 0 ? "Már elkezdted a vizsgát. Hátralévő idő: kb. " + fmt(left) + "." : "Lejárt az időd – a folytatásnál a válaszaidat beadjuk.";
+          go.textContent = left > 0 ? "Folytatás" : "Beadás"; ack.checked = true; ack.closest("label").hidden = true;
+        } else { st.className = "state"; st.textContent = "A vizsga nyitva van. Ha indítasz, elindul a " + durMin() + " perc."; go.textContent = "Vizsga indítása"; ack.closest("label").hidden = false; }
+        go.disabled = !ack.checked;
+      } else if (meta.status === "closed") {
+        return msg("🔒", "A vizsga lezárult", sub ? "A megkezdett vizsgádat beadtuk. Az eredményt a vizsga oldalán hirdetjük ki." : "Erre a vizsgára már nem lehet beadni. Ha szerinted hiba történt, szólj Máténak.");
+      } else { st.className = "state wait"; st.textContent = "A vizsga még nincs megnyitva. Amint Máté elindítja, ez az oldal magától frissül."; go.disabled = true; }
+      ack.onchange = function () { go.disabled = !(ack.checked && meta.status === "open"); };
+      go.onclick = start;
+      show("s-lobby");
+    }).catch(function (e) { msg("⚠️", "Nem sikerült betölteni a vizsgát", hint(e)); });
+  }
+
+  function loadQ() {
+    return Fs.getDoc(Fs.doc(db, "vizsgak", VID, "titkos", "kerdesek")).then(function (s) {
+      if (!s.exists()) throw new Error("A kérdéssor még nincs feltöltve.");
+      Q = JSON.parse(s.data().json); L = VZ.leaves(Q); byId = {}; L.forEach(function (l, i) { l.n = i; byId[l.id] = l; });
+    });
+  }
+
+  function start() {
+    var go = $("l-go"); go.disabled = true; go.textContent = "Indítás…";
+    var t0 = Date.now(), p, created = false;
+    if (sub && sub.startedAt) p = Promise.resolve();
+    else {
+      var attempt = (meta.ujra && meta.ujra[C.user]) || 1; created = true;
+      p = Fs.setDoc(subRef, { email: C.user, name: C.name || C.user, attempt: attempt, startedAt: Fs.serverTimestamp(), updatedAt: Fs.serverTimestamp(),
+        answers: {}, flags: {}, submitted: false, auto: false, leaves: 0, awayMs: 0 });
+    }
+    p.then(function () { return Fs.getDoc(subRef); }).then(function (s) {
+      sub = s.data(); var t1 = Date.now();
+      startedMs = sub.startedAt.toMillis();
+      if (created) offset = startedMs - (t0 + t1) / 2;  /* friss indítás: a szerveridőhöz igazítjuk az órát */
+      if (Math.abs(offset) < 1500) offset = 0;
+      deadline = startedMs + durMin() * 60000;
+      answers = sub.answers || {}; flags = sub.flags || {}; leaves = sub.leaves || 0; awayMs = sub.awayMs || 0;
+      try { var bk = JSON.parse(localStorage.getItem(LSK) || "null"); if (bk && bk.startedMs === startedMs && bk.t > (sub.updatedAt ? sub.updatedAt.toMillis() : 0)) { answers = bk.answers || answers; flags = bk.flags || flags; dirty = true; } } catch (e) {}
+      return loadQ();
+    }).then(function () {
+      if (now() >= deadline) return finish(true, "Lejárt az időd, a válaszaidat beadtuk.");
+      running = true; buildExam(); tick(); setInterval(tick, 250);
+      if (dirty) queueSave(200);
+      window.addEventListener("beforeunload", function (e) { if (running && !done) { e.preventDefault(); e.returnValue = ""; } });
+      document.addEventListener("visibilitychange", vis);
+      window.addEventListener("online", function () { if (dirty) queueSave(100); });
+    }).catch(function (e) { go.disabled = false; go.textContent = "Újrapróbálom"; toast(e.code ? hint(e) : (e.message || String(e)), 1); });
+  }
+
+  function startPreview() {
+    if (!C.isAdmin) return msg("🔒", "Az előnézet csak adminnak elérhető", "");
+    Fs.getDoc(metaRef).then(function (s) { meta = s.exists() ? s.data() : {}; return loadQ(); }).then(function () {
+      $("pv").hidden = false; startedMs = Date.now(); deadline = startedMs + durMin() * 60000; running = true;
+      buildExam(); tick(); setInterval(tick, 250);
+    }).catch(function (e) { msg("⚠️", "Nem sikerült betölteni a kérdéssort", e.message || hint(e)); });
+  }
+
+  /* ---------- Kirajzolás ---------- */
+  function buildExam() {
+    $("e-title").textContent = (meta && meta.title) || (Q && Q.title) || "Szakmai szombat vizsga";
+    $("e-who").textContent = (C.name || C.user);
+    $("b-sub").onclick = review;
+    $("b-nav").onclick = function () { navOpen(!$("e-nav").classList.contains("open")); };
+    $("scrim").onclick = function () { navOpen(false); };
+    show("exam"); renderNav(); renderSec(0);
+  }
+  function navOpen(on) { $("e-nav").classList.toggle("open", on); $("scrim").hidden = !on; $("b-nav").setAttribute("aria-expanded", on ? "true" : "false"); }
+  function isAns(l) { return VZ.answered(l, answers[l.id]); }
+  function renderNav() {
+    var n = $("e-nav"); n.textContent = "";
+    Q.sections.forEach(function (s, si) {
+      var ls = L.filter(function (l) { return l.si === si; }), a = ls.filter(isAns).length;
+      var h = document.createElement("h3"); h.className = si === cur ? "cur" : ""; h.innerHTML = "<span>" + VZ.esc((s.num || s.id) + ". " + s.title) + "</span><span>" + a + "/" + ls.length + "</span>";
+      h.onclick = function () { navOpen(false); renderSec(si); }; n.appendChild(h);
+      var d = document.createElement("div"); d.className = "dots";
+      ls.forEach(function (l) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "dot" + (isAns(l) ? " done" : "") + (flags[l.id] ? " flag" : "");
+        b.textContent = l.label.split("/")[1].replace(/\s+/g, ""); b.title = l.label + (isAns(l) ? " – kitöltve" : " – üres") + (flags[l.id] ? ", megjelölve" : "");
+        b.onclick = function () { go(l.id); }; d.appendChild(b);
+      });
+      n.appendChild(d);
+    });
+    var lg = document.createElement("div"); lg.className = "legend"; lg.innerHTML = "<span><i class='d'></i>Kitöltve</span><span><i></i>Üres</span><span><i class='f'></i>Megjelölve</span>"; n.appendChild(lg);
+    var req = L.filter(function (l) { return !l.optional; }), a = req.filter(isAns).length;
+    $("e-prog").style.width = (req.length ? 100 * a / req.length : 0) + "%";
+    $("b-navn").textContent = a + "/" + req.length;
+  }
+  function go(id) {
+    var l = byId[id]; if (!l) return; navOpen(false);
+    var f = function () { var el = document.getElementById("q-" + id); if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); el.classList.add("focus"); setTimeout(function () { el.classList.remove("focus"); }, 1400); var i = el.querySelector("textarea, input"); if (i) setTimeout(function () { i.focus({ preventScroll: true }); }, 350); } };
+    if (l.si !== cur) { renderSec(l.si); setTimeout(f, 60); } else f();
+  }
+  function renderSec(si) {
+    cur = si; var s = Q.sections[si], m = $("e-main"); m.textContent = "";
+    var h = document.createElement("h2"); h.className = "sec-h"; h.textContent = (s.num || s.id) + ". " + s.title; m.appendChild(h);
+    if (s.intro) { var p = document.createElement("p"); p.className = "sec-i"; p.innerHTML = VZ.rich(s.intro); m.appendChild(p); }
+    (s.items || []).forEach(function (it, ii) {
+      var num = (s.num || s.id) + "/" + (ii + 1);
+      if (it.type === "group") {
+        var box = document.createElement("section"); box.className = "q";
+        box.innerHTML = "<div class='qh'><span class='qn'>" + VZ.esc(num) + "</span><div class='qt'>" + VZ.rich(it.text) + "</div><span class='pt'>" + VZ.fmtPts(sumPts(it)) + " pont</span></div>";
+        var g = document.createElement("div"); g.className = "grp";
+        it.parts.forEach(function (pt) { g.appendChild(qEl(byId[pt.id], true)); });
+        box.appendChild(g); m.appendChild(box);
+      } else m.appendChild(qEl(byId[it.id], false));
+    });
+    var pg = document.createElement("div"); pg.className = "pager";
+    var pv = document.createElement("button"); pv.className = "btn ghost"; pv.textContent = "← Előző"; pv.disabled = si === 0; pv.onclick = function () { renderSec(si - 1); };
+    var nx = document.createElement("button"); nx.className = "btn"; var last = si === Q.sections.length - 1;
+    nx.textContent = last ? "Áttekintés és beadás" : "Következő: " + (Q.sections[si + 1].num || Q.sections[si + 1].id) + ". " + Q.sections[si + 1].title + " →";
+    nx.onclick = function () { if (last) review(); else renderSec(si + 1); };
+    pg.appendChild(pv); pg.appendChild(nx); m.appendChild(pg);
+    renderNav(); window.scrollTo({ top: 0 });
+  }
+  function sumPts(it) { return (it.parts || []).reduce(function (a, p) { return a + (+p.points || 0); }, 0); }
+  function qEl(l, inPart) {
+    var el = document.createElement(inPart ? "div" : "section"); el.className = inPart ? "part" : "q"; el.id = "q-" + l.id;
+    var head = document.createElement("div"); head.className = "qh";
+    head.innerHTML = "<span class='qn'>" + VZ.esc(inPart ? (l.part.label || "") : l.label) + "</span><div class='qt' id='qt-" + l.id + "'>" + VZ.rich(l.text) + "</div><span class='pt'>" + VZ.fmtPts(l.points) + " p</span>";
+    var fb = document.createElement("button"); fb.type = "button"; fb.className = "fl"; fb.setAttribute("aria-pressed", flags[l.id] ? "true" : "false"); fb.textContent = flags[l.id] ? "★ Megjelölve" : "☆ Megjelölöm";
+    fb.title = "Megjelölöm, hogy visszatérjek rá";
+    fb.onclick = function () { if (flags[l.id]) delete flags[l.id]; else flags[l.id] = 1; fb.setAttribute("aria-pressed", flags[l.id] ? "true" : "false"); fb.textContent = flags[l.id] ? "★ Megjelölve" : "☆ Megjelölöm"; changed(); };
+    head.appendChild(fb); el.appendChild(head);
+    if (l.hint) { var h = document.createElement("p"); h.className = "hint"; h.textContent = l.hint; el.appendChild(h); }
+    if (l.type === "mc" || l.type === "multi") {
+      var multi = l.type === "multi", o = document.createElement("div"); o.className = "opts"; o.setAttribute("role", multi ? "group" : "radiogroup"); o.setAttribute("aria-labelledby", "qt-" + l.id);
+      (l.options || []).forEach(function (txt, i) {
+        var lab = document.createElement("label"); lab.className = "opt" + (multi ? " multi" : "");
+        var inp = document.createElement("input"); inp.type = multi ? "checkbox" : "radio"; inp.name = "r-" + l.id; inp.value = i;
+        var v = answers[l.id]; inp.checked = multi ? (Array.isArray(v) && v.indexOf(i) >= 0) : (Array.isArray(v) ? v[0] === i : v === i);
+        if (inp.checked) lab.classList.add("on");
+        inp.onchange = function () {
+          if (multi) { var a = []; o.querySelectorAll("input").forEach(function (x, j) { if (x.checked) a.push(j); }); answers[l.id] = a; }
+          else answers[l.id] = [i];
+          o.querySelectorAll(".opt").forEach(function (x) { x.classList.toggle("on", x.querySelector("input").checked); });
+          changed();
+        };
+        lab.appendChild(inp);
+        var lt = document.createElement("span"); lt.className = "lt"; lt.textContent = VZ.letter(i); lab.appendChild(lt);
+        var tx = document.createElement("span"); tx.textContent = txt; lab.appendChild(tx);
+        o.appendChild(lab);
+      });
+      el.appendChild(o);
+    } else {
+      var ta = document.createElement("textarea"); ta.id = "a-" + l.id; ta.setAttribute("aria-labelledby", "qt-" + l.id);
+      ta.rows = l.type === "text" ? 2 : l.type === "calc" ? 6 : 5; if (l.type === "calc") ta.className = "calc";
+      ta.placeholder = l.type === "calc" ? "Írd le a számítás menetét is, ne csak a végeredményt…" : l.type === "text" ? "Rövid válasz…" : "Válaszod…";
+      ta.value = typeof answers[l.id] === "string" ? answers[l.id] : ""; ta.maxLength = 4000; ta.spellcheck = false;
+      var cc = document.createElement("div"); cc.className = "cc";
+      var upd = function () { cc.textContent = ta.value.length ? ta.value.length + " karakter" : ""; ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 4, 640) + "px"; };
+      ta.oninput = function () { answers[l.id] = ta.value; upd(); changed(true); };
+      el.appendChild(ta); el.appendChild(cc); setTimeout(upd, 0);
+    }
+    return el;
+  }
+
+  /* ---------- Mentés ---------- */
+  var navT = null;
+  function changed(typing) {
+    dirty = true; backup();
+    clearTimeout(navT); navT = setTimeout(renderNav, typing ? 500 : 0);
+    queueSave(typing ? 1500 : 400);
+  }
+  function backup() { if (PREVIEW) return; try { localStorage.setItem(LSK, JSON.stringify({ startedMs: startedMs, t: now(), answers: answers, flags: flags })); } catch (e) {} }
+  function queueSave(ms) { if (PREVIEW) return; clearTimeout(saveT); saveT = setTimeout(save, ms); setSave("Mentés…"); }
+  function setSave(t, err) { var e = $("e-save"); e.textContent = t; e.className = "save" + (err ? " err" : ""); }
+  function clean(o) { var r = {}; Object.keys(o).forEach(function (k) { if (byId[k]) r[k] = o[k]; }); return r; }
+  function save() {
+    if (PREVIEW || saveBlocked) return Promise.resolve();
+    if (saving) { queueSave(600); return Promise.resolve(); }
+    if (!dirty) return Promise.resolve();
+    saving = true; dirty = false;
+    return Fs.updateDoc(subRef, { answers: clean(answers), flags: clean(flags), updatedAt: Fs.serverTimestamp(), leaves: leaves, awayMs: Math.round(awayMs) })
+      .then(function () { saving = false; lastOk = Date.now(); var d = new Date(); setSave("Mentve ✓ " + d.toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit", second: "2-digit" })); })
+      .catch(function (e) {
+        saving = false; dirty = true;
+        if (e && e.code === "permission-denied") { saveBlocked = true; setSave("A mentés lezárult", true); if (now() >= deadline - 5000 || (meta && meta.status !== "open")) finish(true, "Lejárt az idő, a válaszaidat beadtuk."); return; }
+        setSave(navigator.onLine === false ? "Nincs net – helyben mentve" : "Mentési hiba – újrapróbálom", true); queueSave(4000);
+      });
+  }
+
+  /* ---------- Óra ---------- */
+  function tick() {
+    if (!running) return;
+    var left = deadline - now(), c = $("e-clock");
+    c.textContent = fmt(left); c.title = "Hátralévő idő";
+    c.className = "clock" + (left <= 120000 ? " crit" : left <= 600000 ? " warn" : "");
+    if (!PREVIEW && left <= 600000 && !warned10) { warned10 = true; toast("Még 10 perced van."); }
+    if (!PREVIEW && left <= 120000 && !warned2) { warned2 = true; toast("Még 2 perc! Utána a válaszaidat automatikusan beadjuk.", 1); }
+    if (left <= 0) { if (PREVIEW) { running = false; c.textContent = "0:00"; } else finish(true, "Lejárt az idő, a válaszaidat beadtuk."); }
+  }
+  function vis() {
+    if (!running || PREVIEW) return;
+    if (document.hidden) { leaves++; hiddenAt = Date.now(); dirty = true; backup(); }
+    else if (hiddenAt) { awayMs += Date.now() - hiddenAt; hiddenAt = 0; toast("Elhagytad a vizsga lapját – ezt rögzítettük.", 1); queueSave(200); }
+  }
+
+  /* ---------- Áttekintés és beadás ---------- */
+  function review() {
+    var m = $("e-main"); m.textContent = ""; cur = -1;
+    var h = document.createElement("h2"); h.className = "sec-h"; h.textContent = "Áttekintés"; m.appendChild(h);
+    var req = L.filter(function (l) { return !l.optional; }), miss = req.filter(function (l) { return !isAns(l); });
+    var p = document.createElement("p"); p.className = "sec-i";
+    p.textContent = miss.length ? miss.length + " kötelező kérdésre még nem válaszoltál. Kattints a számára, és odaugrunk." : "Minden kötelező kérdésre válaszoltál. 👏";
+    m.appendChild(p);
+    Q.sections.forEach(function (s, si) {
+      var ls = L.filter(function (l) { return l.si === si; }), ms = ls.filter(function (l) { return !isAns(l); }), fs = ls.filter(function (l) { return flags[l.id]; });
+      var b = document.createElement("div"); b.className = "rv";
+      b.innerHTML = "<h3><span>" + VZ.esc((s.num || s.id) + ". " + s.title) + "</span><small>" + (ls.length - ms.length) + "/" + ls.length + " kitöltve</small></h3>";
+      var ch = document.createElement("div"); ch.className = "chips";
+      if (!ms.length && !fs.length) { var ok = document.createElement("span"); ok.className = "okline"; ok.textContent = "✓ Kész"; ch.appendChild(ok); }
+      ms.forEach(function (l) { var c = document.createElement("button"); c.className = "chip miss"; c.textContent = l.label + (s.optional ? " (nem kötelező)" : " – üres"); c.onclick = function () { go(l.id); }; ch.appendChild(c); });
+      fs.forEach(function (l) { var c = document.createElement("button"); c.className = "chip flg"; c.textContent = "★ " + l.label; c.onclick = function () { go(l.id); }; ch.appendChild(c); });
+      b.appendChild(ch); m.appendChild(b);
+    });
+    var pg = document.createElement("div"); pg.className = "pager";
+    var bk = document.createElement("button"); bk.className = "btn ghost"; bk.textContent = "← Vissza a kérdésekhez"; bk.onclick = function () { renderSec(0); };
+    var sb = document.createElement("button"); sb.className = "btn big"; sb.textContent = "Végleges beadás";
+    sb.onclick = function () {
+      if (PREVIEW) return toast("Előnézetben nincs beadás.");
+      modal("Biztosan beadod?", (miss.length ? miss.length + " kérdés üresen marad. " : "") + "A beadás után már nem módosíthatsz. Hátralévő idő: " + fmt(deadline - now()) + ".",
+        [{ t: "Mégse", ghost: 1 }, { t: "Igen, beadom", f: function () { finish(false); } }]);
+    };
+    pg.appendChild(bk); pg.appendChild(sb); m.appendChild(pg);
+    renderNav(); window.scrollTo({ top: 0 });
+  }
+
+  function finish(auto, why) {
+    if (finishing || done) return; finishing = true; running = false; clearTimeout(saveT);
+    if (hiddenAt) { awayMs += Date.now() - hiddenAt; hiddenAt = 0; }
+    msg("⏳", "Beadás folyamatban…", "Ne zárd be az oldalt.");
+    var flush = saveBlocked ? Promise.resolve() : (dirty = true, saving = false, save());
+    var attempt = function (n) {
+      return Fs.updateDoc(subRef, { submitted: true, submittedAt: Fs.serverTimestamp(), auto: !!auto, leaves: leaves, awayMs: Math.round(awayMs), updatedAt: Fs.serverTimestamp() })
+        .catch(function (e) { if (n < 6) return new Promise(function (r) { setTimeout(r, 2500); }).then(function () { return attempt(n + 1); }); throw e; });
+    };
+    flush.then(function () { return attempt(0); }).then(function () {
+      done = true; try { localStorage.removeItem(LSK); } catch (e) {}
+      msg("✅", auto ? "Beadtuk a vizsgádat" : "Beadtad a vizsgát", (why ? why + " " : "") + "Köszönjük! Az eredményt a vizsga oldalán hirdetjük ki, amint a javítás elkészült.");
+    }).catch(function (e) {
+      finishing = false;
+      var b = document.createElement("button"); b.className = "btn big"; b.textContent = "Beadás újra"; b.onclick = function () { finish(auto, why); };
+      msg("⚠️", "A beadás nem sikerült", "A válaszaid ezen a gépen el vannak mentve. Ellenőrizd a netet, és nyomd meg újra. (" + (e && (e.code || e.message)) + ")", b);
+    });
+  }
+})();
+</script>
+</body>
+</html>

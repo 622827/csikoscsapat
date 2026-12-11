@@ -1,0 +1,47 @@
+// Szakmai szombat vizsga (szakmai-szombat-vizsga.html, vizsga-kitoltes.html, vizsga-kezelo.html) – Firestore szabályok.
+// A meglévő szabályok közé kell illeszteni, a "match /databases/{database}/documents { ... }" belsejébe.
+// A csk_email() és csk_admin() függvényt a firestore-szabalyok-bovites.txt már létrehozta. A meglévő részeket NE töröld.
+//
+// Mit véd:
+// - a kérdéssor (titkos/kerdesek) csak NYITOTT vizsga alatt olvasható a munkatársaknak, a kulcs (titkos/kulcs) csak a javítóknak;
+// - mindenki csak a saját beadását látja és írja, csak a saját időkeretén belül (+2 perc ráhagyás), beadás után már nem módosíthat;
+// - a pontszámot csak a javító írja; a vizsgázó a saját eredményét csak közzététel után látja.
+
+    function vz_member() {
+      return request.auth != null && request.auth.token.email != null &&
+        (csk_admin() || exists(/databases/$(database)/documents/users/$(csk_email())));
+    }
+    function vz_meta(v) { return get(/databases/$(database)/documents/vizsgak/$(v)).data; }
+    function vz_javito(v) {
+      return csk_admin() || (request.auth != null && request.auth.token.email != null && csk_email() in vz_meta(v).get('javitok', []));
+    }
+    match /vizsgak/{v} {
+      allow read: if vz_member();
+      allow write: if csk_admin();
+      match /titkos/{d} {
+        allow read: if vz_javito(v) || (d == 'kerdesek' && vz_member() && vz_meta(v).status == 'open');
+        allow write: if csk_admin();
+      }
+      match /beadasok/{e} {
+        allow read: if vz_javito(v) || (vz_member() && csk_email() == e);
+        allow create: if vz_member() && csk_email() == e && vz_meta(v).status == 'open'
+          && request.resource.data.keys().hasOnly(['email', 'name', 'attempt', 'startedAt', 'updatedAt', 'answers', 'flags', 'submitted', 'auto', 'leaves', 'awayMs'])
+          && request.resource.data.email == e
+          && request.resource.data.startedAt == request.time
+          && request.resource.data.submitted == false;
+        allow update: if (vz_member() && csk_email() == e && resource.data.submitted == false
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answers', 'flags', 'updatedAt', 'submitted', 'submittedAt', 'auto', 'leaves', 'awayMs'])
+            && ((vz_meta(v).status == 'open' && request.time < resource.data.startedAt + duration.value(vz_meta(v).get('durationMin', 85) + 2, 'm'))
+                || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['submitted', 'submittedAt', 'auto', 'leaves', 'awayMs', 'updatedAt'])))
+          || csk_admin();
+        allow delete: if csk_admin();
+      }
+      match /eredmenyek/{e} {
+        allow read: if vz_javito(v) || (vz_member() && csk_email() == e && vz_meta(v).get('published', false) == true);
+        allow write: if vz_javito(v);
+      }
+      match /archiv/{a} {
+        allow read: if vz_javito(v);
+        allow write: if csk_admin();
+      }
+    }
