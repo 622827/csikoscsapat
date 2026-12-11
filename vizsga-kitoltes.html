@@ -190,7 +190,7 @@
 <div class="modal" id="mdl" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="mdl-h"><h2 id="mdl-h"></h2><p id="mdl-p"></p><div class="row" id="mdl-row"></div></div></div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="vizsga-modul.js?v=1"></script>
+<script src="vizsga-modul.js?v=2"></script>
 <script type="module" src="auth.js?v=11"></script>
 <script>
 (function () {
@@ -382,19 +382,20 @@
     if (l.hint) { var h = document.createElement("p"); h.className = "hint"; h.textContent = l.hint; el.appendChild(h); }
     if (l.type === "mc" || l.type === "multi") {
       var multi = l.type === "multi", o = document.createElement("div"); o.className = "opts"; o.setAttribute("role", multi ? "group" : "radiogroup"); o.setAttribute("aria-labelledby", "qt-" + l.id);
-      (l.options || []).forEach(function (txt, i) {
+      VZ.order(l, C.user).forEach(function (i, pos) {
+        var txt = l.options[i];
         var lab = document.createElement("label"); lab.className = "opt" + (multi ? " multi" : "");
         var inp = document.createElement("input"); inp.type = multi ? "checkbox" : "radio"; inp.name = "r-" + l.id; inp.value = i;
         var v = answers[l.id]; inp.checked = multi ? (Array.isArray(v) && v.indexOf(i) >= 0) : (Array.isArray(v) ? v[0] === i : v === i);
         if (inp.checked) lab.classList.add("on");
         inp.onchange = function () {
-          if (multi) { var a = []; o.querySelectorAll("input").forEach(function (x, j) { if (x.checked) a.push(j); }); answers[l.id] = a; }
+          if (multi) { var a = []; o.querySelectorAll("input").forEach(function (x) { if (x.checked) a.push(+x.value); }); a.sort(function (p, q) { return p - q; }); answers[l.id] = a; }
           else answers[l.id] = [i];
           o.querySelectorAll(".opt").forEach(function (x) { x.classList.toggle("on", x.querySelector("input").checked); });
           changed();
         };
         lab.appendChild(inp);
-        var lt = document.createElement("span"); lt.className = "lt"; lt.textContent = VZ.letter(i); lab.appendChild(lt);
+        var lt = document.createElement("span"); lt.className = "lt"; lt.textContent = VZ.letter(pos); lab.appendChild(lt);
         var tx = document.createElement("span"); tx.textContent = txt; lab.appendChild(tx);
         o.appendChild(lab);
       });

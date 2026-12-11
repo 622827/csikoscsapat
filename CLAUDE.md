@@ -34,6 +34,8 @@ Statikus oldal (GitHub Pages, `main` → éles, kb. 1–2 perc), build nincs. Mi
 ## Online vizsga (`szakmai-szombat-vizsga.html` → `vizsga-kitoltes.html`, kezelő: `vizsga-kezelo.html`, közös: `vizsga-modul.js`)
 - Firestore `vizsgak/<id>` (alap: `szszv-2026-12`, `?v=` paraméterrel más vizsga): állapot `draft/open/closed`, `durationMin`, `passPct`, `javitok`, `published`, `sikeresek`, `ujra` (pótvizsga). Alkollekciók: `titkos/kerdesek` és `titkos/kulcs` (JSON szövegként), `beadasok/<email>`, `eredmenyek/<email>`, `archiv`. Szabályok: `firestore-szabalyok-vizsga.txt`.
 - A **kérdéssor és a kulcs soha nem kerül a repóba** (nyilvános); a kezelőben JSON-ként töltjük fel. A kérdés csak nyitott vizsga alatt olvasható, az idő a szerveridőhöz igazodik, a beadást a szabály is lezárja (időkeret + 2 perc).
+- A feleletválasztós lehetőségek személyenként kevertek (`VZ.order(leaf, email)`, determinisztikus); a tárolt válasz az eredeti sorszám, a javító a vizsgázó sorrendjét és betűit látja. A „Mindhárom/Egyik sem/Nincs…” és a csak számokból álló lista nem keveredik.
+- Eltérő napon vizsgázó: kézi nyitás → beadás → „Vissza előkészítésbe” (nyitott vizsga alatt bárki indíthat, akinek már kódja van; az állapotváltás a kitöltőt automatikusan beadja).
 - Tesztelés: az `auth.js`-t Playwrightban egy memóriás Firestore-utánzatra kell cserélni (a gstatic nem érhető el a konténerből).
 
 ## Egyéb

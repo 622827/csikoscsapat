@@ -48,6 +48,26 @@
     a = a.map(Number).sort(); var c = k.correct.map(Number).sort();
     return a.length === c.length && a.every(function (x, i) { return x === c[i]; }) ? leaf.points : 0;
   };
+  // Válaszlehetőségek személyenként kevert sorrendje (ugyanannál az embernél mindig ugyanaz).
+  // A tárolt válasz továbbra is az eredeti sorszám, így a kulcs és a javítás nem változik.
+  // Helyben marad: a "Mindhárom… / Egyik sem / Nincs… / Soha" típusú lehetőség és a csak számokból álló lista.
+  VZ.order = function (l, seed) {
+    var n = (l.options || []).length, idx = [], i;
+    for (i = 0; i < n; i++) idx.push(i);
+    if (n < 3) return idx;
+    var numeric = l.options.every(function (o) { return /^[\s\d.,%~–-]*(ft|%|év|hónap|nap|perc|óra)?[\s\d.,%]*$/i.test(String(o).trim()); });
+    if (numeric) return idx;
+    var pin = /^(mindh|mindkett|mind a|mindegyik|egyik sem|egyik se|nincs|soha|egyik válasz|a fentiek|fentiek)/i;
+    var free = idx.filter(function (k) { return !pin.test(String(l.options[k]).trim()); });
+    var h = 2166136261, str = String(seed) + "|" + l.id;
+    for (i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    function rnd() { h = (h + 0x6D2B79F5) | 0; var t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+    var sh = free.slice();
+    for (i = sh.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), x = sh[i]; sh[i] = sh[j]; sh[j] = x; }
+    var out = [], q = 0;
+    idx.forEach(function (k) { out.push(pin.test(String(l.options[k]).trim()) ? k : sh[q++]); });
+    return out;
+  };
   VZ.letter = function (i) { return "ABCDEFGH".charAt(i); };
   VZ.passPoints = function (meta, max) { return Math.ceil((max || 0) * ((meta && meta.passPct) || 75) / 100); };
   VZ.fmtPts = function (n) { n = Math.round((+n || 0) * 10) / 10; return String(n).replace(".", ","); };

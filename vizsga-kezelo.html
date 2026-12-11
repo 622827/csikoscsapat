@@ -163,7 +163,7 @@
   </section>
 </main>
 
-<script src="vizsga-modul.js?v=1"></script>
+<script src="vizsga-modul.js?v=2"></script>
 <script type="module" src="auth.js?v=11"></script>
 <script>
 (function () {
@@ -405,7 +405,7 @@
       var left = "<div class='ql'>" + VZ.esc(l.label) + " · " + VZ.fmtPts(l.points) + " p" + (l.optional ? " (bónusz)" : "") + "</div><div class='qt'>" + (l.item && l.part ? VZ.rich(l.item.text) + "<br>" : "") + VZ.rich(l.text) + "</div>";
       if (l.options) {
         var ch = Array.isArray(v) ? v : [];
-        left += "<div class='ans'>" + l.options.map(function (o, i) { var isK = kk && kk.correct && kk.correct.indexOf(i) >= 0, isA = ch.indexOf(i) >= 0; return "<span class='opt" + (isK ? " k" : "") + (isA ? " a" : "") + "'>" + (isA ? "● " : "○ ") + VZ.letter(i) + ") " + VZ.esc(o) + (isK ? " ✓" : "") + "</span>"; }).join("") + (ch.length ? "" : "<i style='color:var(--muted)'>Nem jelölt semmit.</i>") + "</div>";
+        left += "<div class='ans'>" + VZ.order(l, k).map(function (i, pos) { var o = l.options[i]; var isK = kk && kk.correct && kk.correct.indexOf(i) >= 0, isA = ch.indexOf(i) >= 0; return "<span class='opt" + (isK ? " k" : "") + (isA ? " a" : "") + "'>" + (isA ? "● " : "○ ") + VZ.letter(pos) + ") " + VZ.esc(o) + (isK ? " ✓" : "") + "</span>"; }).join("") + (ch.length ? "" : "<i style='color:var(--muted)'>Nem jelölt semmit.</i>") + "</div>";
       } else left += "<div class='ans" + (VZ.answered(l, v) ? "" : " empty") + "'>" + (VZ.answered(l, v) ? VZ.esc(v) : "Üresen hagyta.") + "</div>";
       left += kk && (kk.answer || kk.note) ? "<div class='key'><b>Kulcs:</b> " + VZ.rich(kk.answer || "") + (kk.note ? "<br><i>" + VZ.rich(kk.note) + "</i>" : "") + "</div>" : (l.options ? "" : "<div class='key none'>Ehhez a kérdéshez nincs megoldókulcs.</div>");
       el.innerHTML = "<div>" + left + "</div>";
