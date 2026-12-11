@@ -36,6 +36,7 @@
 
   [hidden] { display: none !important; }
   td.c-lei textarea.li { min-width: 0; width: 100%; min-height: 54px; margin-top: 0; padding: 6px 8px; font-size: .9rem; } td.c-lei .lr { font-size: .78rem; min-height: 1em; }
+  td.c-lei .lbw { display: flex; align-items: center; gap: 8px; margin-top: 4px; } td.c-lei .lb { font: inherit; font-weight: 700; font-size: .8rem; padding: 4px 12px; border: 0; border-radius: 999px; cursor: pointer; background: var(--accent, #ff99cc); color: var(--on-accent, #001f3d); }
   td { white-space: nowrap; } td.st, td.c-ado, td.c-ter, td.c-kez, td.c-ugy { white-space: normal; } td.c-ado, td.c-kez { min-width: 80px; } td.c-ter { min-width: 80px; } td.c-ugy { min-width: 90px; } .st select, .st input, .st textarea, .st button { display: block; } .st select { width: 100%; } td.c-lei { white-space: normal; min-width: 120px; width: 14%; } td.c-mc { text-align: right; width: 76px; padding-right: 8px; vertical-align: middle; } td.c-mc .mc { margin: 0; }
   @media (min-width: 641px) { td.c-mc, th:last-child { position: sticky; right: 0; background: var(--card); } td.c-mc { box-shadow: -10px 0 12px -8px rgba(0,0,0,.35); } }
   h1 { margin: 8px 0 4px; font-size: clamp(1.6rem, 3.4vw, 2.3rem); letter-spacing: -.02em; }
@@ -163,7 +164,7 @@
       var td = function (cls, l, v, raw) { var e = v == null || String(v) === ""; return "<td data-l='" + l + "' class='" + cls + (e ? " e" : "") + "'>" + (raw ? v : esc(v)) + "</td>"; };
       var tel = r.telefon ? "<a href='tel:" + esc(String(r.telefon).replace(/[^0-9+]/g, "")) + "'>" + esc(r.telefon) + "</a>" : "";
       var spec = SPEC ? "<select class='sp'>" + ["Csikós Máté", "Gulyás Anna", "Babinka Pál", "Ónodi Virág"].map(function (v) { return "<option" + (v === r.specialista ? " selected" : "") + ">" + v + "</option>"; }).join("") + "</select>" : "<span class='chip sc' style='" + sty(CSP, r.specialista) + "'>" + esc(r.specialista) + "</span>";
-      return "<tr data-id='" + esc(r.id) + "'><td data-l='Állapot' class='st'>" + stCell(r) + "</td>" + td("c-dat", "Dátum", r.datum) + td("c-ado", "Lead adó", r.adoNev) + td("c-ugy", "Ügyfél", "<b>" + esc(r.ugyfel) + "</b>", true) + td("c-tel", "Telefon", tel, true) + "<td data-l='Specialista' class='c-spe'>" + spec + "</td>" + td("c-tip", "Típus", r.tipus ? "<span class='chip' style='" + sty(CTP, r.tipus) + "'>" + esc(r.tipus) + "</span>" : "", true) + td("c-ter", "Termék", r.termek) + td("c-jov", "Jövedelem", j) + td("c-kez", "Ügyfélkezelő", r.kezelo) + (r.szerk ? "<td data-l='Megjegyzés' class='c-lei'><textarea class='li' rows='2' maxlength='1500' placeholder='Megjegyzés…'>" + esc(r.leiras) + "</textarea><div class='sm lr'></div></td>" : td("c-lei", "Leírás", r.leiras)) + "<td class='c-mc'>" + mascot(r.allapot, r.specialista) + "</td></tr>";
+      return "<tr data-id='" + esc(r.id) + "'><td data-l='Állapot' class='st'>" + stCell(r) + "</td>" + td("c-dat", "Dátum", r.datum) + td("c-ado", "Lead adó", r.adoNev) + td("c-ugy", "Ügyfél", "<b>" + esc(r.ugyfel) + "</b>", true) + td("c-tel", "Telefon", tel, true) + "<td data-l='Specialista' class='c-spe'>" + spec + "</td>" + td("c-tip", "Típus", r.tipus ? "<span class='chip' style='" + sty(CTP, r.tipus) + "'>" + esc(r.tipus) + "</span>" : "", true) + td("c-ter", "Termék", r.termek) + td("c-jov", "Jövedelem", j) + td("c-kez", "Ügyfélkezelő", r.kezelo) + (r.szerk ? "<td data-l='Megjegyzés' class='c-lei'><textarea class='li' rows='2' maxlength='1500' placeholder='Megjegyzés…'>" + esc(r.leiras) + "</textarea><div class='lbw'><button type='button' class='lb' hidden>Mentés</button><span class='sm lr'></span></div></td>" : td("c-lei", "Leírás", r.leiras)) + "<td class='c-mc'>" + mascot(r.allapot, r.specialista) + "</td></tr>";
     }).join("");
     document.querySelector(".tw").classList.toggle("ed", SPEC || list.some(function (r) { return r.sajat; }));
     $("em").hidden = list.length > 0;
@@ -228,15 +229,20 @@
     call({ action: "leadek_allapot", id: tr.dataset.id, allapot: v, nap: tr.querySelector(".sn").value, megj: tr.querySelector(".sg").value })
       .then(function () { return load(); }).catch(function (er) { m.textContent = er.message; m.style.color = "#cc0066"; });
   }
-  $("tb").addEventListener("change", function (e) {
-    if (!e.target.classList.contains("li")) return;
-    var ta = e.target, tr = ta.closest("tr"), st = tr.querySelector(".lr"), v = ta.value;
-    st.style.color = ""; st.textContent = "Mentés…";
+  function saveLei(tr) {
+    var ta = tr.querySelector(".li"), st = tr.querySelector(".lr"), bt = tr.querySelector(".lb"), v = ta.value;
+    st.style.color = ""; st.textContent = "Mentés…"; bt.disabled = true;
     call({ action: "leadek_leiras", id: tr.dataset.id, leiras: v }).then(function () {
       ROWS.forEach(function (r) { if (String(r.id) === String(tr.dataset.id)) r.leiras = v.trim(); });
-      st.textContent = "Elmentve ✓";
-    }).catch(function (er) { st.textContent = er.message; st.style.color = "#cc0066"; });
+      st.textContent = "Elmentve ✓"; bt.hidden = true;
+    }).catch(function (er) { st.textContent = er.message; st.style.color = "#cc0066"; }).then(function () { bt.disabled = false; });
+  }
+  $("tb").addEventListener("input", function (e) {
+    if (!e.target.classList.contains("li")) return;
+    var tr = e.target.closest("tr"); tr.querySelector(".lb").hidden = false; tr.querySelector(".lr").textContent = "";
   });
+  $("tb").addEventListener("change", function (e) { if (e.target.classList.contains("li")) saveLei(e.target.closest("tr")); });
+  $("tb").addEventListener("click", function (e) { if (e.target.classList.contains("lb")) saveLei(e.target.closest("tr")); });
   $("tb").addEventListener("change", function (e) {
     if (!e.target.classList.contains("sp")) return;
     paint(e.target, CSP);
