@@ -431,6 +431,7 @@ renderer.domElement.addEventListener("click", e => { const it = pick(e); if (it)
 /* ---------- Kamera: ferde felülnézet, a látható részre illesztve, finom átmenettel ---------- */
 const TILT = 50 * Math.PI / 180;
 let cam = null, from = null, goal = null, tw = 1, curPts = WORLD_PTS;
+let reduceOnce = false;   // közvetlen linknél azonnal a kontinensen nyíljon
 function poseFor(pts) {
   const w = stage.clientWidth, h = stage.clientHeight;
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
@@ -452,7 +453,7 @@ function applyPose(p) {
 }
 function aim(pts, animate) {
   curPts = pts; goal = poseFor(pts);
-  if (!animate || reduce || !cam) { cam = goal; tw = 1; applyPose(cam); return; }
+  if (!animate || reduce || reduceOnce || !cam) { cam = goal; tw = 1; applyPose(cam); return; }
   from = cam; tw = 0;
 }
 function fit() {
@@ -594,6 +595,16 @@ function frame() {
   renderer.render(scene, camera);
 }
 frame();
+
+/* ---------- közvetlen link egy kontinensre (falra kitehető QR-kódokhoz): kepek.html?k=europa ---------- */
+const DEEP = { "eszak-amerika": "na", "del-amerika": "sa", "europa": "eu", "afrika": "af", "azsia": "as", "oroszorszag": "ru", "gronland": "gl", "oceania": "oc", "antarktisz": "an", "magyarorszag": "hu" };
+(async () => {
+  const k = (new URLSearchParams(location.search).get("k") || "").toLowerCase(); const id = DEEP[k]; if (!id) return;
+  const cont = conts.find(c => c.id === (id === "hu" ? "eu" : id)); if (!cont) return;
+  reduceOnce = true; await enterCont(cont);
+  if (id === "hu") { const hu = groups.eu && groups.eu.act.find(i => i.id === "HUN"); if (hu) await enterHu(hu); }
+  reduceOnce = false;
+})();
 </script>
 <script src="anim.js?v=57" defer></script>
 </body>
