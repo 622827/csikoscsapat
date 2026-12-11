@@ -40,6 +40,11 @@
   .rules li:last-child { border: 0; }
   .rules li::before { content: "✓"; position: absolute; left: 4px; top: 8px; font-weight: 700; color: var(--ok); }
   .rules li.x::before { content: "✕"; color: var(--bad); }
+  .kod { display: block; font-weight: 700; margin: 0 0 16px; }
+  .kod small { color: var(--muted); font-weight: 600; }
+  .kod input { display: block; width: 100%; max-width: 260px; margin-top: 6px; font: 700 1.6rem/1.2 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .25em; text-transform: uppercase; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); }
+  .kod input:focus { outline: 3px solid var(--hl); outline-offset: 2px; }
+  .kod.bad input { border-color: var(--bad); }
   .ack { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 18px; font-weight: 600; cursor: pointer; }
   .ack input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex: none; }
   .who { font-size: .9rem; color: var(--muted); margin-top: 14px; }
@@ -159,6 +164,7 @@
       <li class="x">Jegyzet, más alkalmazás és más weboldal nem használható. Ha a vizsga alatt elhagyod ezt a lapot, azt rögzítjük, és a javító látja.</li>
       <li class="x">A beadás után már nem módosíthatsz.</li>
     </ul>
+    <label class="kod" id="l-kodw">Vizsgakód <small>(a vizsga elején kapod meg)</small><input id="l-kod" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="6" placeholder="pl. K7M2QX" inputmode="text"></label>
     <label class="ack"><input type="checkbox" id="l-ack"> Elolvastam a szabályokat, és önállóan töltöm ki a vizsgát.</label>
     <button class="btn big" id="l-go" disabled>Vizsga indítása</button>
     <p class="who" id="l-who"></p>
@@ -238,18 +244,23 @@
       $("l-dur").textContent = durMin() + " perc";
       if (meta.maxPoints) { $("l-max").textContent = meta.maxPoints + " pont"; $("l-pass").textContent = VZ.passPoints(meta, meta.maxPoints) + " ponttól"; }
       $("l-who").textContent = "Belépve: " + (C.name || C.user) + " (" + C.user + ")";
-      var st = $("l-state"), go = $("l-go"), ack = $("l-ack");
+      var st = $("l-state"), go = $("l-go"), ack = $("l-ack"), kod = $("l-kod"), kw = $("l-kodw");
+      var listed = (meta.vizsgazok || []).indexOf(C.user) >= 0;
+      if (!listed && !(sub && sub.startedAt)) return msg("🚫", "Nem szerepelsz a vizsgázók listáján", "Ezzel a fiókkal (" + C.user + ") nem indíthatod el ezt a vizsgát. Ha szerinted hiba, szólj Máténak.");
+      kw.hidden = !!(sub && sub.startedAt);
+      var ready = function () { var okKod = kw.hidden || /^[A-Z0-9]{6}$/.test(kod.value.trim().toUpperCase()); go.disabled = !(ack.checked && okKod && meta.status === "open"); };
+      kod.oninput = function () { kod.value = kod.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); kw.classList.remove("bad"); ready(); };
       if (meta.status === "open") {
         if (sub && sub.startedAt) {
           var left = sub.startedAt.toMillis() + durMin() * 60000 - Date.now();
           st.className = "state"; st.textContent = left > 0 ? "Már elkezdted a vizsgát. Hátralévő idő: kb. " + fmt(left) + "." : "Lejárt az időd – a folytatásnál a válaszaidat beadjuk.";
           go.textContent = left > 0 ? "Folytatás" : "Beadás"; ack.checked = true; ack.closest("label").hidden = true;
         } else { st.className = "state"; st.textContent = "A vizsga nyitva van. Ha indítasz, elindul a " + durMin() + " perc."; go.textContent = "Vizsga indítása"; ack.closest("label").hidden = false; }
-        go.disabled = !ack.checked;
+        ready();
       } else if (meta.status === "closed") {
         return msg("🔒", "A vizsga lezárult", sub ? "A megkezdett vizsgádat beadtuk. Az eredményt a vizsga oldalán hirdetjük ki." : "Erre a vizsgára már nem lehet beadni. Ha szerinted hiba történt, szólj Máténak.");
       } else { st.className = "state wait"; st.textContent = "A vizsga még nem indítható. December 18-án 14:30-kor nyílik meg – addig hagyd nyitva ezt az oldalt, és magától frissül, amint Máté elindítja."; go.disabled = true; }
-      ack.onchange = function () { go.disabled = !(ack.checked && meta.status === "open"); };
+      ack.onchange = ready; if (meta.status !== "open") go.disabled = true;
       go.onclick = start;
       show("s-lobby");
     }).catch(function (e) { msg("⚠️", "Nem sikerült betölteni a vizsgát", hint(e)); });
@@ -268,7 +279,7 @@
     if (sub && sub.startedAt) p = Promise.resolve();
     else {
       var attempt = (meta.ujra && meta.ujra[C.user]) || 1; created = true;
-      p = Fs.setDoc(subRef, { email: C.user, name: C.name || C.user, attempt: attempt, startedAt: Fs.serverTimestamp(), updatedAt: Fs.serverTimestamp(),
+      p = Fs.setDoc(subRef, { email: C.user, name: C.name || C.user, attempt: attempt, kod: $("l-kod").value.trim().toUpperCase(), startedAt: Fs.serverTimestamp(), updatedAt: Fs.serverTimestamp(),
         answers: {}, flags: {}, submitted: false, auto: false, leaves: 0, awayMs: 0 });
     }
     p.then(function () { return Fs.getDoc(subRef); }).then(function (s) {
@@ -287,7 +298,11 @@
       window.addEventListener("beforeunload", function (e) { if (running && !done) { e.preventDefault(); e.returnValue = ""; } });
       document.addEventListener("visibilitychange", vis);
       window.addEventListener("online", function () { if (dirty) queueSave(100); });
-    }).catch(function (e) { go.disabled = false; go.textContent = "Újrapróbálom"; toast(e.code ? hint(e) : (e.message || String(e)), 1); });
+    }).catch(function (e) {
+      go.disabled = false; go.textContent = "Vizsga indítása";
+      if (created && e && e.code === "permission-denied") { $("l-kodw").classList.add("bad"); toast("Hibás vizsgakód. Ellenőrizd, és próbáld újra.", 1); $("l-kod").focus(); return; }
+      toast(e.code ? hint(e) : (e.message || String(e)), 1);
+    });
   }
 
   function startPreview() {

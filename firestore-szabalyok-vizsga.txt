@@ -3,7 +3,8 @@
 // A csk_email() és csk_admin() függvényt a firestore-szabalyok-bovites.txt már létrehozta. A meglévő részeket NE töröld.
 //
 // Mit véd:
-// - a kérdéssor (titkos/kerdesek) csak NYITOTT vizsga alatt olvasható a munkatársaknak, a kulcs (titkos/kulcs) csak a javítóknak;
+// - csak a kijelölt vizsgázók (vizsgazok lista) indíthatnak, és csak a saját kódjukkal (kodok/<email>, csak az admin látja);
+// - a kérdéssor (titkos/kerdesek) csak NYITOTT vizsga alatt, a vizsga elindítása után olvasható, a kulcs (titkos/kulcs) csak a javítóknak;
 // - mindenki csak a saját beadását látja és írja, csak a saját időkeretén belül (+2 perc ráhagyás), beadás után már nem módosíthat;
 // - a pontszámot csak a javító írja; a vizsgázó a saját eredményét csak közzététel után látja.
 
@@ -19,13 +20,16 @@
       allow read: if vz_member();
       allow write: if csk_admin();
       match /titkos/{d} {
-        allow read: if vz_javito(v) || (d == 'kerdesek' && vz_member() && vz_meta(v).status == 'open');
+        allow read: if vz_javito(v) || (d == 'kerdesek' && vz_member() && vz_meta(v).status == 'open'
+          && exists(/databases/$(database)/documents/vizsgak/$(v)/beadasok/$(csk_email())));
         allow write: if csk_admin();
       }
       match /beadasok/{e} {
         allow read: if vz_javito(v) || (vz_member() && csk_email() == e);
         allow create: if vz_member() && csk_email() == e && vz_meta(v).status == 'open'
-          && request.resource.data.keys().hasOnly(['email', 'name', 'attempt', 'startedAt', 'updatedAt', 'answers', 'flags', 'submitted', 'auto', 'leaves', 'awayMs'])
+          && csk_email() in vz_meta(v).get('vizsgazok', [])
+          && request.resource.data.kod == get(/databases/$(database)/documents/vizsgak/$(v)/kodok/$(e)).data.code
+          && request.resource.data.keys().hasOnly(['email', 'name', 'attempt', 'kod', 'startedAt', 'updatedAt', 'answers', 'flags', 'submitted', 'auto', 'leaves', 'awayMs'])
           && request.resource.data.email == e
           && request.resource.data.startedAt == request.time
           && request.resource.data.submitted == false;
@@ -35,6 +39,9 @@
                 || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['submitted', 'submittedAt', 'auto', 'leaves', 'awayMs', 'updatedAt'])))
           || csk_admin();
         allow delete: if csk_admin();
+      }
+      match /kodok/{e} {
+        allow read, write: if csk_admin();
       }
       match /eredmenyek/{e} {
         allow read: if vz_javito(v) || (vz_member() && csk_email() == e && vz_meta(v).get('published', false) == true);

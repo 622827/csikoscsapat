@@ -70,12 +70,18 @@
   .sum b { font-size: 1.2rem; }
   .opt { display: block; font-size: .88rem; } .opt.k { color: var(--ok); font-weight: 700; } .opt.a { text-decoration: underline; }
   #gate { max-width: 520px; margin: 80px auto; text-align: center; }
+  .vgrp { margin: 14px 0 6px; font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .vrow { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--bg); margin-bottom: 6px; }
+  .vrow input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+  .vrow small { color: var(--muted); font-weight: 600; }
+  .code { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 700; font-size: 1.15rem; letter-spacing: .12em; background: var(--card); border-radius: 8px; padding: 4px 10px; }
+  .code.new { color: var(--muted); font-size: .85rem; letter-spacing: 0; font-family: inherit; }
 </style>
 </head>
 <body>
 <header><div class="in">
   <h1>Vizsgakezelő <span id="h-st" class="pill">…</span></h1>
-  <div class="tabs" id="tabs"><button data-t="vez" aria-pressed="true">Vezérlés</button><button data-t="elo">Élő</button><button data-t="jav">Javítás</button><button data-t="ered">Eredmények</button></div>
+  <div class="tabs" id="tabs"><button data-t="vzk" aria-pressed="true">Vizsgázók</button><button data-t="vez" aria-pressed="false">Vezérlés</button><button data-t="elo">Élő</button><button data-t="jav">Javítás</button><button data-t="ered">Eredmények</button></div>
   <a href="szakmai-szombat-vizsga.html">← Vizsgaoldal</a>
 </div></header>
 
@@ -83,7 +89,19 @@
 
 <main id="app" hidden>
   <!-- VEZÉRLÉS -->
-  <section data-p="vez">
+  <!-- VIZSGÁZÓK -->
+  <section data-p="vzk">
+    <div class="card">
+      <h2>Ki vizsgázhat?</h2>
+      <p style="margin:0 0 12px;color:var(--muted);font-weight:600">Jelöld be, kik vizsgázhatnak, és nyomd meg a Mentés gombot. Mindenki kap egy saját, 6 jegyű kódot: a vizsgát csak a saját Google-fiókjával és ezzel a kóddal tudja elindítani. A kódokat a vizsga kezdetén add ki (Kódlap nyomtatása).</p>
+      <div class="row" style="margin-bottom:12px"><button class="btn" id="v-save">Mentés és kódok generálása</button><button class="btn ghost" id="v-print">Kódlap nyomtatása</button><button class="btn ghost" id="v-all">Mind kijelölése</button><button class="btn ghost" id="v-none">Kijelölés törlése</button></div>
+      <div class="msg" id="v-m"></div>
+      <div id="v-list"></div>
+      <p style="margin:14px 0 0;color:var(--muted);font-size:.85rem">Csak az oldalra felvett munkatársak vizsgázhatnak (admin → Felhasználók). Ha valaki hiányzik, előbb ott vedd fel.</p>
+    </div>
+  </section>
+
+  <section data-p="vez" hidden>
     <div class="card" id="c-init" hidden><h2>A vizsga még nincs létrehozva</h2><p>Azonosító: <b id="i-id"></b></p><button class="btn" id="i-b">Vizsga létrehozása</button><div class="msg" id="i-m"></div></div>
     <div class="card" id="c-ctl">
       <h2>Vizsga állapota</h2>
@@ -153,6 +171,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var VID = VZ.id(), C, Fs, db, metaRef, meta = null, Q = null, K = {}, L = [], subs = {}, res = {}, isAdm = false, sel = null;
   var NIKI = "farkas.nikolett.julianna.ovb@gmail.com";
+  var kodok = {}, users = null, picked = null;
 
   function say(id, t, cls) { var e = $(id); e.textContent = t || ""; e.className = "msg" + (cls ? " " + cls : ""); }
   function hm(ts) { if (!ts) return "–"; var d = ts.toDate ? ts.toDate() : new Date(ts); return d.toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" }); }
@@ -179,7 +198,7 @@
       var jav = isAdm || (meta && (meta.javitok || []).indexOf(C.user) >= 0);
       if (!jav) { $("gate").hidden = false; $("g-h").textContent = "Ehhez nincs jogosultságod"; $("app").hidden = true; return; }
       $("gate").hidden = true; $("app").hidden = false;
-      renderMeta();
+      renderMeta(); renderV();
       if (!started) startData();
     }, function (e) { $("gate").hidden = false; $("g-h").textContent = "Nem sikerült betölteni"; $("g-p").textContent = err(e); });
   });
@@ -188,7 +207,10 @@
   function startData() {
     if (!meta) return; started = true;
     loadQK();
-    Fs.onSnapshot(Fs.collection(db, "vizsgak", VID, "beadasok"), function (qs) { subs = {}; qs.forEach(function (d) { subs[d.id] = d.data(); }); renderLive(); renderList(); renderRes(); renderMeta(); }, function (e) { say("ctl-m", "Beadások: " + err(e), "err"); });
+    Fs.onSnapshot(Fs.collection(db, "vizsgak", VID, "beadasok"), function (qs) { subs = {}; qs.forEach(function (d) { subs[d.id] = d.data(); }); renderLive(); renderV(); renderList(); renderRes(); renderMeta(); }, function (e) { say("ctl-m", "Beadások: " + err(e), "err"); });
+    if (isAdm) { Fs.onSnapshot(Fs.collection(db, "vizsgak", VID, "kodok"), function (qs) { kodok = {}; qs.forEach(function (d) { kodok[d.id] = d.data(); }); renderV(); }, function (e) { say("v-m", "Kódok: " + err(e), "err"); });
+      Fs.getDocs(Fs.collection(db, "users")).then(function (qs) { users = []; qs.forEach(function (d) { var x = d.data(); users.push({ email: d.id, name: x.name || d.id, role: x.role || "" }); }); renderV(); }).catch(function (e) { say("v-m", "Felhasználók: " + err(e), "err"); }); }
+    else { document.querySelector('[data-t="vzk"]').hidden = true; document.querySelector('[data-t="vez"]').click(); }
     Fs.onSnapshot(Fs.collection(db, "vizsgak", VID, "eredmenyek"), function (qs) { res = {}; qs.forEach(function (d) { res[d.id] = d.data(); }); renderList(); renderRes(); }, function () {});
     setInterval(renderLive, 1000);
   }
@@ -250,13 +272,68 @@
     ]).then(function () { say("q-m", "Mentve: " + ls.length + " kérdés, " + mx + " pont + " + bx + " bónusz.", "ok"); $("q-t1").value = ""; $("q-t2").value = ""; loadQK(); }).catch(function (e) { say("q-m", err(e), "err"); });
   };
 
+
+  /* ---------- Vizsgázók és kódok ---------- */
+  var ROLE_ORDER = ["reprezentans", "gyakornok", "vezetojelolt", "gts", "bl", "asszisztens"];
+  var ROLE_NAME = { reprezentans: "Reprezentánsok", gyakornok: "Gyakornokok", vezetojelolt: "Vezetőjelöltek", gts: "GST", bl: "BL", asszisztens: "Asszisztensek" };
+  function newCode() { var A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", r = new Uint32Array(6), o = ""; crypto.getRandomValues(r); for (var i = 0; i < 6; i++) o += A[r[i] % A.length]; return o; }
+  function renderV() {
+    var el = $("v-list"); if (!el || !users || !meta) return;
+    if (!picked) picked = (meta.vizsgazok || []).slice();
+    el.textContent = "";
+    var groups = {}; users.forEach(function (u) { (groups[u.role] = groups[u.role] || []).push(u); });
+    var order = ROLE_ORDER.concat(Object.keys(groups).filter(function (r) { return ROLE_ORDER.indexOf(r) < 0; }));
+    order.forEach(function (r) {
+      if (!groups[r]) return;
+      var h = document.createElement("div"); h.className = "vgrp"; h.textContent = ROLE_NAME[r] || r || "Egyéb"; el.appendChild(h);
+      groups[r].sort(function (a, b) { return a.name.localeCompare(b.name, "hu"); }).forEach(function (u) {
+        var row = document.createElement("label"); row.className = "vrow";
+        var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = picked.indexOf(u.email) >= 0;
+        cb.onchange = function () { var i = picked.indexOf(u.email); if (cb.checked && i < 0) picked.push(u.email); if (!cb.checked && i >= 0) picked.splice(i, 1); renderV(); say("v-m", "Nem mentett változás – nyomd meg a Mentés gombot.", "err"); };
+        var nm = document.createElement("span"); nm.innerHTML = "<b>" + VZ.esc(u.name) + "</b><br><small>" + VZ.esc(u.email) + "</small>";
+        var cd = document.createElement("span"); var k = kodok[u.email];
+        if (k && picked.indexOf(u.email) >= 0) { cd.className = "code"; cd.textContent = k.code; } else if (cb.checked) { cd.className = "code new"; cd.textContent = "mentéskor kap kódot"; }
+        var st = document.createElement("small"); var sb = subs[u.email]; st.textContent = sb ? (sb.submitted ? "beadta" : "kitölti") : "";
+        row.appendChild(cb); row.appendChild(nm); row.appendChild(cd); row.appendChild(st); el.appendChild(row);
+      });
+    });
+  }
+  $("v-all").onclick = function () { if (!users) return; picked = users.filter(function (u) { return ["reprezentans", "gyakornok", "vezetojelolt"].indexOf(u.role) >= 0; }).map(function (u) { return u.email; }); renderV(); say("v-m", "Kijelölve a reprezentánsok, gyakornokok és vezetőjelöltek. Nyomd meg a Mentés gombot.", "err"); };
+  $("v-none").onclick = function () { picked = []; renderV(); say("v-m", "Nem mentett változás – nyomd meg a Mentés gombot.", "err"); };
+  $("v-save").onclick = function () {
+    if (!users || !picked) return;
+    var b = Fs.writeBatch(db), n = 0, gone = 0, used = {};
+    Object.keys(kodok).forEach(function (e) { used[kodok[e].code] = 1; });
+    picked.forEach(function (e) {
+      if (kodok[e]) return; var u = users.filter(function (x) { return x.email === e; })[0] || { name: e }, c;
+      do { c = newCode(); } while (used[c]); used[c] = 1;
+      b.set(Fs.doc(db, "vizsgak", VID, "kodok", e), { name: u.name, code: c, at: Fs.serverTimestamp() }); n++;
+    });
+    Object.keys(kodok).forEach(function (e) { if (picked.indexOf(e) < 0) { b.delete(Fs.doc(db, "vizsgak", VID, "kodok", e)); gone++; } });
+    b.update(metaRef, { vizsgazok: picked.slice() });
+    b.commit().then(function () { say("v-m", "Mentve: " + picked.length + " vizsgázó" + (n ? ", " + n + " új kód" : "") + (gone ? ", " + gone + " kód törölve" : "") + ".", "ok"); }).catch(function (e) { say("v-m", err(e), "err"); });
+  };
+  $("v-print").onclick = function () {
+    var list = (meta.vizsgazok || []).filter(function (e) { return kodok[e]; }).map(function (e) { return { n: kodok[e].name || e, e: e, c: kodok[e].code }; }).sort(function (a, b) { return a.n.localeCompare(b.n, "hu"); });
+    if (!list.length) return say("v-m", "Nincs még kód: jelöld ki a vizsgázókat, és mentsd.", "err");
+    var w = window.open("", "_blank"); if (!w) return say("v-m", "A böngésző letiltotta az új ablakot.", "err");
+    var t = (meta.title || "Szakmai szombat vizsga");
+    w.document.write("<!DOCTYPE html><html lang='hu'><head><meta charset='utf-8'><title>Vizsgakódok</title><style>body{font-family:system-ui,sans-serif;margin:24px;color:#003366}.g{display:grid;grid-template-columns:1fr 1fr;gap:0}.s{border:1px dashed #6699cc;padding:18px 20px;break-inside:avoid}.s h3{margin:0 0 2px;font-size:18px}.s small{color:#336699}.c{font:700 34px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;margin:10px 0 6px}.s p{margin:4px 0 0;font-size:12px}@media print{body{margin:8mm}}</style></head><body><div class='g'>" +
+      list.map(function (x) { return "<div class='s'><small>" + VZ.esc(t) + "</small><h3>" + VZ.esc(x.n) + "</h3><small>" + VZ.esc(x.e) + "</small><div class='c'>" + x.c + "</div><p>csikoscsapat.hu → Szakmai szombat vizsga → Vizsga indítása. Lépj be a saját Google-fiókoddal, és írd be ezt a kódot.</p></div>"; }).join("") + "</div><script>setTimeout(function(){print()},300)<\/script></body></html>");
+    w.document.close();
+  };
+
   /* ---------- Élő ---------- */
   function countAns(s) { return L.filter(function (l) { return !l.optional && VZ.answered(l, (s.answers || {})[l.id]); }).length; }
   function reqN() { return L.filter(function (l) { return !l.optional; }).length; }
   function renderLive() {
     var tb = $("e-tb"); if (!tb || $("app").hidden) return;
     var ks = Object.keys(subs).sort(function (a, b) { return (subs[a].name || a).localeCompare(subs[b].name || b, "hu"); });
-    $("e-empty").hidden = ks.length > 0; tb.textContent = "";
+    $("e-empty").hidden = ks.length > 0 || (meta && (meta.vizsgazok || []).length > 0); tb.textContent = "";
+    (meta && meta.vizsgazok || []).filter(function (e) { return !subs[e]; }).forEach(function (e) {
+      var tr = document.createElement("tr"), nm = (kodok[e] && kodok[e].name) || e;
+      tr.innerHTML = "<td><b>" + VZ.esc(nm) + "</b><br><small style='color:var(--muted)'>" + VZ.esc(e) + "</small></td><td>–</td><td>–</td><td>–</td><td>–</td><td><span class='tag t-wait'>még nem kezdte el</span></td><td></td>"; tb.appendChild(tr);
+    });
     var run = 0, sb = 0, au = 0;
     ks.forEach(function (k) {
       var s = subs[k], st = s.startedAt ? s.startedAt.toMillis() : 0, left = st + dur() * 60000 - Date.now(), tr = document.createElement("tr");
