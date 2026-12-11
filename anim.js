@@ -226,16 +226,8 @@
   document.head.appendChild(st);
   if (rm) return;
   var SEL = "button,a,summary,[role=button],[role=tab],label,select,input,.tab,.mt,.zm>button";
-  document.addEventListener("pointerdown", function (e) {
-    var t = e.target.closest && e.target.closest(SEL); if (!t || t.disabled) return;
-    var r = document.createElement("span"); r.className = "csk-rip";
-    var cs = getComputedStyle(t); r.style.color = cs.color || "#888";
-    r.style.left = e.clientX + "px"; r.style.top = e.clientY + "px";
-    document.body.appendChild(r); setTimeout(function () { r.remove(); }, 600);
-  }, { passive: true });
+  /* A kattintás-hullám (csk-rip) és a kattintásra ugráló elem (csk-pop) kikerült: zavaró volt. */
   document.addEventListener("click", function (e) {
-    var t = e.target.closest && e.target.closest("button,summary,[role=tab],input[type=checkbox],input[type=radio],label,.card,[onclick]");
-    if (t) { t.classList.remove("csk-pop"); void t.offsetWidth; t.classList.add("csk-pop"); setTimeout(function () { t.classList.remove("csk-pop"); }, 350); }
     var a = e.target.closest && e.target.closest("a[href]");
     if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     var h = a.getAttribute("href") || "";
