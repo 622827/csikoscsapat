@@ -157,7 +157,7 @@
   function say(id, t, cls) { var e = $(id); e.textContent = t || ""; e.className = "msg" + (cls ? " " + cls : ""); }
   function hm(ts) { if (!ts) return "–"; var d = ts.toDate ? ts.toDate() : new Date(ts); return d.toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" }); }
   function fmt(ms) { ms = Math.max(0, ms); var s = Math.ceil(ms / 1000), m = Math.floor(s / 60), x = s % 60; return m + ":" + (x < 10 ? "0" : "") + x; }
-  function dur() { return (meta && +meta.durationMin) || 85; }
+  function dur() { return (meta && +meta.durationMin) || 90; }
   function maxP() { return (meta && meta.maxPoints) || (Q ? VZ.maxPoints(Q) : 0); }
   function err(e) { return e && e.code === "permission-denied" ? "Nincs jogosultság (ellenőrizd a Firestore-szabályokat)." : (e && (e.message || e.code)) || String(e); }
 
@@ -217,7 +217,7 @@
     } else $("q-sum").textContent = "Még nincs feltöltött kérdéssor.";
   }
   $("i-b").onclick = function () {
-    Fs.setDoc(metaRef, { title: "Szakmai szombat vizsga", status: "draft", durationMin: 85, passPct: 75, javitok: [NIKI], published: false, sikeresek: [], ujra: {}, createdAt: Fs.serverTimestamp() })
+    Fs.setDoc(metaRef, { title: "Szakmai szombat vizsga", status: "draft", durationMin: 90, passPct: 75, javitok: [NIKI], published: false, sikeresek: [], ujra: {}, createdAt: Fs.serverTimestamp() })
       .then(function () { say("i-m", "Létrehozva.", "ok"); }).catch(function (e) { say("i-m", err(e), "err"); });
   };
   function setStatus(st) {
