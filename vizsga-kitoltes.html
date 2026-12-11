@@ -295,7 +295,7 @@
     Fs.getDoc(metaRef).then(function (s) { meta = s.exists() ? s.data() : {}; return loadQ(); }).then(function () {
       $("pv").hidden = false; startedMs = Date.now(); deadline = startedMs + durMin() * 60000; running = true;
       buildExam(); tick(); setInterval(tick, 250);
-    }).catch(function (e) { msg("⚠️", "Nem sikerült betölteni a kérdéssort", e.message || hint(e)); });
+    }).catch(function (e) { msg("⚠️", "Nem sikerült betölteni a kérdéssort", e && e.code === "permission-denied" ? "A vizsga adatbázis-szabályai még nincsenek beállítva a Firebase-ben, vagy a kérdéssor nincs feltöltve." : (e.message || hint(e))); });
   }
 
   /* ---------- Kirajzolás ---------- */
