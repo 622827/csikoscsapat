@@ -50,9 +50,10 @@ function leadLap_() {
 function leadSor_(v) { var o = {}; LEAD_FEJ.forEach(function (k, i) { o[k] = v[i] == null ? "" : String(v[i]); }); if (!o.allapot) { o.allapot = LEAD_ALLAPOT[0]; o.allapotValtas = o.datum; } return o; }
 function leadNev_(x) { return String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }
 function leadSajat_(o, szerep) { return !!szerep.nev && leadNev_(o.specialista) === leadNev_(szerep.nev); }
+function leadAdoja_(o, em, szerep) { return o.adoEmail === em || (!!szerep.nev && szerep.nev !== em && leadNev_(o.adoNev) === leadNev_(szerep.nev)); }
 function leadLista_(em, szerep) {
   var l = leadLap_(), n = l.getLastRow(), sorok = [];
-  if (n > 1) l.getRange(2, 1, n - 1, LEAD_FEJ.length).getValues().forEach(function (v) { var o = leadSor_(v); o.sajat = leadSajat_(o, szerep); o.szerk = !!(szerep.spec || o.sajat || o.adoEmail === em); if (szerep.spec || o.adoEmail === em || o.sajat) sorok.push(o); });
+  if (n > 1) l.getRange(2, 1, n - 1, LEAD_FEJ.length).getValues().forEach(function (v) { var o = leadSor_(v); o.sajat = leadSajat_(o, szerep); o.szerk = !!(szerep.spec || o.sajat || leadAdoja_(o, em, szerep)); if (szerep.spec || leadAdoja_(o, em, szerep) || o.sajat) sorok.push(o); });
   sorok.reverse();
   return { ok: true, spec: szerep.spec, nev: szerep.nev, email: em, sorok: sorok };
 }
@@ -133,7 +134,7 @@ function leadLeiras_(em, szerep, b) {
     var ids = l.getRange(2, 1, n - 1, 1).getValues();
     for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(b.id)) {
       var o = leadSor_(l.getRange(i + 2, 1, 1, LEAD_FEJ.length).getValues()[0]);
-      if (!(szerep.spec || leadSajat_(o, szerep) || o.adoEmail === em)) return { ok: false, error: "A megjegyzést a lead adója, a specialistája vagy a vezetők szerkeszthetik." };
+      if (!(szerep.spec || leadSajat_(o, szerep) || leadAdoja_(o, em, szerep))) return { ok: false, error: "A megjegyzést a lead adója, a specialistája vagy a vezetők szerkeszthetik." };
       l.getRange(i + 2, 7).setValue(leiras); return { ok: true, leiras: leiras };
     }
   } finally { lock.releaseLock(); }
