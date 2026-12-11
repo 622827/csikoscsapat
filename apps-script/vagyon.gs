@@ -178,6 +178,8 @@ function bfNyilvanos_(pw) {
     g.tetelek.forEach(function (t) {
       if (t.tip !== "Költség" && t.tip !== "Hozam") return;
       var low = (t.kikre || []).map(function (x) { return x.toLowerCase(); }), tg = ord.filter(function (k) { return !low.length || low.indexOf(k.toLowerCase()) > -1; });
+      var own = String(t.nev || "").trim().toLowerCase();   // megadott név esetén a tétel teljes egészében azé a személyé
+      if (!low.length && own) { var mine = ord.filter(function (k) { return k.toLowerCase() === own; }); if (mine.length) tg = mine; }
       if (!tg.length) tg = ord; var sum = 0; tg.forEach(function (k) { sum += by[k]; });
       if (t.tip === "Költség") cost += t.osszeg; else yld += t.osszeg;
       tg.forEach(function (k) { var sh = sum ? by[k] / sum : 1 / tg.length; if (t.tip === "Költség") pc[k] = (pc[k] || 0) + t.osszeg * sh; else py[k] = (py[k] || 0) + t.osszeg * sh; });

@@ -2297,7 +2297,7 @@
     if (VGVIEW) { if (VG) vgRender(); else vgLoad(); }
   }
   $("mg-vagyon").addEventListener("click", function (e) { e.preventDefault(); showView(VGVIEW ? "mg" : "vagyon"); });
-  // ---- Értékpapír: befektetési csoportok (pl. „Állampapír Erste”): befizetések kitől, költségek, hozamok; a költség és a hozam a befizetések aránya szerint oszlik meg a személyek között ----
+  // ---- Értékpapír: befektetési csoportok (pl. „Állampapír Erste”): befizetések kitől, költségek, hozamok; a költség és a hozam annak a személyé, akinek a neve a tételnél áll; név nélkül a befizetések aránya szerint oszlik meg ----
   var BG = null;
   function bfCall(body) { return idToken().then(function (t) { if (!t) throw new Error("Lépj be adminként Google-fiókkal."); body.idToken = t; return fetch(VAPI, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) }); }).then(function (r) { return r.json(); }).then(function (d) { if (!d || !d.ok) throw new Error(d && d.error === "auth" ? "Adminként kell belépned." : (d && d.error) || "Nem sikerült."); return d; }); }
   function bfMk(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x !== undefined) n.textContent = x; return n; }
@@ -2307,6 +2307,8 @@
     tet.forEach(function (t) {   // a költség/hozam csak a megjelölt személyekre vonatkozik (üres = mindenki), közöttük a befizetések aránya szerint oszlik
       if (t.tip !== "Költség" && t.tip !== "Hozam") return;
       var v = num(t.osszeg), low = (t.kikre || []).map(function (x) { return String(x).toLowerCase(); }), tg = ord.filter(function (k) { return !low.length || low.indexOf(k.toLowerCase()) > -1; });
+      var own = String(t.nev || "").trim().toLowerCase();   // ha a tételnél meg van adva, kié, és nincs külön „kikre” lista, akkor teljes egészében azé a személyé
+      if (!low.length && own) { var mine = ord.filter(function (k) { return k.toLowerCase() === own; }); if (mine.length) tg = mine; }
       if (!tg.length) tg = ord; var sum = 0; tg.forEach(function (k) { sum += by[k]; });
       if (t.tip === "Költség") cost += v; else yld += v;
       tg.forEach(function (k) { var sh = sum ? by[k] / sum : 1 / tg.length; if (t.tip === "Költség") pc[k] = (pc[k] || 0) + v * sh; else py[k] = (py[k] || 0) + v * sh; });
@@ -2364,7 +2366,7 @@
           var cards = bfMk("div", "mg-acc"); [["Befizetve összesen", ft(c.inv), ""], ["Költség összesen", ft(c.cost), ""], ["Hozam összesen", ft(c.yld), ""], ["Nettó hozam", (c.net >= 0 ? "+" : "") + ft(c.net), "hozam − költség"], ["Jelenlegi érték", ft(c.val), "befizetés + nettó hozam"]].forEach(function (x) { var d = bfMk("div"); d.appendChild(bfMk("small", "", x[0])); d.appendChild(bfMk("b", "", x[1])); d.appendChild(bfMk("em", "", x[2])); cards.appendChild(d); });
           res.appendChild(cards);
           if (c.rows.length) {
-            res.appendChild(bfMk("h3", "vg-h", "Elosztás a személyek között (befizetés aránya szerint)"));
+            res.appendChild(bfMk("h3", "vg-h", "Elosztás a személyek között"));
             var t2 = bfMk("table", "ep-t bf-s"), h2 = bfMk("thead"), r2 = bfMk("tr"); ["Személy", "Befizetett", "Arány", "Költségrész", "Hozamrész", "Nettó", "Érték"].forEach(function (h, i) { r2.appendChild(bfMk("th", i ? "r" : "", h)); }); h2.appendChild(r2); t2.appendChild(h2);
             var b2 = bfMk("tbody"); c.rows.forEach(function (r) { var tr = bfMk("tr"); [r.nev, ft(r.inv), (r.sh * 100).toFixed(1).replace(".", ",") + " %", ft(r.cost), ft(r.yld), (r.net >= 0 ? "+" : "") + ft(r.net), ft(r.val)].forEach(function (v, i) { tr.appendChild(bfMk("td", i ? "r" : "", v)); }); b2.appendChild(tr); });
             var tt = bfMk("tr", "tot"); ["Összesen", ft(c.inv), "100 %", ft(c.cost), ft(c.yld), (c.net >= 0 ? "+" : "") + ft(c.net), ft(c.val)].forEach(function (v, i) { tt.appendChild(bfMk("td", i ? "r" : "", v)); }); b2.appendChild(tt);
