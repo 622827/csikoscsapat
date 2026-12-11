@@ -5,7 +5,7 @@
  */
 var LEAD_FEJ = ["id", "datum", "adoEmail", "adoNev", "ugyfel", "telefon", "leiras", "specialista", "tipus", "kezelo", "termek", "jovedelem", "allapot", "allapotValtas", "allapotNap", "allapotMegj"];
 var LEAD_ALLAPOT = ["Hívásra vár", "NVF", "VH", "Időpont", "Segítséget igényel", "Ügyfél elállt", "Aláírásra vár", "Szerződés kész", "100% Leadva"];
-var LEAD_SPEC = ["Csikós Máté", "Gulyás Anna", "Babinka Pál"];
+var LEAD_SPEC = ["Csikós Máté", "Gulyás Anna", "Babinka Pál", "Ónodi Virág"];
 var LEAD_TIPUS = ["Bankszámla", "Értékpapírszámla"];
 var LEAD_BANK = ["Unicredit - Partner Aktív 0", "Unicredit Partner Prestige", "Erste Privilégium", "CIB Eco", "Raiffeisen Aktív", "Raiffeisen Prémium", "Raiffeisen Prémium Plus"];
 var LEAD_VEZETO = ["bl", "gts", "bd", "asszisztens"];
