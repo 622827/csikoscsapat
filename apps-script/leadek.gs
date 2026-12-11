@@ -52,7 +52,7 @@ function leadNev_(x) { return String(x || "").normalize("NFD").replace(/[\u0300-
 function leadSajat_(o, szerep) { return !!szerep.nev && leadNev_(o.specialista) === leadNev_(szerep.nev); }
 function leadLista_(em, szerep) {
   var l = leadLap_(), n = l.getLastRow(), sorok = [];
-  if (n > 1) l.getRange(2, 1, n - 1, LEAD_FEJ.length).getValues().forEach(function (v) { var o = leadSor_(v); o.sajat = leadSajat_(o, szerep); if (szerep.spec || o.adoEmail === em || o.sajat) sorok.push(o); });
+  if (n > 1) l.getRange(2, 1, n - 1, LEAD_FEJ.length).getValues().forEach(function (v) { var o = leadSor_(v); o.sajat = leadSajat_(o, szerep); o.szerk = !!(szerep.spec || o.sajat || o.adoEmail === em); if (szerep.spec || o.adoEmail === em || o.sajat) sorok.push(o); });
   sorok.reverse();
   return { ok: true, spec: szerep.spec, nev: szerep.nev, email: em, sorok: sorok };
 }
@@ -125,12 +125,27 @@ function leadLevelUzenet_(em, szerep, b) {
   }
   return { ok: false, error: "Nincs ilyen lead." };
 }
+function leadLeiras_(em, szerep, b) {
+  var leiras = String(b.leiras == null ? "" : b.leiras).trim().slice(0, 1500);
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var l = leadLap_(), n = l.getLastRow(); if (n < 2) return { ok: false, error: "Nincs ilyen lead." };
+    var ids = l.getRange(2, 1, n - 1, 1).getValues();
+    for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(b.id)) {
+      var o = leadSor_(l.getRange(i + 2, 1, 1, LEAD_FEJ.length).getValues()[0]);
+      if (!(szerep.spec || leadSajat_(o, szerep) || o.adoEmail === em)) return { ok: false, error: "A megjegyzést a lead adója, a specialistája vagy a vezetők szerkeszthetik." };
+      l.getRange(i + 2, 7).setValue(leiras); return { ok: true, leiras: leiras };
+    }
+  } finally { lock.releaseLock(); }
+  return { ok: false, error: "Nincs ilyen lead." };
+}
 function leadKezel_(b, em) {
   var sz = leadSzerep_(em, b.idToken);
   if (!sz.ok) return { ok: false, error: "Nincs jogosultság." };
   if (b.action === "leadek_uj") return leadUj_(em, sz, b);
   if (b.action === "leadek_level") return leadLevelUzenet_(em, sz, b);
   if (b.action === "leadek_spec") return leadSpec_(sz, b);
+  if (b.action === "leadek_leiras") return leadLeiras_(em, sz, b);
   if (b.action === "leadek_allapot") return leadAllapot_(sz, b);
   return leadLista_(em, sz);
 }
