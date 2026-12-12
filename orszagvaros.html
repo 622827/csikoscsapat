@@ -131,6 +131,27 @@
   .toast { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #001f3d; border: 1px solid var(--pink); color: #fff; padding: 11px 16px; border-radius: 12px; font-weight: 600; font-size: 14px; max-width: 90vw; z-index: 50; box-shadow: 0 10px 30px rgba(0, 0, 0, .4); text-align: center; }
   .rules { font-size: 13px; color: var(--muted); line-height: 1.5; margin: 0; padding-left: 18px; }
   .rules b { color: var(--ink); }
+
+  /* gombanimációk: lenyomás, hullám, kiválasztás, élő STOP */
+  .btn, .chip { position: relative; overflow: hidden; -webkit-user-select: none; user-select: none; transition: transform .28s cubic-bezier(.3, 1.6, .5, 1), box-shadow .25s ease, background-color .2s ease, border-color .2s ease, color .2s ease, opacity .2s ease; }
+  .btn:not([disabled]):hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(255, 111, 177, .28); }
+  .btn.ghost:not([disabled]):hover { box-shadow: 0 8px 20px rgba(0, 0, 0, .3); border-color: var(--pink); }
+  .chip:not([disabled]):hover { border-color: var(--pink); color: var(--ink); }
+  .btn.press, .chip.press { transform: scale(.94) !important; transition-duration: .08s; }
+  .rip { position: absolute; border-radius: 50%; pointer-events: none; background: rgba(255, 255, 255, .45); transform: scale(0); animation: rip .6s ease-out forwards; }
+  .btn:not(.ghost) .rip { background: rgba(255, 255, 255, .55); }
+  @keyframes rip { to { transform: scale(1); opacity: 0; } }
+  .chip.pop { animation: chipon .38s cubic-bezier(.3, 1.7, .5, 1); }
+  @keyframes chipon { 0% { transform: scale(.88); } 100% { transform: scale(1); } }
+  #start:not([disabled])::after, #next:not([disabled])::after, #again:not([disabled])::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .5), transparent); transform: skewX(-20deg); animation: shine 3.2s ease-in-out infinite; }
+  @keyframes shine { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+  .stopbtn:not([disabled]) { animation: stoppulse 1.2s ease-in-out infinite; }
+  @keyframes stoppulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 111, 177, .6); } 50% { box-shadow: 0 0 0 12px rgba(255, 111, 177, 0); } }
+  .stopbtn.go { animation: stopgo .5s ease-out; }
+  @keyframes stopgo { 0% { transform: scale(1); } 30% { transform: scale(1.08); } 100% { transform: scale(1); } }
+  .ans.tap { transition: transform .2s cubic-bezier(.3, 1.6, .5, 1), background-color .2s; }
+  .ans.tap:active { transform: scale(.97); background: rgba(0, 21, 43, .7); }
+  @media (prefers-reduced-motion: reduce) { .btn, .chip, .chip.pop, .stopbtn, .rip, .btn::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
@@ -293,6 +314,17 @@
 
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  /* gombanimáció: hullám a koppintás helyéről + rugós lenyomás */
+  document.addEventListener("pointerdown", function (e) {
+    var b = e.target.closest && e.target.closest(".btn, .chip"); if (!b || b.disabled) return;
+    var r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2, s = document.createElement("span");
+    s.className = "rip"; s.style.width = s.style.height = d + "px";
+    s.style.left = (e.clientX - r.left - d / 2) + "px"; s.style.top = (e.clientY - r.top - d / 2) + "px";
+    b.appendChild(s); setTimeout(function () { s.remove(); }, 650);
+    b.classList.add("press");
+  }, { passive: true });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) { document.addEventListener(ev, function () { [].forEach.call(document.querySelectorAll(".press"), function (x) { x.classList.remove("press"); }); }, { passive: true }); });
+
   var lsx = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, del: function (k) { try { localStorage.removeItem(k); } catch (e) {} } };
   var toastT = null;
   function toast(t) { var d = $("toast"); d.textContent = t; d.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { d.hidden = true; }, 3800); }
@@ -624,7 +656,7 @@
   }
   $("stop").onclick = function () {
     if (!R || R.phase !== "play" || C.stopSent === R.round) return;
-    C.stopSent = R.round; $("stop").disabled = true; buzz(80);
+    C.stopSent = R.round; $("stop").classList.add("go"); setTimeout(function () { $("stop").classList.remove("go"); }, 600); $("stop").disabled = true; buzz(80);
     send("stop");
   };
   function buildFields() {
@@ -697,10 +729,15 @@
 
   /* ---------- rajzolás ---------- */
   function chipRow(box, items, cur, onPick, multi) {
+    var prev = box.dataset.prev, now = JSON.stringify(cur), key = now + (isHost() ? "h" : "");
+    if (box.dataset.key === key && box.children.length) return;   /* változatlan: nem rajzoljuk újra (így a kiválasztás animációja végigfut) */
+    box.dataset.key = key; box.dataset.prev = now;
+    var was = prev ? JSON.parse(prev) : null;
     box.textContent = "";
     items.forEach(function (it) {
       var on = multi ? cur.indexOf(it[0]) > -1 : cur === it[0];
-      var b = el("button", "chip" + (on ? " on" : ""), it[1]); b.type = "button";
+      var wasOn = was == null ? on : (multi ? was.indexOf(it[0]) > -1 : was === it[0]);
+      var b = el("button", "chip" + (on ? " on" : "") + (on && !wasOn ? " pop" : ""), it[1]); b.type = "button";
       b.disabled = !isHost();
       b.onclick = function () { if (isHost()) onPick(it[0]); };
       box.appendChild(b);
