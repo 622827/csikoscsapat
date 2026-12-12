@@ -181,16 +181,19 @@
   <!-- sign in -->
   <section id="vLogin">
     <div class="card">
-      <h2>Lépj be a Google-fiókoddal</h2>
-      <p class="sub" id="loginmsg">Bárki játszhat, akinek van Google-fiókja. A belépés csak ehhez a játékhoz kell, máshoz a csapat oldalán nem ad hozzáférést.</p>
+      <h2>Ki játszik?</h2>
+      <p class="sub">Írd be a beceneved, és már jöhet is. Regisztráció nem kell.</p>
+      <div class="row" style="margin-bottom:10px"><input class="txt grow" id="nick" maxlength="20" placeholder="Beceneved" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="go"></div>
+      <button class="btn block" id="guestgo" type="button">Játék becenévvel</button>
+      <p class="sub" id="loginmsg" style="margin:14px 0 10px">Vagy lépj be Google-fiókkal (csak ehhez a játékhoz, máshoz a csapat oldalán nem ad hozzáférést).</p>
       <div id="iab" hidden>
-        <div class="banner">Ezt a linket a Messenger (vagy egy másik app) saját böngészője nyitotta meg, ahol a Google nem engedi a belépést.</div>
-        <button class="btn block" id="iabopen" type="button">Megnyitás Safariban</button>
+        <div class="banner info">A Google-belépés a Messenger (vagy más app) böngészőjében nem működik. Játssz becenévvel fent, vagy nyisd meg Safariban / Chrome-ban.</div>
+        <button class="btn ghost block" id="iabopen" type="button">Megnyitás Safariban</button>
         <p class="sub" id="iabhelp" style="margin:12px 0 10px"></p>
         <button class="btn ghost block" id="iabcopy" type="button">Link másolása</button>
         <p class="note"><a href="#" id="iabtry" style="color:var(--muted)">Mégis megpróbálok itt belépni</a></p>
       </div>
-      <button class="btn block" id="signin" type="button">Belépés Google-fiókkal</button>
+      <button class="btn ghost block" id="signin" type="button">Belépés Google-fiókkal</button>
     </div>
   </section>
 
@@ -442,19 +445,35 @@
           $("loginmsg").textContent = e && e.code === "auth/popup-closed-by-user" ? "A belépés megszakadt. Próbáld újra!" : "A belépés nem sikerült (" + ((e && e.code) || "hiba") + "). Próbáld újra!";
         });
       };
+      try { $("nick").value = lsx.get("ov_nick") || ""; } catch (e) {}
+      $("guestgo").onclick = function () {
+        var n = clean($("nick").value).slice(0, 20);
+        if (n.length < 2) { toast("Írj be egy legalább 2 betűs becenevet."); $("nick").focus(); return; }
+        lsx.set("ov_nick", n); $("guestgo").disabled = true; $("guestgo").textContent = "Belépés…";
+        var u = auth.currentUser;
+        (u && u.isAnonymous ? Promise.resolve({ user: u }) : Au.signInAnonymously(auth)).then(function (c) {
+          return Au.updateProfile(c.user, { displayName: n }).catch(function () {}).then(function () { ME = null; onUser(c.user); });
+        }).catch(function (e) {
+          $("guestgo").disabled = false; $("guestgo").textContent = "Játék becenévvel";
+          toast(e && e.code === "auth/operation-not-allowed" ? "A becenévvel való belépés még nincs bekapcsolva. Addig lépj be Google-fiókkal (Safariban)." : "Nem sikerült belépni (" + ((e && e.code) || "hiba") + ").");
+        });
+      };
+      $("nick").addEventListener("keydown", function (e) { if (e.key === "Enter") $("guestgo").click(); });
       $("signout").onclick = function () { leaveRoom(true).then(function () { return Au.signOut(auth); }).then(function () { location.reload(); }); };
-      Au.onAuthStateChanged(auth, function (u) {
+      Au.onAuthStateChanged(auth, function (u) { onUser(u); });
+      function onUser(u) {
         if (!u) { ME = null; $("me").hidden = true; show("vLogin"); return; }
         if (ME && ME.uid === u.uid) return;
-        var full = (u.displayName || u.email || "Játékos").trim();
-        ME = { uid: u.uid, name: full.split(" ")[0].slice(0, 20), full: full };
-        $("mename").textContent = ME.name; $("me").hidden = false;
+        if (u.isAnonymous && !u.displayName && !lsx.get("ov_nick")) { show("vLogin"); return; }
+        var full = (u.displayName || (u.isAnonymous ? lsx.get("ov_nick") : "") || u.email || "Játékos").trim();
+        ME = { uid: u.uid, name: (u.isAnonymous ? full : full.split(" ")[0]).slice(0, 20), full: full };
+        $("mename").textContent = ME.name; $("me").hidden = false; $("signout").textContent = u.isAnonymous ? "Kilépés" : "Kilépés";
         var q = (new URLSearchParams(location.search).get("r") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
         var saved = lsx.get("ov_room");
         if (q) joinRoom("ov-" + q, false);
         else if (saved) joinRoom(saved, true);
         else goHome();
-      });
+      }
     })
     .catch(function (e) { console.warn(e); $("loginmsg").textContent = "Nem sikerült betölteni a belépést. Ellenőrizd az internetet, és frissítsd az oldalt."; $("signin").disabled = true; });
 
@@ -462,7 +481,7 @@
   var UA = navigator.userAgent || "", IOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   var INAPP = /FBAN|FBAV|FB_IAB|FBIOS|FB4A|Messenger|MessengerForiOS|Instagram|Line\/|MicroMessenger|TikTok|musical_ly|Snapchat|LinkedInApp|GSA\/|; wv\)/.test(UA);
   if (INAPP) {
-    $("iab").hidden = false; $("signin").hidden = true;
+    $("iab").hidden = false; $("signin").hidden = true; $("loginmsg").hidden = true;
     var here = location.href;
     $("iabopen").textContent = IOS ? "Megnyitás Safariban" : "Megnyitás Chrome-ban";
     $("iabhelp").textContent = IOS
@@ -594,7 +613,7 @@
   $("share").onclick = function () {
     var t = roomLink();
     if (navigator.share) {
-      navigator.share({ title: "Ország-város", text: "Gyere játszani ország-várost! Szobakód: " + R.code + " (Safariban vagy Chrome-ban nyisd meg)", url: t })
+      navigator.share({ title: "Ország-város", text: "Gyere játszani ország-várost! Szobakód: " + R.code, url: t })
         .catch(function (e) { if (!e || e.name !== "AbortError") copyLink(); });
     } else copyLink();
   };
