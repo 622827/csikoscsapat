@@ -399,6 +399,12 @@
   /* "" = rendben, "lista" = nincs a hivatalos listán, "spell" = helyesírási hiba / nem létező szó */
   function wordCheck(cat, w) {
     w = clean(w);
+    /* a válasz legyen hosszabb a kezdőbetűnél (a "Ny", "Sz" stb. rövidítést a szótár elfogadná) */
+    var nl = w.replace(/[^A-Za-zÀ-ž]/g, "").length;
+    if (R && R.letter && nl <= R.letter.length) return cat === "orszag" || cat === "fiu" || cat === "lany" ? "lista" : "spell";
+    if (/\./.test(w)) return "spell";
+    /* rövidítések kiszűrése: magánhangzó nélküli (km, db) és csupa nagybetűs (TV, MÁV) szavak */
+    if (w.split(/[ -]/).some(function (t) { return t && (!/[aáeéiíoóöőuúüű]/i.test(t) || (t.length > 1 && t === t.toLocaleUpperCase("hu"))); })) return cat === "orszag" || cat === "fiu" || cat === "lany" ? "lista" : "spell";
     var toks = w.split(" ");
     if (toks.some(function (t) { return t.replace(/[^A-Za-zÀ-ž]/g, "").length < 2; })) return cat === "orszag" || cat === "fiu" || cat === "lany" ? "lista" : "spell";
     if (cat === "orszag" || cat === "fiu" || cat === "lany") return SZ.L[cat][w] ? "" : "lista";
@@ -688,8 +694,10 @@
     if (!isHost() || !R) return;
     if (R.phase === "play" && R.cfg.dur && nowSrv() >= ms(R.t0) + SPIN + R.cfg.dur * 1000) { hostCollect(""); return; }
     if (R.phase === "collect") {
+      if (!H.collectAt) H.collectAt = Date.now();
+      if (H.computing && Date.now() - H.collectAt > GRACE + 30000) { H.computing = false; SZ.P = SZ.P || null; hostCompute2(); return; }   /* vészfék: soha ne ragadjon be */
       var got = H.ans[R.round] || {}, waiting = (R.rp || []).filter(function (u) { return !got[u] && online(u); });
-      if (!waiting.length || Date.now() - H.collectAt >= GRACE || !H.collectAt) hostCompute();
+      if (!waiting.length || Date.now() - H.collectAt >= GRACE) hostCompute();
     }
   }
   function score(round, letter, cats, rp, ans, veto, strict, chk) {
@@ -720,11 +728,12 @@
     hostCompute2();
   }
   function hostCompute2() {
-    if (R.phase !== "collect") return; H.computing = true;
-    var ans = H.ans[R.round] || {}, rp = R.rp || [];
-    var res = score(R.round, R.letter, R.cfg.cats, rp, ans, {}, R.cfg.strict, chkFn());
+    if (R.phase !== "collect") { H.computing = false; return; } H.computing = true;
+    var ans = H.ans[R.round] || {}, rp = R.rp || [], res;
+    try { res = score(R.round, R.letter, R.cfg.cats, rp, ans, {}, R.cfg.strict, chkFn()); }
+    catch (e) { console.warn("pontozás", e); toast("Helyesírás-ellenőrzési hiba, most csak a kezdőbetűt néztem."); res = score(R.round, R.letter, R.cfg.cats, rp, ans, {}, R.cfg.strict, null); }
     var hist = (R.hist || []).filter(function (h) { return h.round !== R.round; }).concat([{ round: R.round, letter: R.letter, pts: res.pts }]);
-    hostWrite({ phase: "review", res: res, hist: hist });
+    hostWrite({ phase: "review", res: res, hist: hist }).then(function () { H.computing = false; }, function () { H.computing = false; });
   }
   function hostRescore() {
     var ans = H.ans[R.res.round] || {};
@@ -827,7 +836,11 @@
   }
   function requestWake() { try { if (navigator.wakeLock && !C.wake) navigator.wakeLock.request("screen").then(function (w) { C.wake = w; w.addEventListener("release", function () { C.wake = null; }); }).catch(function () {}); } catch (e) {} }
   function releaseWake() { try { if (C.wake) C.wake.release(); } catch (e) {} C.wake = null; }
-  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && R && (R.phase === "play")) requestWake(); });
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState !== "visible" || !R) return;
+    if (R.phase === "play") requestWake();
+    if (isHost()) { hostWrite({}); hostTick(); setTimeout(hostTick, 1500); }
+  });
 
   function fmt(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
   var spinT = 0;
@@ -838,6 +851,8 @@
     /* jelenlét: a nem-host játékosok időnként jeleznek */
     if (!isHost() && Date.now() - C.lastPing > PING && R.players && R.players[ME.uid] && !R.players[ME.uid].left) { C.lastPing = Date.now(); send("ping"); }
     if (isHost() && R.phase === "play" && R.cfg.dur && now >= ms(R.t0) + SPIN + R.cfg.dur * 1000) hostTick();
+    if (isHost() && R.phase === "collect" && Date.now() - (H.lastTick || 0) > 2000) { H.lastTick = Date.now(); hostTick(); }
+    if (!isHost() && R.phase === "collect" && (R.rp || []).indexOf(ME.uid) > -1 && Date.now() - (C.lastAns || 0) > 4000) { C.lastAns = Date.now(); send("ans", { r: R.round, a: myAnswers() }); }
     $("hostgone").hidden = isHost() || R.phase === "end" || now - ms(R.srv) < HOSTGONE;
     if (R.phase !== "play" && R.phase !== "collect") return;
     var st = ms(R.t0) + SPIN, L = $("pletter");
