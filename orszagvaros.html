@@ -98,6 +98,7 @@
   .fld input.wrong { border-color: var(--bad); }
   .fld .hint { grid-column: 2; font-size: 12px; font-weight: 600; color: var(--bad); margin: -4px 0 0 4px; min-height: 0; }
   .fld .hint:empty { display: none; }
+  .fld .hint.info { color: var(--pink); }
   .szst { font-size: 12px; color: var(--faint); text-align: center; margin: 10px 0 0; }
   .fld input:disabled { opacity: .6; }
   .stopbtn { margin-top: 14px; font-size: 20px; padding: 16px; letter-spacing: .06em; }
@@ -127,6 +128,15 @@
   .ans.bad { border-left-color: var(--bad); } .ans.bad .p, .ans.bad .why { color: var(--bad); }
   .ans.veto .w { text-decoration: line-through; }
   .ans.tap { cursor: pointer; touch-action: manipulation; }
+  .ans .vbtns { grid-column: 1 / span 2; display: flex; gap: 8px; margin-top: 8px; }
+  .ans .vb { flex: 1; border: 1px solid var(--line); background: rgba(0, 21, 43, .5); border-radius: 999px; padding: 8px 10px; font-weight: 700; font-size: 14px; cursor: pointer; touch-action: manipulation; transition: transform .2s cubic-bezier(.3, 1.6, .5, 1), background-color .2s, border-color .2s; }
+  .ans .vb:active { transform: scale(.94); }
+  .ans .vb.on { background: rgba(95, 211, 154, .22); border-color: var(--ok); }
+  .ans .vb.no.on { background: rgba(255, 107, 122, .2); border-color: var(--bad); }
+  .ans .vwait { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .ans .why.okv { color: var(--ok); }
+  .ans.pend { border-left-color: var(--pink); }
+  .ans.pend .p, .ans.pend .why { color: var(--pink); }
   .podium { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin: 8px 0 18px; }
   .podium div { flex: 1; max-width: 140px; text-align: center; }
   .podium .col { border-radius: 14px 14px 4px 4px; background: linear-gradient(180deg, rgba(255, 153, 204, .35), rgba(255, 153, 204, .08)); display: grid; place-items: center; font-size: 28px; font-weight: 700; padding-top: 10px; }
@@ -223,7 +233,7 @@
         <li>Aki mindet kitöltötte, megnyomhatja a <b>STOP</b>-ot, ekkor mindenkinek véget ér a kör. Ha lejár az idő, akkor is.</li>
         <li><b>10 pont</b> jár a jó kezdőbetűs szóért, ha senki más nem írta ugyanazt.</li>
         <li><b>0 pont</b> jár, ha egyezés van, rossz a kezdőbetű, helyesírási hibás vagy üresen maradt.</li>
-        <li>Helyesírás: országnál és neveknél a hivatalos lista, máshol a magyar helyesírási szótár dönt. A tulajdonnevet nagybetűvel kell írni.</li>
+        <li>Helyesírás és kategória: országnál és neveknél a hivatalos lista dönt. A többinél ami a listán van, az jó, ami nincs rajta, arról a játékosok szavaznak (👍/👎, a többség dönt). A tulajdonnevet nagybetűvel kell írni.</li>
         <li>A szobanyitó áthúzhatja a nyilvánvalóan rossz választ (pl. „Alma” mint ország).</li>
       </ul>
     </div>
@@ -254,7 +264,7 @@
         <div class="opt"><div class="t">Időkorlát</div><div class="chips" id="ldur"></div></div>
         <div class="opt"><div class="t">Körök száma</div><div class="chips" id="lrounds"></div></div>
         <label class="tgl"><input type="checkbox" id="lstrict"><span><b>Szigorú magyar ábécé.</b> Az SZ, CS, GY, ZS, NY, TY külön betű, ezért S betűre a „Szeged” nem jó. (Á = A, É = E, Ő = Ö stb. mindig egyenértékű.)</span></label>
-        <label class="tgl"><input type="checkbox" id="lspell"><span><b>Helyesírás-ellenőrzés.</b> Csak a helyesen írt, létező magyar szó ér pontot. Ország, fiú- és lánynév: hivatalos lista (utónévjegyzék). Város: magyar települések + helyesírási szótár. A többi: helyesírási szótár.</span></label>
+        <label class="tgl"><input type="checkbox" id="lspell"><span><b>Helyesírás- és kategória-ellenőrzés.</b> Ország, fiú- és lánynév: csak a hivatalos lista. Város, folyó, hegy, állat, növény, étel, foglalkozás: ami a listán van, az jó, ami nincs rajta, arról szavaztok. Tárgy: helyesírási szótár. Márka, híresség, film: mindig szavazás.</span></label>
         <label class="tgl"><input type="checkbox" id="lextra"><span><b>Nehezebb betűk is.</b> Ö, Ü, CS, GY, NY, SZ, ZS is kisorsolható.</span></label>
       </div>
       <button class="btn block" id="start" type="button">Kör indítása</button>
@@ -291,6 +301,7 @@
       <div class="card">
         <h2>Válaszok</h2>
         <p class="sub" id="rvetonote" hidden>Koppints egy válaszra, ha nem fogadod el (újra koppintva visszaadod).</p>
+        <p class="sub" id="rvotenote" hidden>Amelyik válasz nincs a listán, arról szavazzatok: 👍 vagy 👎. A többség dönt, döntetlennél elfogadjuk.</p>
         <div id="rcats"></div>
       </div>
       <button class="btn block" id="next" type="button">Következő kör</button>
@@ -337,7 +348,10 @@
      A host számolja az időt és a pontokat; az órák eltérését a szerveridő korrigálja.
      ============================================================================ */
   var FBV = "https://www.gstatic.com/firebasejs/10.14.1/", COL = "bj_tables";
-  var CATS = [["orszag", "Ország"], ["varos", "Város"], ["fiu", "Fiúnév"], ["lany", "Lánynév"], ["folyo", "Folyó"], ["hegy", "Hegy"], ["allat", "Állat"], ["noveny", "Növény"]];
+  var CATS = [["orszag", "Ország"], ["varos", "Város"], ["fiu", "Fiúnév"], ["lany", "Lánynév"], ["folyo", "Folyó"], ["hegy", "Hegy"], ["allat", "Állat"], ["noveny", "Növény"],
+    ["targy", "Tárgy"], ["marka", "Márka"], ["foglalkozas", "Foglalkozás"], ["etel", "Étel"], ["hires", "Híresség"], ["film", "Film"]];
+  var LOWER = { allat: 1, noveny: 1, etel: 1, foglalkozas: 1, targy: 1 };     /* köznevek: kis- és nagybetű mindegy */
+  var FREE = { marka: 1, hires: 1, film: 1 };                                  /* nincs lista/szótár: mindig szavazás */
   var CATN = {}; CATS.forEach(function (c) { CATN[c[0]] = c[1]; });
   var DURS = [[60, "1 perc"], [90, "1,5 perc"], [120, "2 perc"], [180, "3 perc"], [0, "Nincs"]];
   var ROUNDS = [[5, "5"], [10, "10"], [0, "Végtelen"]];
@@ -386,8 +400,10 @@
   function loadSzotar() {
     if (SZ.P) return SZ.P;
     SZ.P = new Promise(function (res, rej) {
-      var lists = fetch("ov-listak.json?v=1").then(function (r) { if (!r.ok) throw new Error("listák " + r.status); return r.json(); }).then(function (j) {
-        var L = {}; ["orszag", "fiu", "lany", "varos"].forEach(function (k) { L[k] = {}; (j[k] || []).forEach(function (x) { L[k][x] = 1; }); }); return L;
+      var lists = fetch("ov-listak.json?v=2").then(function (r) { if (!r.ok) throw new Error("listák " + r.status); return r.json(); }).then(function (j) {
+        var L = {}; ["orszag", "fiu", "lany", "varos", "varos_kulfold", "folyo", "hegy", "allat", "noveny", "etel", "foglalkozas"].forEach(function (k) {
+          L[k] = {}; (j[k] || []).forEach(function (x) { L[k][LOWER[k] ? x.toLocaleLowerCase("hu") : x] = 1; });
+        }); return L;
       });
       var eng = window.OVSzotar ? Promise.resolve() : new Promise(function (ok, no) { var sc = document.createElement("script"); sc.src = "ov-szotar.js?v=1"; sc.onload = ok; sc.onerror = function () { no(new Error("szótárprogram")); }; document.head.appendChild(sc); });
       Promise.all([lists, eng.then(function () { return window.OVSzotar.load(""); })]).then(function (r) { SZ.L = r[0]; SZ.sp = r[1]; SZ.err = ""; res(SZ); }, function (e) { SZ.P = null; SZ.err = String(e && e.message || e); rej(e); });
@@ -398,20 +414,35 @@
     if (SZ.sp.spell(t)) return true;
     var parts = t.split("-"); return parts.length > 1 && parts.every(function (x) { return x.length > 1 && SZ.sp.spell(x); });
   }
-  /* "" = rendben, "lista" = nincs a hivatalos listán, "spell" = helyesírási hiba / nem létező szó */
+  /* "" = elfogadva, "lista" = nincs a hivatalos listán, "spell" = helyesírási hiba / nem létező szó, "vote" = a játékosok szavaznak róla */
   function wordCheck(cat, w) {
     w = clean(w);
-    /* a válasz legyen hosszabb a kezdőbetűnél (a "Ny", "Sz" stb. rövidítést a szótár elfogadná) */
-    var nl = w.replace(/[^A-Za-zÀ-ž]/g, "").length;
-    if (R && R.letter && nl <= R.letter.length) return cat === "orszag" || cat === "fiu" || cat === "lany" ? "lista" : "spell";
-    if (/\./.test(w)) return "spell";
-    /* rövidítések kiszűrése: magánhangzó nélküli (km, db) és csupa nagybetűs (TV, MÁV) szavak */
-    if (w.split(/[ -]/).some(function (t) { return t && (!/[aáeéiíoóöőuúüű]/i.test(t) || (t.length > 1 && t === t.toLocaleUpperCase("hu"))); })) return cat === "orszag" || cat === "fiu" || cat === "lany" ? "lista" : "spell";
+    var strictList = cat === "orszag" || cat === "fiu" || cat === "lany", bad = strictList ? "lista" : "spell";
     var toks = w.split(" ");
-    if (toks.some(function (t) { return t.replace(/[^A-Za-zÀ-ž]/g, "").length < 2; })) return cat === "orszag" || cat === "fiu" || cat === "lany" ? "lista" : "spell";
-    if (cat === "orszag" || cat === "fiu" || cat === "lany") return SZ.L[cat][w] ? "" : "lista";
-    if (cat === "varos" && SZ.L.varos[w]) return "";
+    /* a válasz legyen hosszabb a kezdőbetűnél (a "Ny", "Sz" stb. rövidítést a szótár elfogadná) */
+    var nl = w.replace(/[^A-Za-zÀ-ž0-9]/g, "").length;
+    if (R && R.letter && nl <= R.letter.length) return bad;
+    if (FREE[cat]) return "vote";
+    if (toks.some(function (t) { return t.replace(/[^A-Za-zÀ-ž]/g, "").length < 2; })) return bad;
+    if (/\./.test(w)) return bad;
+    /* rövidítések kiszűrése: magánhangzó nélküli (km, db) és csupa nagybetűs (TV, MÁV) szavak */
+    if (w.split(/[ -]/).some(function (t) { return t && (!/[aáeéiíoóöőuúüű]/i.test(t) || (t.length > 1 && t === t.toLocaleUpperCase("hu"))); })) return bad;
+    if (strictList) return SZ.L[cat][w] ? "" : "lista";
+    if (cat === "varos") return SZ.L.varos[w] || SZ.L.varos_kulfold[w] ? "" : "vote";
+    if (cat === "folyo" || cat === "hegy") return SZ.L[cat][w] ? "" : "vote";
+    if (cat === "targy") return toks.every(spellOk) ? "" : "spell";
+    if (LOWER[cat] && SZ.L[cat]) return SZ.L[cat][w.toLocaleLowerCase("hu")] ? "" : (toks.every(spellOk) || toks.every(function (t) { return spellOk(t.toLocaleLowerCase("hu")); }) ? "vote" : "spell");
     return toks.every(spellOk) ? "" : "spell";
+  }
+  /* szavazatok a kör üzeneteiből: kulcs "kategória|szó" → { by: { uid: +1/-1 } } (mindenkinek a legutolsó szavazata számít; ugyanarról a szóról egyszer szavazunk) */
+  function tallyVotes(r) {
+    var last = {}, out = {};
+    LA.slice().sort(function (x, y) { return (x.at || 0) - (y.at || 0); }).forEach(function (a) {
+      if (a.type !== "vote") return; var v = null; try { v = JSON.parse(a.val); } catch (e) {}
+      if (!v || v.r !== r || !v.k) return; last[a.uid + "#" + v.k] = { uid: a.uid, k: v.k, v: v.v };
+    });
+    Object.keys(last).forEach(function (x) { var o = last[x], t = out[o.k] = out[o.k] || { by: {} }; t.by[o.uid] = o.v; });
+    return out;
   }
   function useSpell() { return !!(R && R.cfg && R.cfg.spell !== false); }
 
@@ -535,7 +566,7 @@
     var b = $("create"); b.disabled = true;
     var code = ""; for (var i = 0; i < 4; i++) code += CODEABC[Math.floor(Math.random() * CODEABC.length)];
     var id = "ov-" + code, cfgSaved = null; try { cfgSaved = JSON.parse(lsx.get("ov_cfg") || "null"); } catch (e) {}
-    var cfg = cfgSaved && Array.isArray(cfgSaved.cats) ? cfgSaved : { cats: CATS.map(function (c) { return c[0]; }), dur: 120, rounds: 10, strict: true, extra: false };
+    var cfg = cfgSaved && Array.isArray(cfgSaved.cats) ? cfgSaved : { cats: ["orszag", "varos", "fiu", "lany", "folyo", "hegy", "allat", "noveny"], dur: 120, rounds: 10, strict: true, extra: false };
     var t = { kind: "ov", status: "ov", host: ME.uid, hostName: ME.name, code: code, at: Date.now(), srv: FB.Fs.serverTimestamp(),
       players: {}, cfg: cfg, phase: "lobby", round: 0, letter: "", used: [], rp: [], hist: [], res: null };
     t.players[ME.uid] = { name: ME.name, seen: Date.now() };
@@ -596,7 +627,7 @@
   function send(type, val) {
     if (isHost()) {
       hostAct({ uid: ME.uid, name: ME.name, type: type, val: val });
-      if (type !== "ans" && type !== "stop") return Promise.resolve();
+      if (type !== "ans" && type !== "stop" && type !== "vote") return Promise.resolve();
       /* a host válaszai is üzenetként mennek ki, hogy a többiek telefonja a host nélkül is pontozni tudjon */
     }
     var a = { uid: ME.uid, name: ME.name, type: type, at: Date.now() }; if (val != null) a.val = typeof val === "string" ? val : JSON.stringify(val);
@@ -664,7 +695,7 @@
         players: players, cfg: t.cfg, phase: t.phase, round: t.round || 0, letter: t.letter || "", used: t.used || [], rp: t.rp || [], hist: t.hist || [], res: t.res || null, stopBy: t.stopBy || "" };
       if (t.phase === "play" || t.phase === "collect") {
         var chk = useSpell() && SZ.sp ? wordCheck : null, res;
-        try { res = score(t.round, t.letter, t.cfg.cats, t.rp || [], ans, {}, t.cfg.strict, chk); } catch (e) { res = score(t.round, t.letter, t.cfg.cats, t.rp || [], ans, {}, t.cfg.strict, null); }
+        try { res = score(t.round, t.letter, t.cfg.cats, t.rp || [], ans, {}, t.cfg.strict, chk, tallyVotes(t.round)); } catch (e) { res = score(t.round, t.letter, t.cfg.cats, t.rp || [], ans, {}, t.cfg.strict, null); }
         nt.phase = "review"; nt.res = res;
         nt.hist = (t.hist || []).filter(function (h) { return h.round !== t.round; }).concat([{ round: t.round, letter: t.letter, pts: res.pts }]);
       }
@@ -692,7 +723,7 @@
       list.forEach(function (x) {
         H.seenActs[x.id] = 1; hostAct(x.a);
         /* a válaszokat és a STOP-ot a kör végéig megtartjuk: ezekből minden telefon maga is ki tudja számolni a pontokat */
-        if (x.a.type !== "ans" && x.a.type !== "stop") FB.Fs.deleteDoc(FB.Fs.doc(FB.db, COL, RID, "act", x.id)).catch(function () {});
+        if (x.a.type !== "ans" && x.a.type !== "stop" && x.a.type !== "vote") FB.Fs.deleteDoc(FB.Fs.doc(FB.db, COL, RID, "act", x.id)).catch(function () {});
         else H.keep.push({ id: x.id, a: x.a });
       });
       var all = []; q.forEach(function (d) { all.push(d.data()); }); setActs(all);
@@ -710,6 +741,7 @@
       hostWrite(patch); return;
     }
     if (!p) return;
+    if (a.type === "vote") { if (R.phase === "review" && R.res) { clearTimeout(H.voteT); H.voteT = setTimeout(function () { if (R.phase === "review") hostRescore(); }, 250); } return; }
     if (a.type === "ping") { var pp = {}; pp["players." + a.uid + ".seen"] = now; if (p.left) pp["players." + a.uid + ".left"] = false; hostWrite(pp); return; }
     if (a.type === "leave") { var lp = {}; lp["players." + a.uid + ".left"] = true; hostWrite(lp); hostTick(); return; }
     if (a.type === "stop") { if (R.phase === "play" && (!a.val || +a.val === R.round) && (R.rp || []).indexOf(a.uid) > -1) hostCollect(p.name); return; }
@@ -757,15 +789,27 @@
       if (!waiting.length || Date.now() - H.collectAt >= GRACE) hostCompute();
     }
   }
-  function score(round, letter, cats, rp, ans, veto, strict, chk) {
+  function score(round, letter, cats, rp, ans, veto, strict, chk, votes, fin) {
+    votes = votes || {};
     var rows = {}, pts = {};
     rp.forEach(function (u) { rows[u] = {}; pts[u] = 0; });
     cats.forEach(function (c) {
       var cnt = {};
       rp.forEach(function (u) {
         var w = (ans[u] || {})[c] || "", why = "";
+        var vt = null;
         if (!w) why = "empty"; else if (!letterOk(w, letter, strict)) why = "letter"; else if (chk && (why = chk(c, w))) {} else if (veto[u + "|" + c]) why = "veto";
-        rows[u][c] = { w: w, s: 0, why: why };
+        if (why === "vote") {
+          var vk = c + "|" + normKey(w), by = (votes[vk] || {}).by || {};
+          var authors = rp.filter(function (x) { return normKey((ans[x] || {})[c]) === normKey(w); });
+          var t = { y: 0, n: 0 }; Object.keys(by).forEach(function (x) { if (authors.indexOf(x) > -1) return; if (by[x] > 0) t.y++; else if (by[x] < 0) t.n++; });
+          var E = rp.filter(function (x) { return authors.indexOf(x) < 0 && (online(x) || by[x]); }).length;
+          vt = { y: t.y, n: t.n, e: E, k: vk, au: authors };
+          if (E === 0 || (t.y + t.n >= E && t.y >= t.n) || (t.y > 0 && t.y * 2 >= E) || (fin && t.y >= t.n)) why = veto[u + "|" + c] ? "veto" : "";
+          else if (t.n * 2 > E || (t.y + t.n >= E)) why = "voteno";
+          else why = fin ? "voteno" : "vote";
+        }
+        rows[u][c] = { w: w, s: 0, why: why }; if (vt) rows[u][c].vt = vt;
         if (!why) { var k = normKey(w); cnt[k] = (cnt[k] || 0) + 1; }
       });
       rp.forEach(function (u) {
@@ -787,22 +831,22 @@
   function hostCompute2() {
     if (R.phase !== "collect") { H.computing = false; return; } H.computing = true;
     var ans = H.ans[R.round] || {}, rp = R.rp || [], res;
-    try { res = score(R.round, R.letter, R.cfg.cats, rp, ans, {}, R.cfg.strict, chkFn()); }
+    try { res = score(R.round, R.letter, R.cfg.cats, rp, ans, {}, R.cfg.strict, chkFn(), tallyVotes(R.round)); }
     catch (e) { console.warn("pontozás", e); toast("Helyesírás-ellenőrzési hiba, most csak a kezdőbetűt néztem."); res = score(R.round, R.letter, R.cfg.cats, rp, ans, {}, R.cfg.strict, null); }
     var hist = (R.hist || []).filter(function (h) { return h.round !== R.round; }).concat([{ round: R.round, letter: R.letter, pts: res.pts }]);
     hostWrite({ phase: "review", res: res, hist: hist }).then(function () { H.computing = false; }, function () { H.computing = false; });
   }
-  function hostRescore() {
+  function hostRescore(fin) {
     var ans = H.ans[R.res.round] || {};
-    var res = score(R.res.round, R.res.letter, R.res.cats, Object.keys(R.res.rows), ans, R.res.veto || {}, R.cfg.strict, chkFn());
+    var res = score(R.res.round, R.res.letter, R.res.cats, Object.keys(R.res.rows), ans, R.res.veto || {}, R.cfg.strict, chkFn(), tallyVotes(R.res.round), fin);
     var hist = (R.hist || []).filter(function (h) { return h.round !== res.round; }).concat([{ round: res.round, letter: res.letter, pts: res.pts }]);
-    hostWrite({ res: res, hist: hist });
+    return hostWrite({ res: res, hist: hist });
   }
   function hostVeto(u, c) {
     if (!isHost() || R.phase !== "review" || !R.res) return;
     var v = Object.assign({}, R.res.veto || {}), k = u + "|" + c;
     if (v[k]) delete v[k]; else v[k] = true;
-    var res = score(R.res.round, R.res.letter, R.res.cats, Object.keys(R.res.rows), R.res.ans || {}, v, R.cfg.strict, chkFn());
+    var res = score(R.res.round, R.res.letter, R.res.cats, Object.keys(R.res.rows), R.res.ans || {}, v, R.cfg.strict, chkFn(), tallyVotes(R.res.round));
     var hist = (R.hist || []).filter(function (h) { return h.round !== res.round; }).concat([{ round: res.round, letter: res.letter, pts: res.pts }]);
     hostWrite({ res: res, hist: hist });
   }
@@ -820,9 +864,14 @@
   };
   $("next").onclick = function () {
     if (!isHost()) return;
-    if (R.cfg.rounds && R.round >= R.cfg.rounds) hostWrite({ phase: "end" }); else hostNewRound();
+    var go = function () { if (R.cfg.rounds && R.round >= R.cfg.rounds) hostWrite({ phase: "end" }); else hostNewRound(); };
+    if (R.phase === "review" && R.res) hostRescore(true).then(go, go); else go();   /* a még nyitott szavazások a mostani állás szerint zárulnak */
   };
-  $("finish").onclick = function () { if (isHost() && window.confirm("Lezárod a játékot? A végeredmény megjelenik mindenkinél.")) hostWrite({ phase: "end" }); };
+  $("finish").onclick = function () {
+    if (!isHost() || !window.confirm("Lezárod a játékot? A végeredmény megjelenik mindenkinél.")) return;
+    var go = function () { hostWrite({ phase: "end" }); };
+    if (R.phase === "review" && R.res) hostRescore(true).then(go, go); else go();
+  };
   $("again").onclick = function () { if (isHost()) hostWrite({ phase: "lobby", hist: [], round: 0, used: [], res: null }); };
 
   /* ---------- helyi pontozás: a STOP/idő lejárta és a válaszok az üzenetekből jönnek, így nem kell a host telefonja ---------- */
@@ -850,7 +899,7 @@
     var missing = rp.filter(function (u) { return !ra.fin[u] && online(u); });
     if (missing.length && Date.now() - LOC.at < GRACE) { LOC.res = null; return; }
     var chk = useSpell() && SZ.sp ? wordCheck : null, res;
-    try { res = score(r, R.letter, R.cfg.cats, rp, ans, {}, R.cfg.strict, chk); } catch (e) { res = score(r, R.letter, R.cfg.cats, rp, ans, {}, R.cfg.strict, null); }
+    try { res = score(r, R.letter, R.cfg.cats, rp, ans, {}, R.cfg.strict, chk, tallyVotes(r)); } catch (e) { res = score(r, R.letter, R.cfg.cats, rp, ans, {}, R.cfg.strict, null); }
     LOC.res = res;
   }
   /* a megjelenítéshez használt fázis: a host írta, vagy a helyben megállapított */
@@ -876,6 +925,14 @@
       C.subTimer = setTimeout(again, 2500);
     })();
   }
+  function vote(k, v) {
+    if (!R) return;
+    var r = (R.res && R.phase === "review") ? R.res.round : R.round;
+    C.myVotes = C.myVotes || {}; C.myVotes[r + "|" + k] = v;
+    LA = LA.concat([{ uid: ME.uid, name: ME.name, type: "vote", val: JSON.stringify({ r: r, k: k, v: v }), at: Date.now() }]);   /* azonnali visszajelzés */
+    derive(); render(); buzz(30);
+    send("vote", { r: r, k: k, v: v });
+  }
   function answered(r) {   /* a pontozásban szerepel-e legalább egy nem üres válaszom */
     var row = R.res && R.res.round === r && R.res.rows[ME.uid]; if (!row) return false;
     return Object.keys(row).some(function (c) { return row[c].w; }) || !Object.keys(myAnswers()).some(function (c) { return myAnswers()[c]; });
@@ -892,7 +949,7 @@
     cats.forEach(function (c, i) {
       var f = el("div", "fld"), lb = el("label", "", CATN[c] || c), inp = document.createElement("input");
       lb.htmlFor = "f_" + c; inp.id = "f_" + c; inp.type = "text"; inp.maxLength = 40;
-      inp.autocomplete = "off"; inp.setAttribute("autocapitalize", c === "allat" || c === "noveny" || c === "hegy" ? "none" : "words"); inp.spellcheck = false; inp.setAttribute("autocorrect", "off");
+      inp.autocomplete = "off"; inp.setAttribute("autocapitalize", LOWER[c] ? "none" : "words"); inp.spellcheck = false; inp.setAttribute("autocorrect", "off");
       inp.enterKeyHint = i < cats.length - 1 ? "next" : "done";
       inp.value = draft[c] || "";
       inp.addEventListener("input", function () { lsx.set(draftKey(), JSON.stringify(myAnswers())); checkFields(); draftSoon(); });
@@ -917,11 +974,11 @@
     var all = true;
     (R.cfg.cats || []).forEach(function (c) {
       var i = $("f_" + c); if (!i) return;
-      var v = i.value.trim(), lok = v && letterOk(v, R.letter, R.cfg.strict), why = "";
+      var v = i.value.trim(), lok = v && letterOk(v, R.letter, R.cfg.strict), why = "", hintInfo = "";
       if (v && !lok) why = "Nem " + R.letter + " betűvel kezdődik.";
-      else if (lok && useSpell() && SZ.sp) { var wc = wordCheck(c, v); if (wc === "lista") why = "Nincs a hivatalos listán (pontosan, nagybetűvel írd)."; else if (wc === "spell") why = "Nem található a szótárban – ellenőrizd a helyesírást."; }
+      else if (lok && useSpell() && SZ.sp) { var wc = wordCheck(c, v); if (wc === "lista") why = "Nincs a hivatalos listán (pontosan, nagybetűvel írd)."; else if (wc === "spell") why = "Nem található a szótárban – ellenőrizd a helyesírást."; else if (wc === "vote" && !FREE[c]) hintInfo = "Nincs a listán – a kör végén a többiek szavaznak róla."; }
       i.classList.toggle("good", !!lok && !why); i.classList.toggle("wrong", !!v && !!why);
-      var h = $("h_" + c); if (h) h.textContent = why;
+      var h = $("h_" + c); if (h) { h.textContent = why || hintInfo; h.classList.toggle("info", !why && !!hintInfo); }
       if (!lok) all = false;
     });
     var playing = R.phase === "play" && nowSrv() >= ms(R.t0) + SPIN && (R.rp || []).indexOf(ME.uid) > -1;
@@ -1043,10 +1100,21 @@
       box.appendChild(r);
     });
   }
-  var WHY = { dup: "egyezés", letter: "rossz betű", empty: "üres", veto: "áthúzva", spell: "helyesírás", lista: "nincs a listán" };
+  var WHY = { dup: "egyezés", letter: "rossz betű", empty: "üres", veto: "áthúzva", spell: "helyesírás", lista: "nincs a listán", vote: "szavazás", voteno: "leszavazva" };
   function render() {
     if (!R || !ME) return;
     var ep = effPhase();
+    /* hivatalos eredmény + élő szavazatok: mindenki azonnal látja a szavazás állását, a host nélkül is */
+    if (R.phase === "review" && R.res && R.res.ans && LA.some(function (a) { return a.type === "vote"; })) {
+      var live = null;
+      try { live = score(R.res.round, R.res.letter, R.res.cats, Object.keys(R.res.rows), R.res.ans, R.res.veto || {}, R.cfg.strict, useSpell() && SZ.sp && R.res.spell ? wordCheck : null, tallyVotes(R.res.round)); } catch (e) {}
+      if (live && (!R.res.spell || SZ.sp)) {
+        var kp = { res: R.res, hist: R.hist };
+        R.res = live; R.hist = (R.hist || []).filter(function (h) { return h.round !== live.round; }).concat([{ round: live.round, letter: live.letter, pts: live.pts }]);
+        try { render2(false); } finally { R.res = kp.res; R.hist = kp.hist; }
+        return;
+      }
+    }
     if (ep === "review" && R.phase !== "review" && LOC && LOC.res) {
       var keep = { phase: R.phase, res: R.res, hist: R.hist, stopBy: R.stopBy };
       R.phase = "review"; R.res = LOC.res; R.hist = (R.hist || []).filter(function (h) { return h.round !== LOC.res.round; }).concat([{ round: LOC.res.round, letter: LOC.res.letter, pts: LOC.res.pts }]);
@@ -1105,17 +1173,30 @@
       (R.res.cats || []).forEach(function (c) {
         var cd = el("div", "cat"); cd.appendChild(el("h3", "", CATN[c] || c));
         rp.forEach(function (u) {
-          var r = R.res.rows[u][c], a = el("div", "ans " + (r.s ? "s10" : r.why === "dup" ? "dup" : "bad") + (r.why === "veto" ? " veto" : "") + (host && r.w && (!r.why || r.why === "veto" || r.why === "dup") ? " tap" : ""));
+          var r = R.res.rows[u][c], a = el("div", "ans " + (r.s ? "s10" : r.why === "dup" ? "dup" : r.why === "vote" ? "dup" : "bad") + (r.why === "veto" ? " veto" : "") + (host && r.w && (!r.why || r.why === "veto" || r.why === "dup") ? " tap" : ""));
           a.appendChild(el("span", "w" + (r.w ? "" : " none"), r.w || "–"));
-          var p = el("span", "p", String(r.s)); if (r.why) p.appendChild(el("span", "why", WHY[r.why]));
+          var p = el("span", "p", r.why === "vote" ? "?" : String(r.s)); if (r.why) p.appendChild(el("span", "why", WHY[r.why])); else if (r.vt) p.appendChild(el("span", "why okv", "megszavazva"));
           a.appendChild(p);
-          a.appendChild(el("span", "who", (players()[u] || {}).name || "?"));
+          a.appendChild(el("span", "who", ((players()[u] || {}).name || "?") + (r.vt ? " · " + r.vt.y + " igen, " + r.vt.n + " nem" : "")));
+          if (r.why === "vote") {
+            a.classList.add("pend");
+            var k = r.vt.k, mine = (C.myVotes || {})[R.res.round + "|" + k];
+            var vb = el("div", "vbtns");
+            if (r.vt.au.indexOf(ME.uid) > -1) vb.appendChild(el("span", "vwait", "A többiek szavaznak róla…"));
+            else {
+              var yb = el("button", "vb" + (mine > 0 ? " on" : ""), "👍 Elfogadom"), nb = el("button", "vb no" + (mine < 0 ? " on" : ""), "👎 Nem jó");
+              yb.type = nb.type = "button"; yb.onclick = function (e) { e.stopPropagation(); vote(k, 1); }; nb.onclick = function (e) { e.stopPropagation(); vote(k, -1); };
+              vb.appendChild(yb); vb.appendChild(nb);
+            }
+            a.appendChild(vb);
+          }
           if (host && !local && r.w && (!r.why || r.why === "veto" || r.why === "dup")) a.onclick = function () { hostVeto(u, c); };
           cd.appendChild(a);
         });
         box.appendChild(cd);
       });
       $("rvetonote").hidden = !host || local;
+      $("rvotenote").hidden = !Object.keys(R.res.rows).some(function (u) { return Object.keys(R.res.rows[u]).some(function (c) { return R.res.rows[u][c].why === "vote"; }); });
       var last = R.cfg.rounds && R.round >= R.cfg.rounds;
       $("next").hidden = !host || local; $("next").textContent = last ? "Végeredmény" : "Következő kör";
       $("rhostbtns").hidden = !host || last || local; $("rwait").hidden = host && !local;
