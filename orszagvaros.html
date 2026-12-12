@@ -96,6 +96,9 @@
   .fld input:focus { border-color: var(--pink); }
   .fld input.good { border-color: rgba(95, 211, 154, .7); }
   .fld input.wrong { border-color: var(--bad); }
+  .fld .hint { grid-column: 2; font-size: 12px; font-weight: 600; color: var(--bad); margin: -4px 0 0 4px; min-height: 0; }
+  .fld .hint:empty { display: none; }
+  .szst { font-size: 12px; color: var(--faint); text-align: center; margin: 10px 0 0; }
   .fld input:disabled { opacity: .6; }
   .stopbtn { margin-top: 14px; font-size: 20px; padding: 16px; letter-spacing: .06em; }
   .note { text-align: center; color: var(--muted); font-size: 14px; margin: 12px 0 0; line-height: 1.4; }
@@ -204,7 +207,8 @@
         <li>Mindenki ugyanazt a betűt kapja, és minden kategóriába egy ezzel kezdődő szót ír.</li>
         <li>Aki mindet kitöltötte, megnyomhatja a <b>STOP</b>-ot, ekkor mindenkinek véget ér a kör. Ha lejár az idő, akkor is.</li>
         <li><b>10 pont</b> jár a jó kezdőbetűs szóért, ha senki más nem írta ugyanazt.</li>
-        <li><b>0 pont</b> jár, ha egyezés van, rossz a kezdőbetű vagy üresen maradt.</li>
+        <li><b>0 pont</b> jár, ha egyezés van, rossz a kezdőbetű, helyesírási hibás vagy üresen maradt.</li>
+        <li>Helyesírás: országnál és neveknél a hivatalos lista, máshol a magyar helyesírási szótár dönt. A tulajdonnevet nagybetűvel kell írni.</li>
         <li>A szobanyitó áthúzhatja a nyilvánvalóan rossz választ (pl. „Alma” mint ország).</li>
       </ul>
     </div>
@@ -234,6 +238,7 @@
         <div class="opt"><div class="t">Időkorlát</div><div class="chips" id="ldur"></div></div>
         <div class="opt"><div class="t">Körök száma</div><div class="chips" id="lrounds"></div></div>
         <label class="tgl"><input type="checkbox" id="lstrict"><span><b>Szigorú magyar ábécé.</b> Az SZ, CS, GY, ZS, NY, TY külön betű, ezért S betűre a „Szeged” nem jó. (Á = A, É = E, Ő = Ö stb. mindig egyenértékű.)</span></label>
+        <label class="tgl"><input type="checkbox" id="lspell"><span><b>Helyesírás-ellenőrzés.</b> Csak a helyesen írt, létező magyar szó ér pontot. Ország, fiú- és lánynév: hivatalos lista (utónévjegyzék). Város: magyar települések + helyesírási szótár. A többi: helyesírási szótár.</span></label>
         <label class="tgl"><input type="checkbox" id="lextra"><span><b>Nehezebb betűk is.</b> Ö, Ü, CS, GY, NY, SZ, ZS is kisorsolható.</span></label>
       </div>
       <button class="btn block" id="start" type="button">Kör indítása</button>
@@ -352,6 +357,34 @@
   /* egyezésvizsgálat: kis-/nagybetű, ékezet, szóköz, kötőjel nem számít ("Pécs" = "pecs", "New York" = "newyork") */
   function normKey(w) { return String(w || "").toLocaleLowerCase("hu").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/g, ""); }
   function clean(w) { return String(w || "").replace(/\s+/g, " ").trim().slice(0, 40); }
+
+  /* ---------- helyesírás: hivatalos listák + Hunspell magyar szótár ---------- */
+  var SZ = { sp: null, L: null, P: null, err: "" };
+  function loadSzotar() {
+    if (SZ.P) return SZ.P;
+    SZ.P = new Promise(function (res, rej) {
+      var lists = fetch("ov-listak.json?v=1").then(function (r) { if (!r.ok) throw new Error("listák " + r.status); return r.json(); }).then(function (j) {
+        var L = {}; ["orszag", "fiu", "lany", "varos"].forEach(function (k) { L[k] = {}; (j[k] || []).forEach(function (x) { L[k][x] = 1; }); }); return L;
+      });
+      var eng = window.OVSzotar ? Promise.resolve() : new Promise(function (ok, no) { var sc = document.createElement("script"); sc.src = "ov-szotar.js?v=1"; sc.onload = ok; sc.onerror = function () { no(new Error("szótárprogram")); }; document.head.appendChild(sc); });
+      Promise.all([lists, eng.then(function () { return window.OVSzotar.load(""); })]).then(function (r) { SZ.L = r[0]; SZ.sp = r[1]; SZ.err = ""; res(SZ); }, function (e) { SZ.P = null; SZ.err = String(e && e.message || e); rej(e); });
+    });
+    return SZ.P;
+  }
+  function spellOk(t) {
+    if (SZ.sp.spell(t)) return true;
+    var parts = t.split("-"); return parts.length > 1 && parts.every(function (x) { return x.length > 1 && SZ.sp.spell(x); });
+  }
+  /* "" = rendben, "lista" = nincs a hivatalos listán, "spell" = helyesírási hiba / nem létező szó */
+  function wordCheck(cat, w) {
+    w = clean(w);
+    var toks = w.split(" ");
+    if (toks.some(function (t) { return t.replace(/[^A-Za-zÀ-ž]/g, "").length < 2; })) return cat === "orszag" || cat === "fiu" || cat === "lany" ? "lista" : "spell";
+    if (cat === "orszag" || cat === "fiu" || cat === "lany") return SZ.L[cat][w] ? "" : "lista";
+    if (cat === "varos" && SZ.L.varos[w]) return "";
+    return toks.every(spellOk) ? "" : "spell";
+  }
+  function useSpell() { return !!(R && R.cfg && R.cfg.spell !== false); }
 
   /* ---------- állapot ---------- */
   var FB = null, ME = null, RID = null, R = null, OFF = null, unRoom = null, unAct = null, unRooms = null;
@@ -622,14 +655,14 @@
       if (!waiting.length || Date.now() - H.collectAt >= GRACE || !H.collectAt) hostCompute();
     }
   }
-  function score(round, letter, cats, rp, ans, veto, strict) {
+  function score(round, letter, cats, rp, ans, veto, strict, chk) {
     var rows = {}, pts = {};
     rp.forEach(function (u) { rows[u] = {}; pts[u] = 0; });
     cats.forEach(function (c) {
       var cnt = {};
       rp.forEach(function (u) {
         var w = (ans[u] || {})[c] || "", why = "";
-        if (!w) why = "empty"; else if (!letterOk(w, letter, strict)) why = "letter"; else if (veto[u + "|" + c]) why = "veto";
+        if (!w) why = "empty"; else if (!letterOk(w, letter, strict)) why = "letter"; else if (chk && (why = chk(c, w))) {} else if (veto[u + "|" + c]) why = "veto";
         rows[u][c] = { w: w, s: 0, why: why };
         if (!why) { var k = normKey(w); cnt[k] = (cnt[k] || 0) + 1; }
       });
@@ -638,18 +671,27 @@
         if (cnt[normKey(r.w)] > 1) r.why = "dup"; else { r.s = 10; pts[u] += 10; }
       });
     });
-    return { round: round, letter: letter, cats: cats, rows: rows, pts: pts, veto: veto, ans: ans };
+    return { round: round, letter: letter, cats: cats, rows: rows, pts: pts, veto: veto, ans: ans, spell: !!chk };
   }
+  function chkFn() { return useSpell() && SZ.sp ? wordCheck : null; }
   function hostCompute() {
     if (H.computing || R.phase !== "collect") return; H.computing = true;
+    if (useSpell() && !SZ.sp) {
+      var done = false, go = function () { if (done) return; done = true; H.computing = false; if (!SZ.sp) toast("A helyesírási szótár nem töltött be, most csak a kezdőbetűt néztem."); hostCompute2(); };
+      loadSzotar().then(go, go); setTimeout(go, 20000); return;
+    }
+    hostCompute2();
+  }
+  function hostCompute2() {
+    if (R.phase !== "collect") return; H.computing = true;
     var ans = H.ans[R.round] || {}, rp = R.rp || [];
-    var res = score(R.round, R.letter, R.cfg.cats, rp, ans, {}, R.cfg.strict);
+    var res = score(R.round, R.letter, R.cfg.cats, rp, ans, {}, R.cfg.strict, chkFn());
     var hist = (R.hist || []).filter(function (h) { return h.round !== R.round; }).concat([{ round: R.round, letter: R.letter, pts: res.pts }]);
     hostWrite({ phase: "review", res: res, hist: hist });
   }
   function hostRescore() {
     var ans = H.ans[R.res.round] || {};
-    var res = score(R.res.round, R.res.letter, R.res.cats, Object.keys(R.res.rows), ans, R.res.veto || {}, R.cfg.strict);
+    var res = score(R.res.round, R.res.letter, R.res.cats, Object.keys(R.res.rows), ans, R.res.veto || {}, R.cfg.strict, chkFn());
     var hist = (R.hist || []).filter(function (h) { return h.round !== res.round; }).concat([{ round: res.round, letter: res.letter, pts: res.pts }]);
     hostWrite({ res: res, hist: hist });
   }
@@ -657,7 +699,7 @@
     if (!isHost() || R.phase !== "review" || !R.res) return;
     var v = Object.assign({}, R.res.veto || {}), k = u + "|" + c;
     if (v[k]) delete v[k]; else v[k] = true;
-    var res = score(R.res.round, R.res.letter, R.res.cats, Object.keys(R.res.rows), R.res.ans || {}, v, R.cfg.strict);
+    var res = score(R.res.round, R.res.letter, R.res.cats, Object.keys(R.res.rows), R.res.ans || {}, v, R.cfg.strict, chkFn());
     var hist = (R.hist || []).filter(function (h) { return h.round !== res.round; }).concat([{ round: res.round, letter: res.letter, pts: res.pts }]);
     hostWrite({ res: res, hist: hist });
   }
@@ -666,6 +708,7 @@
   function setCfg(p) { var c = Object.assign({}, R.cfg, p); lsx.set("ov_cfg", JSON.stringify(c)); hostWrite({ cfg: c }); }
   $("lstrict").onchange = function () { if (isHost()) setCfg({ strict: this.checked }); };
   $("lextra").onchange = function () { if (isHost()) setCfg({ extra: this.checked, used: [] }); };
+  $("lspell").onchange = function () { if (isHost()) setCfg({ spell: this.checked }); };
   $("start").onclick = function () {
     if (!isHost()) return;
     if (Object.keys(R.players).filter(online).length < 1) return;
@@ -710,13 +753,14 @@
     cats.forEach(function (c, i) {
       var f = el("div", "fld"), lb = el("label", "", CATN[c] || c), inp = document.createElement("input");
       lb.htmlFor = "f_" + c; inp.id = "f_" + c; inp.type = "text"; inp.maxLength = 40;
-      inp.autocomplete = "off"; inp.setAttribute("autocapitalize", "words"); inp.spellcheck = false; inp.setAttribute("autocorrect", "off");
+      inp.autocomplete = "off"; inp.setAttribute("autocapitalize", c === "allat" || c === "noveny" || c === "hegy" ? "none" : "words"); inp.spellcheck = false; inp.setAttribute("autocorrect", "off");
       inp.enterKeyHint = i < cats.length - 1 ? "next" : "done";
       inp.value = draft[c] || "";
       inp.addEventListener("input", function () { lsx.set(draftKey(), JSON.stringify(myAnswers())); checkFields(); draftSoon(); });
       inp.addEventListener("blur", function () { draftSoon(400); });
       inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); var nx = $("f_" + cats[i + 1]); if (nx) nx.focus(); else inp.blur(); } });
-      f.appendChild(lb); f.appendChild(inp); box.appendChild(f);
+      var hn = el("span", "hint"); hn.id = "h_" + c;
+      f.appendChild(lb); f.appendChild(inp); f.appendChild(hn); box.appendChild(f);
     });
     C.built = R.round; checkFields();
   }
@@ -734,9 +778,12 @@
     var all = true;
     (R.cfg.cats || []).forEach(function (c) {
       var i = $("f_" + c); if (!i) return;
-      var v = i.value.trim(), ok = v && letterOk(v, R.letter, R.cfg.strict);
-      i.classList.toggle("good", !!ok); i.classList.toggle("wrong", !!v && !ok);
-      if (!ok) all = false;
+      var v = i.value.trim(), lok = v && letterOk(v, R.letter, R.cfg.strict), why = "";
+      if (v && !lok) why = "Nem " + R.letter + " betűvel kezdődik.";
+      else if (lok && useSpell() && SZ.sp) { var wc = wordCheck(c, v); if (wc === "lista") why = "Nincs a hivatalos listán (pontosan, nagybetűvel írd)."; else if (wc === "spell") why = "Nem található a szótárban – ellenőrizd a helyesírást."; }
+      i.classList.toggle("good", !!lok && !why); i.classList.toggle("wrong", !!v && !!why);
+      var h = $("h_" + c); if (h) h.textContent = why;
+      if (!lok) all = false;
     });
     var playing = R.phase === "play" && nowSrv() >= ms(R.t0) + SPIN && (R.rp || []).indexOf(ME.uid) > -1;
     $("stop").disabled = !(all && playing) || C.stopSent === R.round;
@@ -818,9 +865,10 @@
       box.appendChild(r);
     });
   }
-  var WHY = { dup: "egyezés", letter: "rossz betű", empty: "üres", veto: "áthúzva" };
+  var WHY = { dup: "egyezés", letter: "rossz betű", empty: "üres", veto: "áthúzva", spell: "helyesírás", lista: "nincs a listán" };
   function render() {
     if (!R || !ME) return;
+    if (useSpell() && !SZ.P && !SZ.err) loadSzotar().then(function () { if (R && (R.phase === "play")) checkFields(); }, function () {});
     var ph = R.phase, host = isHost();
     $("pLobby").hidden = ph !== "lobby"; $("pPlay").hidden = ph !== "play" && ph !== "collect"; $("pReview").hidden = ph !== "review"; $("pEnd").hidden = ph !== "end";
     if (ph === "lobby") {
@@ -834,8 +882,8 @@
       }, true);
       chipRow($("ldur"), DURS, R.cfg.dur, function (v) { setCfg({ dur: v }); });
       chipRow($("lrounds"), ROUNDS, R.cfg.rounds, function (v) { setCfg({ rounds: v }); });
-      $("lstrict").checked = !!R.cfg.strict; $("lextra").checked = !!R.cfg.extra;
-      $("lstrict").disabled = $("lextra").disabled = !host;
+      $("lstrict").checked = !!R.cfg.strict; $("lextra").checked = !!R.cfg.extra; $("lspell").checked = useSpell();
+      $("lstrict").disabled = $("lextra").disabled = $("lspell").disabled = !host;
       $("lsetnote").hidden = host; $("start").hidden = !host; $("lwait").hidden = host;
       $("start").textContent = "Kör indítása (" + Object.keys(players()).filter(online).length + " játékos)";
     }
@@ -864,12 +912,12 @@
       (R.res.cats || []).forEach(function (c) {
         var cd = el("div", "cat"); cd.appendChild(el("h3", "", CATN[c] || c));
         rp.forEach(function (u) {
-          var r = R.res.rows[u][c], a = el("div", "ans " + (r.s ? "s10" : r.why === "dup" ? "dup" : "bad") + (r.why === "veto" ? " veto" : "") + (host && r.w ? " tap" : ""));
+          var r = R.res.rows[u][c], a = el("div", "ans " + (r.s ? "s10" : r.why === "dup" ? "dup" : "bad") + (r.why === "veto" ? " veto" : "") + (host && r.w && (!r.why || r.why === "veto" || r.why === "dup") ? " tap" : ""));
           a.appendChild(el("span", "w" + (r.w ? "" : " none"), r.w || "–"));
           var p = el("span", "p", String(r.s)); if (r.why) p.appendChild(el("span", "why", WHY[r.why]));
           a.appendChild(p);
           a.appendChild(el("span", "who", (players()[u] || {}).name || "?"));
-          if (host && r.w && r.why !== "letter") a.onclick = function () { hostVeto(u, c); };
+          if (host && r.w && (!r.why || r.why === "veto" || r.why === "dup")) a.onclick = function () { hostVeto(u, c); };
           cd.appendChild(a);
         });
         box.appendChild(cd);
