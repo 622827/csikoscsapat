@@ -462,6 +462,29 @@
   };
   function confirmLeave() { return window.confirm("Te vagy a szobanyitó. Ha kilépsz, a szoba bezárul mindenkinek. Biztos?"); }
   function closeRoom() { var id = RID; lsx.del("ov_room"); hostWrite({ phase: "closed" }).then(function () { return FB.Fs.deleteDoc(roomRef(id)); }).catch(function () {}); stopRoom(); goHome(); }
+  /* meghívó link: megosztás (telefonon a rendszer megosztó menüje), különben másolás */
+  function roomLink() { return location.origin + location.pathname + "?r=" + (R ? R.code : ""); }
+  function copyText(t) {
+    function legacy() {
+      var ta = document.createElement("textarea"); ta.value = t; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, t.length);
+      var ok = false; try { ok = document.execCommand("copy"); } catch (e) {} ta.remove(); return ok;
+    }
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).then(function () { return true; }, function () { return legacy(); });
+    return Promise.resolve(legacy());
+  }
+  function copyLink() {
+    var t = roomLink();
+    copyText(t).then(function (ok) { toast(ok ? "Link kimásolva: " + t : "Nem sikerült másolni. A kód: " + (R && R.code)); });
+  }
+  $("copy").onclick = copyLink;
+  $("share").onclick = function () {
+    var t = roomLink();
+    if (navigator.share) {
+      navigator.share({ title: "Ország-város", text: "Gyere játszani ország-várost! Szobakód: " + R.code, url: t })
+        .catch(function (e) { if (!e || e.name !== "AbortError") copyLink(); });
+    } else copyLink();
+  };
   $("close").onclick = function () { if (confirmLeave()) closeRoom(); };
 
   /* ================= HOST ================= */
