@@ -315,7 +315,7 @@
   var ROUNDS = [[5, "5"], [10, "10"], [0, "Végtelen"]];
   var BASE = "A B C D E F G H I J K L M N O P R S T U V Z".split(" "), EXTRA = "Ö Ü CS GY NY SZ ZS".split(" ");
   var SPIN = 3500;          /* ms: betűsorsolás animációja a kör elején */
-  var GRACE = 6000;         /* ms: STOP után ennyit vár a host a válaszokra */
+  var GRACE = 9000;         /* ms: STOP után ennyit vár a host a válaszokra */
   var PING = 25000, ONLINE = 70000, HOSTGONE = 50000, FRESH = 180000;
   var CODEABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -584,10 +584,13 @@
     if (a.type === "ans") {
       var v = null; try { v = typeof a.val === "string" ? JSON.parse(a.val) : a.val; } catch (e) {}
       if (!v || v.r !== R.round || (R.rp || []).indexOf(a.uid) < 0) return;
-      if (!H.ans[R.round]) H.ans[R.round] = {};
+      var bag = H.ans[R.round] = H.ans[R.round] || (R.res && R.res.round === R.round && R.res.ans ? JSON.parse(JSON.stringify(R.res.ans)) : {});
+      H.fin = H.fin || {}; var fk = R.round + "|" + a.uid;
+      if (v.d && H.fin[fk]) return;                       /* a végleges után érkező piszkozat nem számít */
       var o = {}; (R.cfg.cats || []).forEach(function (c) { o[c] = clean(v.a && v.a[c]); });
-      H.ans[R.round][a.uid] = o;
-      if (a.uid !== ME.uid) { var sp = {}; sp["players." + a.uid + ".seen"] = now; hostWrite(sp); }
+      bag[a.uid] = o; if (!v.d) H.fin[fk] = 1;
+      if (v.d) return;                                     /* játék közbeni piszkozat: csak eltároljuk */
+      if (R.phase === "review" && R.res && R.res.round === R.round) { hostRescore(); return; }   /* késve beérkezett válasz: újrapontozás */
       hostTick();
     }
   }
@@ -644,6 +647,12 @@
     var hist = (R.hist || []).filter(function (h) { return h.round !== R.round; }).concat([{ round: R.round, letter: R.letter, pts: res.pts }]);
     hostWrite({ phase: "review", res: res, hist: hist });
   }
+  function hostRescore() {
+    var ans = H.ans[R.res.round] || {};
+    var res = score(R.res.round, R.res.letter, R.res.cats, Object.keys(R.res.rows), ans, R.res.veto || {}, R.cfg.strict);
+    var hist = (R.hist || []).filter(function (h) { return h.round !== res.round; }).concat([{ round: res.round, letter: res.letter, pts: res.pts }]);
+    hostWrite({ res: res, hist: hist });
+  }
   function hostVeto(u, c) {
     if (!isHost() || R.phase !== "review" || !R.res) return;
     var v = Object.assign({}, R.res.veto || {}), k = u + "|" + c;
@@ -678,11 +687,16 @@
     var r = R.round, n = 0;
     clearTimeout(C.subTimer);
     (function again() {
-      if (!R || R.round !== r || R.phase !== "collect") return;
+      if (!R || R.round !== r) return;
+      if (R.phase !== "collect" && !(R.phase === "review" && R.res && R.res.round === r && !answered(r))) return;
       send("ans", { r: r, a: myAnswers() });
-      if (isHost() || ++n >= 4) return;
+      if (isHost() || ++n >= 6) return;
       C.subTimer = setTimeout(again, 2500);
     })();
+  }
+  function answered(r) {   /* a pontozásban szerepel-e legalább egy nem üres válaszom */
+    var row = R.res && R.res.round === r && R.res.rows[ME.uid]; if (!row) return false;
+    return Object.keys(row).some(function (c) { return row[c].w; }) || !Object.keys(myAnswers()).some(function (c) { return myAnswers()[c]; });
   }
   $("stop").onclick = function () {
     if (!R || R.phase !== "play" || C.stopSent === R.round) return;
@@ -699,11 +713,22 @@
       inp.autocomplete = "off"; inp.setAttribute("autocapitalize", "words"); inp.spellcheck = false; inp.setAttribute("autocorrect", "off");
       inp.enterKeyHint = i < cats.length - 1 ? "next" : "done";
       inp.value = draft[c] || "";
-      inp.addEventListener("input", function () { lsx.set(draftKey(), JSON.stringify(myAnswers())); checkFields(); });
+      inp.addEventListener("input", function () { lsx.set(draftKey(), JSON.stringify(myAnswers())); checkFields(); draftSoon(); });
+      inp.addEventListener("blur", function () { draftSoon(400); });
       inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); var nx = $("f_" + cats[i + 1]); if (nx) nx.focus(); else inp.blur(); } });
       f.appendChild(lb); f.appendChild(inp); box.appendChild(f);
     });
     C.built = R.round; checkFields();
+  }
+  /* piszkozat: játék közben néhány másodpercenként elküldjük a válaszokat, így a STOP pillanatában a host már ismeri őket */
+  var draftT = null, draftLast = "";
+  function draftSoon(ms) {
+    clearTimeout(draftT);
+    draftT = setTimeout(function () {
+      if (!R || R.phase !== "play" || (R.rp || []).indexOf(ME.uid) < 0 || isHost()) return;
+      var a = myAnswers(), j = JSON.stringify(a); if (j === draftLast) return; draftLast = j;
+      send("ans", { r: R.round, a: a, d: 1 });
+    }, ms || 3000);
   }
   function checkFields() {
     var all = true;
