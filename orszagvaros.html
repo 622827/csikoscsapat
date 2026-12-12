@@ -101,6 +101,7 @@
   .szst { font-size: 12px; color: var(--faint); text-align: center; margin: 10px 0 0; }
   .fld input:disabled { opacity: .6; }
   .stopbtn { margin-top: 14px; font-size: 20px; padding: 16px; letter-spacing: .06em; }
+  .note.warnnote { color: var(--dup); font-weight: 600; }
   .note { text-align: center; color: var(--muted); font-size: 14px; margin: 12px 0 0; line-height: 1.4; }
   .banner { padding: 12px 14px; border-radius: 14px; background: rgba(255, 107, 122, .15); border: 1px solid rgba(255, 107, 122, .4); font-weight: 600; margin-bottom: 12px; text-align: center; }
   .banner.info { background: rgba(153, 187, 221, .12); border-color: var(--line); }
@@ -230,7 +231,8 @@
 
   <!-- room -->
   <section id="vRoom" hidden>
-    <div id="hostgone" class="banner" hidden>A szobanyitó kapcsolata megszakadt. Várunk, hátha visszajön…</div>
+    <div id="hostgone" class="banner" hidden><span id="hgtxt">A szobanyitó telefonja nem válaszol (lezárt képernyő vagy másik app).</span>
+      <div style="margin-top:10px"><button class="btn small" id="takeover" type="button">Átveszem a szobát</button></div></div>
 
     <!-- lobby -->
     <div id="pLobby" hidden>
@@ -342,7 +344,7 @@
   var BASE = "A B C D E F G H I J K L M N O P R S T U V Z".split(" "), EXTRA = "Ö Ü CS GY NY SZ ZS".split(" ");
   var SPIN = 3500;          /* ms: betűsorsolás animációja a kör elején */
   var GRACE = 9000;         /* ms: STOP után ennyit vár a host a válaszokra */
-  var PING = 25000, ONLINE = 70000, HOSTGONE = 50000, FRESH = 180000;
+  var PING = 25000, ONLINE = 70000, HOSTGONE = 35000, FRESH = 180000;
   var CODEABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
   var $ = function (id) { return document.getElementById(id); };
@@ -414,8 +416,9 @@
   function useSpell() { return !!(R && R.cfg && R.cfg.spell !== false); }
 
   /* ---------- állapot ---------- */
-  var FB = null, ME = null, RID = null, R = null, OFF = null, unRoom = null, unAct = null, unRooms = null;
-  var H = { ans: {}, collectAt: 0, computing: false, seenActs: {}, beat: null };
+  var FB = null, ME = null, RID = null, R = null, OFF = null, unRoom = null, unAct = null, unRooms = null, unMoved = null;
+  var H = { ans: {}, collectAt: 0, computing: false, seenActs: {}, beat: null, keep: [] };
+  var LA = [], LOC = null;   /* LA: a szoba üzenetei (válaszok, STOP); LOC: helyben kiszámolt kör-eredmény, ha a host telefonja nem számol */
   var C = { round: -1, phase: "", submitted: {}, subTimer: null, built: -1, lastPing: 0, wake: null, popped: -1, stopSent: -1 };
 
   function nowSrv() { return Date.now() + (OFF || 0); }
@@ -551,9 +554,10 @@
 
   /* ---------- szoba ---------- */
   function stopRoom() {
-    if (unRoom) unRoom(); if (unAct) unAct(); unRoom = unAct = null;
+    if (unRoom) unRoom(); if (unAct) unAct(); if (unMoved) unMoved(); unRoom = unAct = unMoved = null;
     clearInterval(H.beat); H.beat = null; clearTimeout(C.subTimer);
-    H = { ans: {}, collectAt: 0, computing: false, seenActs: {}, beat: null };
+    H = { ans: {}, collectAt: 0, computing: false, seenActs: {}, beat: null, keep: [] };
+    LA = []; LOC = null;
     C = { round: -1, phase: "", submitted: {}, subTimer: null, built: -1, lastPing: 0, wake: null, popped: -1, stopSent: -1 };
     releaseWake();
   }
@@ -569,7 +573,14 @@
       show("vRoom"); render();
       unRoom = FB.Fs.onSnapshot(roomRef(id), { includeMetadataChanges: false }, onRoom, function (e) { toast("Kapcsolati hiba (" + ((e && e.code) || "hiba") + ")."); });
       if (t.host === ME.uid) hostStart();
-      else send("join", ME.name);
+      else {
+        send("join", ME.name);
+        unMoved = FB.Fs.onSnapshot(actCol(id), function (q) {
+          var to = null, all = []; q.forEach(function (d) { var a = d.data(); if (!a) return; all.push(a); if (a.type === "moved" && /^ov-[A-Z0-9]{4}$/.test(a.val || "")) to = a.val; });
+          if (to && to !== RID) { toast("A szobát átvette egy másik játékos – megyünk utána."); joinRoom(to, false); return; }
+          setActs(all);
+        }, function () {});
+      }
     }).catch(function (e) { toast("Nem sikerült belépni (" + ((e && e.code) || "hiba") + ")."); goHome(); });
   }
   function onRoom(d) {
@@ -583,7 +594,11 @@
     render();
   }
   function send(type, val) {
-    if (isHost()) { hostAct({ uid: ME.uid, name: ME.name, type: type, val: val }); return Promise.resolve(); }
+    if (isHost()) {
+      hostAct({ uid: ME.uid, name: ME.name, type: type, val: val });
+      if (type !== "ans" && type !== "stop") return Promise.resolve();
+      /* a host válaszai is üzenetként mennek ki, hogy a többiek telefonja a host nélkül is pontozni tudjon */
+    }
     var a = { uid: ME.uid, name: ME.name, type: type, at: Date.now() }; if (val != null) a.val = typeof val === "string" ? val : JSON.stringify(val);
     return FB.Fs.addDoc(actCol(), a).catch(function (e) { toast("Nem ment át (" + ((e && e.code) || "hiba") + "). Ellenőrizd a netet."); });
   }
@@ -625,6 +640,40 @@
   };
   $("close").onclick = function () { if (confirmLeave()) closeRoom(); };
 
+  /* ---------- szobaátvétel: ha a host telefonja nem válaszol, egy játékos új szobába viszi tovább a játékot ---------- */
+  $("takeover").onclick = function () {
+    if (!R || isHost()) return;
+    var b = $("takeover"); b.disabled = true; b.textContent = "Átvétel…";
+    var oldId = RID, t = JSON.parse(JSON.stringify(R, function (k, v) { return v && typeof v.toMillis === "function" ? v.toMillis() : v; }));
+    FB.Fs.getDocs(actCol(oldId)).then(function (q) {
+      var acts = [], moved = null;
+      q.forEach(function (d) { var a = d.data(); if (a) acts.push(a); if (a && a.type === "moved") moved = a.val; });
+      if (moved) { joinRoom(moved, false); return; }      /* valaki már átvette */
+      acts.sort(function (x, y) { return (x.at || 0) - (y.at || 0); });
+      var ans = (t.res && t.res.round === t.round && t.res.ans) ? t.res.ans : {}, fin = {};
+      acts.forEach(function (a) {
+        if (a.type !== "ans") return; var v = null; try { v = JSON.parse(a.val); } catch (e) {}
+        if (!v || v.r !== t.round || (v.d && fin[a.uid])) return;
+        var o = {}; (t.cfg.cats || []).forEach(function (c) { o[c] = clean(v.a && v.a[c]); }); ans[a.uid] = o; if (!v.d) fin[a.uid] = 1;
+      });
+      if ((t.phase === "play" || t.phase === "collect") && (t.rp || []).indexOf(ME.uid) > -1) ans[ME.uid] = myAnswers();
+      var code = ""; for (var i = 0; i < 4; i++) code += CODEABC[Math.floor(Math.random() * CODEABC.length)];
+      var nid = "ov-" + code, players = t.players || {};
+      players[ME.uid] = Object.assign({}, players[ME.uid] || {}, { name: ME.name, seen: Date.now(), left: false });
+      var nt = { kind: "ov", status: "ov", host: ME.uid, hostName: ME.name, code: code, at: Date.now(), srv: FB.Fs.serverTimestamp(), from: oldId,
+        players: players, cfg: t.cfg, phase: t.phase, round: t.round || 0, letter: t.letter || "", used: t.used || [], rp: t.rp || [], hist: t.hist || [], res: t.res || null, stopBy: t.stopBy || "" };
+      if (t.phase === "play" || t.phase === "collect") {
+        var chk = useSpell() && SZ.sp ? wordCheck : null, res;
+        try { res = score(t.round, t.letter, t.cfg.cats, t.rp || [], ans, {}, t.cfg.strict, chk); } catch (e) { res = score(t.round, t.letter, t.cfg.cats, t.rp || [], ans, {}, t.cfg.strict, null); }
+        nt.phase = "review"; nt.res = res;
+        nt.hist = (t.hist || []).filter(function (h) { return h.round !== t.round; }).concat([{ round: t.round, letter: t.letter, pts: res.pts }]);
+      }
+      return FB.Fs.setDoc(roomRef(nid), nt).then(function () {
+        return FB.Fs.addDoc(actCol(oldId), { uid: ME.uid, name: ME.name, type: "moved", val: nid, at: Date.now() });
+      }).then(function () { toast("Átvetted a szobát. Új kód: " + code); joinRoom(nid, false); });
+    }).catch(function (e) { b.disabled = false; b.textContent = "Átveszem a szobát"; toast("Nem sikerült átvenni (" + ((e && e.code) || "hiba") + ")."); });
+  };
+
   /* ================= HOST ================= */
   function setPath(o, path, v) { var k = path.split("."), x = o; for (var i = 0; i < k.length - 1; i++) { x[k[i]] = x[k[i]] || {}; x = x[k[i]]; } x[k[k.length - 1]] = v; }
   function hostWrite(patch) {
@@ -640,12 +689,19 @@
       var list = [];
       q.forEach(function (d) { if (!H.seenActs[d.id]) list.push({ id: d.id, a: d.data() }); });
       list.sort(function (x, y) { return (x.a.at || 0) - (y.a.at || 0); });
-      list.forEach(function (x) { H.seenActs[x.id] = 1; hostAct(x.a); FB.Fs.deleteDoc(FB.Fs.doc(FB.db, COL, RID, "act", x.id)).catch(function () {}); });
+      list.forEach(function (x) {
+        H.seenActs[x.id] = 1; hostAct(x.a);
+        /* a válaszokat és a STOP-ot a kör végéig megtartjuk: ezekből minden telefon maga is ki tudja számolni a pontokat */
+        if (x.a.type !== "ans" && x.a.type !== "stop") FB.Fs.deleteDoc(FB.Fs.doc(FB.db, COL, RID, "act", x.id)).catch(function () {});
+        else H.keep.push({ id: x.id, a: x.a });
+      });
+      var all = []; q.forEach(function (d) { all.push(d.data()); }); setActs(all);
     });
   }
   function hostAct(a) {
     if (!a || !a.uid || !isHost()) return;
     var p = R.players[a.uid], now = nowSrv();
+    if (a.type === "moved" && /^ov-[A-Z0-9]{4}$/.test(a.val || "") && a.uid !== ME.uid) { toast("Amíg nem voltál itt, " + (a.name || "valaki") + " átvette a szobát. Átviszlek."); var to = a.val; setTimeout(function () { joinRoom(to, false); }, 300); return; }
     if (a.type === "join") {
       var name = clean(a.val || a.name).slice(0, 20) || "Játékos";
       var taken = Object.keys(R.players).some(function (u) { return u !== a.uid && R.players[u].name === name; });
@@ -656,7 +712,7 @@
     if (!p) return;
     if (a.type === "ping") { var pp = {}; pp["players." + a.uid + ".seen"] = now; if (p.left) pp["players." + a.uid + ".left"] = false; hostWrite(pp); return; }
     if (a.type === "leave") { var lp = {}; lp["players." + a.uid + ".left"] = true; hostWrite(lp); hostTick(); return; }
-    if (a.type === "stop") { if (R.phase === "play" && (R.rp || []).indexOf(a.uid) > -1 && now >= ms(R.t0) + SPIN) hostCollect(p.name); return; }
+    if (a.type === "stop") { if (R.phase === "play" && (!a.val || +a.val === R.round) && (R.rp || []).indexOf(a.uid) > -1) hostCollect(p.name); return; }
     if (a.type === "ans") {
       var v = null; try { v = typeof a.val === "string" ? JSON.parse(a.val) : a.val; } catch (e) {}
       if (!v || v.r !== R.round || (R.rp || []).indexOf(a.uid) < 0) return;
@@ -680,6 +736,7 @@
   function hostNewRound() {
     var pick = pickLetter(), rp = Object.keys(R.players).filter(online);
     H.collectAt = 0; H.computing = false;
+    H.keep.forEach(function (x) { FB.Fs.deleteDoc(FB.Fs.doc(FB.db, COL, RID, "act", x.id)).catch(function () {}); }); H.keep = [];
     hostWrite({ phase: "play", round: (R.round || 0) + 1, letter: pick.L, used: pick.used, rp: rp, t0: FB.Fs.serverTimestamp(), stopBy: "", res: null });
     R.t0 = nowSrv();   /* helyi becslés, a szerveridő a pillanatkép után felülírja */
   }
@@ -768,6 +825,41 @@
   $("finish").onclick = function () { if (isHost() && window.confirm("Lezárod a játékot? A végeredmény megjelenik mindenkinél.")) hostWrite({ phase: "end" }); };
   $("again").onclick = function () { if (isHost()) hostWrite({ phase: "lobby", hist: [], round: 0, used: [], res: null }); };
 
+  /* ---------- helyi pontozás: a STOP/idő lejárta és a válaszok az üzenetekből jönnek, így nem kell a host telefonja ---------- */
+  function setActs(all) { LA = all || []; derive(); if (R && !$("vRoom").hidden) render(); }
+  function roundAnswers(r) {
+    var ans = {}, fin = {};
+    LA.slice().sort(function (x, y) { return (x.at || 0) - (y.at || 0); }).forEach(function (a) {
+      if (a.type !== "ans") return; var v = null; try { v = typeof a.val === "string" ? JSON.parse(a.val) : a.val; } catch (e) {}
+      if (!v || v.r !== r || (v.d && fin[a.uid])) return;
+      var o = {}; (R.cfg.cats || []).forEach(function (c) { o[c] = clean(v.a && v.a[c]); }); ans[a.uid] = o; if (!v.d) fin[a.uid] = 1;
+    });
+    return { ans: ans, fin: fin };
+  }
+  function derive() {
+    if (!R || (R.phase !== "play" && R.phase !== "collect")) { LOC = null; return; }
+    if (LOC && LOC.round !== R.round) LOC = null;
+    var now = nowSrv(), r = R.round, rp = R.rp || [];
+    var stopA = LA.filter(function (a) { return a.type === "stop" && +a.val === r && rp.indexOf(a.uid) > -1; })[0];
+    var timeUp = R.cfg.dur && now >= ms(R.t0) + SPIN + R.cfg.dur * 1000;
+    var ended = R.phase === "collect" || stopA || timeUp || C.stopSent === r;
+    if (!ended) { LOC = null; return; }
+    if (!LOC) LOC = { round: r, at: Date.now(), stopBy: R.stopBy || (stopA ? stopA.name : (C.stopSent === r ? ME.name : "")), res: null };
+    var ra = roundAnswers(r), ans = ra.ans;
+    if (rp.indexOf(ME.uid) > -1 && C.built === r) { ans[ME.uid] = myAnswers(); ra.fin[ME.uid] = 1; }
+    var missing = rp.filter(function (u) { return !ra.fin[u] && online(u); });
+    if (missing.length && Date.now() - LOC.at < GRACE) { LOC.res = null; return; }
+    var chk = useSpell() && SZ.sp ? wordCheck : null, res;
+    try { res = score(r, R.letter, R.cfg.cats, rp, ans, {}, R.cfg.strict, chk); } catch (e) { res = score(r, R.letter, R.cfg.cats, rp, ans, {}, R.cfg.strict, null); }
+    LOC.res = res;
+  }
+  /* a megjelenítéshez használt fázis: a host írta, vagy a helyben megállapított */
+  function effPhase() {
+    if (!R) return "";
+    if ((R.phase === "play" || R.phase === "collect") && LOC) return LOC.res ? "review" : "collect";
+    return R.phase;
+  }
+
   /* ================= KLIENS ================= */
   function draftKey() { return "ov_draft_" + RID + "_" + R.round; }
   function myAnswers() { var o = {}; (R.cfg.cats || []).forEach(function (c) { var i = $("f_" + c); o[c] = i ? clean(i.value) : ""; }); return o; }
@@ -777,7 +869,8 @@
     clearTimeout(C.subTimer);
     (function again() {
       if (!R || R.round !== r) return;
-      if (R.phase !== "collect" && !(R.phase === "review" && R.res && R.res.round === r && !answered(r))) return;
+      var ep = effPhase();
+      if (ep !== "collect" && !(ep === "review" && R.phase !== "review") && !(R.phase === "review" && R.res && R.res.round === r && !answered(r))) return;
       send("ans", { r: r, a: myAnswers() });
       if (isHost() || ++n >= 6) return;
       C.subTimer = setTimeout(again, 2500);
@@ -790,7 +883,7 @@
   $("stop").onclick = function () {
     if (!R || R.phase !== "play" || C.stopSent === R.round) return;
     C.stopSent = R.round; $("stop").classList.add("go"); setTimeout(function () { $("stop").classList.remove("go"); }, 600); $("stop").disabled = true; buzz(80);
-    send("stop");
+    send("stop", String(R.round)); LOC = LOC || null; derive(); render();
   };
   function buildFields() {
     var box = $("pfields"); box.textContent = "";
@@ -815,7 +908,7 @@
   function draftSoon(ms) {
     clearTimeout(draftT);
     draftT = setTimeout(function () {
-      if (!R || R.phase !== "play" || (R.rp || []).indexOf(ME.uid) < 0 || isHost()) return;
+      if (!R || R.phase !== "play" || (R.rp || []).indexOf(ME.uid) < 0) return;
       var a = myAnswers(), j = JSON.stringify(a); if (j === draftLast) return; draftLast = j;
       send("ans", { r: R.round, a: a, d: 1 });
     }, ms || 3000);
@@ -852,9 +945,27 @@
     if (!isHost() && Date.now() - C.lastPing > PING && R.players && R.players[ME.uid] && !R.players[ME.uid].left) { C.lastPing = Date.now(); send("ping"); }
     if (isHost() && R.phase === "play" && R.cfg.dur && now >= ms(R.t0) + SPIN + R.cfg.dur * 1000) hostTick();
     if (isHost() && R.phase === "collect" && Date.now() - (H.lastTick || 0) > 2000) { H.lastTick = Date.now(); hostTick(); }
-    if (!isHost() && R.phase === "collect" && (R.rp || []).indexOf(ME.uid) > -1 && Date.now() - (C.lastAns || 0) > 4000) { C.lastAns = Date.now(); send("ans", { r: R.round, a: myAnswers() }); }
-    $("hostgone").hidden = isHost() || R.phase === "end" || now - ms(R.srv) < HOSTGONE;
-    if (R.phase !== "play" && R.phase !== "collect") return;
+    /* helyi fázis frissítése (STOP / idő lejárta / várakozás vége) */
+    if ((R.phase === "play" || R.phase === "collect") && Date.now() - (C.lastDerive || 0) > 500) {
+      C.lastDerive = Date.now(); var b4 = effPhase(), hadRes = !!(LOC && LOC.res); derive();
+      if (effPhase() !== b4 || hadRes !== !!(LOC && LOC.res)) render();
+    }
+    var epx = effPhase();
+    /* amíg a host hivatalosan nem pontozott, a végleges válaszokat időnként újraküldjük (ha a host felébred, megkapja) */
+    if (!isHost() && R.phase !== "review" && (epx === "collect" || epx === "review") && (R.rp || []).indexOf(ME.uid) > -1 && C.built === R.round && Date.now() - (C.lastAns || 0) > 4000 && (C.ansN || 0) < 12) {
+      C.lastAns = Date.now(); C.ansN = (C.ansRound === R.round ? (C.ansN || 0) : 0) + 1; C.ansRound = R.round; send("ans", { r: R.round, a: myAnswers() });
+    }
+    /* ha a szobanyitó telefonja nem számol (lezárt képernyő, másik app), szóljunk */
+    if (epx === "collect") {
+      if (C.collSeen !== R.round) { C.collSeen = R.round; C.collAt = Date.now(); }
+      var slow = !isHost() && Date.now() - C.collAt > 15000;
+      $("pnote").textContent = slow ? "Várjuk, hogy " + (R.hostName || "a szobanyitó") + " telefonja kiszámolja a pontokat. Ha nála nincs megnyitva az oldal (lezárt képernyő, másik app), szóljatok neki, hogy nyissa meg!" : "Pontozás…";
+      $("pnote").classList.toggle("warnnote", slow);
+    }
+    var stuck = (epx === "collect" || (epx === "review" && R.phase !== "review")) && C.collAt && Date.now() - C.collAt > 25000;
+    $("hostgone").hidden = isHost() || R.phase === "end" || (now - ms(R.srv) < HOSTGONE && !stuck);
+    if (!$("hostgone").hidden) $("hgtxt").textContent = (R.hostName || "A szobanyitó") + " telefonja nem válaszol (lezárt képernyő vagy másik app). Szóljatok neki, vagy vegye át valaki a szobát – a pontok megmaradnak.";
+    if (epx !== "play" && epx !== "collect") return;
     var st = ms(R.t0) + SPIN, L = $("pletter");
     if (now < st) {
       if (performance.now() - spinT > 90) { spinT = performance.now(); var pool = BASE.concat(R.cfg.extra ? EXTRA : []); L.textContent = pool[Math.floor(Math.random() * pool.length)]; }
@@ -864,7 +975,7 @@
     }
     if (C.popped !== R.round) { C.popped = R.round; L.classList.remove("spin"); L.classList.add("pop"); L.textContent = R.letter; buzz([40, 60, 40]); checkFields(); var f = R.cfg.cats && $("f_" + R.cfg.cats[0]); if (f && R.phase === "play" && !f.disabled === false) {} }
     L.textContent = R.letter; L.classList.remove("spin");
-    if (R.phase === "collect") { $("pclock").textContent = "STOP!"; $("pclock").classList.add("warn"); setInputs(false); return; }
+    if (epx === "collect") { $("pclock").textContent = "STOP!"; $("pclock").classList.add("warn"); setInputs(false); return; }
     setInputs((R.rp || []).indexOf(ME.uid) > -1);
     if (R.cfg.dur) {
       var left = (st + R.cfg.dur * 1000 - now) / 1000;
@@ -935,6 +1046,21 @@
   var WHY = { dup: "egyezés", letter: "rossz betű", empty: "üres", veto: "áthúzva", spell: "helyesírás", lista: "nincs a listán" };
   function render() {
     if (!R || !ME) return;
+    var ep = effPhase();
+    if (ep === "review" && R.phase !== "review" && LOC && LOC.res) {
+      var keep = { phase: R.phase, res: R.res, hist: R.hist, stopBy: R.stopBy };
+      R.phase = "review"; R.res = LOC.res; R.hist = (R.hist || []).filter(function (h) { return h.round !== LOC.res.round; }).concat([{ round: LOC.res.round, letter: LOC.res.letter, pts: LOC.res.pts }]);
+      try { render2(true); } finally { R.phase = keep.phase; R.res = keep.res; R.hist = keep.hist; }
+      return;
+    }
+    if (ep === "collect" && R.phase === "play") {
+      var k2 = { phase: R.phase, stopBy: R.stopBy }; R.phase = "collect"; R.stopBy = LOC ? LOC.stopBy : "";
+      try { render2(false); } finally { R.phase = k2.phase; R.stopBy = k2.stopBy; }
+      return;
+    }
+    render2(false);
+  }
+  function render2(local) {
     if (useSpell() && !SZ.P && !SZ.err) loadSzotar().then(function () { if (R && (R.phase === "play")) checkFields(); }, function () {});
     var ph = R.phase, host = isHost();
     $("pLobby").hidden = ph !== "lobby"; $("pPlay").hidden = ph !== "play" && ph !== "collect"; $("pReview").hidden = ph !== "review"; $("pEnd").hidden = ph !== "end";
@@ -984,15 +1110,16 @@
           var p = el("span", "p", String(r.s)); if (r.why) p.appendChild(el("span", "why", WHY[r.why]));
           a.appendChild(p);
           a.appendChild(el("span", "who", (players()[u] || {}).name || "?"));
-          if (host && r.w && (!r.why || r.why === "veto" || r.why === "dup")) a.onclick = function () { hostVeto(u, c); };
+          if (host && !local && r.w && (!r.why || r.why === "veto" || r.why === "dup")) a.onclick = function () { hostVeto(u, c); };
           cd.appendChild(a);
         });
         box.appendChild(cd);
       });
-      $("rvetonote").hidden = !host;
+      $("rvetonote").hidden = !host || local;
       var last = R.cfg.rounds && R.round >= R.cfg.rounds;
-      $("next").hidden = !host; $("next").textContent = last ? "Végeredmény" : "Következő kör";
-      $("rhostbtns").hidden = !host || last; $("rwait").hidden = host;
+      $("next").hidden = !host || local; $("next").textContent = last ? "Végeredmény" : "Következő kör";
+      $("rhostbtns").hidden = !host || last || local; $("rwait").hidden = host && !local;
+      $("rwait").textContent = local && !host ? "Az eredményt a telefonod számolta ki. A következő kört " + (R.hostName || "a szobanyitó") + " indítja." : "Várjuk a szobanyitót a következő körrel…";
     }
     if (ph === "end") {
       releaseWake();
