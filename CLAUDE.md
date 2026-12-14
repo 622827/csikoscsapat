@@ -44,3 +44,12 @@ Statikus oldal (GitHub Pages, `main` → éles, kb. 1–2 perc), build nincs. Mi
 - Nincs tesztkészlet: az inline szkriptet `node -e "new Function(...)"`-nel szintaxisra ellenőrizd, a működést Playwrighttal (route-mock a Firestore-ra és az Apps Scriptre).
 - Ennek a fájlnak a frissítése: `/remd csikoscsapat` (skill: `.claude/skills/remd/SKILL.md`). Új munkamenetben érhető el.
 - A tulajdonos rövid, lényegre törő válaszokat kér, fájlt csak kérésre készíts, és szóljon, ha egy feladat sok tokent visz (akkor Gemini is szóba jön).
+
+## Új elemek (2026-12)
+- **Telepíthető app**: `manifest.webmanifest`, `sw.js` (hálózat-előbb oldalak, tárolt statikus fájlok; a `VERSION`-t emeld, ha a CORE lista változik; az `anim.js?v=`/`toltes.js?v=` számát a CORE-ban is). Képek: `media/` (a régi beágyazott base64 képek), Cégbemutató képkockái: `media/cegbemutato/`.
+- **Élő hibafigyelő**: `.github/workflows/elo-figyelo.yml` + `tools/elo-figyelo/figyelo.py` (naponta 5:41 UTC, élő oldal; hiba → piros futás, e-mail). Ártalmatlan üzenetek: `NOISE` lista.
+- **Jelszavak**: az oldalakon nincs jelszó-kivonat. Portál: fő szkript `PORTAL_JELSZO` szkripttulajdonság. Teljesítmény/Webshop/PPT: `TELJESITMENY_JELSZO` (Iroda kassza, PPT generátor, ADMIN háttér), ellenőrzés: Iroda `pwcheck`. A perf tár azonosítója rögzített: `ca70b166…` (nem a jelszóból számolódik).
+- **Firestore lezárás**: `firestore-szabalyok-perf.txt` (perf csak csapattagnak, pub/fl_pub csak `get`; naplo, push). A perf oldalak a `fb-auth.js` (cskFire) belépő ablakával védettek; Ónodi: `window.CSK_FIRE_OPEN`.
+- **Iroda kassza háttér** (Apps Script, AKfycbyeBU…): Firestore OAuth-tal (`fsAuth_`), `perfTagOk_` (csapattag idToken), `regigeny`, `pwcheck`, `konyvtar` (oktatási könyvtár, Drive), `push` (FCM értesítések), `napiMentes` (Drive „csikoscsapat mentések”), `feladatErtesites` (7:00). Szintaxis-ellenőrzés a szerkesztőben: Monaco TS-worker `getSyntacticDiagnostics` (az eval CSP miatt tilos).
+- **Változásnapló**: `CSK.naplo(tipus, mit, adat)` (auth.js) → Firestore `naplo`, Admin → Változásnapló (`naplo.html`).
+- **Értesítések**: `ertesites.js` (csengő; `AKTIV` kapcsoló), `ertesites-sw.js`, Firestore `push/<email>`; események: `window.cskPush(tipus, adat)`.
