@@ -291,6 +291,7 @@
   /* bevezető és vég */
   .mk-ov{position:fixed;inset:0;z-index:40;display:none;place-items:center;background:rgba(3,10,22,.72);backdrop-filter:blur(4px);padding:20px}
   .mk-ov.on{display:grid}
+  @media (max-width:700px){.mk-ov{place-items:start center;overflow:auto;padding-top:var(--mk-hh,130px)}}
   .mk-ovc{max-width:min(980px,94vw);background:linear-gradient(160deg,#123a72,#0a2148);border:2px solid var(--gold);border-radius:28px;padding:clamp(18px,3vw,40px);text-align:center;box-shadow:0 20px 80px rgba(0,0,0,.6);max-height:92vh;overflow:auto}
   .mk-ovc h2{font-family:"Mountains of Christmas","Instrument Sans",cursive;font-size:clamp(34px,5vw,76px);margin:0 0 10px;color:var(--gold);line-height:1.05}
   .mk-ovc p{font-size:clamp(16px,1.6vw,26px);line-height:1.45;margin:0 auto 12px;max-width:52em;color:#dce8fb}
@@ -808,4 +809,10 @@
     try { await connect(); } catch (e) { console.warn(e); toast("Nem sikerült csatlakozni: " + (e.message || e)); }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();
+
+/* Telefonon a történet-ablak a fejléc alatt kezdődjön (ne takarja az időzítőt és a gombokat) */
+(function () {
+  function hh() { var h = document.querySelector(".mk-head"); if (h) document.documentElement.style.setProperty("--mk-hh", Math.round(h.getBoundingClientRect().bottom + 12) + "px"); }
+  window.addEventListener("resize", hh); setTimeout(hh, 300); setTimeout(hh, 1500);
 })();
