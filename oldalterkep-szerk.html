@@ -34,7 +34,8 @@
   .row.dragging { opacity:.4; } .row.in { border-color:var(--accent); background:var(--card); }
   .row.bf { box-shadow:0 -3px 0 var(--accent); } .row.af { box-shadow:0 3px 0 var(--accent); }
   .grip { cursor:grab; color:var(--muted); font-size:1.1rem; text-align:center; user-select:none; }
-  .nm { min-width:0; } .nm input.tt { width:100%; font-weight:700; background:transparent; border:1px solid transparent; padding:3px 6px; }
+  .nm { min-width:0; display:flex; align-items:center; gap:6px; }
+  .tgl { flex:none; min-width:28px; height:28px; padding:2px 7px; font-size:.85rem; font-weight:700; background:var(--track); color:var(--ink); border-radius:7px; white-space:nowrap; } .tgl:hover { background:var(--accent); color:var(--on-accent); } .tgsp { flex:none; width:28px; } .nm input.tt { width:100%; font-weight:700; background:transparent; border:1px solid transparent; padding:3px 6px; }
   .nm input.tt:hover, .nm input.tt:focus { border-color:var(--bd); background:var(--inp); }
   .hrw input.hr { display:block; width:100%; font-family:ui-monospace,Menlo,monospace; font-size:.74rem; color:var(--muted); background:transparent; border:1px solid transparent; border-radius:8px; padding:2px 6px; } .hrw input.hr:hover, .hrw input.hr:focus { border-color:var(--muted); }
   .nm code { display:block; font-family:ui-monospace,Menlo,monospace; font-size:.74rem; color:var(--muted); padding-left:6px; overflow-wrap:anywhere; }
@@ -68,6 +69,8 @@
         <input id="nt" placeholder="Új menüpont neve" aria-label="Új menüpont neve">
         <input id="nh" placeholder="Oldal címe (pl. ujoldal.html), üres = csoport" aria-label="Oldal címe">
         <button id="nadd" type="button">Hozzáad a főmenühöz</button>
+        <button id="nexp" type="button" class="s">▾ Mind lenyit</button>
+        <button id="ncol" type="button" class="s">▸ Mind összecsuk</button>
         <button id="nsave" type="button" class="s">Mentés most</button>
         <button id="nreset" type="button" class="s">Visszaállítás a jelenlegi állapotra</button>
         <span id="ns" class="st"></span>
@@ -105,6 +108,8 @@
     [...$("admro").querySelectorAll(".row")].forEach((r, i) => { r.querySelector("b").textContent = ADMIN_TILES[i][0]; r.querySelector("code").textContent = ADMIN_TILES[i][1]; });
 
     let items = [], timer = null, seeded = false, drag = null;
+    let COL = new Set(); try { COL = new Set(JSON.parse(localStorage.getItem("csk_sm_col") || "[]")); } catch (e) {}   // összecsukott menüpontok (csak ebben a böngészőben)
+    const persistCol = () => { try { localStorage.setItem("csk_sm_col", JSON.stringify([...COL])); } catch (e) {} };
     const say = (t, e) => { const n = $("ns"); n.textContent = t; n.className = "st" + (e ? " err" : ""); };
     const kids = pid => items.filter(x => x.parent === pid);
     const isDesc = (id, anc) => { let p = items.find(x => x.id === id); while (p) { if (p.id === anc) return true; p = items.find(x => x.id === p.parent); } return false; };
@@ -150,6 +155,12 @@
       ti.onchange = () => { it.title = ti.value.trim() || it.title; save(); };
       const co = document.createElement("input"); co.className = "hr"; co.value = it.href || ""; co.placeholder = it.parent === "menu" ? "csoport (nincs saját oldal) – ide írhatod az oldal címét" : "oldal címe, pl. vezetojelolti-struktura.html"; co.setAttribute("aria-label", "Oldal címe (fájlnév)"); co.spellcheck = false;
       co.onchange = () => { it.href = co.value.trim().replace(/^\/+/, ""); changed(); };
+      const ch0 = kids(it.id);
+      if (ch0.length) {   // lenyitás / összecsukás: a sor alatti aloldalak megjelennek vagy elrejtődnek
+        const tb = document.createElement("button"); tb.type = "button"; tb.className = "tgl"; const cl = COL.has(it.id);
+        tb.textContent = cl ? "▸ " + ch0.length : "▾"; tb.title = cl ? "Lenyitás (" + ch0.length + " aloldal)" : "Összecsukás"; tb.setAttribute("aria-expanded", String(!cl));
+        tb.onclick = () => { if (cl) COL.delete(it.id); else COL.add(it.id); persistCol(); render(); }; nm.appendChild(tb);
+      } else { const sp = document.createElement("span"); sp.className = "tgsp"; nm.appendChild(sp); }
       nm.appendChild(ti); row.appendChild(nm); const hw = document.createElement("div"); hw.className = "hrw"; hw.appendChild(co); row.appendChild(hw);
       const tg = document.createElement("div"); tg.className = "tags";
       const file = (it.href || "").split("#")[0];
@@ -182,22 +193,22 @@
         li.appendChild(rl);
       }
       const ch = kids(it.id);
-      if (ch.length) { const ul = document.createElement("ul"); ch.forEach(c => ul.appendChild(rowFor(c, depth + 1))); li.appendChild(ul); }
+      if (ch.length && !COL.has(it.id)) { const ul = document.createElement("ul"); ch.forEach(c => ul.appendChild(rowFor(c, depth + 1))); li.appendChild(ul); }
       return li;
     }
     const height = it => { const k = kids(it.id); return k.length ? 1 + Math.max(...k.map(height)) : 0; };
     function swapSib(a, b) { if (!b) return; const ia = items.indexOf(a), ib = items.indexOf(b); items[ia] = b; items[ib] = a; changed(); }
-    function indent(it, prev) { if (!prev) return; items = items.filter(x => x !== it); it.parent = prev.id; items.push(it); changed(); }
+    function indent(it, prev) { if (!prev) return; items = items.filter(x => x !== it); it.parent = prev.id; COL.delete(prev.id); persistCol(); items.push(it); changed(); }
     function outdent(it, par) { if (!par) return; items = items.filter(x => x !== it); it.parent = par.parent; items.splice(items.indexOf(par) + 1, 0, it); changed(); }
     function addSub(parent) {
       const t = "Új aloldal"; const it = { id: uid(), title: t, href: "", parent: parent.id, menu: "show", access: "public" };
-      items.push(it); changed();
+      COL.delete(parent.id); persistCol(); items.push(it); changed();
     }
     function zone(row, e) { const r = row.getBoundingClientRect(), y = (e.clientY - r.top) / r.height; return y < .28 ? "bf" : y > .72 ? "af" : "in"; }
     function clearMarks() { document.querySelectorAll(".in,.bf,.af").forEach(n => n.classList.remove("in", "bf", "af")); }
     function moveTo(id, target, z) {
       const it = items.find(x => x.id === id); items = items.filter(x => x !== it);
-      if (z === "in") { it.parent = target.id; items.push(it); }
+      if (z === "in") { it.parent = target.id; COL.delete(target.id); persistCol(); items.push(it); }
       else { it.parent = target.parent; const ix = items.indexOf(target); items.splice(z === "bf" ? ix : ix + 1, 0, it); }
       changed();
     }
@@ -214,6 +225,8 @@
     }
     $("nadd").onclick = () => { const ti = $("nt").value.trim(); if (!ti) { say("Add meg az új menüpont nevét.", 1); return; } items.push({ id: uid(), title: ti, href: $("nh").value.trim(), parent: "menu", menu: "show", access: "public" }); $("nt").value = ""; $("nh").value = ""; changed(); };
     $("nsave").onclick = () => save(true);
+    $("nexp").onclick = () => { COL.clear(); persistCol(); render(); };
+    $("ncol").onclick = () => { items.forEach(x => { if (kids(x.id).length) COL.add(x.id); }); persistCol(); render(); };
     $("nreset").onclick = async () => { const b = $("nreset"); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Biztos? Kattints még egyszer"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "Visszaállítás a jelenlegi állapotra"; }, 3000); return; } b.dataset.sure = ""; b.textContent = "Visszaállítás a jelenlegi állapotra"; items = await seedItems(); render(); save(true); };
     await load();
   }
