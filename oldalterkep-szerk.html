@@ -22,14 +22,19 @@
   button { cursor:pointer; font-weight:700; background:var(--accent); color:var(--on-accent); border:0; } button.s { background:var(--track); color:var(--ink); font-weight:600; }
   .st { color:var(--muted); font-size:.85rem; min-height:1.2em; } .err { color:#ff8da1; }
   ul.t, ul.t ul { list-style:none; margin:0; padding:0; } ul.t ul { margin-left:14px; padding-left:18px; border-left:2px solid var(--line); }
-  ul.t li { position:relative; } ul.t ul > li::before { content:""; position:absolute; left:-18px; top:38px; width:14px; border-top:2px solid var(--line); }
-  .row { display:grid; grid-template-columns:22px minmax(0,1fr) auto; grid-template-areas:"g n a" ". t t"; gap:6px 10px; align-items:center; padding:10px 12px; border-radius:12px; border:2px solid var(--line); background:var(--inp); max-width:620px; margin:10px 0 0; }
+  ul.t li { position:relative; } ul.t ul > li::before { content:""; position:absolute; left:-18px; top:22px; width:14px; border-top:2px solid var(--line); }
+  .row { display:grid; grid-template-columns:auto minmax(170px,1.5fr) minmax(110px,.8fr) 446px auto; grid-template-areas:"g n h t a"; gap:6px 10px; align-items:center; padding:6px 10px; border-radius:10px; border:2px solid var(--line); background:var(--inp); margin:5px 0 0; }
+  .row .hrw { grid-area:h; min-width:0; }
+  .mv { grid-area:g; display:flex; align-items:center; gap:3px; }
+  .mv button { padding:2px 0; width:28px; height:28px; font-size:.95rem; line-height:1; background:var(--track); color:var(--ink); border-radius:7px; }
+  .mv button:hover:not(:disabled) { background:var(--accent); color:var(--on-accent); } .mv button:disabled { opacity:.25; cursor:default; }
+  @media (max-width:1180px) { .row { grid-template-columns:auto minmax(0,1fr) auto; grid-template-areas:"g n a" "h h h" "t t t"; } .row .tags { justify-content:flex-start; flex-wrap:wrap; } }
   .row:hover { border-color:#5d84b0; }
-  .row .grip { grid-area:g; } .row .nm { grid-area:n; } .row .tags { grid-area:t; justify-content:flex-start; } .row .act { grid-area:a; display:flex; gap:6px; }
+  .row .nm { grid-area:n; } .row .tags { grid-area:t; justify-content:flex-end; flex-wrap:nowrap; } .row .act { grid-area:a; display:flex; gap:6px; }
   .row.dragging { opacity:.4; } .row.in { border-color:var(--accent); background:var(--card); }
   .row.bf { box-shadow:0 -3px 0 var(--accent); } .row.af { box-shadow:0 3px 0 var(--accent); }
   .grip { cursor:grab; color:var(--muted); font-size:1.1rem; text-align:center; user-select:none; }
-  .nm { min-width:0; } .nm input.tt { width:100%; max-width:340px; font-weight:700; background:transparent; border:1px solid transparent; padding:3px 6px; }
+  .nm { min-width:0; } .nm input.tt { width:100%; font-weight:700; background:transparent; border:1px solid transparent; padding:3px 6px; }
   .nm input.tt:hover, .nm input.tt:focus { border-color:var(--bd); background:var(--inp); }
   .nm input.hr { display:block; width:100%; font-family:ui-monospace,Menlo,monospace; font-size:.74rem; color:var(--muted); background:transparent; border:1px solid transparent; border-radius:8px; padding:2px 6px; } .nm input.hr:hover, .nm input.hr:focus { border-color:var(--muted); }
   .nm code { display:block; font-family:ui-monospace,Menlo,monospace; font-size:.74rem; color:var(--muted); padding-left:6px; overflow-wrap:anywhere; }
@@ -40,9 +45,9 @@
   select.m-hidden { background-color:var(--card); color:var(--muted); border-color:var(--bd); border-style:dashed; }
   select.m-locked { background-color:var(--lkb); color:var(--lk); border-color:var(--lk); }
   .ib { padding:3px 9px; font-size:.9rem; background:var(--track); color:var(--ink); }
-  .roles { max-width:620px; margin:4px 0 0; padding:6px 10px; background:var(--inp); border-radius:8px; }
+  .roles { margin:4px 0 0; padding:6px 10px; background:var(--inp); border-radius:8px; }
   label.cb { display:inline-flex; align-items:center; gap:5px; margin:2px 12px 2px 0; font-size:.85rem; white-space:nowrap; } label.cb input { padding:0; }
-  .top { max-width:620px; margin:0 0 4px; padding:12px 14px; border-radius:12px; background:var(--accent); color:var(--on-accent); font-weight:700; }
+  .top { margin:0 0 4px; padding:12px 14px; border-radius:12px; background:var(--accent); color:var(--on-accent); font-weight:700; }
   .spine { margin-left:14px; padding-left:18px; border-left:2px solid var(--line); }
   .root { font-weight:700; text-transform:uppercase; letter-spacing:.06em; font-size:.82rem; color:var(--muted); padding:8px 6px; border:2px dashed transparent; border-radius:10px; margin-top:4px; }
   .root.in { border-color:var(--accent); } .root small { text-transform:none; letter-spacing:0; font-weight:400; margin-left:8px; }
@@ -57,7 +62,7 @@
   <div id="gate" hidden style="color:var(--muted)">Lépj be a menüsorban adminként Google-fiókkal, utána itt szerkeszthető az oldaltérkép.</div>
   <div id="app" hidden>
     <h2>Oldaltérkép és jogosultságok</h2>
-    <p class="h">Ez a rajz az oldal tényleges szerkezete. Húzd a ⠿ fogantyút: a sor fölé vagy alá ejtve sorrendet cserélsz, a sor közepére ejtve aloldal lesz belőle. A fa fentről lefelé halad: a főmenü a gyökér, alatta az oldalak, azok alatt az aloldalak. A változás azonnal mentődik, és a menü, valamint a hozzáférések ebből épülnek.</p>
+    <p class="h">Ez a rajz az oldal tényleges szerkezete. Sorrend: a ▲ ▼ gombbal egyet fel vagy le lépteted a sort, a ▶ aloldallá teszi az előtte lévő sor alatt, a ◀ egy szinttel kijjebb hozza. A sort a ⠿ fogantyúnál fogva át is húzhatod. A változás azonnal mentődik, és a menü, valamint a hozzáférések ebből épülnek.</p>
     <div class="panel">
       <div class="bar">
         <input id="nt" placeholder="Új menüpont neve" aria-label="Új menüpont neve">
@@ -132,16 +137,23 @@
     function rowFor(it, depth) {
       const li = document.createElement("li"); li.dataset.id = it.id;
       const row = document.createElement("div"); row.className = "row"; row.draggable = true;
-      const grip = document.createElement("span"); grip.className = "grip"; grip.textContent = "⠿"; grip.title = "Húzd máshova"; row.appendChild(grip);
+      const sibs = kids(it.parent), si = sibs.indexOf(it), prevS = sibs[si - 1], par = items.find(x => x.id === it.parent);
+      const mv = document.createElement("div"); mv.className = "mv";
+      const mb = (t, ttl, ok, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.title = ttl; b.disabled = !ok; b.setAttribute("aria-label", ttl); b.onclick = fn; mv.appendChild(b); };
+      mb("▲", "Feljebb", si > 0, () => swapSib(it, sibs[si - 1]));
+      mb("▼", "Lejjebb", si < sibs.length - 1, () => swapSib(it, sibs[si + 1]));
+      mb("◀", "Egy szinttel kijjebb", !!par, () => outdent(it, par));
+      mb("▶", "Aloldallá tesz az előtte lévő sor alatt", !!prevS && depth + height(it) < 3, () => indent(it, prevS));
+      const grip = document.createElement("span"); grip.className = "grip"; grip.textContent = "⠿"; grip.title = "Húzd máshova"; mv.appendChild(grip); row.appendChild(mv);
       const nm = document.createElement("div"); nm.className = "nm";
       const ti = document.createElement("input"); ti.className = "tt"; ti.value = it.title; ti.setAttribute("aria-label", "Név");
       ti.onchange = () => { it.title = ti.value.trim() || it.title; save(); };
       const co = document.createElement("input"); co.className = "hr"; co.value = it.href || ""; co.placeholder = it.parent === "menu" ? "csoport (nincs saját oldal) – ide írhatod az oldal címét" : "oldal címe, pl. vezetojelolti-struktura.html"; co.setAttribute("aria-label", "Oldal címe (fájlnév)"); co.spellcheck = false;
       co.onchange = () => { it.href = co.value.trim().replace(/^\/+/, ""); changed(); };
-      nm.appendChild(ti); nm.appendChild(co); row.appendChild(nm);
+      nm.appendChild(ti); row.appendChild(nm); const hw = document.createElement("div"); hw.className = "hrw"; hw.appendChild(co); row.appendChild(hw);
       const tg = document.createElement("div"); tg.className = "tags";
       const file = (it.href || "").split("#")[0];
-      if (LEGACY[file]) { const c = document.createElement("span"); c.className = "chip"; c.textContent = "jelszókapu: " + LEGACY[file]; c.title = "Az oldalba kódolt régi jelszókapu, a Google-belépés mellett működik"; tg.appendChild(c); }
+      if (LEGACY[file]) { const c = document.createElement("span"); c.className = "chip"; c.textContent = "🔑 " + LEGACY[file]; c.title = "Jelszókapu: " + LEGACY[file] + " (az oldalba kódolt régi jelszókapu, a Google-belépés mellett működik)"; tg.appendChild(c); }
       if (it.parent !== "out") {
         const ms = document.createElement("select"); ms.setAttribute("aria-label", "Menüben");
         [["show","Menüben látszik"],["locked","Menüben lezárva 🔒"],["hidden","Menüben rejtve"]].forEach(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; ms.appendChild(o); });
@@ -153,7 +165,7 @@
         [["public","Nyilvános"],["any","Bármely belépett"],["roles","Kiválasztott csoportok"]].forEach(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; as.appendChild(o); });
         const cur = it.access; as.value = !cur || cur === "public" ? "public" : cur === "any" ? "any" : "roles"; as.className = "a-" + as.value;
         as.onchange = () => { it.access = as.value === "public" ? "public" : as.value === "any" ? "any" : (Array.isArray(it.access) ? it.access : []); changed(); }; tg.appendChild(as);
-      } else if (isSub) { const c = document.createElement("span"); c.className = "chip"; c.textContent = "az oldal jogosultsága"; tg.appendChild(c); }
+      } else if (isSub) { const c = document.createElement("span"); c.className = "chip"; c.textContent = "az oldalé"; c.title = "Ennek az aloldalnak a jogosultsága megegyezik a főoldaláéval"; tg.appendChild(c); }
       const act = document.createElement("div"); act.className = "act";
       if (depth < 2) { const ab = document.createElement("button"); ab.type = "button"; ab.className = "ib"; ab.textContent = "+"; ab.title = "Aloldal hozzáadása"; ab.onclick = () => addSub(it); act.appendChild(ab); }
       const db_ = document.createElement("button"); db_.type = "button"; db_.className = "ib"; db_.textContent = "×"; db_.title = "Törlés (az aloldalak feljebb kerülnek)";
@@ -173,6 +185,10 @@
       if (ch.length) { const ul = document.createElement("ul"); ch.forEach(c => ul.appendChild(rowFor(c, depth + 1))); li.appendChild(ul); }
       return li;
     }
+    const height = it => { const k = kids(it.id); return k.length ? 1 + Math.max(...k.map(height)) : 0; };
+    function swapSib(a, b) { if (!b) return; const ia = items.indexOf(a), ib = items.indexOf(b); items[ia] = b; items[ib] = a; changed(); }
+    function indent(it, prev) { if (!prev) return; items = items.filter(x => x !== it); it.parent = prev.id; items.push(it); changed(); }
+    function outdent(it, par) { if (!par) return; items = items.filter(x => x !== it); it.parent = par.parent; items.splice(items.indexOf(par) + 1, 0, it); changed(); }
     function addSub(parent) {
       const t = "Új aloldal"; const it = { id: uid(), title: t, href: "", parent: parent.id, menu: "show", access: "public" };
       items.push(it); changed();
