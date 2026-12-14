@@ -1,0 +1,33 @@
+# Mobilos ellenőrzés: minden feltöltés után telefonméretben megnyit minden oldalt, és jelez, ha valami kilóg.
+# Hiba esetén a futás piros (a GitHub e-mailt küld róla), a képernyőképek a futás oldalán letölthetők.
+name: Mobilos ellenőrzés
+on:
+  push:
+    branches: [main]
+    paths: ["**.html", "**.js", "**.css", "tools/mobil-ellenorzes/**", ".github/workflows/mobil-ellenorzes.yml"]
+  workflow_dispatch:
+concurrency:
+  group: mobil-ellenorzes
+  cancel-in-progress: true
+jobs:
+  ellenorzes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Playwright telepítése
+        run: |
+          pip install playwright==1.48.0
+          python -m playwright install --with-deps chromium
+      - name: Oldalak ellenőrzése telefonméretben
+        run: python tools/mobil-ellenorzes/ellenorzes.py
+      - name: Képernyőképek (ha hiba volt)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobil-kepek
+          path: mobil-kepek/
+          retention-days: 14
