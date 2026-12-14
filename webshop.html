@@ -318,6 +318,20 @@
     var n = document.getElementById("m-nev"), m = document.getElementById("m-mail");
     if (n && !n.value && r.name) n.value = r.name;
     if (m && !m.value && r.email) { m.value = r.email; try { m.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) {} }
+    var t = document.getElementById("m-tel");
+    if (t && !t.value && r.tel) { var d = String(r.tel).replace(/[^\d]/g, ""); t.value = d.length === 11 ? "+" + d.slice(0, 2) + " " + d.slice(2, 4) + " " + d.slice(4, 7) + " " + d.slice(7) : r.tel; }
+    /* ha beír vagy átír egy telefonszámot, elmentjük a felhasználóhoz (legközelebb ezt töltjük ki) */
+    if (t && !t.dataset.wsg) {
+      t.dataset.wsg = "1"; var last = String(r.tel || "");
+      t.addEventListener("change", function () {
+        var d = t.value.replace(/[^\d+]/g, ""); if (d.indexOf("+36") === 0) d = d.slice(1); else if (d.indexOf("06") === 0) d = "36" + d.slice(2);
+        if (!/^36(20|30|31|70|50|51)\d{7}$/.test(d) || "+" + d === last || !USER) return;
+        last = "+" + d;
+        USER.getIdToken().then(function (tok) {
+          return fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ wsprofile: 1, idToken: tok, tel: last }) });
+        }).catch(function () {});
+      });
+    }
     if (a && !document.querySelector(".wsg-who")) { var p = document.createElement("p"); p.className = "wsg-who"; p.textContent = "Belépve Google-fiókkal: " + r.email; a.insertBefore(p, a.firstChild); }
   }
   var ERR = { google: "A Google-belépés nem sikerült. Próbáld újra.", nincs: "Ez a Google-fiók nincs a csapat felhasználói között. Lépj be jelszóval, vagy kérd meg az admint, hogy vegyen fel.", jog: "Ehhez az oldalhoz nincs jogosultságod. Lépj be jelszóval." };
