@@ -524,6 +524,7 @@
       <button class="btn pri" type="submit" id="sz-go">Feltöltés</button>
       <div class="szprog" id="sz-prog" hidden aria-live="polite"><div class="top"><div class="tr" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i id="sz-bar"></i></div><b id="sz-pp"></b></div><ul class="szsteps" id="sz-steps"></ul></div>
       <p class="msg" id="sz-msg" role="status"></p>
+      <button class="btn pri" type="button" id="sz-retry" hidden>Próbáld újra</button>
     </form>
     <h2>Feltöltött számlák</h2>
     <div id="sz-list"></div>
@@ -1797,6 +1798,7 @@
         .catch(function (er) { b.disabled = false; alert("Nem sikerült törölni: " + er.message); });
     }
   });
+  $("sz-retry").addEventListener("click", function () { if (!szPick.length) return; szShotOk = true; $("sz-form").dispatchEvent(new Event("submit", { cancelable: true })); });
   function szShowPick() { $("sz-drop").firstChild.textContent = szPick.length ? szPick.length + " fájl kiválasztva: " + szPick.map(function (f) { return f.name; }).join(", ") : "PDF vagy fotó kiválasztása, vagy ide húzása"; $("sz-drop").classList.toggle("on", !!szPick.length); }
   $("sz-file").addEventListener("change", function () { szPick = Array.prototype.slice.call(this.files); szShowPick(); });
   $("sz-drop").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("sz-file").click(); } });
@@ -1996,7 +1998,7 @@
     szShotOk = false;
     var F = SZ.F, szolg = $("sz-szolg").value, list = szPick.slice(), done = 0, go = $("sz-go"), ho = "", kiv = /kivonat/i.test(szolg), bank = "", ftx = "";
     var vissza = [];
-    go.disabled = true; var total = list.length, idx = 0; szpReset(); msg.textContent = ""; szpSet(1, 3);
+    go.disabled = true; $("sz-retry").hidden = true; var total = list.length, idx = 0; szpReset(); msg.textContent = ""; szpSet(1, 3);
     (function next() {
       if (!list.length) { go.disabled = false; msg.textContent = vissza.length ? "Visszadobva, mert már szerepel a könyvelésben: " + vissza.join("; ") : ""; szpEnd("ok", "Kész: " + done + " fájl feltöltve" + (vissza.length ? ", " + vissza.length + " kimaradt" : "")); szPick = []; $("sz-file").value = ""; szShowPick(); return; }
       var f = list.shift(); idx = total - list.length - 1; szpGroup(idx, total, f.name); szpFile(idx, total, 0.04, "Beolvasás, dátum felismerése", 0.28);
@@ -2040,7 +2042,7 @@
         for (var i = 0; i < n; i++) jobs.push(F.setDoc(F.doc(szCol("sz_chunks"), ref.id + "_" + i), { f: ref.id, i: i, d: F.Bytes.fromUint8Array(u8.subarray(i * SZCH, (i + 1) * SZCH)) }));
         return Promise.all(jobs).then(function () { return F.setDoc(ref, { name: f.name, size: f.size, type: f.type || "", szolg: szolg, ho: ho, n: n, up: new Date().toISOString(), st: "uj" }); });
         });
-      }).then(function (r) { if (r !== "skip") done++; szpClose(); szpFile(idx, total, 1, null, 1); next(); }).catch(function (er) { go.disabled = false; msg.textContent = "Hiba a feltöltésnél (" + f.name + "): " + er.message; szpEnd("err", "Hiba: " + String(er.message || er).slice(0, 80)); });
+      }).then(function (r) { if (r !== "skip") done++; szpClose(); szpFile(idx, total, 1, null, 1); next(); }).catch(function (er) { go.disabled = false; msg.textContent = "Hiba a feltöltésnél (" + f.name + "): " + er.message; szpEnd("err", "Hiba: " + String(er.message || er).slice(0, 80)); szPick = [f].concat(list); szShowPick(); $("sz-retry").hidden = false; });   // a hibás és a még nem feldolgozott fájlok maradnak kijelölve
     })();
   });
   // Hónap felismerése: PDF szövegéből a teljesítés dátuma, ha nincs, a kiállítás/kelt dátuma. Fotónál vagy szkennelt PDF-nél "" → Beérkező.
