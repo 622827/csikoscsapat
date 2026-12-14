@@ -1831,6 +1831,17 @@
   }
   function szpFile(idx, total, frac, text, capFrac) { szpSet((idx + frac) / total * 100, (idx + capFrac) / total * 100); if (text) szpStep(text); }
   function szpSkip(text) { szpClose(); szpRow("skip", SZDASH, text || "Kihagyva, már szerepel"); }
+  // Hibaüzenet magyarul és pontosan: melyik lépésnél, mi az ok (a nyers szöveg zárójelben marad, ha nem ismerjük fel)
+  function szHiba(er, lepes) {
+    var m = String(er && er.message || er || "ismeretlen hiba"), ok;
+    if (/undefined/i.test(m) && /setDoc|field/i.test(m)) ok = "a Drive-ról nem jött fájllink, ezért nem lehetett a listába menteni";
+    else if (/permission|insufficient|PERMISSION_DENIED/i.test(m)) ok = "nincs jogosultság a tárhoz (lépj ki, és add meg újra az admin jelszót)";
+    else if (/offline|network|Failed to fetch|unavailable|kapcsol/i.test(m)) ok = "nincs kapcsolat a szerverrel (" + m + ")";
+    else if (/quota|resource-exhausted/i.test(m)) ok = "elfogyott a Firestore napi kerete, holnap próbáld újra";
+    else if (/1048576|too large|larger than|exceeds/i.test(m)) ok = "a fájl túl nagy a mentéshez";
+    else ok = m;
+    return { lepes: lepes, ok: ok };
+  }
   function szpEnd(kind, text) {
     clearInterval(SZP.t); var p = $("sz-prog"); p.hidden = false; p.classList.remove("run", "ok", "err"); p.classList.add(kind);
     if (kind === "ok") { szpClose(); SZP.pct = 100; szpRow("ok done", SZCHK, text); p.querySelector(".szsteps li:last-child").style.color = "var(--ink)"; }
@@ -2028,7 +2039,7 @@
         if (dv === "skip") { szpSkip("Kihagyva: már szerepel"); return "skip"; }
         if (dv && !dv.url) {   // a háttér nem adott fájllinket (pl. a fájl már a Drive-ban van): ne írjunk undefined mezőt a Firestore-ba
           if (dv.dup) { vissza.push(f.name + " (már fent van a Drive-ban" + (dv.folder ? ": " + dv.folder : "") + ")"); szpSkip("Kihagyva: már fent van a Drive-ban"); return "skip"; }
-          throw new Error("a Drive nem adott vissza fájllinket");
+          throw new Error("a Drive nem adott vissza fájllinket (a háttér válasza: " + JSON.stringify(dv).slice(0, 160) + ")");
         }
         if (dv) szpFile(idx, total, 0.88, "Mentés a listába", 0.97);
         if (dv) { var pa = kiv ? null : szFlottaOsszeg(ftx, szolg), base0 = { name: f.name, size: f.size, type: f.type || "", szolg: kiv ? szolg + " – " + bank : szolg, ho: ho, n: 0, drive: dv.url, folder: dv.folder || "", up: new Date().toISOString(), st: "uj" }; if (pa) { base0.amt = pa.a; base0.amtE = pa.e; base0.amtK = pa.k; base0.inv = pa.inv; }
@@ -2042,7 +2053,7 @@
         for (var i = 0; i < n; i++) jobs.push(F.setDoc(F.doc(szCol("sz_chunks"), ref.id + "_" + i), { f: ref.id, i: i, d: F.Bytes.fromUint8Array(u8.subarray(i * SZCH, (i + 1) * SZCH)) }));
         return Promise.all(jobs).then(function () { return F.setDoc(ref, { name: f.name, size: f.size, type: f.type || "", szolg: szolg, ho: ho, n: n, up: new Date().toISOString(), st: "uj" }); });
         });
-      }).then(function (r) { if (r !== "skip") done++; szpClose(); szpFile(idx, total, 1, null, 1); next(); }).catch(function (er) { go.disabled = false; msg.textContent = "Hiba a feltöltésnél (" + f.name + "): " + er.message; szpEnd("err", "Hiba: " + String(er.message || er).slice(0, 80)); szPick = [f].concat(list); szShowPick(); $("sz-retry").hidden = false; });   // a hibás és a még nem feldolgozott fájlok maradnak kijelölve
+      }).then(function (r) { if (r !== "skip") done++; szpClose(); szpFile(idx, total, 1, null, 1); next(); }).catch(function (er) { go.disabled = false; var al = $("sz-steps").querySelector("li.act .tx"), h = szHiba(er, al ? al.textContent.split(" · ")[0] : ""); msg.textContent = "Hiba a feltöltésnél (" + f.name + ")" + (h.lepes ? ", a(z) „" + h.lepes + "” lépésnél" : "") + ": " + h.ok; szpEnd("err", (h.lepes ? h.lepes + ": " : "") + h.ok); szPick = [f].concat(list); szShowPick(); $("sz-retry").hidden = false; });   // a hibás és a még nem feldolgozott fájlok maradnak kijelölve
     })();
   });
   // Hónap felismerése: PDF szövegéből a teljesítés dátuma, ha nincs, a kiállítás/kelt dátuma. Fotónál vagy szkennelt PDF-nél "" → Beérkező.
