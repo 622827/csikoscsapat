@@ -23,8 +23,8 @@
   .st { color:var(--muted); font-size:.85rem; min-height:1.2em; } .err { color:#ff8da1; }
   ul.t, ul.t ul { list-style:none; margin:0; padding:0; } ul.t ul { margin-left:14px; padding-left:18px; border-left:2px solid var(--line); }
   ul.t li { position:relative; } ul.t ul > li::before { content:""; position:absolute; left:-18px; top:22px; width:14px; border-top:2px solid var(--line); }
-  .row { display:grid; grid-template-columns:auto minmax(170px,1.5fr) minmax(110px,.8fr) 446px auto; grid-template-areas:"g n h t a"; gap:6px 10px; align-items:center; padding:6px 10px; border-radius:10px; border:2px solid var(--line); background:var(--inp); margin:5px 0 0; }
-  .row .hrw { grid-area:h; min-width:0; }
+  .row { display:grid; grid-template-columns:auto minmax(150px,1.15fr) minmax(200px,1fr) 372px auto; grid-template-areas:"g n h t a"; gap:6px 10px; align-items:center; padding:6px 10px; border-radius:10px; border:2px solid var(--line); background:var(--inp); margin:5px 0 0; }
+  .row .hrw { grid-area:h; min-width:0; position:relative; } .row .hrw.hk input { padding-right:84px; } .row .hrw .chip { position:absolute; right:6px; top:50%; transform:translateY(-50%); background:var(--inp); pointer-events:none; }
   .mv { grid-area:g; display:flex; align-items:center; gap:3px; }
   .mv button { padding:2px 0; width:28px; height:28px; font-size:.95rem; line-height:1; background:var(--track); color:var(--ink); border-radius:7px; }
   .mv button:hover:not(:disabled) { background:var(--accent); color:var(--on-accent); } .mv button:disabled { opacity:.25; cursor:default; }
@@ -36,7 +36,7 @@
   .grip { cursor:grab; color:var(--muted); font-size:1.1rem; text-align:center; user-select:none; }
   .nm { min-width:0; } .nm input.tt { width:100%; font-weight:700; background:transparent; border:1px solid transparent; padding:3px 6px; }
   .nm input.tt:hover, .nm input.tt:focus { border-color:var(--bd); background:var(--inp); }
-  .nm input.hr { display:block; width:100%; font-family:ui-monospace,Menlo,monospace; font-size:.74rem; color:var(--muted); background:transparent; border:1px solid transparent; border-radius:8px; padding:2px 6px; } .nm input.hr:hover, .nm input.hr:focus { border-color:var(--muted); }
+  .hrw input.hr { display:block; width:100%; font-family:ui-monospace,Menlo,monospace; font-size:.74rem; color:var(--muted); background:transparent; border:1px solid transparent; border-radius:8px; padding:2px 6px; } .hrw input.hr:hover, .hrw input.hr:focus { border-color:var(--muted); }
   .nm code { display:block; font-family:ui-monospace,Menlo,monospace; font-size:.74rem; color:var(--muted); padding-left:6px; overflow-wrap:anywhere; }
   .tags { display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:flex-end; }
   .chip { font-size:.72rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; padding:3px 9px; border-radius:999px; border:1px dashed #5d84b0; color:var(--muted); white-space:nowrap; }
@@ -153,7 +153,7 @@
       nm.appendChild(ti); row.appendChild(nm); const hw = document.createElement("div"); hw.className = "hrw"; hw.appendChild(co); row.appendChild(hw);
       const tg = document.createElement("div"); tg.className = "tags";
       const file = (it.href || "").split("#")[0];
-      if (LEGACY[file]) { const c = document.createElement("span"); c.className = "chip"; c.textContent = "🔑 " + LEGACY[file]; c.title = "Jelszókapu: " + LEGACY[file] + " (az oldalba kódolt régi jelszókapu, a Google-belépés mellett működik)"; tg.appendChild(c); }
+      if (LEGACY[file]) { const c = document.createElement("span"); c.className = "chip"; c.textContent = "🔑 " + LEGACY[file]; c.title = "Jelszókapu: " + LEGACY[file] + " (az oldalba kódolt régi jelszókapu, a Google-belépés mellett működik)"; hw.appendChild(c); hw.classList.add("hk"); }   // a kulcs-jelvény az oldalcím mezőn belül, jobbra ül
       if (it.parent !== "out") {
         const ms = document.createElement("select"); ms.setAttribute("aria-label", "Menüben");
         [["show","Menüben látszik"],["locked","Menüben lezárva 🔒"],["hidden","Menüben rejtve"]].forEach(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; ms.appendChild(o); });
