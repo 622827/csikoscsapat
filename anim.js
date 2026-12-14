@@ -610,3 +610,44 @@ window.__cskLocked = function (title, why, ev) {
   if (self !== top || document.querySelector('script[src^="hiba.js"]')) return;
   var s = document.createElement("script"); s.src = "hiba.js?v=1"; s.defer = true; document.head.appendChild(s);
 })();
+
+/* Telepíthető app (PWA): jegyzékfájl, szolgáltatás (sw.js), és egy egyszeri telepítési ajánlat telefonon a főoldalon */
+(function () {
+  if (self !== top) return;
+  var h = document.head;
+  function add(tag, at) { var e = document.createElement(tag); for (var k in at) e.setAttribute(k, at[k]); h.appendChild(e); return e; }
+  if (!document.querySelector('link[rel="manifest"]')) add("link", { rel: "manifest", href: "manifest.webmanifest" });
+  if (!document.querySelector('meta[name="theme-color"]')) add("meta", { name: "theme-color", content: "#001f3d" });
+  if (!document.querySelector('meta[name="apple-mobile-web-app-capable"]')) { add("meta", { name: "apple-mobile-web-app-capable", content: "yes" }); add("meta", { name: "mobile-web-app-capable", content: "yes" }); add("meta", { name: "apple-mobile-web-app-title", content: "Csikós csapat" }); add("meta", { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" }); }
+  if ("serviceWorker" in navigator && location.protocol === "https:" && !/^\/(blackjack|sikerfuzet)/.test(location.pathname)) {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js", { scope: "/" }).catch(function () {}); });
+  }
+  var standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  var ls = { g: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, s: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  var deferred = null;
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferred = e; offer(); });
+  function page() { return location.pathname.split("/").pop() || "index.html"; }
+  function offer() {
+    if (standalone || page() !== "index.html" || document.getElementById("csk-pwa")) return;
+    if (!window.matchMedia || !matchMedia("(max-width: 900px)").matches) return;
+    var until = +(ls.g("csk_pwa_no") || 0); if (until > Date.now()) return;
+    var n = +(ls.g("csk_pwa_n") || 0) + 1; ls.s("csk_pwa_n", String(n)); if (n < 2) return;   // a második látogatástól
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+    if (!deferred && !ios) return;
+    var st = document.createElement("style");
+    st.textContent = "#csk-pwa{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9998;display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;background:#003366;color:#fff;border:2px solid #00305a;box-shadow:0 10px 30px rgba(0,0,0,.4);font:15px/1.35 'Instrument Sans',system-ui,sans-serif;animation:cskPwa .35s ease}" +
+      "#csk-pwa img{width:42px;height:42px;border-radius:10px;flex:none}#csk-pwa div{flex:1;min-width:0}#csk-pwa b{display:block}#csk-pwa small{color:#99bbdd}" +
+      "#csk-pwa button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:9px 14px;cursor:pointer;background:#ff99cc;color:#001f3d;flex:none}#csk-pwa .x{background:none;color:#99bbdd;padding:6px 8px;font-size:1.3rem;line-height:1}" +
+      "@keyframes cskPwa{from{transform:translateY(120%);opacity:0}to{transform:none;opacity:1}}";
+    h.appendChild(st);
+    var d = document.createElement("div"); d.id = "csk-pwa"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "App telepítése");
+    d.innerHTML = '<img src="ikon/app-192.png" alt=""><div><b>Tedd ki a kezdőképernyőre!</b><small></small></div>' + (ios ? "" : '<button type="button" class="go">Telepítés</button>') + '<button type="button" class="x" aria-label="Most nem">×</button>';
+    d.querySelector("small").textContent = ios ? "Koppints a Megosztás gombra (négyzet nyíllal), majd: „Főképernyőhöz adás”." : "Egy koppintással nyílik, mint egy app.";
+    d.querySelector(".x").onclick = function () { ls.s("csk_pwa_no", String(Date.now() + 30 * 864e5)); d.remove(); };
+    var go = d.querySelector(".go");
+    if (go) go.onclick = function () { deferred.prompt(); deferred.userChoice.then(function () { deferred = null; d.remove(); ls.s("csk_pwa_no", String(Date.now() + 365 * 864e5)); }); };
+    document.body.appendChild(d);
+  }
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent)) window.addEventListener("load", function () { setTimeout(offer, 2500); });
+  window.addEventListener("appinstalled", function () { ls.s("csk_pwa_no", String(Date.now() + 3650 * 864e5)); var d = document.getElementById("csk-pwa"); if (d) d.remove(); });
+})();

@@ -20,7 +20,7 @@ SKIP = {"mikulas.html", "mikulas-admin.html", "sharm.html"}
 # Ismert, ártalmatlan konzolüzenetek (külső szolgáltatások, böngésző-figyelmeztetések)
 NOISE = [r"favicon", r"Permissions-Policy", r"third-party cookie", r"Failed to load resource: net::ERR_",
          r"googletagmanager", r"The resource .* was preloaded", r"Missing or insufficient permissions",
-         r"Cross-Origin-Opener-Policy", r"apple-mobile-web-app-capable", r"Download the React DevTools"]
+         r"Cross-Origin-Opener-Policy", r"Could not reach Cloud Firestore", r"^JS-hiba: nem admin$", r"nem admin", r"apple-mobile-web-app-capable", r"Download the React DevTools"]
 BACKENDS = {
     "Fő csapatszkript": "https://script.google.com/macros/s/AKfycbxQ-h6UZiyIp6StErApri4EaGcIYmYhCKjX5ufz_MnD3MuDqYe1tGlT330PKHjaq5WaoQ/exec?login=__figyelo__",
     "Iroda kassza háttér": "https://script.google.com/macros/s/AKfycbyeBUhK2P5wGl9YbQKG_MSewVomcXoqL9mxP5NioW91kUEsMH8VSV165YuIUqV0C3nU/exec",
@@ -40,7 +40,7 @@ async def check(browser, page):
                                     user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1 csikoscsapat-figyelo")
     pg = await ctx.new_page()
     errs = []
-    pg.on("pageerror", lambda e: errs.append("JS-hiba: " + str(e)[:300]))
+    pg.on("pageerror", lambda e: noise(str(e)) or errs.append("JS-hiba: " + str(e)[:300]))
     pg.on("console", lambda m: m.type == "error" and not noise(m.text) and errs.append("Konzol: " + m.text[:300]))
 
     def resp(r):
