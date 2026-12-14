@@ -207,13 +207,18 @@
     });
   }
   $("nb").onclick = function () { var f = $("f"), o = f.hidden; f.hidden = !o; $("nb").setAttribute("aria-expanded", o ? "true" : "false"); $("nb").textContent = o ? "✕ Bezár" : "＋ Új lead"; if (o) $("ugyfel").focus({ preventScroll: true }); };
-  function mail(tr) {
-    var r = ROWS.filter(function (x) { return x.id === tr.dataset.id; })[0]; if (!r) return;
+  /* opt: { cim, szoveg, nem } – állapotváltozás után előre kitöltött ajánlat */
+  function mail(tr, opt) {
+    opt = opt || {};
+    var id = typeof tr === "string" ? tr : tr.dataset.id;
+    var r = ROWS.filter(function (x) { return String(x.id) === String(id); })[0]; if (!r) return;
     var o = document.createElement("div");
     o.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px";
-    o.innerHTML = "<div style='background:var(--bg);color:var(--ink);border-radius:18px;padding:20px;width:100%;max-width:520px'><h2 style='margin:0 0 4px'>Email a lead adónak</h2><p style='margin:0 0 12px;color:var(--muted);font-weight:600'>" + esc(r.adoNev) + " · " + esc(r.ugyfel) + "</p><label>Üzenet<textarea id='mu' style='min-height:130px' placeholder='Mit szeretnél írni?'></textarea></label><p style='margin:8px 0 0;font-size:.82rem;color:var(--muted)'>A levélben az üzeneted mellett a lead összes adata és az aktuális állapota is benne lesz.</p><div class='msg' id='mm' role='status'></div><div style='display:flex;gap:10px;margin-top:6px'><button class='go' id='ms' type='button' style='margin:0'>Küldés</button><button class='go' id='mc' type='button' style='margin:0;background:var(--track);color:var(--ink)'>Mégse</button></div></div>";
+    o.innerHTML = "<div style='background:var(--bg);color:var(--ink);border-radius:18px;padding:20px;width:100%;max-width:520px'><h2 style='margin:0 0 4px'>" + esc(opt.cim || "Email a lead adónak") + "</h2><p style='margin:0 0 12px;color:var(--muted);font-weight:600'>" + esc(r.adoNev) + " · " + esc(r.ugyfel) + "</p><label>Üzenet<textarea id='mu' style='min-height:130px' placeholder='Mit szeretnél írni?'></textarea></label><p style='margin:8px 0 0;font-size:.82rem;color:var(--muted)'>A levélben az üzeneted mellett a lead összes adata és az aktuális állapota is benne lesz.</p><div class='msg' id='mm' role='status'></div><div style='display:flex;gap:10px;margin-top:6px'><button class='go' id='ms' type='button' style='margin:0'>Küldés</button><button class='go' id='mc' type='button' style='margin:0;background:var(--track);color:var(--ink)'>" + esc(opt.nem || "Mégse") + "</button></div></div>";
     document.body.appendChild(o);
-    var close = function () { o.remove(); }, ta = o.querySelector("#mu"), m = o.querySelector("#mm"), b = o.querySelector("#ms"); ta.focus({ preventScroll: true });
+    var close = function () { o.remove(); }, ta = o.querySelector("#mu"), m = o.querySelector("#mm"), b = o.querySelector("#ms");
+    if (opt.szoveg) ta.value = opt.szoveg;
+    ta.focus({ preventScroll: true }); if (opt.szoveg) { try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {} }
     o.querySelector("#mc").onclick = close; o.addEventListener("click", function (e) { if (e.target === o) close(); });
     b.onclick = function () {
       if (!ta.value.trim()) { m.className = "msg err"; m.textContent = "Írd meg az üzenetet."; return; }
@@ -229,8 +234,22 @@
     m.style.color = ""; 
     if (need && ((v !== "Segítséget igényel" && !tr.querySelector(".sn").value) || (v === "Segítséget igényel" && !tr.querySelector(".sg").value.trim()))) { m.textContent = v === "Segítséget igényel" ? "Írd le, miben kér segítséget – utána automatikusan mentődik." : "Add meg a dátumot – utána automatikusan mentődik."; return; }
     m.textContent = "Mentés…";
-    call({ action: "leadek_allapot", id: tr.dataset.id, allapot: v, nap: tr.querySelector(".sn").value, megj: tr.querySelector(".sg").value })
-      .then(function () { return load(); }).catch(function (er) { m.textContent = er.message; m.style.color = "#cc0066"; });
+    var id = tr.dataset.id, elotte = ROWS.filter(function (x) { return String(x.id) === String(id); })[0], regi = elotte ? elotte.allapot : "", nap = tr.querySelector(".sn").value;
+    call({ action: "leadek_allapot", id: id, allapot: v, nap: nap, megj: tr.querySelector(".sg").value })
+      .then(function () { return load(); })
+      .then(function () {
+        /* Állapotváltozás után felajánljuk, hogy a specialista írjon a lead adónak. A „Segítséget igényel” állapotról magától megy levél. */
+        var r = ROWS.filter(function (x) { return String(x.id) === String(id); })[0];
+        if (!r || !regi || regi === v || v === "Segítséget igényel" || !r.adoEmail) return;
+        if (ME && String(r.adoNev || "").trim().toLowerCase() === String(ME).trim().toLowerCase()) return;   /* saját leadjéről nem kell magának írnia */
+        var datum = nap ? " (" + nap.replace(/-/g, ". ") + ".)" : "";
+        mail(id, {
+          cim: "Szólsz a lead adónak?",
+          nem: "Most nem",
+          szoveg: "A(z) " + r.ugyfel + " nevű lead állapota megváltozott: " + regi + " → " + v + datum + "."
+        });
+      })
+      .catch(function (er) { m.textContent = er.message; m.style.color = "#cc0066"; });
   }
   function saveLei(tr) {
     var ta = tr.querySelector(".li"), st = tr.querySelector(".lr"), bt = tr.querySelector(".lb"), v = ta.value;
