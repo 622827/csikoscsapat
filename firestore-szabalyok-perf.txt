@@ -1,0 +1,19 @@
+// "perf" terület (teljesítmény, feladatok, flotta, start bónusz, kifogáskezelő, admin számlatár) – élesítve 2026-12.
+// A régi "allow read, write: if true" blokk HELYÉRE kerül (a csk_email() és csk_admin() függvény a firestore-szabalyok-bovites.txt-ből).
+// - Regisztrált, Google-lel belépett csapattag (users/<email> létezik, vagy admin): mindent olvashat és írhat.
+// - Nyilvános, csak egyenként lekérhető közzétételek (pub, fl_pub): Start bónusz haladás, kampánynaptár, vezetőjelölti haladás,
+//   flotta ügyfél-lekérdezés. Listázni nem lehet őket, írni csak csapattag tud.
+// - Ónodi csapat (onodicsapat.html, saját jelszó): egyelőre nyitva marad (a tulajdonos döntése), később Google-belépés.
+// Az Apps Script hátterek (Iroda kassza, Vagyon/Flotta-átvezetés) a tulajdonos OAuth-jogosultságával érik el, rájuk a szabály nem vonatkozik.
+
+    function csk_member() {
+      return request.auth != null && request.auth.token.email != null &&
+        (csk_admin() || exists(/databases/$(database)/documents/users/$(csk_email())));
+    }
+    match /perf/{id}/{coll}/{doc} {
+      allow get: if coll == 'pub' || coll == 'fl_pub';
+      allow read, write: if csk_member();
+      // Ónodi csapat – ideiglenes kivétel
+      allow read, write: if id == '<ÓNODI-TÁR-AZONOSÍTÓ – csak az élő szabályban, a repóba nem>'
+        || (id == 'pub-onodi-sb' && coll == 'pub');
+    }

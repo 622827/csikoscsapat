@@ -65,10 +65,11 @@ function kkAi_(b) {
   } catch (x) { return { ok: false, error: "ai" }; }
 }
 
-/* Firestore REST olvasás (a perf/… útvonal nyilvánosan olvasható, ahogy a többi oldalnál). */
+/* Firestore REST olvasás. A perf/… terület már csak belépéssel érhető el: a szkript a tulajdonos Google-jogosultságával olvas
+   (appsscript.json: + https://www.googleapis.com/auth/datastore). */
 function kkFs_(space, path) {
   var url = "https://firestore.googleapis.com/v1/projects/" + KK_PROJECT + "/databases/(default)/documents/perf/" + space + "/" + path;
-  var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+  var r = UrlFetchApp.fetch(url, { headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
   if (r.getResponseCode() !== 200) return null;
   var f = JSON.parse(r.getContentText()).fields || {}, o = {};
   Object.keys(f).forEach(function (k) { var v = f[k]; o[k] = "booleanValue" in v ? v.booleanValue : "stringValue" in v ? v.stringValue : "integerValue" in v ? +v.integerValue : null; });

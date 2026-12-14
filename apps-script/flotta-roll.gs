@@ -1,18 +1,20 @@
 /**
  * Flotta: automatikus havi átvezetés (minden hónap 10-én vagy utána, az első futáskor).
- * A futtatást egy külső napi időzítő (GitHub Actions) indítja a közös titokkal; a Firestore-t a szkript a nyitott "perf" szabályokon át írja.
+ * A futtatást egy külső napi időzítő (GitHub Actions) indítja a közös titokkal; a Firestore-t a szkript a tulajdonos Google-jogosultságával (OAuth) írja.
  * A flotta azonosítóját (a jelszóból képzett kivonatot) az admin oldal küldi be egyszer (flotta_roll_be, admin Google-belépéssel).
  */
 var ROLL_TITOK = "";
 var ROLL_FS = "https://firestore.googleapis.com/v1/projects/csikoscsapat/databases/(default)/documents";
 function rollKey_() { return FIREBASE_API_KEY; }
+// A Firestore-t a szkript tulajdonosának Google-jogosultságával éri el (a "perf" terület már nem nyitott). appsscript.json: + https://www.googleapis.com/auth/datastore
+function rollAuth_() { return { Authorization: "Bearer " + ScriptApp.getOAuthToken() }; }
 function rollBe_(hash) {
   if (!/^[0-9a-f]{64}$/.test(String(hash || ""))) return { ok: false, error: "Hibás azonosító." };
   PropertiesService.getScriptProperties().setProperty("FLOTTA_HASH", hash);
   return { ok: true };
 }
 function rollGet_(path) {
-  var r = UrlFetchApp.fetch(ROLL_FS + "/" + path + (path.indexOf("?") > -1 ? "&" : "?") + "key=" + rollKey_(), { muteHttpExceptions: true });
+  var r = UrlFetchApp.fetch(ROLL_FS + "/" + path + (path.indexOf("?") > -1 ? "&" : "?") + "key=" + rollKey_(), { headers: rollAuth_(), muteHttpExceptions: true });
   if (r.getResponseCode() === 404) return null;
   if (r.getResponseCode() !== 200) throw new Error("Firestore olvasás: " + r.getResponseCode());
   return JSON.parse(r.getContentText());
@@ -83,7 +85,7 @@ function rollFutt_(token, dry, szim) {
     });
     // a rollback dokumentum külön, az átvezetés kötegekben, a végén az info (ez jelzi, hogy kész)
     var commit = function (ws) {
-      var r = UrlFetchApp.fetch("https://firestore.googleapis.com/v1/projects/csikoscsapat/databases/(default)/documents:commit?key=" + rollKey_(), { method: "post", contentType: "application/json", payload: JSON.stringify({ writes: ws }), muteHttpExceptions: true });
+      var r = UrlFetchApp.fetch("https://firestore.googleapis.com/v1/projects/csikoscsapat/databases/(default)/documents:commit?key=" + rollKey_(), { headers: rollAuth_(), method: "post", contentType: "application/json", payload: JSON.stringify({ writes: ws }), muteHttpExceptions: true });
       if (r.getResponseCode() !== 200) throw new Error("Firestore írás: " + r.getResponseCode() + " " + r.getContentText().slice(0, 200));
     };
     for (var i = 0; i < writes.length; i += 400) commit(writes.slice(i, i + 400));
@@ -124,7 +126,7 @@ function rollMail9_(hash, info, plan, mk, infoPath, dry) {
   var ok = 0, hiba = 0;
   for (var i = 0; i < reqs.length; i += 10) UrlFetchApp.fetchAll(reqs.slice(i, i + 10)).forEach(function (r) { var j = {}; try { j = JSON.parse(r.getContentText()); } catch (e) {} if (j.ok) ok++; else hiba++; });
   var base = ROLL_FS.replace("https://firestore.googleapis.com/v1/", "");
-  var r2 = UrlFetchApp.fetch("https://firestore.googleapis.com/v1/projects/csikoscsapat/databases/(default)/documents:commit?key=" + rollKey_(), { method: "post", contentType: "application/json", payload: JSON.stringify({ writes: [{ update: { name: base + "/" + infoPath, fields: { mail9: { stringValue: mk } } }, updateMask: { fieldPaths: ["mail9"] } }] }), muteHttpExceptions: true });
+  var r2 = UrlFetchApp.fetch("https://firestore.googleapis.com/v1/projects/csikoscsapat/databases/(default)/documents:commit?key=" + rollKey_(), { headers: rollAuth_(), method: "post", contentType: "application/json", payload: JSON.stringify({ writes: [{ update: { name: base + "/" + infoPath, fields: { mail9: { stringValue: mk } } }, updateMask: { fieldPaths: ["mail9"] } }] }), muteHttpExceptions: true });
   return { kuldve: ok, hiba: hiba };
 }
 
@@ -135,6 +137,13 @@ function rollInit_(token, last) {
   var infoPath = "perf/" + hash + "/fl_meta/info", info = rollGet_(infoPath);
   if (info && info.fields && info.fields.roll) return { ok: false, error: "már be van állítva" };
   var base = ROLL_FS.replace("https://firestore.googleapis.com/v1/", ""), iso = Utilities.formatDate(new Date(), "UTC", "yyyy-MM-dd'T'HH:mm:ss'Z'");
-  var r = UrlFetchApp.fetch("https://firestore.googleapis.com/v1/projects/csikoscsapat/databases/(default)/documents:commit?key=" + rollKey_(), { method: "post", contentType: "application/json", payload: JSON.stringify({ writes: [{ update: { name: base + "/" + infoPath, fields: { roll: { mapValue: { fields: { on: { booleanValue: true }, last: { stringValue: last }, at: { stringValue: iso } } } } } }, updateMask: { fieldPaths: ["roll"] } }] }), muteHttpExceptions: true });
+  var r = UrlFetchApp.fetch("https://firestore.googleapis.com/v1/projects/csikoscsapat/databases/(default)/documents:commit?key=" + rollKey_(), { headers: rollAuth_(), method: "post", contentType: "application/json", payload: JSON.stringify({ writes: [{ update: { name: base + "/" + infoPath, fields: { roll: { mapValue: { fields: { on: { booleanValue: true }, last: { stringValue: last }, at: { stringValue: iso } } } } } }, updateMask: { fieldPaths: ["roll"] } }] }), muteHttpExceptions: true });
   return r.getResponseCode() === 200 ? { ok: true, last: last } : { ok: false, error: "írás: " + r.getResponseCode() };
+}
+
+
+// Egyszer kell futtatni a szerkesztőből: engedélyezi a Firestore-hozzáférést (OAuth), és kiírja, hogy olvasható-e a flotta.
+function engedelyTeszt() {
+  var h = PropertiesService.getScriptProperties().getProperty("FLOTTA_HASH");
+  Logger.log(h ? (rollGet_("perf/" + h + "/fl_meta/info") ? "Flotta olvasható: OK" : "A flotta nem található") : "Nincs beállítva FLOTTA_HASH");
 }
