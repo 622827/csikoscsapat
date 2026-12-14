@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Oktatási könyvtár – Csikós BL csapat</title>
+<script src="toltes.js?v=9"></script>
+<link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-32.png" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" sizes="48x48" href="ikon/favicon-48.png">
+<link rel="apple-touch-icon" href="ikon/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#ffffff; --ink:#003366; --muted:#336699; --accent:#003366; --on-accent:#fff; --soft:#6699cc; --track:#e5e5e5; --card:#e5e5e5; --line:#6699cc; --hl:#f2b134; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#001f3d; --ink:#ffffff; --muted:#6699cc; --accent:#ff99cc; --on-accent:#001f3d; --soft:#336699; --track:#00305a; --card:#003366; --line:#336699; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 76px 16px 40px; background: var(--bg); color: var(--ink); font-family: "Instrument Sans", system-ui, sans-serif; }
+  .topnav { position: fixed; top: 0; left: 0; right: 0; z-index: 40; background: var(--bg); border-bottom: 1px solid var(--track); }
+  .topnav .in { max-width: 1100px; margin: 0 auto; padding: 0 16px; height: 56px; display: flex; align-items: center; gap: 20px; }
+  .topnav .brand { font-weight: 700; color: var(--ink); text-decoration: none; white-space: nowrap; font-size: 1.05rem; margin: 0; }
+  .topnav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; flex: 1; }
+  .topnav ul::-webkit-scrollbar { display: none; }
+  .topnav li a { display: block; padding: 8px 14px; border-radius: 999px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: .95rem; white-space: nowrap; }
+  .topnav li a:hover { background: var(--track); }
+  @media (max-width: 640px) { .topnav .brand { display: none; } .topnav .in { gap: 0; padding: 0 8px; } body { padding: 68px 10px 24px; } }
+  main { max-width: 980px; margin: 0 auto; padding: 0 12px; }
+  h1 { margin: 8px 0 4px; font-size: clamp(1.7rem, 3.6vw, 2.4rem); letter-spacing: -.02em; }
+  .sub { margin: 0 0 20px; color: var(--muted); font-weight: 600; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 14px; }
+  .bar input { flex: 1; min-width: 200px; font: inherit; font-size: 1rem; padding: 12px 14px; border-radius: 12px; border: 2px solid var(--track); background: var(--bg); color: var(--ink); }
+  .bar input:focus { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 18px; }
+  .chip { font: inherit; font-weight: 700; font-size: .9rem; padding: 7px 14px; border-radius: 999px; border: 2px solid var(--track); background: transparent; color: var(--ink); cursor: pointer; transition: background .2s, color .2s, transform .15s; }
+  .chip:hover { transform: translateY(-1px); } .chip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .st { color: var(--muted); font-weight: 600; margin: 0 0 14px; min-height: 1.3em; }
+  .grp { margin: 0 0 26px; }
+  .grp h2 { font-size: 1.15rem; margin: 0 0 10px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .grp h2 small { color: var(--muted); font-weight: 600; font-size: .85rem; }
+  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+  .doc { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 16px; background: var(--card); color: inherit; text-decoration: none; transition: transform .15s ease, box-shadow .2s ease; min-width: 0; }
+  .doc:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(0,0,0,.14); }
+  .doc .ic { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: .8rem; letter-spacing: .03em; color: #fff; flex: none; }
+  .ic.ppt { background: #c4441c; } .ic.pdf { background: #b3261e; } .ic.doc { background: #1a5fb4; } .ic.xls { background: #1b7f45; } .ic.vid { background: #7b3fb5; } .ic.img { background: #2c7a96; } .ic.etc { background: #5a6b80; }
+  .doc b { display: block; font-size: 1rem; line-height: 1.3; overflow-wrap: anywhere; }
+  .doc small { display: block; color: var(--muted); font-weight: 600; margin-top: 3px; }
+  .new { display: inline-block; font-size: .7rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: var(--hl); color: #001f3d; margin-left: 6px; vertical-align: 2px; }
+  .lock { text-align: center; background: var(--card); border-radius: 18px; padding: 28px 20px; }
+  .lock p { color: var(--muted); margin: 0 0 16px; line-height: 1.5; }
+  .lock button, .ref { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 11px 20px; cursor: pointer; background: var(--accent); color: var(--on-accent); }
+  .ref { padding: 9px 14px; font-size: .9rem; background: transparent; color: var(--muted); border: 2px solid var(--track); }
+  .more { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0 0; }
+  .more a { font-weight: 700; color: var(--ink); text-decoration: none; background: var(--card); padding: 10px 14px; border-radius: 12px; }
+  @media (max-width: 640px) { .list { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<nav class="topnav" aria-label="Főmenü"><div class="in"><a class="brand" href="index.html">Csikós BL csapat</a><ul><li><a href="index.html">Kezdőlap</a></li><li><a href="negyedev.html">Negyedéves cél</a></li><li><a href="verseny.html">Versenyek és utazások</a></li><li><a href="elemzo.html">Elemző füzet</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Teljesítmény 🔒</a></li><li><a href="vizsga.html">Vizsga gyakorló</a></li><li><a href="kampanynaptar.html">Kampánynaptár</a></li><li><a href="ppt.html">Tanácsadó PPT</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Vezetőjelölti 🔒</a></li></ul></div></nav>
+<main>
+  <h1>Oktatási könyvtár</h1>
+  <p class="sub">A szombati oktatások anyagai témánként – mindig a legfrissebb, egyenesen a Drive-ról.</p>
+  <div id="lock" class="lock" hidden><p>A könyvtár a csapat regisztrált tagjainak érhető el. Lépj be a Google-fiókoddal.</p><button type="button" id="login">Belépés Google-lel</button></div>
+  <div id="app" hidden>
+    <div class="bar"><input id="q" type="search" placeholder="Keresés: pl. UL, nyugdíj, hitel, TBSZ…" aria-label="Keresés az anyagok között"><button type="button" class="ref" id="ref" title="Újraolvasás a Drive-ról">↻ Frissítés</button></div>
+    <div class="chips" id="chips" role="group" aria-label="Témák"></div>
+    <div class="st" id="st" role="status">Betöltés…</div>
+    <div id="list"></div>
+    <div class="more"><a href="vizsga.html">📝 Vizsga gyakorló</a><a href="gyakorlo.html">🎯 Skillek</a><a href="szakmai-szombat-vizsga.html">🎓 Szakmai szombat vizsga</a></div>
+  </div>
+</main>
+<script>
+(function () {
+  var API = "https://script.google.com/macros/s/AKfycbyeBUhK2P5wGl9YbQKG_MSewVomcXoqL9mxP5NioW91kUEsMH8VSV165YuIUqV0C3nU/exec";
+  var $ = function (i) { return document.getElementById(i); }, ALL = [], TOPIC = "", NAP14 = Date.now() - 14 * 864e5;
+  function kind(t, n) {
+    n = (n || "").toLowerCase();
+    if (/presentation|powerpoint/.test(t) || /\.pptx?$/.test(n)) return ["ppt", "PPT"];
+    if (/pdf/.test(t)) return ["pdf", "PDF"];
+    if (/document|msword|wordprocessing/.test(t)) return ["doc", "DOC"];
+    if (/spreadsheet|excel/.test(t)) return ["xls", "XLS"];
+    if (/^video\//.test(t)) return ["vid", "▶"];
+    if (/^image\//.test(t)) return ["img", "KÉP"];
+    return ["etc", "FÁJL"];
+  }
+  function clean(n) { return String(n || "").replace(/\.(pptx?|pdf|docx?|xlsx?|key|mp4|mov)$/i, "").replace(/[_]+/g, " ").trim(); }
+  function topicOf(f) { return f.p.length > 1 ? f.p[f.p.length - 1] : f.p[0]; }
+  function norm(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+  function render() {
+    var q = norm($("q").value.trim()), box = $("list"); box.textContent = "";
+    var rows = ALL.filter(function (f) { return (!TOPIC || topicOf(f) === TOPIC) && (!q || norm(f.n + " " + f.p.join(" ")).indexOf(q) > -1); });
+    var groups = {}, order = [];
+    rows.forEach(function (f) { var k = f.p.join(" › "); if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(f); });
+    order.sort(function (a, b) { return a.localeCompare(b, "hu", { numeric: true }); });
+    order.forEach(function (k) {
+      var g = document.createElement("section"); g.className = "grp";
+      var h = document.createElement("h2"); h.textContent = k.split(" › ").slice(-1)[0];
+      var sm = document.createElement("small"); sm.textContent = k.split(" › ").length > 1 ? k.split(" › ").slice(0, -1).join(" › ") + " · " + groups[k].length + " anyag" : groups[k].length + " anyag"; h.appendChild(sm);
+      var l = document.createElement("div"); l.className = "list";
+      groups[k].sort(function (a, b) { return a.n.localeCompare(b.n, "hu", { numeric: true }); }).forEach(function (f) {
+        var a = document.createElement("a"); a.className = "doc"; a.href = f.u; a.target = "_blank"; a.rel = "noopener";
+        var kd = kind(f.t, f.n), ic = document.createElement("span"); ic.className = "ic " + kd[0]; ic.textContent = kd[1];
+        var tx = document.createElement("span"), b = document.createElement("b"); b.textContent = clean(f.n);
+        if (Date.parse(f.d) > NAP14) { var nw = document.createElement("span"); nw.className = "new"; nw.textContent = "új"; b.appendChild(nw); }
+        var s = document.createElement("small"); s.textContent = "Frissítve: " + new Date(f.d).toLocaleDateString("hu-HU");
+        tx.append(b, s); a.append(ic, tx); l.appendChild(a);
+      });
+      g.append(h, l); box.appendChild(g);
+    });
+    $("st").textContent = rows.length ? rows.length + " anyag" + (rows.length < ALL.length ? " (szűrve, összesen " + ALL.length + ")" : "") : (ALL.length ? "Nincs találat. Próbálj más szót." : "Még nincs anyag a mappákban.");
+  }
+  function chips() {
+    var seen = {}, list = [];
+    ALL.forEach(function (f) { var t = topicOf(f); if (!seen[t]) { seen[t] = 1; list.push(t); } });
+    list.sort(function (a, b) { return a.localeCompare(b, "hu", { numeric: true }); });
+    var box = $("chips"); box.textContent = "";
+    [""].concat(list).forEach(function (t) {
+      var c = document.createElement("button"); c.type = "button"; c.className = "chip" + (t === TOPIC ? " on" : ""); c.textContent = t || "Mind";
+      c.onclick = function () { TOPIC = t; chips(); render(); };
+      box.appendChild(c);
+    });
+  }
+  function load(friss) {
+    var C = window.CSK; $("st").textContent = friss ? "Újraolvasás a Drive-ról…" : "Betöltés…";
+    return C.auth.currentUser.getIdToken().then(function (t) {
+      return fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ konyvtar: 1, idToken: t, friss: !!friss }) });
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d || !d.ok) throw new Error(d && d.error === "belepes" ? "Ehhez regisztrált csapattagnak kell lenned." : (d && d.error) || "ismeretlen hiba");
+      ALL = (d.fajlok || []).filter(function (f) { return f && f.id; });
+      try { sessionStorage.setItem("csk_konyvtar", JSON.stringify(ALL)); } catch (e) {}
+      chips(); render();
+    }).catch(function (e) { $("st").textContent = "Nem sikerült betölteni: " + (e.message || e); });
+  }
+  $("q").addEventListener("input", render);
+  $("ref").addEventListener("click", function () { load(true); });
+  $("login").addEventListener("click", function () { window.CSK.signIn().then(function () { location.reload(); }).catch(function () {}); });
+  (function wait(n) {
+    var C = window.CSK; if (!(C && C.ready)) { if (n < 100) setTimeout(function () { wait(n + 1); }, 100); return; }
+    C.ready.then(function () {
+      if (!C.user) { $("lock").hidden = false; return; }
+      $("app").hidden = false;
+      try { var c = JSON.parse(sessionStorage.getItem("csk_konyvtar") || "null"); if (c && c.length) { ALL = c; chips(); render(); } } catch (e) {}
+      load(false);
+    });
+  })(0);
+})();
+</script>
+<script src="anim.js?v=70" defer></script>
+</body>
+</html>
