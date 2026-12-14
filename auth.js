@@ -47,7 +47,11 @@ CSK.ready = (async function () {
         CSK.asszisztens = !!(d && d.asszisztens) || ents.some(x => x.role === "asszisztens");
         CSK.szerepek = ents.map(x => x.role);
       }
-      else { CSK.denied = em; await Au.signOut(auth); }
+      else {   // nincs a listán: a kiléptetés előtt eltesszük az azonosító tokent, hogy regisztrációs igényt küldhessen
+        CSK.denied = em; CSK.deniedName = u.displayName || "";
+        try { CSK.deniedToken = await u.getIdToken(); } catch (e) { CSK.deniedToken = ""; }
+        await Au.signOut(auth);
+      }
     }
     if (CSK.role && ["bl", "gts"].indexOf(CSK.role) > -1) CSK.asszisztens = true;   // GST-től felfelé automatikus az asszisztensi jogosultság (a korábban mentett jelölés is érvényben marad)
     if (CSK.role) { const sz = CSK.szerepek || [CSK.role]; CSK.tags = (CSK.isAdmin ? ["admin"] : []).concat(sz.filter((r, i) => sz.indexOf(r) === i), (CSK.modulok || (CSK.modul ? [CSK.modul] : [])).filter((m, i, a2) => a2.indexOf(m) === i).map(m => "vj" + m), CSK.asszisztens && sz.indexOf("asszisztens") < 0 ? ["asszisztens"] : []); ls.set("csk_tags", JSON.stringify(CSK.tags)); } else ls.del("csk_tags");
@@ -113,7 +117,7 @@ function render() {
       li.appendChild(b);
     }
   }
-  if (CSK.denied) toast("Ez a Google-fiók (" + CSK.denied + ") nincs engedélyezve. Kérd meg Mátét, hogy vegyen fel a listára.");
+  if (CSK.denied && !document.getElementById("cskf-lock")) regModal();
   const old = document.getElementById("csk-lock"); if (old) old.remove();
   const rule = (CSK.access || {})[page];
   if (!allowed(rule, CSK.role)) lock(!CSK.role);
@@ -127,8 +131,77 @@ function lock(needLogin) {
   const box = document.createElement("div"); box.className = "box";
   box.innerHTML = "<h2></h2><p></p>";
   box.querySelector("h2").textContent = needLogin ? "Belépés szükséges" : "Ehhez az oldalhoz nincs jogosultságod";
-  box.querySelector("p").textContent = needLogin ? "Lépj be a Google-fiókoddal. Csak a listán szereplő munkatársak léphetnek be." : "A te pozíciód (" + ROLES[CSK.role] + (CSK.modul ? ", " + MODULES[CSK.modul] : "") + (CSK.asszisztens && CSK.role !== "asszisztens" ? ", asszisztens" : "") + ") ehhez az oldalhoz nem ad hozzáférést.";
+  box.querySelector("p").textContent = needLogin ? "Lépj be a Google-fiókoddal. Csak a listán szereplő munkatársak léphetnek be. Ha még nem vagy a listán, a belépés után regisztrációs igényt küldhetsz." : "A te pozíciód (" + ROLES[CSK.role] + (CSK.modul ? ", " + MODULES[CSK.modul] : "") + (CSK.asszisztens && CSK.role !== "asszisztens" ? ", asszisztens" : "") + ") ehhez az oldalhoz nem ad hozzáférést.";
   if (needLogin) { const b = document.createElement("button"); b.type = "button"; b.textContent = "Belépés Google-fiókkal"; b.onclick = () => CSK.signIn().then(() => location.reload()).catch(e => toast("A belépés nem sikerült: " + (e && e.code || e))); box.appendChild(b); }
   const a = document.createElement("a"); a.href = "index.html"; a.textContent = "← Vissza a főoldalra"; if (page !== "index.html") box.appendChild(a);
   d.appendChild(box); document.body.appendChild(d);
+}
+
+/* ===== Regisztrációs igény: aki Google-lel belépett, de nincs a listán, elküldheti Máténak (e-mail, a háttér ellenőrzi a fiókot) ===== */
+const REG_API = "https://script.google.com/macros/s/AKfycbyeBUhK2P5wGl9YbQKG_MSewVomcXoqL9mxP5NioW91kUEsMH8VSV165YuIUqV0C3nU/exec";
+function regCss() {
+  if (document.getElementById("csk-reg-css")) return;
+  const s = document.createElement("style"); s.id = "csk-reg-css";
+  s.textContent = `
+  .csk-reg { text-align: left; margin-top: 16px; display: grid; gap: 10px; }
+  .csk-reg label { display: grid; gap: 4px; font-size: .9rem; font-weight: 600; color: #cfe0f1; }
+  .csk-reg input, .csk-reg select, .csk-reg textarea { font: inherit; font-size: 1rem; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 2px solid #00305a; background: #001f3d; color: #fff; }
+  .csk-reg textarea { min-height: 70px; resize: vertical; }
+  .csk-reg input:focus, .csk-reg select:focus, .csk-reg textarea:focus { outline: 3px solid #ff99cc; outline-offset: 1px; }
+  .csk-reg button { justify-self: center; margin-top: 4px; }
+  .csk-reg .csk-reg-msg { text-align: center; min-height: 1.3em; font-size: .92rem; color: #ffb3cf; }
+  .csk-reg .csk-reg-msg.ok { color: #9be7b4; }
+  #csk-reg-ov { position: fixed; inset: 0; z-index: 100001; display: grid; place-items: center; padding: 16px; background: rgba(0,15,30,.82); font-family: "Instrument Sans", system-ui, -apple-system, sans-serif; color: #fff; overflow: auto; }
+  #csk-reg-ov .box { position: relative; max-width: 440px; width: 100%; background: #003366; border: 3px solid #00305a; border-radius: 18px; padding: 24px 20px; text-align: center; }
+  #csk-reg-ov h2 { margin: 0 0 8px; font-size: 1.35rem; } #csk-reg-ov p { margin: 0; color: #99bbdd; line-height: 1.45; }
+  #csk-reg-ov .x { position: absolute; top: 8px; right: 10px; background: none; border: 0; color: #99bbdd; font-size: 1.5rem; cursor: pointer; padding: 4px 8px; }
+  .csk-reg button, #csk-reg-ov .go { font: inherit; font-weight: 700; cursor: pointer; border-radius: 999px; padding: 11px 20px; border: 0; background: #ff99cc; color: #001f3d; transition: transform .15s, filter .15s; }
+  .csk-reg button:hover { transform: translateY(-1px); filter: brightness(1.05); } .csk-reg button[disabled] { opacity: .6; cursor: wait; }`;
+  document.head.appendChild(s);
+}
+/* A regisztrációs űrlapot a megadott dobozba teszi (az fb-auth.js belépő ablaka is ezt használja). */
+CSK.regForm = function (box) {
+  regCss();
+  const f = document.createElement("form"); f.className = "csk-reg"; f.noValidate = true;
+  const opts = [["", "Válaszd ki…"]].concat(Object.keys(ROLES).map(k => [k, ROLES[k]]), [["nemtudom", "Nem tudom / egyéb"]]);
+  f.innerHTML = '<label>Teljes név<input name="nev" maxlength="80" autocomplete="name" required></label>' +
+    '<label>Pozíció a csapatban<select name="poz"></select></label>' +
+    '<label>Üzenet Máténak (nem kötelező)<textarea name="uzenet" maxlength="600" placeholder="Pl. ki a vezetőd, mióta vagy a csapatban"></textarea></label>' +
+    '<button type="submit">Regisztrációs igény küldése</button><div class="csk-reg-msg" role="status" aria-live="polite"></div>';
+  const sel = f.querySelector("select"); opts.forEach(o => { const e = document.createElement("option"); e.value = o[0]; e.textContent = o[1]; sel.appendChild(e); });
+  f.nev.value = CSK.deniedName || "";
+  const msg = f.querySelector(".csk-reg-msg"), btn = f.querySelector("button");
+  let sent = false; try { sent = sessionStorage.getItem("csk_reg_sent") === CSK.denied; } catch (e) {}
+  if (sent) { msg.className = "csk-reg-msg ok"; msg.textContent = "Az igényedet már elküldted. Ha Máté felvett, ezzel a fiókkal be tudsz lépni."; btn.disabled = true; }
+  f.addEventListener("submit", ev => {
+    ev.preventDefault(); msg.className = "csk-reg-msg"; msg.textContent = "";
+    const nev = f.nev.value.trim(), poz = sel.value;
+    if (nev.length < 3) { msg.textContent = "Add meg a teljes neved."; f.nev.focus(); return; }
+    if (!poz) { msg.textContent = "Válaszd ki a pozíciód."; sel.focus(); return; }
+    if (!CSK.deniedToken) { msg.textContent = "Lépj be újra a Google-fiókoddal, utána küldd el."; return; }
+    btn.disabled = true; btn.textContent = "Küldés…";
+    fetch(REG_API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ regigeny: 1, idToken: CSK.deniedToken, nev, poz, pozNev: sel.options[sel.selectedIndex].textContent, uzenet: f.uzenet.value.trim(), oldal: location.href }) })
+      .then(r => r.json()).then(d => {
+        if (d && d.ok) {
+          msg.className = "csk-reg-msg ok"; msg.textContent = "Elküldtük! Máté e-mailt kapott. Ha felvett a listára, ezzel a fiókkal (" + CSK.denied + ") be tudsz lépni. A megerősítést e-mailben is megkapod.";
+          btn.textContent = "Elküldve ✓"; try { sessionStorage.setItem("csk_reg_sent", CSK.denied); } catch (e) {}
+          return;
+        }
+        throw new Error(d && d.error || "ismeretlen hiba");
+      }).catch(e => { btn.disabled = false; btn.textContent = "Regisztrációs igény küldése"; msg.textContent = "Nem sikerült elküldeni: " + (e.message || e); });
+  });
+  box.appendChild(f);
+  return f;
+};
+function regModal() {
+  if (!top_ || document.getElementById("csk-reg-ov")) return;
+  regCss();
+  const o = document.createElement("div"); o.id = "csk-reg-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
+  const box = document.createElement("div"); box.className = "box";
+  box.innerHTML = '<button type="button" class="x" aria-label="Bezárás">×</button><h2>Még nem vagy a listán</h2><p></p>';
+  box.querySelector("p").textContent = "Ezzel a Google-fiókkal (" + CSK.denied + ") még nem lehet belépni. Küldj regisztrációs igényt, és Máté felvesz.";
+  box.querySelector(".x").onclick = () => o.remove();
+  o.addEventListener("click", e => { if (e.target === o) o.remove(); });
+  CSK.regForm(box); o.appendChild(box); document.body.appendChild(o);
+  setTimeout(() => { const i = box.querySelector("input"); if (i) i.focus(); }, 60);
 }

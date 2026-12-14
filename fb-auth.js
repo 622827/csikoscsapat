@@ -12,17 +12,18 @@
     if (document.getElementById("cskf-css")) return;
     var s = document.createElement("style"); s.id = "cskf-css";
     s.textContent = "#cskf-lock{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:20px;background:#001f3d;color:#fff;font-family:'Instrument Sans',system-ui,-apple-system,sans-serif}" +
-      "#cskf-lock .bx{max-width:420px;width:100%;text-align:center;background:#003366;border:3px solid #00305a;border-radius:18px;padding:28px 22px}" +
+      "#cskf-lock{overflow:auto}#cskf-lock .bx{max-width:440px;width:100%;text-align:center;background:#003366;border:3px solid #00305a;border-radius:18px;padding:28px 22px}" +
       "#cskf-lock h2{margin:0 0 10px;font-size:1.45rem;line-height:1.2}#cskf-lock p{margin:0 0 18px;color:#99bbdd;line-height:1.45}" +
       "#cskf-lock button{font:inherit;font-weight:700;font-size:1rem;cursor:pointer;border-radius:999px;padding:12px 22px;border:0;background:#ff99cc;color:#001f3d;transition:transform .15s,filter .15s}" +
       "#cskf-lock button:hover{transform:translateY(-1px);filter:brightness(1.05)}#cskf-lock button[disabled]{opacity:.6;cursor:wait}" +
-      "#cskf-lock .er{color:#ffb3cf;min-height:1.3em;margin:12px 0 0;font-size:.92rem}#cskf-lock a{display:block;margin-top:14px;color:#99bbdd;font-size:.9rem}";
+      "#cskf-lock button.alt{margin-top:16px;background:transparent;color:#cfe0f1;border:1px solid #6688aa;font-size:.92rem;padding:9px 18px}#cskf-lock .er{color:#ffb3cf;min-height:1.3em;margin:12px 0 0;font-size:.92rem}#cskf-lock a{display:block;margin-top:14px;color:#99bbdd;font-size:.9rem}";
     document.head.appendChild(s);
   }
   function lockScreen(msg) {
     var show = function () {
       css();
       var o = document.getElementById("cskf-lock"); if (o) o.remove();
+      var ro = document.getElementById("csk-reg-ov"); if (ro) ro.remove();   // az auth.js külön ablaka helyett ez az egy látszik
       o = document.createElement("div"); o.id = "cskf-lock"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
       o.innerHTML = '<div class="bx"><h2>Lépj be a Google-fiókoddal</h2><p></p><button type="button">Belépés Google-lel</button><div class="er" role="alert"></div><a href="index.html">← Vissza a főoldalra</a></div>';
       o.querySelector("p").textContent = msg || "Az oldal adatai csak a csapat regisztrált tagjainak érhetők el. Lépj be azzal a Google-fiókkal, amelyet Máté felvett a listára.";
@@ -36,6 +37,14 @@
             c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request" ? "" : "A belépés nem sikerült (" + (c || e) + ").";
         });
       });
+      // nincs a listán: regisztrációs igény küldése (az auth.js űrlapja), a belépés gomb másik fiókhoz
+      var C = window.CSK;
+      if (C && C.denied && C.regForm) {
+        o.querySelector("h2").textContent = "Még nem vagy a listán";
+        b.textContent = "Belépés másik fiókkal";
+        var bx = o.querySelector(".bx"); C.regForm(bx);
+        b.className = "alt"; bx.appendChild(b); bx.appendChild(o.querySelector(".er")); bx.appendChild(o.querySelector("a"));
+      }
       document.body.appendChild(o);
       setTimeout(function () { b.focus(); }, 50);
     };
@@ -55,7 +64,7 @@
         return Promise.resolve(wait).catch(function () {}).then(function () {
           var C2 = window.CSK, member = C2 && C2.ready ? !!C2.user : !!auth.currentUser;
           if (!auth.currentUser || !member) {
-            lockScreen(C2 && C2.denied ? "Ez a Google-fiók (" + C2.denied + ") nincs a csapat listáján. Kérd meg Mátét, hogy vegyen fel, vagy lépj be másik fiókkal." : "");
+            lockScreen(C2 && C2.denied ? "Ezzel a Google-fiókkal (" + C2.denied + ") még nem lehet belépni. Küldj regisztrációs igényt, és Máté felvesz – vagy lépj be másik fiókkal." : "");
             return new Promise(function () {});   // belépés után az oldal újratöltődik
           }
           return [A, m[1], Au];

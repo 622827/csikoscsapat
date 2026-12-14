@@ -2,7 +2,7 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
-<script src="toltes.js?v=6"></script>
+<script src="toltes.js?v=8"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Felhasználók és jogosultságok</title>
@@ -84,6 +84,16 @@
     const sel = $("ar"); ROLE_KEYS.forEach(k => { const o = document.createElement("option"); o.value = k; o.textContent = ROLES[k]; sel.appendChild(o); });
     const msel = $("am"); [["0","– nincs modul –"],["1","Modul I"],["2","Modul II"],["3","Modul III"]].forEach(([v,l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; msel.appendChild(o); });
     const syncAdd = () => { msel.style.display = MODROLE(sel.value) ? "" : "none"; if (!MODROLE(sel.value)) msel.value = "0"; }; sel.onchange = syncAdd; syncAdd();
+    // Regisztrációs igény (e-mailben kapott link: admin.html#felhasznalok&uj=<email>&nev=<név>&poz=<pozíció>): az új sor előtöltése
+    try {
+      const h = ((window.parent !== window ? window.parent.location.hash : "") || location.hash || "") + "&" + location.search.slice(1), q = new URLSearchParams(h.replace(/^#[^&]*/, ""));
+      const uj = (q.get("uj") || "").trim().toLowerCase();
+      if (/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(uj)) {
+        $("ae").value = uj; $("an").value = (q.get("nev") || "").slice(0, 80);
+        if (ROLES[q.get("poz")]) { sel.value = q.get("poz"); syncAdd(); }
+        setTimeout(() => { const fm = $("af"); fm.scrollIntoView({ block: "center", behavior: "smooth" }); fm.style.outline = "3px solid #ff99cc"; fm.style.borderRadius = "12px"; $("an").focus(); setTimeout(() => { fm.style.outline = ""; }, 4000); }, 300);
+      }
+    } catch (e) {}
     const say = (id, t, e) => { const n = $(id); n.textContent = t; n.className = "st" + (e ? " err" : ""); };
     // Egy e-mail-címhez több pozíció is tartozhat (pl. reprezentáns és asszisztens): az első a fő pozíció (role, modul, admin), a többi az "extra" listában van.
     const S = u => {
@@ -156,6 +166,6 @@
   }
   if (self !== top) { document.documentElement.classList.add("emb"); const s = () => { try { parent.postMessage({ embh: document.documentElement.scrollHeight }, location.origin); } catch (e) {} }; new ResizeObserver(s).observe(document.documentElement); setInterval(s, 1200); }
 </script>
-<script src="anim.js?v=65" defer></script>
+<script src="anim.js?v=67" defer></script>
 </body>
 </html>
