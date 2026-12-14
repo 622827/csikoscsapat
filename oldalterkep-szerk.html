@@ -54,6 +54,17 @@
   .root.in { border-color:var(--accent); } .root small { text-transform:none; letter-spacing:0; font-weight:400; margin-left:8px; }
   .add { display:flex; flex-wrap:wrap; gap:8px; } .add input { min-width:180px; }
   .adm-ro .row { grid-template-columns:minmax(0,1fr) auto; opacity:.85; }
+  [hidden] { display:none !important; }
+  .seg { display:inline-flex; border:2px solid var(--line); border-radius:10px; overflow:hidden; } .seg button { border-radius:0; background:var(--inp); color:var(--ink); font-weight:600; padding:7px 16px; } .seg button.on { background:var(--accent); color:var(--on-accent); }
+  .bdg { grid-area:b; display:none; align-items:center; gap:6px; justify-content:flex-end; flex-wrap:wrap; min-width:0; }
+  .bdg .chip { border-style:solid; } .bdg .a-public { background:var(--pubb); color:var(--pub); border-color:var(--pub); } .bdg .a-any { background:var(--anyb); color:var(--any); border-color:var(--any); } .bdg .a-roles { background:var(--rolb); color:var(--rol); border-color:var(--rol); }
+  .bdg .m-locked { background:var(--lkb); color:var(--lk); border-color:var(--lk); } .bdg .m-hidden { border-style:dashed; }
+  .bdg .p-ok { background:var(--pubb); color:var(--pub); border-color:var(--pub); } .bdg .p-lock { background:var(--lkb); color:var(--lk); border-color:var(--lk); } .bdg .p-no { color:#ff8da1; border-color:#ff8da1; } .bdg .p-hid { border-style:dashed; }
+  #tree.m-order .row, #tree.m-prev .row { grid-template-columns:auto minmax(0,1fr) auto; grid-template-areas:"g n b"; }
+  #tree.m-prev .row { grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"n b"; } #tree.m-prev .mv { display:none; }
+  #tree.m-order .hrw, #tree.m-order .tags, #tree.m-order .act, #tree.m-order .roles, #tree.m-prev .hrw, #tree.m-prev .tags, #tree.m-prev .act, #tree.m-prev .roles { display:none; }
+  #tree.m-order .bdg, #tree.m-prev .bdg { display:flex; }
+  #tree.m-prev .tgl { display:none; } #tree.m-prev .row.p-hid, #tree.m-prev .row.p-no { opacity:.55; } #tree.m-prev .nm input.tt { pointer-events:none; }
   .note { border-left:4px solid var(--lk); background:var(--lkb); padding:9px 12px; border-radius:8px; font-size:.9rem; margin:0 0 12px; }
   
 </style>
@@ -63,9 +74,14 @@
   <div id="gate" hidden style="color:var(--muted)">Lépj be a menüsorban adminként Google-fiókkal, utána itt szerkeszthető az oldaltérkép.</div>
   <div id="app" hidden>
     <h2>Oldaltérkép és jogosultságok</h2>
-    <p class="h">Ez a rajz az oldal tényleges szerkezete. Sorrend: a ▲ ▼ gombbal egyet fel vagy le lépteted a sort, a ▶ aloldallá teszi az előtte lévő sor alatt, a ◀ egy szinttel kijjebb hozza. A sort a ⠿ fogantyúnál fogva át is húzhatod. A változás azonnal mentődik, és a menü, valamint a hozzáférések ebből épülnek.</p>
+    <p class="h">Ez a rajz az oldal tényleges szerkezete. <b>Sorrend</b> nézetben csak a nevek és a jelvények látszanak: a ▲ ▼ egyet fel vagy le lépteti a sort, a ▶ aloldallá teszi az előtte lévő sor alatt, a ◀ egy szinttel kijjebb hozza, a ⠿ fogantyúnál fogva át is húzhatod. A <b>Beállítások</b> nézetben az oldalcím, a menübeli állapot és a jogosultság szerkeszthető. A <b>Nézet mint</b> megmutatja, hogy egy adott szerepű ember mit lát a menüből. A változás azonnal mentődik.</p>
     <div class="panel">
-      <div class="bar">
+      <div class="bar" id="modebar">
+        <div class="seg" id="modeseg"><button type="button" data-m="order">↕ Sorrend</button><button type="button" data-m="set">⚙ Beállítások</button></div>
+        <label class="st" style="display:inline-flex;align-items:center;gap:6px">Nézet mint: <select id="viewas" aria-label="Nézet mint"></select></label>
+        <span class="st" id="modehint"></span>
+      </div>
+      <div class="bar" id="addbar">
         <input id="nt" placeholder="Új menüpont neve" aria-label="Új menüpont neve">
         <input id="nh" placeholder="Oldal címe (pl. ujoldal.html), üres = csoport" aria-label="Oldal címe">
         <button id="nadd" type="button">Hozzáad a főmenühöz</button>
@@ -108,6 +124,20 @@
     [...$("admro").querySelectorAll(".row")].forEach((r, i) => { r.querySelector("b").textContent = ADMIN_TILES[i][0]; r.querySelector("code").textContent = ADMIN_TILES[i][1]; });
 
     let items = [], timer = null, seeded = false, drag = null;
+    let mode = "order", viewAs = "";   // order = sorrend, set = beállítások; viewAs = szerep az előnézethez
+    const VIEWS = [["", "– (szerkesztés)"], ["out", "Nem belépett látogató"]].concat(TAGS.map(([k, l]) => [k, /^vj\d$/.test(k) ? "Vezetőjelölt – " + l : l]));
+    const tagsFor = k => /^vj(\d)$/.test(k) ? ["vezetojelolt", k] : k === "gts" || k === "bl" ? [k, "asszisztens"] : [k];
+    const accLabel = a => { if (!a || a === "public") return ["a-public", "Nyilvános"]; if (a === "any") return ["a-any", "Belépett"]; const n = (Array.isArray(a) ? a : []).map(k => (TAGS.find(t => t[0] === k) || [k, k])[1]); return ["a-roles", "Csoport: " + (n.join(", ") || "senki")]; };
+    function previewFor(it) {
+      const file = (it.href || "").split("#")[0], hasPage = !!file, base = (it.href || "").indexOf("#") >= 0 ? items.find(x => x.href === file) || it : it;
+      const a = base.access, logged = viewAs !== "out", tg = tagsFor(viewAs);
+      const acc = !hasPage || !a || a === "public" ? true : !logged ? false : a === "any" ? true : Array.isArray(a) && tg.some(t => a.indexOf(t) >= 0);
+      if (it.parent === "out") return hasPage ? (acc ? ["p-ok", "Menün kívül, megnyitható"] : ["p-no", "Menün kívül, nincs jogosultsága"]) : ["p-hid", "csoport"];
+      if (it.menu === "hidden") return ["p-hid", "👁 rejtve a menüből"];
+      if (it.menu === "locked") return ["p-lock", "🔒 lakat a menüben"];
+      if (!hasPage) return ["p-ok", "csoport"];
+      return acc ? ["p-ok", "✓ látja és megnyitja"] : ["p-no", "✕ látja, de nem nyílik meg (nincs jogosultsága)"];
+    }
     let COL = new Set();   // összecsukott menüpontok: megnyitáskor minden, amelynek vannak aloldalai, zárva van
     const persistCol = () => {};
     const say = (t, e) => { const n = $("ns"); n.textContent = t; n.className = "st" + (e ? " err" : ""); };
@@ -183,6 +213,15 @@
       const db_ = document.createElement("button"); db_.type = "button"; db_.className = "ib"; db_.textContent = "×"; db_.title = "Törlés (az aloldalak feljebb kerülnek)";
       db_.onclick = () => { if (db_.dataset.sure) { kids(it.id).forEach(k => k.parent = it.parent); items = items.filter(x => x !== it); changed(); } else { db_.dataset.sure = 1; db_.textContent = "Biztos?"; setTimeout(() => { db_.dataset.sure = ""; db_.textContent = "×"; }, 2500); } };
       act.appendChild(db_); row.appendChild(act); row.appendChild(tg);
+      const bd = document.createElement("div"); bd.className = "bdg"; const bch = (cls, txt, ttl) => { const c = document.createElement("span"); c.className = "chip " + cls; c.textContent = txt; if (ttl) c.title = ttl; bd.appendChild(c); };
+      if (viewAs) { const pv = previewFor(it); bch(pv[0], pv[1]); row.classList.add(pv[0]); }
+      else {
+        if (it.parent !== "out" && it.menu === "locked") bch("m-locked", "🔒 lezárva", "A menüben lakattal látszik");
+        if (it.parent !== "out" && it.menu === "hidden") bch("m-hidden", "👁 rejtve", "A menüben nem látszik");
+        if (it.href && !isSub) { const al = accLabel(it.access); bch(al[0], al[1]); }
+        if (LEGACY[file]) bch("", "🔑 " + LEGACY[file], "Jelszókapu: " + LEGACY[file]);
+      }
+      row.appendChild(bd);
       row.addEventListener("dragstart", e => { drag = it.id; row.classList.add("dragging"); try { e.dataTransfer.setData("text/plain", it.id); e.dataTransfer.effectAllowed = "move"; } catch (x) {} });
       row.addEventListener("dragend", () => { drag = null; row.classList.remove("dragging"); clearMarks(); });
       row.addEventListener("dragover", e => { if (!drag || drag === it.id || isDesc(it.id, drag)) return; e.preventDefault(); const z = zone(row, e); clearMarks(); row.classList.add(z === "in" ? "in" : z === "bf" ? "bf" : "af"); });
@@ -194,7 +233,7 @@
         li.appendChild(rl);
       }
       const ch = kids(it.id);
-      if (ch.length && !COL.has(it.id)) { const ul = document.createElement("ul"); ch.forEach(c => ul.appendChild(rowFor(c, depth + 1))); li.appendChild(ul); }
+      if (ch.length && (viewAs || !COL.has(it.id))) { const ul = document.createElement("ul"); ch.forEach(c => ul.appendChild(rowFor(c, depth + 1))); li.appendChild(ul); }
       return li;
     }
     const height = it => { const k = kids(it.id); return k.length ? 1 + Math.max(...k.map(height)) : 0; };
@@ -215,7 +254,10 @@
     }
     function moveRoot(id, root) { const it = items.find(x => x.id === id); if (!it || isDesc(root, id)) return; items = items.filter(x => x !== it); it.parent = root; items.push(it); changed(); }
     function render() {
-      const t = $("tree"); t.textContent = "";
+      const t = $("tree"); t.textContent = ""; t.className = viewAs ? "m-prev" : mode === "set" ? "m-set" : "m-order";
+      $("addbar").hidden = viewAs || mode !== "set"; $("viewas").value = viewAs;
+      [...$("modeseg").children].forEach(b => b.classList.toggle("on", !viewAs && b.dataset.m === mode));
+      $("modehint").textContent = viewAs ? "Előnézet: nem szerkeszthető. Válaszd a „–” pontot a visszatéréshez." : "";
       [["menu","Főmenü (oldalsáv)","a menüben látszanak"],["out","Menün kívüli oldalak","linkről vagy logóról érhetők el"]].forEach(([rid, name, sub]) => {
         const h = document.createElement("div"); h.className = rid === "menu" ? "top" : "top"; if (rid === "out") h.style.background = "var(--track)", h.style.color = "#fff"; h.textContent = name; const sm = document.createElement("small"); sm.style.cssText = "font-weight:400;margin-left:10px;opacity:.8"; sm.textContent = sub; h.appendChild(sm);
         h.addEventListener("dragover", e => { if (!drag) return; e.preventDefault(); clearMarks(); h.classList.add("in"); });
@@ -226,6 +268,9 @@
     }
     $("nadd").onclick = () => { const ti = $("nt").value.trim(); if (!ti) { say("Add meg az új menüpont nevét.", 1); return; } items.push({ id: uid(), title: ti, href: $("nh").value.trim(), parent: "menu", menu: "show", access: "public" }); $("nt").value = ""; $("nh").value = ""; changed(); };
     $("nsave").onclick = () => save(true);
+    $("viewas").innerHTML = VIEWS.map(v => '<option value="' + v[0] + '">' + v[1] + "</option>").join("");
+    $("viewas").onchange = () => { viewAs = $("viewas").value; render(); };
+    $("modeseg").onclick = e => { const b = e.target.closest("button"); if (!b) return; mode = b.dataset.m; viewAs = ""; render(); };
     $("nexp").onclick = () => { COL.clear(); persistCol(); render(); };
     $("ncol").onclick = () => { items.forEach(x => { if (kids(x.id).length) COL.add(x.id); }); persistCol(); render(); };
     $("nreset").onclick = async () => { const b = $("nreset"); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Biztos? Kattints még egyszer"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "Visszaállítás a jelenlegi állapotra"; }, 3000); return; } b.dataset.sure = ""; b.textContent = "Visszaállítás a jelenlegi állapotra"; items = await seedItems(); render(); save(true); };
