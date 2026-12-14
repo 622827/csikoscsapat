@@ -722,7 +722,30 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function loading(on) { document.body.classList.toggle("loading", !!on); }
 
+  // Admin Google-fiókkal belépve nem kell jelszó: a háttér a Google azonosítót ellenőrzi (glogin). Kilépés után (vagy sikertelenül) marad a jelszókérő.
+  var GLAST = 0;
+  function gLogin() {
+    try { if (sessionStorage.getItem("csk_gout")) return Promise.resolve(false); } catch (e) {}
+    var c = window.CSK; if (!c || !c.ready || !KAPI) return Promise.resolve(false);
+    return Promise.resolve(c.ready).then(function () {
+      if (!(c.isAdmin && c.auth && c.auth.currentUser)) return false;
+      return c.auth.currentUser.getIdToken().then(function (t) {
+        return call({ action: "glogin", idToken: t }).then(function (d) {
+          if (d && d.ok && d.token) { setTok(d.token); szSetKey("", d.szkey); return true; }
+          return false;
+        });
+      });
+    }).catch(function () { return false; });
+  }
   function showLock(msg) {
+    if (Date.now() - GLAST > 20000) {   // 20 másodpercenként egyszer próbál automatikusan belépni (hurok ellen)
+      GLAST = Date.now();
+      gLogin().then(function (ok) { if (ok) load(); else showLock0(msg); });
+      return;
+    }
+    showLock0(msg);
+  }
+  function showLock0(msg) {
     $("konyveles").hidden = true; $("szamlak").hidden = true; $("magan").hidden = true; $("startbonusz").hidden = true; $("emb").hidden = true; $("as-hub").hidden = true; $("kp-hub").hidden = true; $("kp-lock").hidden = false; head("");
     $("kp-err").textContent = msg || ""; setTimeout(function () { $("kp-pw").focus(); }, 50);
   }
@@ -790,7 +813,7 @@
     $("kp-go").disabled = true; $("kp-err").textContent = "";
     call({ action: "login", pw: pw }).then(function (d) {
       $("kp-go").disabled = false;
-      if (d && d.ok && d.token) { setTok(d.token); szSetKey(pw, d.szkey); $("kp-pw").value = ""; load(); return; }
+      if (d && d.ok && d.token) { try { sessionStorage.removeItem("csk_gout"); } catch (e) {} setTok(d.token); szSetKey(pw, d.szkey); $("kp-pw").value = ""; load(); return; }
       $("kp-err").textContent = d && d.error === "locked" ? "Túl sok hibás próbálkozás, várj 15 percet." : "Hibás jelszó.";
       $("kp-pw").select();
     }).catch(function () { $("kp-go").disabled = false; $("kp-err").textContent = "Nem sikerült csatlakozni, próbáld újra."; });
@@ -1389,7 +1412,8 @@
   $("k-back").addEventListener("click", function (e) { e.preventDefault(); history.pushState(null, "", location.pathname); showMain(); });
   $("k-out").addEventListener("click", function () {
     var t = tok(); setTok(""); D = null; szSetKey(""); if (t && KAPI) call({ action: "logout", token: t }).catch(function () {});
-    showLock("");
+    try { sessionStorage.setItem("csk_gout", "1"); } catch (e) {}   // kilépés után ebben a fülben nem lép be magától
+    showLock0("");
   });
 
 
