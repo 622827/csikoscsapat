@@ -1,0 +1,33 @@
+# Élő hibafigyelő: naponta reggel végignézi a csikoscsapat.hu összes oldalát a valódi szerveren.
+# Ha valamelyik oldal hibát dob, nem tölt be, hiányzik egy fájlja, vagy egy háttér nem válaszol, a futás piros lesz,
+# és a GitHub e-mailt küld (Beállítások → Notifications → Actions: „Send notifications for failed workflows only”).
+name: Élő hibafigyelő
+on:
+  schedule:
+    - cron: "41 4 * * *"   # minden nap 5:41 / 6:41 (magyar idő szerint, téli/nyári)
+  workflow_dispatch:
+concurrency:
+  group: elo-figyelo
+  cancel-in-progress: true
+jobs:
+  figyelo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Playwright telepítése
+        run: |
+          pip install playwright==1.48.0
+          python -m playwright install --with-deps chromium
+      - name: Élő oldalak ellenőrzése
+        run: python tools/elo-figyelo/figyelo.py
+      - name: Képernyőképek (ha hiba volt)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: figyelo-kepek
+          path: figyelo-kepek/
+          retention-days: 14

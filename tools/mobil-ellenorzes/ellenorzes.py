@@ -19,7 +19,7 @@ WIDTHS = [360, 390, 430]
 # Szándékosan nem telefonra készült oldalak (TV-kijelző, kártyajáték saját elrendezéssel)
 SKIP = {"mikulas.html", "mikulas-admin.html"}
 INIT = ("try{localStorage.setItem('csk_tags','[\"admin\",\"bl\"]');localStorage.setItem('csk_token','teszt');"
-        "['tj','ws','ppt'].forEach(function(k){sessionStorage.setItem(k+'_ok','x')})}catch(e){}")
+        "['tj','ws','ppt'].forEach(function(k){sessionStorage.setItem(k+'_ok','1');sessionStorage.setItem(k+'_pw','teszt')})}catch(e){}")
 
 
 def pages():
