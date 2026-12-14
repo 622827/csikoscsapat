@@ -8,7 +8,7 @@
 <script>window.CSK_HOLD = true;</script>
 <script src="mascot.js?v=4"></script>
 <script src="datepick.js?v=1" defer></script>
-<script src="toltes.js?v=8"></script>
+<script src="toltes.js?v=9"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" sizes="48x48" href="ikon/favicon-48.png">
@@ -136,7 +136,14 @@
       if (!t) throw new Error("Jelentkezz be a leadek megtekintéséhez.");
       body.idToken = t;
       return fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) }).then(function (r) { return r.json(); });
-    }).then(function (d) { if (!d || !d.ok) throw new Error((d && d.error) || "Hiba történt."); return d; });
+    }).then(function (d) {
+      if (!d || !d.ok) throw new Error((d && d.error) || "Hiba történt.");
+      try {   // változásnapló (a listázás nem kerül bele)
+        var N = { leadek_uj: "Új lead: " + (body.ugyfel || ""), leadek_allapot: "Lead állapota: " + (body.allapot || ""), leadek_leiras: "Lead leírása módosítva", leadek_spec: "Lead specialistája: " + (body.specialista || ""), leadek_level: "Levél a lead adónak" }[body.action];
+        if (N && c.naplo) { var r = Object.assign({}, body); delete r.idToken; delete r.action; c.naplo("lead", N, r); }
+      } catch (e) {}
+      return d;
+    });
   }
   function rel() { window.CSK_HOLD = false; }
   function gate(t) { rel(); $("gate").style.display = "block"; $("gmsg").textContent = t; $("app").hidden = true; }
@@ -297,6 +304,6 @@
   })();
 })();
 </script>
-<script src="anim.js?v=68" defer></script>
+<script src="anim.js?v=69" defer></script>
 </body>
 </html>

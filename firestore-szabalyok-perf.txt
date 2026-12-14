@@ -17,3 +17,13 @@
       allow read, write: if id == '<ÓNODI-TÁR-AZONOSÍTÓ – csak az élő szabályban, a repóba nem>'
         || (id == 'pub-onodi-sb' && coll == 'pub');
     }
+
+    // Változásnapló (naplo.html, admin): a belépett csapattag csak a saját nevében, csak új bejegyzést írhat; olvasni csak az admin tud.
+    match /naplo/{id} {
+      allow read: if csk_admin();
+      allow create: if csk_member() && request.resource.data.ki == csk_email()
+        && request.resource.data.keys().hasOnly(['at', 'ki', 'nev', 'oldal', 'tipus', 'mit', 'r'])
+        && request.resource.data.at == request.time
+        && request.resource.data.mit is string && request.resource.data.mit.size() <= 300
+        && request.resource.data.r is string && request.resource.data.r.size() <= 2000;
+    }

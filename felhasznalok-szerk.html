@@ -2,7 +2,7 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
-<script src="toltes.js?v=8"></script>
+<script src="toltes.js?v=9"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Felhasználók és jogosultságok</title>
@@ -107,10 +107,11 @@
       extra: st.extra.map(x => ({ role: x.role, modul: MODROLE(x.role) ? +x.modul || 0 : 0, admin: !!x.admin })) });
     async function addEntry(em, name, role, modul, admin) {
       const ref = Fs.doc(db, "users", em), snap = await Fs.getDoc(ref);
-      if (!snap.exists()) return Fs.setDoc(ref, mkDoc(name, { role, modul, admin, extra: [] }));
+      const NL = (mit, d) => { try { window.CSK && CSK.naplo && CSK.naplo("felhasznalo", mit, d); } catch (e) {} };
+      if (!snap.exists()) return Fs.setDoc(ref, mkDoc(name, { role, modul, admin, extra: [] })).then(r => { NL("Új felhasználó: " + em, { name, role, modul, admin }); return r; });
       const old = snap.data(), st = S(old), same = [st].concat(st.extra).filter(x => x.role === role)[0];
       if (same) { same.modul = modul; same.admin = same.admin || admin; } else st.extra.push({ role, modul, admin });
-      return Fs.setDoc(ref, mkDoc(name || old.name || "", st));
+      return Fs.setDoc(ref, mkDoc(name || old.name || "", st)).then(r => { NL("Új pozíció: " + em, { role, modul, admin }); return r; });
     }
     async function loadUsers() {
       const s = await Fs.getDocs(Fs.collection(db, "users")); const docs = []; s.forEach(d => docs.push({ id: d.id, ...d.data() }));
@@ -127,7 +128,7 @@
         const tr = document.createElement("tr");
         const td = (t, cls, lab) => { const c = document.createElement("td"); if (t !== undefined) c.textContent = t; if (cls) c.className = cls; if (lab) c.dataset.l = lab; tr.appendChild(c); return c; };
         td(u.id, "c-em"); const nc = td(undefined, "c-nm", "Név"); const ni = document.createElement("input"); ni.value = u.name || ""; ni.placeholder = "Név"; ni.style.width = "100%"; nc.appendChild(ni);
-        const save = () => Fs.setDoc(Fs.doc(db, "users", u.id), mkDoc(ni.value.trim(), st)).then(() => say("us", "Mentve."), e => say("us", "Hiba: " + e.message, 1));
+        const save = () => Fs.setDoc(Fs.doc(db, "users", u.id), mkDoc(ni.value.trim(), st)).then(() => { say("us", "Mentve."); try { CSK.naplo("felhasznalo", "Felhasználó módosítva: " + u.id, mkDoc(ni.value.trim(), st)); } catch (e) {} }, e => say("us", "Hiba: " + e.message, 1));
         const sc = td(undefined, "c-ro", "Pozíció"); const rs = sel.cloneNode(true); rs.removeAttribute("id"); rs.value = cur.role; sc.appendChild(rs);
         const mc = td(undefined, "c-mo", "Modul"); const ms = msel.cloneNode(true); ms.removeAttribute("id"); ms.value = String(cur.modul); mc.appendChild(ms);
         ni.onchange = () => { u.name = ni.value.trim(); save(); };
@@ -138,9 +139,9 @@
         b.onclick = () => {
           const only = x.primary && !st.extra.length, label = ROLES[cur.role];
           if (!confirm(u.id + (only ? " törlése a listáról?" : " – " + label + " pozíció törlése?"))) return;
-          if (only) return Fs.deleteDoc(Fs.doc(db, "users", u.id)).then(loadUsers, e => say("us", "Hiba: " + e.message, 1));
+          if (only) return Fs.deleteDoc(Fs.doc(db, "users", u.id)).then(() => { try { CSK.naplo("felhasznalo", "Felhasználó törölve: " + u.id, null); } catch (e) {} return loadUsers(); }, e => say("us", "Hiba: " + e.message, 1));
           if (x.primary) { const nx = st.extra.shift(); st.role = nx.role; st.modul = nx.modul; st.admin = nx.admin; } else st.extra.splice(st.extra.indexOf(cur), 1);
-          Fs.setDoc(Fs.doc(db, "users", u.id), mkDoc(ni.value.trim(), st)).then(loadUsers, e => say("us", "Hiba: " + e.message, 1));
+          Fs.setDoc(Fs.doc(db, "users", u.id), mkDoc(ni.value.trim(), st)).then(() => { try { CSK.naplo("felhasznalo", "Pozíció eltávolítva: " + u.id, null); } catch (e) {} return loadUsers(); }, e => say("us", "Hiba: " + e.message, 1));
         }; dc.appendChild(b);
         tb.appendChild(tr);
       });
@@ -166,6 +167,6 @@
   }
   if (self !== top) { document.documentElement.classList.add("emb"); const s = () => { try { parent.postMessage({ embh: document.documentElement.scrollHeight }, location.origin); } catch (e) {} }; new ResizeObserver(s).observe(document.documentElement); setInterval(s, 1200); }
 </script>
-<script src="anim.js?v=68" defer></script>
+<script src="anim.js?v=69" defer></script>
 </body>
 </html>

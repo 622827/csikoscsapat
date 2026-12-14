@@ -205,3 +205,14 @@ function regModal() {
   CSK.regForm(box); o.appendChild(box); document.body.appendChild(o);
   setTimeout(() => { const i = box.querySelector("input"); if (i) i.focus(); }, 60);
 }
+
+/* ===== Változásnapló: ki, mit, mikor módosított (Firestore naplo/, csak az admin olvassa) =====
+   Használat az oldalakon: CSK.naplo("flotta", "Sor mentése: Kiss Anna", { tel: "…" }). Csak belépett csapattagnál ír. */
+CSK.naplo = function (tipus, mit, adat) {
+  try {
+    if (!CSK.user || !CSK.Fs || !CSK.db) return;
+    const Fs = CSK.Fs, r = adat == null ? "" : (typeof adat === "string" ? adat : JSON.stringify(adat));
+    Fs.addDoc(Fs.collection(CSK.db, "naplo"), { at: Fs.serverTimestamp(), ki: CSK.user, nev: CSK.name || "", oldal: page,
+      tipus: String(tipus || "").slice(0, 30), mit: String(mit || "").slice(0, 300), r: r.slice(0, 2000) }).catch(() => {});
+  } catch (e) {}
+};

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<script src="toltes.js?v=9"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Változásnapló</title>
+<style>
+  :root { --bg:#ffffff; --ink:#003366; --muted:#336699; --accent:#003366; --on-accent:#ffffff; --track:#e5e5e5; --card:#f0f3f7; --line:#c3cadb; --inp:#ffffff; --bd:#9aa3b8; --pub:#0b7a4a; --pubb:#dff3e8; --any:#1b5fc1; --anyb:#dce9fb; --rol:#6a2db0; --rolb:#ece1fa; --lk:#8a5a00; --lkb:#fbeccb; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#001f3d; --ink:#ffffff; --muted:#99bbdd; --accent:#ff99cc; --on-accent:#001f3d; --track:#00305a; --card:#003366; --line:#2b5686; --inp:#00284d; --bd:#4a76a8; --pub:#5bd69b; --pubb:#123a2a; --any:#7fb0ff; --anyb:#172f58; --rol:#c29bff; --rolb:#2b1f48; --lk:#f2b84b; --lkb:#46330c; color-scheme: dark; } }
+  :root[data-theme="dark"] { --bg:#001f3d; --ink:#ffffff; --muted:#99bbdd; --accent:#ff99cc; --on-accent:#001f3d; --track:#00305a; --card:#003366; --line:#2b5686; --inp:#00284d; --bd:#4a76a8; --pub:#5bd69b; --pubb:#123a2a; --any:#7fb0ff; --anyb:#172f58; --rol:#c29bff; --rolb:#2b1f48; --lk:#f2b84b; --lkb:#46330c; color-scheme: dark; }
+  html.emb { color-scheme: normal !important; } html.emb, html.emb body { background: transparent !important; } html.emb body::before { display: none !important; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);  font-family:"Instrument Sans",system-ui,sans-serif; padding:24px 16px 40px; }
+  html.emb body { padding-top:6px; }
+  main { max-width:1100px; margin:0 auto; }
+  h2 { font-size:1.25rem; margin:26px 0 6px; } p.h { color:var(--muted); margin:0 0 14px; font-size:.95rem; }
+  .c { background:var(--card); border:3px solid var(--line); border-radius:16px; padding:16px; }
+  table { width:100%; border-collapse:collapse; } th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--track); font-size:.95rem; vertical-align:middle; } th:nth-child(2), td:nth-child(2) { min-width:190px; } td:nth-child(2) input { min-width:170px; } th, td { padding-left:4px; padding-right:4px; } th:nth-child(5), th:nth-child(6) { width:92px; font-size:.68rem; letter-spacing:0; } td:first-child { font-size:.9rem; }  td:nth-child(5), td:nth-child(6) { text-align:center; } th:nth-child(5), th:nth-child(6) { text-align:center; }
+  th { color:var(--muted); font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; }
+  input, select, button { font:inherit; padding:8px 10px; border-radius:8px; border:1px solid var(--bd); background:var(--inp); color:var(--ink); }
+  button { cursor:pointer; font-weight:700; background:var(--accent); color:var(--on-accent); border:0; }
+  .f { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; } .f input { flex:1; min-width:180px; }
+  .st { color:var(--muted); font-size:.85rem; margin:8px 0; min-height:1.2em; }
+  .lock { color:var(--muted); }
+  .it { border-bottom:1px solid var(--track); padding:10px 4px; display:grid; grid-template-columns:150px 1fr; gap:4px 12px; }
+  .it:last-child { border-bottom:0; }
+  .t { color:var(--muted); font-size:.85rem; white-space:nowrap; }
+  .m { font-weight:600; overflow-wrap:anywhere; } .w { color:var(--muted); font-size:.85rem; overflow-wrap:anywhere; }
+  .tg { display:inline-block; font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; padding:2px 8px; border-radius:999px; margin-right:6px; background:var(--track); color:var(--ink); }
+  .tg.lead { background:#ffe3f0; color:#8a1550; } .tg.flotta { background:#dff3ea; color:#0b5a37; } .tg.felhasznalo { background:#e3ecff; color:#14336e; }
+  details { grid-column:2; } summary { cursor:pointer; color:var(--muted); font-size:.82rem; } pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.8rem; background:var(--bg); border-radius:8px; padding:8px; margin:6px 0 0; max-height:260px; overflow:auto; }
+  @media (max-width: 640px) { body { padding:14px 10px 30px; } .it { grid-template-columns:1fr; } details { grid-column:1; } .c { padding:10px; border-width:2px; } }
+</style>
+</head>
+<body>
+<main>
+  <div id="gate" class="lock" hidden>Lépj be a menüsorban adminként Google-fiókkal, utána itt látod a változásnaplót.</div>
+  <div id="app" hidden>
+    <h2>Változásnapló</h2>
+    <p class="h">Ki, mit, mikor módosított: leadek, flotta, felhasználók. A legutóbbi 500 bejegyzés, a legfrissebb elöl.</p>
+    <div class="c">
+      <div class="f">
+        <input id="q" type="search" placeholder="Keresés (név, ügyfél, telefonszám…)" aria-label="Keresés">
+        <select id="ft" aria-label="Típus"><option value="">Minden típus</option><option value="lead">Leadek</option><option value="flotta">Flotta</option><option value="felhasznalo">Felhasználók</option></select>
+        <select id="fk" aria-label="Ki"><option value="">Mindenki</option></select>
+      </div>
+      <div class="st" id="st">Betöltés…</div>
+      <div id="list"></div>
+    </div>
+  </div>
+</main>
+<script type="module">
+  await new Promise(r => { (function w() { if (window.CSK && window.CSK.ready) r(); else setTimeout(w, 100); })(); });
+  const C = await window.CSK.ready;
+  const $ = id => document.getElementById(id);
+  if (!C || !C.isAdmin) { $("gate").hidden = false; }
+  else {
+    $("app").hidden = false;
+    const { db, Fs } = C;
+    const NEV = { lead: "Lead", flotta: "Flotta", felhasznalo: "Felhasználó" };
+    let ROWS = [];
+    const fmt = d => d ? d.toLocaleString("hu-HU", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }) : "…";
+    function render() {
+      const q = $("q").value.trim().toLowerCase(), ft = $("ft").value, fk = $("fk").value, box = $("list");
+      const rows = ROWS.filter(r => (!ft || r.tipus === ft) && (!fk || r.ki === fk) && (!q || (r.mit + " " + r.nev + " " + r.ki + " " + r.r).toLowerCase().includes(q)));
+      box.textContent = "";
+      rows.forEach(r => {
+        const it = document.createElement("div"); it.className = "it";
+        const t = document.createElement("div"); t.className = "t"; t.textContent = fmt(r.at);
+        const m = document.createElement("div");
+        const tg = document.createElement("span"); tg.className = "tg " + r.tipus; tg.textContent = NEV[r.tipus] || r.tipus;
+        const mm = document.createElement("span"); mm.className = "m"; mm.textContent = r.mit;
+        const w = document.createElement("div"); w.className = "w"; w.textContent = (r.nev || r.ki) + (r.nev ? " · " + r.ki : "") + " · " + r.oldal;
+        m.append(tg, mm, w); it.append(t, m);
+        if (r.r) { const d = document.createElement("details"), s = document.createElement("summary"), p = document.createElement("pre"); s.textContent = "Részletek"; let txt = r.r; try { txt = JSON.stringify(JSON.parse(r.r), null, 2); } catch (e) {} p.textContent = txt; d.append(s, p); it.append(d); }
+        box.appendChild(it);
+      });
+      $("st").textContent = rows.length ? rows.length + " bejegyzés" + (rows.length < ROWS.length ? " (szűrve, összesen " + ROWS.length + ")" : "") : (ROWS.length ? "Nincs a szűrésnek megfelelő bejegyzés." : "Még nincs bejegyzés. A naplózás mostantól gyűlik.");
+    }
+    Fs.onSnapshot(Fs.query(Fs.collection(db, "naplo"), Fs.orderBy("at", "desc"), Fs.limit(500)), snap => {
+      ROWS = snap.docs.map(d => { const x = d.data() || {}; return { at: x.at && x.at.toDate ? x.at.toDate() : null, ki: x.ki || "", nev: x.nev || "", oldal: x.oldal || "", tipus: x.tipus || "", mit: x.mit || "", r: x.r || "" }; });
+      const ks = [...new Set(ROWS.map(r => r.ki))].sort(), sel = $("fk"), cur = sel.value;
+      sel.length = 1; ks.forEach(k => { const o = document.createElement("option"); o.value = k; o.textContent = (ROWS.find(r => r.ki === k) || {}).nev || k; sel.appendChild(o); }); sel.value = cur;
+      render();
+    }, e => { $("st").textContent = "Nem sikerült betölteni: " + e.message; });
+    ["q", "ft", "fk"].forEach(id => $(id).addEventListener("input", render));
+  }
+</script>
+<script src="anim.js?v=69"></script>
+</body>
+</html>
