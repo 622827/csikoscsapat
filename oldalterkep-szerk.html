@@ -108,8 +108,8 @@
     [...$("admro").querySelectorAll(".row")].forEach((r, i) => { r.querySelector("b").textContent = ADMIN_TILES[i][0]; r.querySelector("code").textContent = ADMIN_TILES[i][1]; });
 
     let items = [], timer = null, seeded = false, drag = null;
-    let COL = new Set(); try { COL = new Set(JSON.parse(localStorage.getItem("csk_sm_col") || "[]")); } catch (e) {}   // összecsukott menüpontok (csak ebben a böngészőben)
-    const persistCol = () => { try { localStorage.setItem("csk_sm_col", JSON.stringify([...COL])); } catch (e) {} };
+    let COL = new Set();   // összecsukott menüpontok: megnyitáskor minden, amelynek vannak aloldalai, zárva van
+    const persistCol = () => {};
     const say = (t, e) => { const n = $("ns"); n.textContent = t; n.className = "st" + (e ? " err" : ""); };
     const kids = pid => items.filter(x => x.parent === pid);
     const isDesc = (id, anc) => { let p = items.find(x => x.id === id); while (p) { if (p.id === anc) return true; p = items.find(x => x.id === p.parent); } return false; };
@@ -129,6 +129,7 @@
     if (items.some(function (x) { return x.id === "tanacsadoknak"; }) && !items.some(function (x) { return x.id === "leadek"; })) items.push({ id: "leadek", title: "Leadek", href: "leadek.html", parent: "tanacsadoknak", menu: "show", access: "any", opened: 1 });
     if (items.some(function (x) { return x.id === "tanacsadoknak"; }) && !items.some(function (x) { return (x.href || "").split("#")[0] === "szakmai-szombat-vizsga.html"; })) items.push({ id: "szszvizsga", title: "Szakmai szombat vizsga", href: "szakmai-szombat-vizsga.html", parent: "tanacsadoknak", menu: "show", access: "public" });
     items.forEach(function (x) { if (x.id === "leadek") { if (!x.href) { x.href = "leadek.html"; x.access = "any"; } if (!x.opened) { x.opened = 1; x.menu = "show"; } } }); })(items);
+      COL = new Set(items.filter(x => kids(x.id).length).map(x => x.id));
       $("seednote").hidden = !seeded; render();
     }
     function save(now) {
