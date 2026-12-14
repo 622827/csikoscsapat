@@ -536,7 +536,7 @@
   function atok() { try { return sessionStorage.getItem("csk_admin") || ""; } catch (e) { return ""; } }
   function kapi(b) { b.token = atok(); return fetch(KAPI, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(b) }).then(function (r) { return r.json(); }); }
   function openApp() { $("gate").hidden = true; $("app").hidden = false; start(); }
-  if (!atok()) { $("gate").hidden = true; document.body.innerHTML = '<p style="padding:24px;font-family:sans-serif">Lépj be az <a href="admin.html#startbonusz" target="_top">adminban</a>.</p>'; }
+  if (!atok()) { $("gate").hidden = true; document.body.innerHTML = '<p style="padding:24px;font-family:sans-serif">Lépj be az <a href="admin.html#startbonusz" target="_top">adminban</a>.</p>'; return; }   // admin belépés nélkül a szerkesztő többi része nem indul
   else kapi({ action: "perfid" }).then(function (d) {
     if (d && d.error === "auth") { document.body.innerHTML = '<p style="padding:24px;font-family:sans-serif">Lejárt a belépés. <a href="admin.html#startbonusz" target="_top">Lépj be újra az adminban</a>.</p>'; return; }
     if (d && d.id) { PERFID = d.id; openApp(); } else { $("gate").hidden = false; }
