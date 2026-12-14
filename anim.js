@@ -662,3 +662,32 @@ window.__cskLocked = function (title, why, ev) {
   if (self !== top || document.querySelector('script[src^="ertesites.js"]')) return;
   var s = document.createElement("script"); s.src = "ertesites.js?v=1"; s.defer = true; document.head.appendChild(s);
 })();
+
+/* Csontváz (skeleton) a „Betöltés…” feliratok helyén: a felirat láthatatlan, helyette csillogó sávok látszanak, amíg az oldal le nem cseréli a szöveget */
+(function () {
+  if (window.__cskSk) return; window.__cskSk = 1;
+  var RE = /^\s*Betöltés(…|\.\.\.)?\s*$/;
+  var st = document.createElement("style");
+  st.textContent = ":root{--csk-sk:#e8edf4;--csk-skh:#f6f8fb}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--csk-sk:#0b3360;--csk-skh:#164a80}}:root[data-theme=dark]{--csk-sk:#0b3360;--csk-skh:#164a80}" +
+    ".csk-sk{color:transparent!important;position:relative;min-height:46px}.csk-sk.csk-ski{display:inline-block;min-width:min(240px,60vw);vertical-align:middle}" +
+    ".csk-sk::before{content:'';position:absolute;inset:0;min-height:46px;background:linear-gradient(100deg,var(--csk-sk) 30%,var(--csk-skh) 50%,var(--csk-sk) 70%);background-size:300% 100%;animation:cskSkw 1.25s ease-in-out infinite;" +
+    "-webkit-mask:linear-gradient(#000 0 0) 0 0/92% 10px no-repeat,linear-gradient(#000 0 0) 0 18px/74% 10px no-repeat,linear-gradient(#000 0 0) 0 36px/52% 10px no-repeat;mask:linear-gradient(#000 0 0) 0 0/92% 10px no-repeat,linear-gradient(#000 0 0) 0 18px/74% 10px no-repeat,linear-gradient(#000 0 0) 0 36px/52% 10px no-repeat;border-radius:6px}" +
+    "@keyframes cskSkw{0%{background-position:100% 0}100%{background-position:0 0}}@media (prefers-reduced-motion:reduce){.csk-sk::before{animation:none}}";
+  document.head.appendChild(st);
+  var on = [], busy = false;
+  function scan() {
+    busy = false;
+    on = on.filter(function (e) { if (e.isConnected && RE.test(e.textContent)) return true; e.classList.remove("csk-sk", "csk-ski"); e.removeAttribute("aria-busy"); return false; });
+    if (!document.body) return;
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: function (n) { return n.nodeValue.indexOf("Betöltés") > -1 ? 1 : 3; } }), n;
+    while ((n = w.nextNode())) {
+      var e = n.parentElement; if (!e || e.classList.contains("csk-sk") || /^(BUTTON|OPTION|TITLE|SCRIPT|STYLE|A|LABEL)$/.test(e.tagName) || e.closest(".lpage")) continue;
+      if (!RE.test(e.textContent)) continue;
+      e.classList.add("csk-sk"); if (getComputedStyle(e).display === "inline") e.classList.add("csk-ski");
+      e.setAttribute("aria-busy", "true"); on.push(e);
+    }
+  }
+  function soon() { if (!busy) { busy = true; requestAnimationFrame(scan); } }
+  function start() { scan(); try { new MutationObserver(soon).observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (e) {} }
+  if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
+})();

@@ -1,4 +1,4 @@
-/* Betöltőképernyő minden oldalhoz: az oldal tartalma addig rejtve marad, amíg be nem töltött.
+/* Betöltés minden oldalhoz csontvázzal (skeleton): az oldal vázlata csillogó blokkokkal látszik, amíg a tartalom be nem töltött.
    A fejlécben, szinkron töltődik, így frissítéskor sem villan fel előbb az oldal.
    Lépések: oldal → belépés → adatok → összeállítás; a végén a két fél a középvonaltól széthúzódik.
    Kézi használat (pl. admin): window.CSKLP.open(felirat, cím) / step(szöveg) / done() / fail(szöveg). */
@@ -43,38 +43,35 @@
     }
     if (/(^|\/)(cegbemutato-nomenu|felbercsapat|teljesitmeny-uj)\.html$/.test(location.pathname)) return;   // nem töltenek be semmit
     var de = document.documentElement;
+    /* Csontváz (skeleton) betöltés: a betöltés alatt az oldal elrendezésének vázlata látszik, csillogó szürke blokkokkal,
+       a végén a valódi tartalom áttűnéssel jelenik meg. */
     var CSS =
       "html.csk-tolt{background:#fff}@media (prefers-color-scheme:dark){html.csk-tolt{background:#001f3d}}" +
-      "html.csk-tolt body>*:not(.lpage){visibility:hidden!important}html.csk-tolt body{overflow:hidden}" +
-      ".lpage{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;transition:opacity .35s ease;font-family:'Stag Sans','Instrument Sans',system-ui,-apple-system,'Segoe UI',sans-serif}" +
-      ".lpage.on{opacity:1}.lpage.nf{transition:none}" +
-      ".lpage .lh{position:absolute;top:0;bottom:0;width:50.2%;background:var(--bg,#fff);transition:transform .55s cubic-bezier(.76,0,.24,1) .05s;will-change:transform}" +
-      ".lpage .lh.l{left:0}.lpage .lh.r{right:0}" +
-      ".lpage.out .lh.l{transform:translateX(-101%)}.lpage.out .lh.r{transform:translateX(101%)}" +
-      ".lpage .ln{position:absolute;left:50%;top:50%;width:2px;margin-left:-1px;height:46vh;transform:translateY(-50%);background:var(--accent,#036);opacity:.55;border-radius:2px;transition:height .35s cubic-bezier(.76,0,.24,1),opacity .3s ease}" +
-      ".lpage.out .ln{height:101vh;opacity:0;transition:height .5s cubic-bezier(.76,0,.24,1),opacity .3s ease .4s}" +
-      ".lpage .lc{position:relative;z-index:1;width:min(400px,100%);box-sizing:border-box;padding:24px 26px;border-radius:22px;background:var(--card,#e5e5e5);color:var(--ink,#036);overflow:hidden;transform:translateY(10px) scale(.98);filter:blur(6px);opacity:0;transition:transform .45s cubic-bezier(.22,1,.36,1),filter .45s ease,opacity .35s ease,height .42s cubic-bezier(.22,1,.36,1)}" +
-      ".lpage.on .lc{transform:none;filter:none;opacity:1}" +
-      ".lpage.out .lc{transform:translateY(-8px) scale(.97);filter:blur(8px);opacity:0;transition:transform .4s ease,filter .4s ease,opacity .3s ease}" +
-      ".lpage .lk{margin:0 0 4px;font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted,#369)}" +
-      ".lpage .lt{margin:0 0 14px;font-size:1.25rem;font-weight:700}" +
-      ".lpage .lst{list-style:none;margin:0;padding:0;display:grid;gap:7px}" +
-      ".lpage .lst li{display:flex;align-items:center;gap:10px;font-size:.9rem;line-height:1.3;min-width:0;animation:lpin .28s ease-out both}" +
-      ".lpage .lst li.ok{color:var(--muted,#369)}.lpage .lst li.err{color:#ff8da1}" +
-      ".lpage .lst .tx{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
-      ".lpage .lst .ic{flex:none;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center}" +
-      ".lpage .lst .spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--track,#ddd);border-top-color:var(--accent,#036);animation:lpspin .7s linear infinite}" +
-      ".lpage .lst .ic svg{width:16px;height:16px;fill:none;stroke:var(--ok,#066);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;animation:lppop .3s ease-out both}" +
-      ".lpage .lst .ic svg path{stroke-dasharray:24;stroke-dashoffset:24;animation:lpchk .36s .05s ease-out forwards}" +
-      ".lpage .lst li.err .ic svg{stroke:#ff6b8a}" +
-      ".lpage .lx{margin-top:16px;display:flex;gap:8px}.lpage .lx[hidden]{display:none}" +
-      ".lpage .lx button{font:inherit;font-weight:600;padding:8px 16px;border:0;border-radius:999px;background:var(--accent,#036);color:var(--on-accent,#fff);cursor:pointer}" +
-      "@keyframes lpspin{to{transform:rotate(360deg)}}@keyframes lpchk{to{stroke-dashoffset:0}}@keyframes lppop{0%{transform:scale(.6)}60%{transform:scale(1.18)}100%{transform:scale(1)}}@keyframes lpin{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}" +
-      "@media (prefers-reduced-motion:reduce){.lpage,.lpage .lc{transition-duration:.01s!important;filter:none!important;transform:none!important}.lpage .lh{transition-duration:.01s!important;transition-delay:0s!important}}";
+      "html.csk-tolt body>*:not(.lpage){visibility:hidden!important}html.csk-tolt body{overflow:hidden}html.csk-tolt .ckh-fab{display:none!important}" +
+      ".lpage{--sk:#e8edf4;--skh:#f6f8fb;--skbg:var(--bg,#fff);position:fixed;inset:0;z-index:2147483000;background:var(--skbg);overflow:hidden;opacity:1;transition:opacity .38s ease;font-family:'Instrument Sans',system-ui,-apple-system,'Segoe UI',sans-serif}" +
+      "@media (prefers-color-scheme:dark){.lpage{--sk:#0b3360;--skh:#164a80;--skbg:var(--bg,#001f3d)}}" +
+      ":root[data-theme=dark] .lpage{--sk:#0b3360;--skh:#164a80;--skbg:var(--bg,#001f3d)}:root[data-theme=light] .lpage{--sk:#e8edf4;--skh:#f6f8fb;--skbg:var(--bg,#fff)}" +
+      ".lpage.out{opacity:0;pointer-events:none}" +
+      ".lpage .sk{background:linear-gradient(100deg,var(--sk) 30%,var(--skh) 50%,var(--sk) 70%);background-size:300% 100%;animation:skw 1.25s ease-in-out infinite;border-radius:10px}" +
+      ".lpage .snav{height:56px;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--sk);box-sizing:border-box}" +
+      ".lpage .snav .sk{height:32px}.lpage .snav .b1{width:36px;border-radius:10px}.lpage .snav .b2{width:120px;border-radius:999px}.lpage .snav .b3{width:90px;border-radius:999px}.lpage .snav .sp{flex:1}.lpage .snav .b4{width:36px;border-radius:50%}" +
+      ".lpage .smain{max-width:1000px;margin:0 auto;padding:22px 16px}" +
+      ".lpage .st1{height:34px;width:min(420px,70%);margin:0 0 12px;border-radius:12px}.lpage .st2{height:14px;width:min(560px,90%);margin:0 0 26px;border-radius:999px}" +
+      ".lpage .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}" +
+      ".lpage .scard{border-radius:18px;padding:16px;border:2px solid var(--sk);display:grid;gap:10px}" +
+      ".lpage .scard .r{display:flex;gap:12px;align-items:center}.lpage .scard .av{width:44px;height:44px;border-radius:12px;flex:none}" +
+      ".lpage .scard .l1{height:14px;width:70%;border-radius:999px}.lpage .scard .l2{height:10px;width:45%;border-radius:999px;margin-top:8px}" +
+      ".lpage .scard .bx{height:86px;border-radius:12px}.lpage .scard .l3{height:10px;width:90%;border-radius:999px}.lpage .scard .l4{height:10px;width:60%;border-radius:999px}" +
+      ".lpage .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}" +
+      ".lpage .serr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100% - 32px));box-sizing:border-box;padding:20px 22px;border-radius:18px;background:var(--card,#e5e5e5);color:var(--ink,#036);box-shadow:0 12px 36px rgba(0,0,0,.25)}" +
+      ".lpage .serr b{display:block;margin:0 0 6px;font-size:1.05rem}.lpage .serr p{margin:0 0 12px;color:var(--muted,#369);line-height:1.4}" +
+      ".lpage .serr button{font:inherit;font-weight:700;padding:8px 16px;border:0;border-radius:999px;background:var(--accent,#036);color:var(--on-accent,#fff);cursor:pointer}" +
+      "@media (max-width:640px){.lpage .snav .b2,.lpage .snav .b3{width:70px}.lpage .sgrid{grid-template-columns:1fr}.lpage .scard:nth-child(n+4){display:none}}" +
+      "@keyframes skw{0%{background-position:100% 0}100%{background-position:0 0}}" +
+      "@media (prefers-reduced-motion:reduce){.lpage .sk{animation:none}.lpage{transition-duration:.01s}}";
     var st = document.createElement("style"); st.id = "csk-lp-css"; st.textContent = CSS; (document.head || de).appendChild(st);
 
-    var CHK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', XX = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
-    var el = null, ul = null, card = null, q = Promise.resolve(), gen = 0, DWELL = 90;
+    var el = null, q = Promise.resolve(), gen = 0;
     var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
     function release() { de.classList.remove("csk-tolt"); }
     function whenBody(cb) {
@@ -82,32 +79,34 @@
       var mo = new MutationObserver(function () { if (document.body) { mo.disconnect(); cb(); } });
       mo.observe(de, { childList: true });
     }
-    function grow(fn) {   // a kártya magassága animálva követi az új sort
-      var h0 = card.offsetHeight; card.style.height = "auto"; fn(); var h1 = card.offsetHeight;
-      card.style.height = h0 + "px"; void card.offsetHeight; card.style.height = h1 + "px";
-      clearTimeout(card._t); card._t = setTimeout(function () { card.style.height = "auto"; }, 460);
+    function skel() {
+      var card = '<div class="scard"><div class="r"><i class="sk av"></i><div style="flex:1"><div class="sk l1"></div><div class="sk l2"></div></div></div><div class="sk bx"></div><div class="sk l3"></div><div class="sk l4"></div></div>';
+      return '<div class="snav"><i class="sk b1"></i><i class="sk b2"></i><i class="sk b3"></i><span class="sp"></span><i class="sk b4"></i></div>' +
+        '<div class="smain"><div class="sk st1"></div><div class="sk st2"></div><div class="sgrid">' + card + card + card + card + card + card + '</div></div><p class="sr" aria-live="polite"></p>';
     }
-    function close(kind) { var a = ul && ul.querySelector("li.act"); if (!a) return; a.className = kind || "ok"; a.querySelector(".ic").innerHTML = kind === "err" ? XX : CHK; }
-    function row(t) { var li = document.createElement("li"); li.className = "act"; var ic = document.createElement("span"); ic.className = "ic"; ic.innerHTML = '<i class="spin"></i>'; var tx = document.createElement("span"); tx.className = "tx"; tx.textContent = t; li.appendChild(ic); li.appendChild(tx); ul.appendChild(li); }
     function hide() {
       if (!el) return; var e = el; el = null; release(); e.classList.add("out");
-      setTimeout(function () { if (e.parentNode) e.parentNode.removeChild(e); }, 1000);
+      setTimeout(function () { if (e.parentNode) e.parentNode.removeChild(e); }, 600);
     }
     var LP = {
       gen: function () { return gen; },
-      open: function (kicker, title, instant) {
+      open: function (kicker, title) {
         gen++; q = Promise.resolve();
-        if (el) { el.querySelector(".lk").textContent = kicker; el.querySelector(".lt").textContent = title; ul.textContent = ""; card.style.height = "auto"; return; }
-        el = document.createElement("div"); el.className = "lpage" + (instant ? " nf" : ""); el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite");
-        el.innerHTML = '<div class="lh l"></div><div class="lh r"></div><div class="ln"></div><div class="lc"><p class="lk"></p><h2 class="lt"></h2><ul class="lst"></ul><div class="lx" hidden><button type="button">Bezárás</button></div></div>';
-        el.querySelector(".lk").textContent = kicker; el.querySelector(".lt").textContent = title;
-        card = el.querySelector(".lc"); ul = el.querySelector("ul"); el.querySelector("button").onclick = hide;
+        if (el) { var o = el.querySelector(".serr"); if (o) o.remove(); el.querySelector(".sr").textContent = title || ""; return; }
+        el = document.createElement("div"); el.className = "lpage"; el.setAttribute("role", "status"); el.setAttribute("aria-busy", "true");
+        el.innerHTML = skel(); el.querySelector(".sr").textContent = (title || "") + " – betöltés";
         var mine = el;
-        whenBody(function () { if (el !== mine) return; document.body.appendChild(el); void el.offsetHeight; el.classList.add("on"); if (instant) setTimeout(function () { if (mine.classList) mine.classList.remove("nf"); }, 60); });
+        whenBody(function () { if (el !== mine) return; document.body.appendChild(el); });
       },
-      step: function (t) { var g = gen; q = q.then(function () { if (g !== gen || !el) return; close(); grow(function () { row(t); }); return wait(DWELL); }); },
-      done: function () { var g = gen; q = q.then(function () { if (g !== gen || !el) return; close(); return wait(120).then(function () { if (g === gen) hide(); }); }); },
-      fail: function (t) { var g = gen; q = q.then(function () { if (g !== gen || !el) return; close("err"); grow(function () { var li = document.createElement("li"); li.className = "err"; li.innerHTML = '<span class="ic">' + XX + '</span><span class="tx"></span>'; li.lastChild.textContent = t; li.lastChild.style.whiteSpace = "normal"; ul.appendChild(li); el.querySelector(".lx").hidden = false; }); }); }
+      step: function (t) { if (el) el.querySelector(".sr").textContent = t; },
+      done: function () { var g = gen; q = q.then(function () { if (g !== gen || !el) return; hide(); }); },
+      fail: function (t) {
+        if (!el) return;
+        var o = el.querySelector(".serr"); if (o) o.remove();
+        o = document.createElement("div"); o.className = "serr"; o.setAttribute("role", "alert");
+        o.innerHTML = "<b>Nem sikerült betölteni</b><p></p><button type=\"button\">Bezárás</button>"; o.querySelector("p").textContent = t || "";
+        o.querySelector("button").onclick = hide; el.appendChild(o);
+      }
     };
     window.CSKLP = LP;
 
@@ -120,7 +119,7 @@
     };
     de.classList.add("csk-tolt");
     var title = (document.title || "").split(/\s[·–-]\s/)[0] || "Betöltés";
-    LP.open("Csikós BL csapat", title, true);
+    LP.open("Csikós BL csapat", title);
     var g0 = gen, alive = function () { return g0 === gen && el; };
     (async function () {
       LP.step("Oldal betöltése");
@@ -135,7 +134,7 @@
       while (window.CSK_HOLD && Date.now() - t1 < 90000 && alive()) await wait(80);   // az az oldal, amelyik CSK_HOLD = true-t állít, maga jelzi (CSK_HOLD = false), mikor van mit mutatni
       if (!alive()) return;
       LP.step("Oldal összeállítása"); LP.done();
-    })().catch(function () { release(); });
+    })().catch(function () { hide(); });
     var tSafe = Date.now(); (function arm() { setTimeout(function () { if (!de.classList.contains("csk-tolt")) return; if (window.CSK_HOLD && Date.now() - tSafe < 95000) return arm(); hide(); }, 30000); })();   // biztonsági feloldás
   } catch (e) { try { document.documentElement.classList.remove("csk-tolt"); } catch (x) {} }
 })();
