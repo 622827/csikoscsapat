@@ -604,3 +604,9 @@ window.__cskLocked = function (title, why, ev) {
   window.addEventListener("resize", soon);
   try { new MutationObserver(soon).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
 })();
+
+/* Hibabejelentő gomb (jobb alsó sarok, csak belépett csapattagoknak) – lásd hiba.js */
+(function () {
+  if (self !== top || document.querySelector('script[src^="hiba.js"]')) return;
+  var s = document.createElement("script"); s.src = "hiba.js?v=1"; s.defer = true; document.head.appendChild(s);
+})();
