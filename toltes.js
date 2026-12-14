@@ -62,6 +62,9 @@
       ".lpage .scard .r{display:flex;gap:12px;align-items:center}.lpage .scard .av{width:44px;height:44px;border-radius:12px;flex:none}" +
       ".lpage .scard .l1{height:14px;width:70%;border-radius:999px}.lpage .scard .l2{height:10px;width:45%;border-radius:999px;margin-top:8px}" +
       ".lpage .scard .bx{height:86px;border-radius:12px}.lpage .scard .l3{height:10px;width:90%;border-radius:999px}.lpage .scard .l4{height:10px;width:60%;border-radius:999px}" +
+      ".lpage .ms{position:absolute;inset:0}.lpage .ms i{position:absolute;display:block;background:linear-gradient(100deg,var(--sk) 30%,var(--skh) 50%,var(--sk) 70%) fixed;background-size:300% 100%;animation:skw 1.25s ease-in-out infinite}" +
+      ".lpage .ms i.c{background:none;border:2px solid var(--sk);animation:none;opacity:.9}.lpage .ms i.f{background:var(--sk);animation:none;opacity:.45}" +
+      ".lpage.meas .snav,.lpage.meas .smain{display:none}" +
       ".lpage .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}" +
       ".lpage .serr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100% - 32px));box-sizing:border-box;padding:20px 22px;border-radius:18px;background:var(--card,#e5e5e5);color:var(--ink,#036);box-shadow:0 12px 36px rgba(0,0,0,.25)}" +
       ".lpage .serr b{display:block;margin:0 0 6px;font-size:1.05rem}.lpage .serr p{margin:0 0 12px;color:var(--muted,#369);line-height:1.4}" +
@@ -82,7 +85,42 @@
     function skel() {
       var card = '<div class="scard"><div class="r"><i class="sk av"></i><div style="flex:1"><div class="sk l1"></div><div class="sk l2"></div></div></div><div class="sk bx"></div><div class="sk l3"></div><div class="sk l4"></div></div>';
       return '<div class="snav"><i class="sk b1"></i><i class="sk b2"></i><i class="sk b3"></i><span class="sp"></span><i class="sk b4"></i></div>' +
-        '<div class="smain"><div class="sk st1"></div><div class="sk st2"></div><div class="sgrid">' + card + card + card + card + card + card + '</div></div><p class="sr" aria-live="polite"></p>';
+        '<div class="ms"></div><div class="smain"><div class="sk st1"></div><div class="sk st2"></div><div class="sgrid">' + card + card + card + card + card + card + '</div></div><p class="sr" aria-live="polite"></p>';
+    }
+    /* Az oldal valódi elrendezéséből rajzolt csontváz: a látható szövegsorok, képek, gombok, mezők és kártyák helyén csillogó blokkok.
+       Az oldal rejtve (de elrendezve) van, így a helyük mérhető; a váz a betöltés alatt félmásodpercenként frissül, ahogy az adatok megérkeznek. */
+    function measure() {
+      if (!el || !document.body) return;
+      var vw = innerWidth, vh = innerHeight, out = [], n = 0, MAX = 450;
+      function vis(r) { return r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw; }
+      function push(cls, r, rad) { if (n++ > MAX) return; out.push('<i class="' + cls + '" style="left:' + Math.round(r.left) + 'px;top:' + Math.round(r.top) + 'px;width:' + Math.round(r.width) + 'px;height:' + Math.round(r.height) + 'px;border-radius:' + rad + '"></i>'); }
+      var all = document.body.querySelectorAll("*");
+      for (var i = 0; i < all.length && n < MAX; i++) {
+        var e = all[i]; if (e === el || el.contains(e) || e.ownerSVGElement || /^(SCRIPT|STYLE|LINK|META|NOSCRIPT|BR|TEMPLATE|OPTION)$/i.test(e.tagName)) continue;
+        var cs = getComputedStyle(e); if (cs.display === "none" || cs.opacity === "0") continue;
+        if (e.closest && e.closest("[hidden]")) continue;
+        var r = e.getBoundingClientRect(); if (!vis(r)) continue;
+        var rad = cs.borderRadius && cs.borderRadius !== "0px" ? cs.borderRadius : "8px", tag = e.tagName.toUpperCase();
+        if (/^(IMG|SVG|CANVAS|VIDEO|IFRAME|INPUT|SELECT|TEXTAREA|BUTTON|PICTURE)$/.test(tag) || (tag === "A" && /button|btn|pill|chip|tile|game|doc/i.test(e.className || ""))) { push("", r, tag === "SVG" && r.width < 40 ? "50%" : rad); continue; }
+        var bg = cs.backgroundColor, hasBg = bg && !/rgba?\(0, 0, 0, 0\)|transparent/.test(bg), bw = parseFloat(cs.borderTopWidth) || 0;
+        if ((hasBg || (bw > 0 && cs.borderTopStyle !== "none")) && r.width >= 40 && r.height >= 24 && r.width < vw * 1.02 - 0 && !(r.width >= vw - 2 && r.height >= vh - 2) && cs.position !== "fixed")
+          push(hasBg ? "f" : "c", r, rad);
+        else if (hasBg && cs.position === "fixed" && r.height < 140) push("f", r, "0");   // pl. a fejléc sávja
+        for (var c = e.firstChild; c; c = c.nextSibling) {
+          if (c.nodeType !== 3 || !/\S/.test(c.nodeValue)) continue;
+          var rg = document.createRange(); rg.selectNodeContents(c); var rs = rg.getClientRects();
+          for (var k = 0; k < rs.length && n < MAX; k++) { var t = rs[k]; if (!vis(t)) continue; var h = Math.max(6, Math.min(t.height * .62, 40)); push("", { left: t.left, top: t.top + (t.height - h) / 2, width: t.width, height: h }, Math.min(h / 2, 8) + "px"); }
+        }
+      }
+      var box = el.querySelector(".ms");
+      if (out.length >= 4) { box.innerHTML = out.join(""); el.classList.add("meas"); }
+    }
+    var mTimer = 0;
+    function startMeasure() {
+      if (mTimer) return;
+      var go = function () { try { measure(); } catch (e) {} };
+      go(); mTimer = setInterval(function () { if (!el) { clearInterval(mTimer); mTimer = 0; return; } go(); }, 500);
+      window.addEventListener("resize", go);
     }
     function hide() {
       if (!el) return; var e = el; el = null; release(); e.classList.add("out");
@@ -96,7 +134,7 @@
         el = document.createElement("div"); el.className = "lpage"; el.setAttribute("role", "status"); el.setAttribute("aria-busy", "true");
         el.innerHTML = skel(); el.querySelector(".sr").textContent = (title || "") + " – betöltés";
         var mine = el;
-        whenBody(function () { if (el !== mine) return; document.body.appendChild(el); });
+        whenBody(function () { if (el !== mine) return; document.body.appendChild(el); if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startMeasure, { once: true }); else startMeasure(); });
       },
       step: function (t) { if (el) el.querySelector(".sr").textContent = t; },
       done: function () { var g = gen; q = q.then(function () { if (g !== gen || !el) return; hide(); }); },
