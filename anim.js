@@ -1,3 +1,27 @@
+/* Lezárt (🔒) menüpont: rákattintva megrázza a képernyőt, és felugró ablakban elmagyarázza, miért nem elérhető */
+window.__cskLocked = function (title, why) {
+  try {
+    if (document.getElementById("csk-lk")) return;
+    var rm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!rm && document.body.animate) document.body.animate([{ transform: "translateX(0)" }, { transform: "translateX(-10px)" }, { transform: "translateX(9px)" }, { transform: "translateX(-7px)" }, { transform: "translateX(5px)" }, { transform: "translateX(-2px)" }, { transform: "translateX(0)" }], { duration: 460, easing: "ease-out" });
+    if (!document.getElementById("csk-lk-css")) { var st = document.createElement("style"); st.id = "csk-lk-css"; st.textContent =
+      "#csk-lk{position:fixed;inset:0;z-index:100000;background:rgba(0,12,28,.62);display:grid;place-items:center;padding:20px;font-family:inherit}" +
+      "#csk-lk .bx{max-width:400px;background:var(--card,#003366);color:var(--ink,#fff);border:2px solid var(--track,#00305a);border-radius:18px;padding:24px 22px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.45)}" +
+      "#csk-lk .ic{font-size:2.1rem;line-height:1;margin-bottom:8px}#csk-lk h3{margin:0 0 8px;font-size:1.2rem}#csk-lk p{margin:0 0 16px;line-height:1.45;color:var(--muted,#99bbdd)}" +
+      "#csk-lk button{font:inherit;font-weight:700;cursor:pointer;border-radius:999px;padding:10px 22px;border:0;background:#ff99cc;color:#001f3d}";
+      document.head.appendChild(st); }
+    var ov = document.createElement("div"); ov.id = "csk-lk"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+    var bx = document.createElement("div"); bx.className = "bx";
+    var ic = document.createElement("div"); ic.className = "ic"; ic.textContent = "🔒";
+    var h = document.createElement("h3"); h.textContent = (title ? title + " – " : "") + "egyelőre nem elérhető";
+    var pp = document.createElement("p"); pp.textContent = why || "Ezt az oldalt még nem nyitottuk meg a csapat számára. Amint elérhető lesz, a lakat eltűnik mellőle, és rá tudsz kattintani. Ha kérdésed van, kérdezd Mátét.";
+    var b = document.createElement("button"); b.type = "button"; b.textContent = "Rendben";
+    bx.appendChild(ic); bx.appendChild(h); bx.appendChild(pp); bx.appendChild(b); ov.appendChild(bx); document.body.appendChild(ov);
+    function end() { document.removeEventListener("keydown", kd); ov.remove(); }
+    function kd(e) { if (e.key === "Escape" || e.key === "Enter") end(); }
+    document.addEventListener("keydown", kd); b.addEventListener("click", end); ov.addEventListener("click", function (e) { if (e.target === ov) end(); }); b.focus();
+  } catch (e) {}
+};
 /* Oldaltérkép: a menüt az admin "Oldaltérkép" csempéje szabja meg (config/sitemap). Gyorsítótár: localStorage csk_sitemap */
 (function () {
   var m = null; try { m = JSON.parse(localStorage.getItem("csk_sitemap") || "null"); } catch (e) {}
@@ -64,6 +88,7 @@
         var li = document.createElement("li"), an = document.createElement("a"), lk = it.menu === "locked";
         an.textContent = it.title + (lk ? " 🔒" : "");
         if (!lk) { an.setAttribute("href", it.href || ("#g-" + it.id)); if (it.href && it.href === curF) an.setAttribute("aria-current", "page"); }
+        if (lk) { an.style.cursor = "pointer"; an.addEventListener("click", function (e) { e.preventDefault(); window.__cskLocked(it.title); }); }
         li.appendChild(an); ul.appendChild(li);
       });
     }
@@ -80,7 +105,7 @@
       ".csk-sidebar svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}" +
       ".csk-sidebar a:hover,.csk-sidebar button.csk-tg:hover{background:var(--track)}" +
       ".csk-sidebar a[aria-current=page]{background:var(--accent);color:var(--on-accent,#fff)}" +
-      ".csk-sidebar a[aria-disabled=true]{opacity:.5;cursor:default;pointer-events:none}" +
+      ".csk-sidebar a[aria-disabled=true]{opacity:.5;cursor:pointer}" +
       ".csk-sidebar .csk-tg{margin-bottom:6px;color:var(--muted)}.csk-sidebar .csk-tg svg{transition:transform .22s}" +
       "html.csk-rail .csk-sidebar .csk-tg svg{transform:rotate(180deg)}" +
       ".csk-sidebar .lb{overflow:hidden;text-overflow:ellipsis;transition:opacity .15s}" +
@@ -102,8 +127,9 @@
       var href = a.getAttribute("href"), txt = a.textContent.replace(/\s*🔒\s*/, "").trim(), lock = /🔒/.test(a.textContent);
       var li = document.createElement("li"), n = document.createElement("a");
       if (href && !lock) n.href = href; else n.setAttribute("aria-disabled", "true");
+      if (lock) n.addEventListener("click", function (e) { e.preventDefault(); window.__cskLocked(txt); });
       if (a.getAttribute("aria-current")) n.setAttribute("aria-current", a.getAttribute("aria-current"));
-      n.title = txt + (lock ? " (hamarosan)" : "");
+      n.title = txt + (lock ? " (lezárva)" : "");
       n.innerHTML = svg(icon(href, txt)) + '<span class="lb">' + txt.replace(/</g, "&lt;") + (lock ? " 🔒" : "") + "</span>";
       li.appendChild(n); lis.appendChild(li);
     });
@@ -181,7 +207,7 @@
         // saját oldallal rendelkező menüpontnál az első elem maga az oldal, hogy a szülő is megnyitható legyen (ha egy almenüpont már ugyanarra az oldalra visz, nem kell)
         if (window.__cskMap && pageHref && !list.some(function (x) { return x[1].split("#")[0] === pageHref; })) list.unshift([(a.textContent || "").trim() || pageHref, pageHref]);
         list.forEach(function (it) { var l = document.createElement("a");
-          if (it[2]) { l.textContent = it[0] + " 🔒"; l.setAttribute("aria-disabled", "true"); l.title = "Hamarosan"; l.style.cssText = "opacity:.55;cursor:default"; l.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); }); box.appendChild(l); return; }
+          if (it[2]) { l.textContent = it[0] + " 🔒"; l.setAttribute("aria-disabled", "true"); l.title = "Lezárva"; l.style.cssText = "opacity:.55;cursor:pointer"; l.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); window.__cskLocked(it[0]); }); box.appendChild(l); return; }
           l.href = it[1]; l.textContent = it[0];
           var h = location.hash, onPage = location.pathname.split("/").pop() === key;
           var curKey = ""; try { curKey = key === "csapatkassza.html" ? (h === "#flotta" || h === "#iroda" ? h : "#kassza") : key === "verseny.html" ? (h === "#teli" || h === "#lengyel" ? h : "#erdely") : key === "admin.html" ? (h || "#konyveles") : (h ? h : (sessionStorage.getItem("tj_view") === "as" ? "#asszisztens" : "#elemzesek")); } catch (e) {}
