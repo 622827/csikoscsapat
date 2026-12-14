@@ -54,6 +54,7 @@ window.__cskLocked = function (title, why, ev) {
     if (p && !items.some(function (x) { return x.id === "tanacsadoknak"; })) { items.splice(items.indexOf(p), 0, { id: "tanacsadoknak", title: "Tanácsadóknak", href: "", parent: "menu", menu: "show", access: "public" }); p.parent = "tanacsadoknak"; }
     if (items.some(function (x) { return x.id === "tanacsadoknak"; }) && !items.some(function (x) { return x.id === "leadek"; })) items.push({ id: "leadek", title: "Leadek", href: "leadek.html", parent: "tanacsadoknak", menu: "show", access: "any", opened: 1 });
     if (items.some(function (x) { return x.id === "tanacsadoknak"; }) && !items.some(function (x) { return (x.href || "").split("#")[0] === "szakmai-szombat-vizsga.html"; })) items.push({ id: "szszvizsga", title: "Szakmai szombat vizsga", href: "szakmai-szombat-vizsga.html", parent: "tanacsadoknak", menu: "show", access: "public" });
+    items.forEach(function (x) { if (x.parent === "menu" && x.href === "vezetoknek.html" && items.some(function (y) { return y.parent === x.id; }) && !items.some(function (y) { return y.parent === x.id && y.href === "vezetoknek.html"; })) { items.splice(items.indexOf(x) + 1, 0, { id: x.id + "-eszk", title: "Eszközök", href: "vezetoknek.html", parent: x.id, menu: "show", access: x.access }); x.href = ""; } });   // a Vezetői eszközök csoport saját oldala aloldal lett (nincs automatikus ismétlődő sor)
     items.forEach(function (x) { if (x.id === "leadek") { if (!x.href) { x.href = "leadek.html"; x.access = "any"; } if (!x.opened) { x.opened = 1; x.menu = "show"; } } }); })(window.__cskMap.items);
   window.__cskKids = function (id) { return ((window.__cskMap && window.__cskMap.items) || []).filter(function (x) { return x.parent === id; }); };
   if (self !== top) return;
@@ -216,9 +217,7 @@ window.__cskLocked = function (title, why, ev) {
       });
       function open() {
         cur = a; a.classList.add("csk-open"); box.textContent = "";
-        var list = items.slice(), pageHref = fullH.charAt(0) === "#" ? "" : fullH;
-        // saját oldallal rendelkező menüpontnál az első elem maga az oldal, hogy a szülő is megnyitható legyen (ha egy almenüpont már ugyanarra az oldalra visz, nem kell)
-        if (window.__cskMap && pageHref && !list.some(function (x) { return x[1].split("#")[0] === pageHref; })) list.unshift([(a.textContent || "").trim() || pageHref, pageHref]);
+        var list = items.slice();   // nincs automatikus „saját oldal" sor: a szülő oldalát az Oldaltérképen aloldalként kell felvenni
         list.forEach(function (it) { var l = document.createElement("a");
           if (it[2]) { l.textContent = it[0] + " 🔒"; l.setAttribute("aria-disabled", "true"); l.title = "Lezárva"; l.style.cssText = "opacity:.55;cursor:pointer"; l.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); window.__cskLocked(it[0], null, e); }); box.appendChild(l); return; }
           l.href = it[1]; l.textContent = it[0];
