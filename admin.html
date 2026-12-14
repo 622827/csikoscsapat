@@ -2038,7 +2038,7 @@
       }).then(function (dv) {
         if (dv === "skip") { szpSkip("Kihagyva: már szerepel"); return "skip"; }
         if (dv && !dv.url) {   // a háttér nem adott fájllinket (pl. a fájl már a Drive-ban van): ne írjunk undefined mezőt a Firestore-ba
-          if (dv.dup) { vissza.push(f.name + " (már fent van a Drive-ban" + (dv.folder ? ": " + dv.folder : "") + ")"); szpSkip("Kihagyva: már fent van a Drive-ban"); return "skip"; }
+          if (dv.dup || /dup|exist|already|m[aá]r|l[eé]tezik|megvan/i.test(JSON.stringify(dv))) { vissza.push(f.name + " (már fent van a Drive-ban" + (dv.folder ? ": " + dv.folder : "") + ")"); szpSkip("Ez a fájl már fent van a Drive-ban" + (dv.folder ? " (" + dv.folder + ")" : "") + ", nem töltöttem fel újra"); return "skip"; }
           throw new Error("a Drive nem adott vissza fájllinket (a háttér válasza: " + JSON.stringify(dv).slice(0, 160) + ")");
         }
         if (dv) szpFile(idx, total, 0.88, "Mentés a listába", 0.97);
