@@ -206,7 +206,7 @@
   @media (min-width: 700px) { #sb-list { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
 </style>
 <script>try{if(self!==top)document.documentElement.classList.add("emb")}catch(e){}</script><style>html.emb,html.emb body{background:transparent!important}html.emb body::before{display:none!important}</style>
-<style>html.emb{color-scheme:normal!important}</style><script src="fb-auth.js?v=1"></script>
+<style>html.emb{color-scheme:normal!important}</style><script src="fb-auth.js?v=2"></script>
 </head>
 <body>
 <div class="ldbar" aria-hidden="true"></div>
@@ -580,8 +580,8 @@
   }
   function call(body) {
     body.perf = 1; body.pw = PW;
-    return fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) })
-      .then(function (r) { return r.json(); }).then(function (d) { if (d.error) throw new Error(d.error); return d; });
+    return window.cskIdToken().then(function (t) { body.idToken = t; return fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); }).then(function (d) { if (d.error) throw new Error(d.error); return d; }); });
   }
   $("ref").addEventListener("click", function () {
     var b = $("ref"); b.disabled = true; b.textContent = "Frissítés…";

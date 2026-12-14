@@ -264,7 +264,7 @@
   html body .pg .as-lb { flex-wrap: wrap; }
   html body .pg .as-lb input, html body .pg .as-lb select { flex: 1 1 11.5em; min-width: 0; }
 </style>
-<script src="fb-auth.js?v=1"></script>
+<script src="fb-auth.js?v=2"></script>
 </head>
 <body>
 <div class="ldbar" aria-hidden="true"></div>
@@ -605,7 +605,7 @@
   #gate button { width: 100%; margin-top: 12px; font: inherit; font-weight: 700; font-size: 1.05rem; padding: 14px; border: 0; border-radius: 12px; cursor: pointer; background: var(--accent); color: var(--on-accent); }
   #gate .gerr { color: var(--hot, #cc0066); min-height: 1.4em; margin: 10px 0 0; font-weight: 600; }
 </style>
-<div id="gate">
+<div id="gate" hidden>
   <form id="gform" autocomplete="off">
     <h1>Teljesítmény</h1>
     <p class="lead">Add meg a jelszót a belépéshez.</p>
@@ -683,7 +683,10 @@
   function sha(s) { return crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); }); }
   var PW = "", H = "de3ed7b298cfb618a5fea46905da7eeca6aefece545520f2b24fd19e86b83bb2", D = null;
   function openApp() { $("gate").hidden = true; $("app").hidden = false; start(); }
-  try { if (sessionStorage.getItem("tj_ok") === H) { PW = sessionStorage.getItem("tj_pw") || ""; openApp(); } } catch (e) {}
+  /* Belépés: a csapat Google-fiókja (a cskFire belépő ablakot mutat, ha kell). A régi jelszavas űrlap nem jelenik meg. */
+  var PERF_ID = "ca70b166b499782d23c9473fc913ab64d308ef617587ed029162825992ebf8d8";
+  try { sessionStorage.removeItem("tj_pw"); sessionStorage.removeItem("tj_ok"); } catch (e) {}
+  openApp();
   $("gform").addEventListener("submit", function (ev) {
     ev.preventDefault();
     sha($("gpw").value.trim()).then(function (h) {
@@ -704,7 +707,7 @@
   function err(t) { $("err").textContent = t || ""; }
   function start() {
     err("Betöltés…"); setTimeout(function () { asInit(); asTab(/[?&]v=as/.test(location.search) ? "as" : "perf"); }, 0); sbLoadEs();
-    sha("csk-perf|" + PW).then(function (h) { ID = h; return fetch("firebase-config.json").then(function (r) { return r.json(); }); }).then(function (cfg) {
+    Promise.resolve(PERF_ID).then(function (h) { ID = h; return fetch("firebase-config.json").then(function (r) { return r.json(); }); }).then(function (cfg) {
       CFG = cfg;
       var V = "https://www.gstatic.com/firebasejs/10.14.1/";
       return cskFire(CFG);
@@ -722,9 +725,9 @@
     }).catch(function (e) { err("Hiba: " + e.message); });
   }
   function call(body) {
-    body.perf = 1; body.pw = PW;
-    return fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) })
-      .then(function (r) { return r.json(); }).then(function (d) { if (d.error) throw new Error(d.error); return d; });
+    body.perf = 1;
+    return window.cskIdToken().then(function (t) { body.idToken = t; return fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); }).then(function (d) { if (d.error) throw new Error(d.error); return d; }); });
   }
   $("ref").addEventListener("click", function () {
     var b = $("ref"); b.disabled = true; b.textContent = "Frissítés…";
