@@ -1,35 +1,38 @@
 /* Lezárt (🔒) menüpont: rákattintva megrázza a képernyőt, és felugró ablakban elmagyarázza, miért nem elérhető */
 window.__cskLocked = function (title, why, ev) {
   try {
-    if (document.getElementById("csk-lk")) return;
-    var rm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var old = document.getElementById("csk-lk"); if (old && old._end) old._end();
+    var rm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, root = document.documentElement;
     if (!rm && document.body.animate) document.body.animate([{ transform: "translateX(0)" }, { transform: "translateX(-10px)" }, { transform: "translateX(9px)" }, { transform: "translateX(-7px)" }, { transform: "translateX(5px)" }, { transform: "translateX(-2px)" }, { transform: "translateX(0)" }], { duration: 460, easing: "ease-out" });
     if (!document.getElementById("csk-lk-css")) { var st = document.createElement("style"); st.id = "csk-lk-css"; st.textContent =
-      "#csk-lk{position:fixed;inset:0;z-index:100000;background:rgba(0,12,28,.45);font-family:inherit}" +
-      "#csk-lk .bx{position:absolute;box-sizing:border-box;width:min(380px,calc(100vw - 24px));background:var(--card,#003366);color:var(--ink,#fff);border:2px solid var(--track,#00305a);border-radius:18px;padding:24px 22px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.45)}" +
-      "#csk-lk .ic{font-size:2.1rem;line-height:1;margin-bottom:8px}#csk-lk h3{margin:0 0 8px;font-size:1.2rem}#csk-lk p{margin:0 0 16px;line-height:1.45;color:var(--muted,#99bbdd)}" +
-      "#csk-lk button{font:inherit;font-weight:700;cursor:pointer;border-radius:999px;padding:10px 22px;border:0;background:#ff99cc;color:#001f3d}";
+      "#csk-lk{position:fixed;z-index:100000;box-sizing:border-box;width:min(340px,calc(100vw - 24px));background:var(--card,#003366);color:var(--ink,#fff);border:2px solid var(--accent,#ff99cc);border-radius:16px;padding:16px 18px 14px;box-shadow:0 14px 40px rgba(0,0,0,.4);font-family:inherit}" +
+      "#csk-lk .ar{position:absolute;width:14px;height:14px;background:var(--card,#003366);border:2px solid var(--accent,#ff99cc);transform:rotate(45deg)}" +
+      "#csk-lk.r .ar{left:-9px;border-right:0;border-top:0}#csk-lk.b .ar{top:-9px;border-left:0;border-bottom:0}" +
+      "#csk-lk h3{margin:0 0 6px;font-size:1.05rem}#csk-lk p{margin:0 0 12px;font-size:.92rem;line-height:1.45;color:var(--muted,#99bbdd)}" +
+      "#csk-lk button{font:inherit;font-weight:700;font-size:.9rem;cursor:pointer;border-radius:999px;padding:7px 18px;border:0;background:#ff99cc;color:#001f3d}";
       document.head.appendChild(st); }
-    var ov = document.createElement("div"); ov.id = "csk-lk"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
-    var bx = document.createElement("div"); bx.className = "bx";
-    var ic = document.createElement("div"); ic.className = "ic"; ic.textContent = "🔒";
-    var h = document.createElement("h3"); h.textContent = (title ? title + " – " : "") + "egyelőre nem elérhető";
-    var pp = document.createElement("p"); pp.textContent = why || "Ezt az oldalt még nem nyitottuk meg a csapat számára. Amint elérhető lesz, a lakat eltűnik mellőle, és rá tudsz kattintani. Ha kérdésed van, kérdezd Mátét.";
-    var b = document.createElement("button"); b.type = "button"; b.textContent = "Rendben";
-    bx.appendChild(ic); bx.appendChild(h); bx.appendChild(pp); bx.appendChild(b); ov.appendChild(bx); document.body.appendChild(ov);
-    // a kattintás helyénél jelenik meg: a menüpont mellett (oldalsó menünél jobbra, felső menünél alatta), onnan "nő ki"
+    var bx = document.createElement("div"); bx.id = "csk-lk"; bx.setAttribute("role", "dialog");
+    bx.innerHTML = '<span class="ar"></span><h3></h3><p></p><button type="button">Rendben</button>';
+    bx.querySelector("h3").textContent = "🔒 " + (title ? title + " – " : "") + "egyelőre nem elérhető";
+    bx.querySelector("p").textContent = why || "Ezt az oldalt még nem nyitottuk meg a csapat számára. Amint elérhető lesz, a lakat eltűnik mellőle, és rá tudsz kattintani. Ha kérdésed van, kérdezd Mátét.";
+    document.body.appendChild(bx);
+    // a menü addig marad kinyitva, amíg a felhő látszik
+    root.classList.add("csk-lkon");
     var el = ev && (ev.currentTarget || ev.target), rc = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
-    var cx = ev && ev.clientX ? ev.clientX : (rc ? rc.left + rc.width / 2 : innerWidth / 2), cy = ev && ev.clientY ? ev.clientY : (rc ? rc.top + rc.height / 2 : innerHeight / 2);
-    var bw = bx.offsetWidth, bh = bx.offsetHeight, M = 12, x, y;
-    if (rc && rc.right + 14 + bw + M <= innerWidth && rc.left < innerWidth / 2) { x = rc.right + 14; y = rc.top + rc.height / 2 - bh / 2; }
-    else if (rc) { x = rc.left + rc.width / 2 - bw / 2; y = rc.bottom + 10; }
-    else { x = cx - bw / 2; y = cy - bh / 2; }
-    x = Math.max(M, Math.min(x, innerWidth - bw - M)); y = Math.max(M, Math.min(y, innerHeight - bh - M));
-    bx.style.left = x + "px"; bx.style.top = y + "px"; bx.style.transformOrigin = Math.round(cx - x) + "px " + Math.round(cy - y) + "px";
-    if (!rm && bx.animate) bx.animate([{ transform: "scale(.15)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 260, easing: "cubic-bezier(.2,.9,.3,1.2)" });
-    function end() { document.removeEventListener("keydown", kd); ov.remove(); }
+    var cx = rc ? rc.left + rc.width / 2 : innerWidth / 2, cy = rc ? rc.top + rc.height / 2 : innerHeight / 2;
+    var bw = bx.offsetWidth, bh = bx.offsetHeight, M = 12, x, y, ar = bx.querySelector(".ar"), ox, oy;
+    if (rc && rc.right + 16 + bw + M <= innerWidth && rc.left < innerWidth / 2) {   // oldalsó menü: a felhő jobbra, a nyíl a gombra mutat
+      bx.classList.add("r"); x = rc.right + 16; y = Math.max(M, Math.min(cy - bh / 2, innerHeight - bh - M)); ar.style.top = Math.max(10, Math.min(bh - 24, cy - y - 7)) + "px"; ox = -8; oy = cy - y;
+    } else {   // felső menü: a felhő alatta, a nyíl felfelé mutat
+      bx.classList.add("b"); x = Math.max(M, Math.min(cx - bw / 2, innerWidth - bw - M)); y = (rc ? rc.bottom : cy) + 14; ar.style.left = Math.max(12, Math.min(bw - 26, cx - x - 7)) + "px"; ox = cx - x; oy = -8;
+    }
+    bx.style.left = x + "px"; bx.style.top = y + "px"; bx.style.transformOrigin = Math.round(ox) + "px " + Math.round(oy) + "px";
+    if (!rm && bx.animate) bx.animate([{ transform: "scale(.2)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 240, easing: "cubic-bezier(.2,.9,.3,1.2)" });
+    function end() { document.removeEventListener("keydown", kd); document.removeEventListener("pointerdown", pd, true); window.removeEventListener("resize", end); bx._end = null; bx.remove(); root.classList.remove("csk-lkon"); var sd = document.querySelector(".csk-sidebar"); if (sd && !sd.matches(":hover")) sd.classList.remove("csk-peek"); }
     function kd(e) { if (e.key === "Escape" || e.key === "Enter") end(); }
-    document.addEventListener("keydown", kd); b.addEventListener("click", end); ov.addEventListener("click", function (e) { if (e.target === ov) end(); }); b.focus();
+    function pd(e) { if (!bx.contains(e.target)) end(); }   // a felhőn kívüli kattintás bezárja (a kattintás tovább megy, tehát a menü működik)
+    bx._end = end; document.addEventListener("keydown", kd); document.addEventListener("pointerdown", pd, true); window.addEventListener("resize", end);
+    bx.querySelector("button").addEventListener("click", end); bx.querySelector("button").focus({ preventScroll: true });
   } catch (e) {}
 };
 /* Oldaltérkép: a menüt az admin "Oldaltérkép" csempéje szabja meg (config/sitemap). Gyorsítótár: localStorage csk_sitemap */
@@ -167,7 +170,7 @@ window.__cskLocked = function (title, why, ev) {
     mb.innerHTML = svg('<path d="M4 7h16M4 12h16M4 17h16"/>'); host.insertBefore(mb, host.firstChild);
     var pt = 0;
     side.addEventListener("mouseenter", function () { clearTimeout(pt); side.classList.add("csk-peek"); });
-    side.addEventListener("mouseleave", function (e) { clearTimeout(pt); if (e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(".csk-sub")) return; side.classList.remove("csk-peek"); });
+    side.addEventListener("mouseleave", function (e) { clearTimeout(pt); if (document.documentElement.classList.contains("csk-lkon")) return; if (e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(".csk-sub")) return; side.classList.remove("csk-peek"); });
     root.classList.add("csk-side", "csk-rail");
     function closeM() { root.classList.remove("csk-mopen"); }
     mb.addEventListener("click", function () { root.classList.toggle("csk-mopen"); });
