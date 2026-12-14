@@ -723,12 +723,14 @@
   function loading(on) { document.body.classList.toggle("loading", !!on); }
 
   // Admin Google-fiókkal belépve nem kell jelszó: a háttér a Google azonosítót ellenőrzi (glogin). Kilépés után (vagy sikertelenül) marad a jelszókérő.
-  var GLAST = 0;
+  var GLAST = 0, GBUSY = false;
   function gLogin() {
     try { if (sessionStorage.getItem("csk_gout")) return Promise.resolve(false); } catch (e) {}
-    var c = window.CSK; if (!c || !c.ready || !KAPI) return Promise.resolve(false);
-    return Promise.resolve(c.ready).then(function () {
-      if (!(c.isAdmin && c.auth && c.auth.currentUser)) return false;
+    if (!KAPI) return Promise.resolve(false);
+    // az auth.js modul az oldal szkriptje után indul: megvárjuk, amíg a window.CSK létrejön (legfeljebb ~8 mp)
+    var csk = new Promise(function (res) { var n = 0; (function w() { if (window.CSK && window.CSK.ready) res(window.CSK); else if (++n > 66) res(null); else setTimeout(w, 120); })(); });
+    return csk.then(function (c) { if (!c) return false; return Promise.resolve(c.ready).then(function () { return c; }); }).then(function (c) {
+      if (!c || !(c.isAdmin && c.auth && c.auth.currentUser)) return false;
       return c.auth.currentUser.getIdToken().then(function (t) {
         return call({ action: "glogin", idToken: t }).then(function (d) {
           if (d && d.ok && d.token) { setTok(d.token); szSetKey("", d.szkey); return true; }
@@ -738,9 +740,10 @@
     }).catch(function () { return false; });
   }
   function showLock(msg) {
+    if (GBUSY) return;   // az automatikus belépés még fut: addig nem villantjuk fel a jelszókérőt
     if (Date.now() - GLAST > 20000) {   // 20 másodpercenként egyszer próbál automatikusan belépni (hurok ellen)
-      GLAST = Date.now();
-      gLogin().then(function (ok) { if (ok) load(); else showLock0(msg); });
+      GLAST = Date.now(); GBUSY = true;
+      gLogin().then(function (ok) { GBUSY = false; if (ok) load(); else showLock0(msg); });
       return;
     }
     showLock0(msg);
