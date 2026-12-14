@@ -656,3 +656,9 @@ window.__cskLocked = function (title, why, ev) {
   if (/iphone|ipad|ipod/i.test(navigator.userAgent)) window.addEventListener("load", function () { setTimeout(offer, 2500); });
   window.addEventListener("appinstalled", function () { ls.s("csk_pwa_no", String(Date.now() + 3650 * 864e5)); var d = document.getElementById("csk-pwa"); if (d) d.remove(); });
 })();
+
+/* Telefonos értesítések (csengő gomb a menüsorban, csak belépett csapattagoknak) – lásd ertesites.js */
+(function () {
+  if (self !== top || document.querySelector('script[src^="ertesites.js"]')) return;
+  var s = document.createElement("script"); s.src = "ertesites.js?v=1"; s.defer = true; document.head.appendChild(s);
+})();

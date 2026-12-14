@@ -453,7 +453,7 @@
     if (open.length) return say("r-m", "Előbb fejezd be és mentsd a javítást: " + open.map(function (x) { return x.name; }).join(", "), "err");
     if (!confirm("Közzéteszed az eredményeket? Mindenki látja a sajátját, a sikeresek nevét pedig mindenki.")) return;
     Fs.updateDoc(metaRef, { published: true, publishedAt: Fs.serverTimestamp(), sikeresek: rs.filter(function (x) { return x.passed; }).map(function (x) { return x.name; }) })
-      .then(function () { say("r-m", "Közzétéve.", "ok"); }).catch(function (e) { say("r-m", err(e), "err"); });
+      .then(function () { say("r-m", "Közzétéve.", "ok"); if (window.cskPush) window.cskPush("vizsga", { v: VID, cimzettek: rs.map(function (x) { return x.k; }).filter(Boolean) }); }).catch(function (e) { say("r-m", err(e), "err"); });
   };
   $("r-unpub").onclick = function () { if (confirm("Visszavonod a közzétételt?")) Fs.updateDoc(metaRef, { published: false }).catch(function (e) { say("r-m", err(e), "err"); }); };
   $("r-csv").onclick = function () {

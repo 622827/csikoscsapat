@@ -27,3 +27,9 @@
         && request.resource.data.mit is string && request.resource.data.mit.size() <= 300
         && request.resource.data.r is string && request.resource.data.r.size() <= 2000;
     }
+
+    // Telefonos értesítések (ertesites.js): mindenki csak a saját eszköz-azonosítóit és beállításait írja/olvassa; a küldést az Apps Script végzi (OAuth).
+    match /push/{e} {
+      allow read, write: if request.auth != null && request.auth.token.email != null && csk_email() == e && csk_member();
+      allow read: if csk_admin();
+    }

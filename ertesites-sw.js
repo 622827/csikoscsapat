@@ -1,0 +1,19 @@
+/* Telefonos értesítések – a szolgáltatás (sw.js) része. A Firebase Cloud Messaging adatüzenetét jeleníti meg,
+   koppintásra megnyitja a hozzá tartozó oldalt (ha már nyitva van, oda vált). */
+self.addEventListener("push", function (e) {
+  var d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { data: { title: "Csikós csapat", body: e.data ? e.data.text() : "" } }; }
+  var m = d.data || d.notification || d || {};
+  var title = m.title || "Csikós csapat";
+  e.waitUntil(self.registration.showNotification(title, {
+    body: m.body || "", icon: "ikon/app-192.png", badge: "ikon/app-192.png", tag: m.tag || undefined, renotify: !!m.tag,
+    data: { link: m.link || "index.html" }, lang: "hu"
+  }));
+});
+self.addEventListener("notificationclick", function (e) {
+  e.notification.close();
+  var link = new URL((e.notification.data && e.notification.data.link) || "index.html", self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (cs) {
+    for (var i = 0; i < cs.length; i++) { if (cs[i].url.split("#")[0] === link.split("#")[0] && "focus" in cs[i]) return cs[i].focus(); }
+    return self.clients.openWindow(link);
+  }));
+});

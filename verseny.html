@@ -527,6 +527,8 @@
 
     var prizeCount = 0;
     rows.forEach(function (r) { if (r.qualified && prizeCount < WINNERS) { r.prize = true; prizeCount++; } });
+    /* Telefonos értesítés „megelőztek” – a rangsort a háttér hasonlítja az előzőhöz (csak a végleges, kétszer egyezően jelentett sorrend számít) */
+    try { clearTimeout(window.__vsT); var vsOrd = rows.map(function (r) { return r.p.name; }); window.__vsT = setTimeout(function () { var c = window.CSK; if (window.cskPush && c && c.user) window.cskPush("verseny", { kod: "erdely", sor: vsOrd }); }, 12000); } catch (e) {}
 
     var curMonth = MONTHS[MONTHS.length - 1];
     for (var ci = 0; ci < MONTHS.length; ci++) {
@@ -863,6 +865,6 @@
     chip:function(c){return "<span>"+c+"</span>"}});
 })();
 </script>
-<script src="anim.js?v=70" defer></script>
+<script src="anim.js?v=71" defer></script>
 </body>
 </html>
