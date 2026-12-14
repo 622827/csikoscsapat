@@ -2024,6 +2024,10 @@
         return szDrive(f, szolg, ho);
       }).then(function (dv) {
         if (dv === "skip") { szpSkip("Kihagyva: már szerepel"); return "skip"; }
+        if (dv && !dv.url) {   // a háttér nem adott fájllinket (pl. a fájl már a Drive-ban van): ne írjunk undefined mezőt a Firestore-ba
+          if (dv.dup) { vissza.push(f.name + " (már fent van a Drive-ban" + (dv.folder ? ": " + dv.folder : "") + ")"); szpSkip("Kihagyva: már fent van a Drive-ban"); return "skip"; }
+          throw new Error("a Drive nem adott vissza fájllinket");
+        }
         if (dv) szpFile(idx, total, 0.88, "Mentés a listába", 0.97);
         if (dv) { var pa = kiv ? null : szFlottaOsszeg(ftx, szolg), base0 = { name: f.name, size: f.size, type: f.type || "", szolg: kiv ? szolg + " – " + bank : szolg, ho: ho, n: 0, drive: dv.url, folder: dv.folder || "", up: new Date().toISOString(), st: "uj" }; if (pa) { base0.amt = pa.a; base0.amtE = pa.e; base0.amtK = pa.k; base0.inv = pa.inv; }
         return F.setDoc(F.doc(szCol("sz_files")), base0).then(function () { return pa ? szBf(pa, f, ho) : null; }).then(function () {
