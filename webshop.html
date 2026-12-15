@@ -86,6 +86,21 @@
   #csk-gate > * { position: relative; z-index: 1; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body::before, :root:not([data-theme="light"]) #csk-gate::before { opacity: .09; } }
   :root[data-theme="dark"] body::before, :root[data-theme="dark"] #csk-gate::before { opacity: .09; }
+  /* Gépen két oszlop: balra a megrendelő, a megjegyzés és a küldés (görgetéskor a helyén marad), jobbra a termékek – így kevesebbet kell görgetni */
+  .side { display: flex; flex-direction: column; gap: 18px; }
+  @media (min-width: 960px) {
+    main { max-width: 1180px; padding-top: 32px; }
+    form { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(0, 1.7fr); grid-template-rows: auto 1fr; gap: 18px 22px; align-items: start; }
+    .tile .ph { aspect-ratio: 4 / 3; overflow: hidden; }
+    .c-who { grid-column: 1; grid-row: 1; }
+    .side { grid-column: 1; grid-row: 2; position: sticky; top: 16px; }
+    .c-what { grid-column: 2; grid-row: 1 / span 2; }
+    .side textarea { min-height: 72px; }
+    .njp { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; }
+    .njp h3 { grid-column: 1 / -1; }
+    .njp label.f { margin-top: 8px; }
+    .opt + .opt { margin-top: 12px; }
+  }
 @media print { body::before { display: none; } }
 </style>
 <script>try{if(self!==top)document.documentElement.classList.add("emb")}catch(e){}</script><style>.emb .topnav,.emb .ldbar{display:none!important}.emb body::before{display:none!important}</style>
@@ -107,14 +122,14 @@
   <h1>Webshop</h1>
   <p class="lead">Töltsd ki a rendelést.</p>
   <form id="f" novalidate>
-    <div class="card">
+    <div class="card c-who">
       <h2>Megrendelő</h2>
       <label class="f">Név<input type="text" id="m-nev" autocomplete="off"></label>
       <label class="f">Telefonszám<input type="tel" id="m-tel" autocomplete="off" placeholder="+36 30 123 4567"></label>
       <label class="f">E-mail cím<input type="email" id="m-mail" autocomplete="off"></label>
     </div>
 
-    <div class="card">
+    <div class="card c-what">
       <h2>Mit rendelsz?</h2>
       <p class="small" style="margin:0 0 12px">A névjegykártyát és a kulcstartót egyszerre, de külön munkatársnak is lehet rendelni, ezért a munkatárs (MT) nevét termékenként kell megadni.</p>
       <div class="tiles">
@@ -145,6 +160,7 @@
       </div>
     </div>
 
+    <div class="side">
     <div class="card">
       <label class="f">Megjegyzés<textarea id="megj"></textarea></label>
     </div>
@@ -153,6 +169,7 @@
     <p class="err" id="err" role="alert"></p>
     <button class="primary" type="submit" id="send">Rendelés elküldése</button>
     <p class="small" id="ok" role="status"></p>
+    </div>
   </form>
 </main>
 
