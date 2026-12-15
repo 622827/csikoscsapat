@@ -121,6 +121,7 @@
             var cl = e.cloneNode(true); cl.removeAttribute("id"); cl.querySelectorAll("[id]").forEach(function (x) { x.removeAttribute("id"); });
             cl.querySelectorAll("text,tspan,title,desc").forEach(function (x) { x.textContent = ""; }); cl.removeAttribute("aria-label");   // a vázba nem kerül szöveg
             cl.setAttribute("width", "100%"); cl.setAttribute("height", "100%"); cl.removeAttribute("style"); cl.setAttribute("class", "msvg");
+            if (cl.outerHTML.length > 2500) { push("", r, "14px"); drew++; continue; }   // bonyolult rajz (pl. kabala soronként): egyszerű blokk, különben a tárolt váz túl nagy lenne, és nem mentődne el
             if (n++ <= MAX) out.push('<div style="position:absolute;left:' + Math.round(r0.left + ox) + 'px;top:' + Math.round(r0.top + oy) + 'px;width:' + Math.round(r0.width) + 'px;height:' + Math.round(r0.height) + 'px">' + cl.outerHTML + '</div>');
             drew++; continue;
           }
@@ -152,7 +153,7 @@
       try {
         if (!key || scrollY > 4 || document.visibilityState !== "visible" || de.classList.contains("csk-tolt")) return;
         var out = snap(); if (out.length < 6) return;
-        var html = out.join(""); if (html.length > 90000) return;
+        var html = out.join(""); if (html.length > 160000) return;
         localStorage.setItem("csk_sk:" + key, JSON.stringify({ w: innerWidth, h: innerHeight, t: Date.now(), html: html }));
         var idx = JSON.parse(localStorage.getItem("csk_sk_idx") || "[]").filter(function (k) { return k !== key; }); idx.push(key);
         while (idx.length > 30) { try { localStorage.removeItem("csk_sk:" + idx.shift()); } catch (e) {} }
