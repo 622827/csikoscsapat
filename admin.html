@@ -187,6 +187,7 @@
   .ep-sum { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0 12px; } .ep-sum span { background: var(--track); border-radius: 999px; padding: 6px 14px; font-size: .9rem; } .ep-sum b { font-weight: 800; }
   @media (max-width: 640px) { .ep-t thead { display: none; } .ep-t, .ep-t tbody, .ep-t tr, .ep-t td { display: block; } .ep-t tr { border: 1px solid var(--track); border-radius: 14px; padding: 8px; margin-bottom: 10px; position: relative; } .ep-t td.x { position: absolute; right: 6px; top: 6px; width: auto; } }
   .bf-g { border: 1px solid var(--track); border-radius: 14px; margin: 0 0 12px; padding: 0 14px 12px; } .bf-g > summary { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; padding: 12px 0; cursor: pointer; list-style: none; } .bf-g > summary b { font-size: 1.05rem; flex: 1 1 auto; } .bf-g > summary span { color: var(--muted); font-size: .92rem; } .bf-g > summary span.net { color: var(--ok, #1f9d55); font-weight: 700; }
+  .bf-sp { border: 1px dashed var(--accent, #ff99cc); border-radius: 14px; padding: 12px 14px; margin: 6px 0 12px; } .bf-sp h3 { margin: 0 0 8px; font-size: 1rem; } .bf-sp .f { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; } .bf-sp label { display: grid; gap: 4px; font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; } .bf-sp input { font: inherit; padding: 9px 10px; border: 1px solid var(--track); border-radius: 10px; background: var(--bg); color: var(--ink); text-transform: none; letter-spacing: 0; } .bf-sp input.n { text-align: right; } .bf-sp .w { color: var(--muted); font-size: .88rem; margin: 6px 0 0; }
   .bf-k > summary { cursor: pointer; padding: 9px 10px; border: 1px solid var(--track); border-radius: 10px; font-size: .92rem; list-style: none; min-width: 110px; } .bf-kl { display: grid; gap: 4px; padding: 8px 4px; } .bf-kl button { font: inherit; font-size: .85rem; border: 0; background: var(--track); color: var(--ink); border-radius: 999px; padding: 5px 12px; cursor: pointer; justify-self: start; }
   .ep-t select { font: inherit; padding: 9px 8px; border: 1px solid var(--track); border-radius: 10px; background: var(--bg); color: var(--ink); } .ep-t th.r, .ep-t td.r { text-align: right; } .ep-t.bf-s td { padding: 7px 8px; border-bottom: 1px solid var(--track); } .ep-t.bf-s tr.tot td { font-weight: 800; border-top: 2px solid var(--muted); }
   .vg-tabs button.on { background: var(--accent, #ff99cc); color: var(--on-accent, #001f3d); }
@@ -2361,6 +2362,15 @@
     var rows = ord.map(function (k) { var c = pc[k] || 0, y = py[k] || 0; return { nev: k, inv: by[k], sh: inv ? by[k] / inv : 0, cost: c, yld: y, net: y - c, val: by[k] + y - c }; });
     return { rows: rows, inv: inv, cost: cost, yld: yld, net: yld - cost, val: inv + yld - cost };
   }
+  // Egy végösszeg leosztása a befizetések aránya szerint (csak akinek pozitív a befizetett egyenlege), egész forintra; a kerekítési maradék a legnagyobb befizetőhöz kerül, így a részek összege pontosan a végösszeg
+  function bfSplit(tet, total) {
+    var by = {}, ord = [];
+    tet.forEach(function (t) { if (t.tip !== "Befizetés") return; var k = (t.nev || "").trim(); if (!k) return; if (!by.hasOwnProperty(k)) { by[k] = 0; ord.push(k); } by[k] += num(t.osszeg); });
+    ord = ord.filter(function (k) { return by[k] > 0; }); var sum = 0; ord.forEach(function (k) { sum += by[k]; });
+    total = Math.round(num(total)); var out = ord.map(function (k) { return { nev: k, inv: by[k], sh: sum ? by[k] / sum : 0, v: sum ? Math.round(total * by[k] / sum) : 0 }; });
+    if (out.length) { var d = total; out.forEach(function (r) { d -= r.v; }); var big = out.reduce(function (a, b) { return b.inv > a.inv ? b : a; }); big.v += d; }
+    return { rows: out, sum: sum };
+  }
   function bfRender() {
     var box = $("vg-ertekpapir"); box.textContent = "";
     var sub = bfMk("div", "vg-tabs"); sub.setAttribute("aria-label", "Befektetés kezelő modulok"); var sb = bfMk("button", "on", "Értékpapír"); sb.type = "button"; sub.appendChild(sb); box.appendChild(sub);   // a további modulok ide kerülnek
@@ -2401,10 +2411,46 @@
           var tx = bfMk("td", "x"), b = bfMk("button", "", "×"); b.type = "button"; b.setAttribute("aria-label", "Tétel törlése"); b.addEventListener("click", function () { g.tetelek.splice(g.tetelek.indexOf(t), 1); mark(); draw(gi); }); tx.appendChild(b); tr.appendChild(tx); bd.appendChild(tr);
         }
         g.tetelek.forEach(addRow);
-        var bar = bfMk("div", "ep-bar"), ad = bfMk("button", "s", "+ Új tétel"), rm = bfMk("button", "s", "Csoport törlése"); ad.type = rm.type = "button";
+        var bar = bfMk("div", "ep-bar"), ad = bfMk("button", "s", "+ Új tétel"), so = bfMk("button", "s", "Hozam/költség leosztása"), rm = bfMk("button", "s", "Csoport törlése"); ad.type = so.type = rm.type = "button";
+        so.title = "Beírod a teljes hozamot és költséget, és a befizetések aránya szerint személyenkénti tételeket hoz létre";
+        var sp = bfMk("div", "bf-sp"); sp.hidden = true;
+        so.addEventListener("click", function () { sp.hidden = !sp.hidden; if (!sp.hidden) spDraw(); });
+        function spDraw() {
+          sp.textContent = ""; sp.appendChild(bfMk("h3", "", "Hozam és költség leosztása a befizetések aránya szerint"));
+          var f = bfMk("div", "f"), v = {};
+          function fld(key, lbl, type, ph, val, cls) { var l = bfMk("label", "", lbl), i = bfMk("input", cls || ""); i.type = type; i.placeholder = ph || ""; if (cls === "n") i.inputMode = "decimal"; i.value = val || ""; v[key] = i; i.addEventListener("input", prev); l.appendChild(i); f.appendChild(l); }
+          var td = new Date(), iso = td.getFullYear() + "-" + String(td.getMonth() + 1).padStart(2, "0") + "-" + String(td.getDate()).padStart(2, "0");
+          fld("h", "Hozam összesen (Ft)", "text", "pl. 120 000", "", "n"); fld("hm", "Hozam megjegyzése", "text", "pl. Árfolyamnyereség", "Árfolyamnyereség");
+          fld("k", "Költség összesen (Ft)", "text", "pl. 12 000", "", "n"); fld("km", "Költség megjegyzése", "text", "pl. Transzfer ktsg.", "Transzfer ktsg.");
+          fld("d", "Dátum", "date", "", iso);
+          sp.appendChild(f);
+          var pv = bfMk("div"); sp.appendChild(pv);
+          var b2 = bfMk("div", "ep-bar"), ok = bfMk("button", "", "Tételek hozzáadása"), no = bfMk("button", "s", "Mégse"); ok.type = no.type = "button"; b2.appendChild(ok); b2.appendChild(no); sp.appendChild(b2);
+          no.addEventListener("click", function () { sp.hidden = true; });
+          function calc() { return { h: bfSplit(g.tetelek, v.h.value), k: bfSplit(g.tetelek, v.k.value), H: Math.round(num(v.h.value)), K: Math.round(num(v.k.value)) }; }
+          function prev() {
+            var c = calc(); pv.textContent = "";
+            if (!c.h.rows.length) { pv.appendChild(bfMk("p", "w", "Nincs pozitív befizetés névvel – előbb vegyél fel befizetést.")); ok.disabled = true; return; }
+            var t = bfMk("table", "ep-t bf-s"), th = bfMk("thead"), hr = bfMk("tr"); ["Személy", "Befizetett", "Arány", "Hozamrész", "Költségrész", "Nettó"].forEach(function (x, i) { hr.appendChild(bfMk("th", i ? "r" : "", x)); }); th.appendChild(hr); t.appendChild(th);
+            var bd = bfMk("tbody"); c.h.rows.forEach(function (r, i) { var kv = c.k.rows[i].v, tr = bfMk("tr"); [r.nev, ft(r.inv), (r.sh * 100).toFixed(1).replace(".", ",") + " %", ft(r.v), ft(kv), (r.v - kv >= 0 ? "+" : "") + ft(r.v - kv)].forEach(function (x, j) { tr.appendChild(bfMk("td", j ? "r" : "", x)); }); bd.appendChild(tr); });
+            var tt = bfMk("tr", "tot"); ["Összesen", ft(c.h.sum), "100 %", ft(c.H), ft(c.K), (c.H - c.K >= 0 ? "+" : "") + ft(c.H - c.K)].forEach(function (x, j) { tt.appendChild(bfMk("td", j ? "r" : "", x)); }); bd.appendChild(tt); t.appendChild(bd); pv.appendChild(t);
+            var n = (c.H ? c.h.rows.filter(function (r) { return r.v; }).length : 0) + (c.K ? c.k.rows.filter(function (r) { return r.v; }).length : 0);
+            pv.appendChild(bfMk("p", "w", "Az arány a mostani befizetett összegek alapján számol (a korábbi hozam nem számít bele). A kerekítési maradék a legnagyobb befizetőhöz kerül."));
+            ok.disabled = !n; ok.textContent = n ? "Tételek hozzáadása (" + n + " sor)" : "Tételek hozzáadása";
+          }
+          ok.addEventListener("click", function () {
+            var c = calc(), d = v.d.value || iso, add = [];
+            c.h.rows.forEach(function (r) { if (c.H && r.v) add.push({ tip: "Hozam", nev: r.nev, osszeg: r.v, datum: d, megj: v.hm.value.trim(), kikre: [] }); });
+            c.k.rows.forEach(function (r) { if (c.K && r.v) add.push({ tip: "Költség", nev: r.nev, osszeg: r.v, datum: d, megj: v.km.value.trim(), kikre: [] }); });
+            if (!add.length) return;
+            if (!confirm(add.length + " új tétel kerül a(z) „" + g.nev + "” csoportba (hozam: " + ft(c.H) + ", költség: " + ft(c.K) + "). Mehet?")) return;
+            add.forEach(function (x) { g.tetelek.push(x); }); mark(); draw(gi);
+          });
+          prev(); v.h.focus();
+        }
         ad.addEventListener("click", function () { g.tetelek.push({ tip: "Befizetés", nev: "", osszeg: "", datum: "", megj: "" }); mark(); draw(gi); });
         rm.addEventListener("click", function () { if (confirm("Törlöd a(z) „" + g.nev + "” csoportot az összes tételével?")) { BG.splice(gi, 1); mark(); draw(); } });
-        bar.appendChild(ad); bar.appendChild(rm); det.appendChild(bar);
+        bar.appendChild(ad); bar.appendChild(so); bar.appendChild(rm); det.appendChild(bar); det.appendChild(sp);
         var res = bfMk("div", "bf-res"); det.appendChild(res);
         function upd() {
           var c = bfCalc(g.tetelek); res.textContent = "";
