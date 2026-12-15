@@ -2363,9 +2363,11 @@
     return { rows: rows, inv: inv, cost: cost, yld: yld, net: yld - cost, val: inv + yld - cost };
   }
   // Egy végösszeg leosztása a befizetések aránya szerint (csak akinek pozitív a befizetett egyenlege), egész forintra; a kerekítési maradék a legnagyobb befizetőhöz kerül, így a részek összege pontosan a végösszeg
-  function bfSplit(tet, total) {
+  // re = true: újrabefektetett hozam – az alap mindenkinél a befizetés + a saját eddigi nettó hozama (hozam − költség), vagyis a jelenlegi értéke
+  function bfSplit(tet, total, re) {
     var by = {}, ord = [];
-    tet.forEach(function (t) { if (t.tip !== "Befizetés") return; var k = (t.nev || "").trim(); if (!k) return; if (!by.hasOwnProperty(k)) { by[k] = 0; ord.push(k); } by[k] += num(t.osszeg); });
+    if (re) bfCalc(tet).rows.forEach(function (r) { if (r.nev !== "(nincs megadva)") { by[r.nev] = r.val; ord.push(r.nev); } });
+    else tet.forEach(function (t) { if (t.tip !== "Befizetés") return; var k = (t.nev || "").trim(); if (!k) return; if (!by.hasOwnProperty(k)) { by[k] = 0; ord.push(k); } by[k] += num(t.osszeg); });
     ord = ord.filter(function (k) { return by[k] > 0; }); var sum = 0; ord.forEach(function (k) { sum += by[k]; });
     total = Math.round(num(total)); var out = ord.map(function (k) { return { nev: k, inv: by[k], sh: sum ? by[k] / sum : 0, v: sum ? Math.round(total * by[k] / sum) : 0 }; });
     if (out.length) { var d = total; out.forEach(function (r) { d -= r.v; }); var big = out.reduce(function (a, b) { return b.inv > a.inv ? b : a; }); big.v += d; }
@@ -2424,18 +2426,20 @@
           fld("k", "Költség összesen (Ft)", "text", "pl. 12 000", "", "n"); fld("km", "Költség megjegyzése", "text", "pl. Transzfer ktsg.", "Transzfer ktsg.");
           fld("d", "Dátum", "date", "", iso);
           sp.appendChild(f);
+          var rl = bfMk("label"), rc = bfMk("input"); rc.type = "checkbox"; rl.style.cssText = "display:flex;gap:8px;align-items:center;margin:10px 0 0;text-transform:none;letter-spacing:0;font-size:.95rem;color:var(--ink);cursor:pointer";
+          rl.appendChild(rc); rl.appendChild(document.createTextNode("A hozam újra van fektetve (kamatos kamat): mindenkinél a saját eddigi nettó hozama is tőkének számít")); rc.addEventListener("change", prev); sp.appendChild(rl);
           var pv = bfMk("div"); sp.appendChild(pv);
           var b2 = bfMk("div", "ep-bar"), ok = bfMk("button", "", "Tételek hozzáadása"), no = bfMk("button", "s", "Mégse"); ok.type = no.type = "button"; b2.appendChild(ok); b2.appendChild(no); sp.appendChild(b2);
           no.addEventListener("click", function () { sp.hidden = true; });
-          function calc() { return { h: bfSplit(g.tetelek, v.h.value), k: bfSplit(g.tetelek, v.k.value), H: Math.round(num(v.h.value)), K: Math.round(num(v.k.value)) }; }
+          function calc() { return { h: bfSplit(g.tetelek, v.h.value, rc.checked), k: bfSplit(g.tetelek, v.k.value, rc.checked), H: Math.round(num(v.h.value)), K: Math.round(num(v.k.value)) }; }
           function prev() {
             var c = calc(); pv.textContent = "";
             if (!c.h.rows.length) { pv.appendChild(bfMk("p", "w", "Nincs pozitív befizetés névvel – előbb vegyél fel befizetést.")); ok.disabled = true; return; }
-            var t = bfMk("table", "ep-t bf-s"), th = bfMk("thead"), hr = bfMk("tr"); ["Személy", "Befizetett", "Arány", "Hozamrész", "Költségrész", "Nettó"].forEach(function (x, i) { hr.appendChild(bfMk("th", i ? "r" : "", x)); }); th.appendChild(hr); t.appendChild(th);
+            var t = bfMk("table", "ep-t bf-s"), th = bfMk("thead"), hr = bfMk("tr"); ["Személy", rc.checked ? "Tőke (befiz. + hozam)" : "Befizetett", "Arány", "Hozamrész", "Költségrész", "Nettó"].forEach(function (x, i) { hr.appendChild(bfMk("th", i ? "r" : "", x)); }); th.appendChild(hr); t.appendChild(th);
             var bd = bfMk("tbody"); c.h.rows.forEach(function (r, i) { var kv = c.k.rows[i].v, tr = bfMk("tr"); [r.nev, ft(r.inv), (r.sh * 100).toFixed(1).replace(".", ",") + " %", ft(r.v), ft(kv), (r.v - kv >= 0 ? "+" : "") + ft(r.v - kv)].forEach(function (x, j) { tr.appendChild(bfMk("td", j ? "r" : "", x)); }); bd.appendChild(tr); });
             var tt = bfMk("tr", "tot"); ["Összesen", ft(c.h.sum), "100 %", ft(c.H), ft(c.K), (c.H - c.K >= 0 ? "+" : "") + ft(c.H - c.K)].forEach(function (x, j) { tt.appendChild(bfMk("td", j ? "r" : "", x)); }); bd.appendChild(tt); t.appendChild(bd); pv.appendChild(t);
             var n = (c.H ? c.h.rows.filter(function (r) { return r.v; }).length : 0) + (c.K ? c.k.rows.filter(function (r) { return r.v; }).length : 0);
-            pv.appendChild(bfMk("p", "w", "Az arány a mostani befizetett összegek alapján számol (a korábbi hozam nem számít bele). A kerekítési maradék a legnagyobb befizetőhöz kerül."));
+            pv.appendChild(bfMk("p", "w", (rc.checked ? "Az arány a jelenlegi értékek alapján számol (befizetés + saját eddigi nettó hozam)." : "Az arány a mostani befizetett összegek alapján számol (a korábbi hozam nem számít bele).") + " A kerekítési maradék a legnagyobb tőkéjű személyhez kerül."));
             ok.disabled = !n; ok.textContent = n ? "Tételek hozzáadása (" + n + " sor)" : "Tételek hozzáadása";
           }
           ok.addEventListener("click", function () {
