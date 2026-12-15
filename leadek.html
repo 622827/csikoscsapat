@@ -189,7 +189,9 @@
   ["ado", "kezelo"].forEach(function (i) { $(i).addEventListener("focus", function () { var e = this; setTimeout(function () { try { e.select(); } catch (x) {} }, 0); }); });
   $("kezelo").addEventListener("input", function () { KEZ_SAJAT = !!$("kezelo").value.trim() && $("kezelo").value !== $("ado").value; if (!$("kezelo").value.trim()) KEZ_SAJAT = false; });
   /* Lead adó javaslatok: a regisztrált felhasználók nevei (ha a lista olvasható), a korábbi leadek adói és te magad */
-  var USERN = [];
+  var USERN = [], USERM = {};   // USERM: lead adó neve (ékezet nélkül, kisbetűvel) → e-mail-cím (a users dokumentum azonosítója)
+  function nrm(x) { return String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }
+  function adoCim(r) { return (r && USERM[nrm(r.adoNev)]) || (r && r.adoEmail) || ""; }   /* ha más rögzítette a leadet a lead adó nevében, az adoEmail a rögzítőé: a név szerinti cím a helyes */
   function fillAdo() {
     var set = {}, out = [];
     USERN.concat(ME ? [ME] : [], ROWS.map(function (r) { return r.adoNev; })).forEach(function (n) { n = String(n || "").trim(); if (n && !set[n.toLowerCase()]) { set[n.toLowerCase()] = 1; out.push(n); } });
@@ -199,7 +201,7 @@
   }
   function loadUsers() {
     var c = window.CSK; if (!c || !c.Fs || !c.db) return;
-    try { c.Fs.getDocs(c.Fs.collection(c.db, "users")).then(function (snap) { USERN = snap.docs.map(function (d) { var u = d.data() || {}; return u.name || ""; }); fillAdo(); }).catch(function () {}); } catch (e) {}
+    try { c.Fs.getDocs(c.Fs.collection(c.db, "users")).then(function (snap) { USERN = snap.docs.map(function (d) { var u = d.data() || {}; if (u.name && /@/.test(d.id)) USERM[nrm(u.name)] = d.id; return u.name || ""; }); fillAdo(); }).catch(function () {}); } catch (e) {}
   }
   function load() {
     return call({ action: "leadek_lista" }).then(function (d) {
@@ -247,7 +249,7 @@
       .then(function () {
         /* Állapotváltozás után felajánljuk, hogy a specialista írjon a lead adónak. A „Segítséget igényel” állapotról magától megy levél. */
         var r = ROWS.filter(function (x) { return String(x.id) === String(id); })[0];
-        if (r && regi !== v && r.adoEmail && window.cskPush) window.cskPush("lead_allapot", { cimzett: r.adoEmail, ugyfel: r.ugyfel || "", allapot: v });   // telefonos értesítés a lead adónak
+        if (r && regi !== v && adoCim(r) && window.cskPush) window.cskPush("lead_allapot", { cimzett: adoCim(r), ugyfel: r.ugyfel || "", allapot: v });   // telefonos értesítés a lead adónak
         if (!r || !regi || regi === v || v === "Segítséget igényel" || !r.adoEmail) return;
         if (ME && String(r.adoNev || "").trim().toLowerCase() === String(ME).trim().toLowerCase()) return;   /* saját leadjéről nem kell magának írnia */
         var datum = nap ? " (" + nap.replace(/-/g, ". ") + ".)" : "";
