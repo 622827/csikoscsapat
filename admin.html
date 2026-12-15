@@ -531,7 +531,7 @@
     </form>
     <form class="szup" id="sz-form" autocomplete="off">
       <label>Hova tartozik<select id="sz-szolg"><option>TFC könyvelés</option><option>Flotta – Telekom BB</option><option>Flotta – Telekom TFC</option><option>Flotta – One</option><option>Bankszámlakivonat – TFC</option><option>Bankszámlakivonat – BB Irodák Holding</option><option>Bankszámlakivonat – Magán</option><option>Egyéb</option></select></label>
-      <label class="szdrop" id="sz-drop" tabindex="0">PDF vagy fotó kiválasztása, vagy ide húzása<input type="file" id="sz-file" accept="application/pdf,.pdf,image/*,.heic,.heif" multiple hidden></label>
+      <label class="szdrop" id="sz-drop" tabindex="0">PDF, fotó vagy Revolut CSV kiválasztása, vagy ide húzása<input type="file" id="sz-file" accept="application/pdf,.pdf,image/*,.heic,.heif,text/csv,.csv" multiple hidden></label>
       <button class="btn pri" type="submit" id="sz-go">Feltöltés</button>
       <div class="szprog" id="sz-prog" hidden aria-live="polite"><div class="top"><div class="tr" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i id="sz-bar"></i></div><b id="sz-pp"></b></div><ul class="szsteps" id="sz-steps"></ul></div>
       <p class="msg" id="sz-msg" role="status"></p>
@@ -1837,12 +1837,12 @@
     }
   });
   $("sz-retry").addEventListener("click", function () { if (!szPick.length) return; szShotOk = true; $("sz-form").dispatchEvent(new Event("submit", { cancelable: true })); });
-  function szShowPick() { $("sz-drop").firstChild.textContent = szPick.length ? szPick.length + " fájl kiválasztva: " + szPick.map(function (f) { return f.name; }).join(", ") : "PDF vagy fotó kiválasztása, vagy ide húzása"; $("sz-drop").classList.toggle("on", !!szPick.length); }
+  function szShowPick() { $("sz-drop").firstChild.textContent = szPick.length ? szPick.length + " fájl kiválasztva: " + szPick.map(function (f) { return f.name; }).join(", ") : "PDF, fotó vagy Revolut CSV kiválasztása, vagy ide húzása"; $("sz-drop").classList.toggle("on", !!szPick.length); }
   $("sz-file").addEventListener("change", function () { szPick = Array.prototype.slice.call(this.files); szShowPick(); });
   $("sz-drop").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("sz-file").click(); } });
   ["dragenter", "dragover"].forEach(function (t) { $("sz-drop").addEventListener(t, function (e) { e.preventDefault(); $("sz-drop").classList.add("on"); }); });
   $("sz-drop").addEventListener("dragleave", function () { if (!szPick.length) $("sz-drop").classList.remove("on"); });
-  $("sz-drop").addEventListener("drop", function (e) { e.preventDefault(); szPick = Array.prototype.slice.call(e.dataTransfer.files || []).filter(function (f) { return /pdf$|^image\//i.test(f.type) || /\.(pdf|jpe?g|png|heic|heif|webp)$/i.test(f.name); }); szShowPick(); });
+  $("sz-drop").addEventListener("drop", function (e) { e.preventDefault(); szPick = Array.prototype.slice.call(e.dataTransfer.files || []).filter(function (f) { return /pdf$|^image\/|csv$/i.test(f.type) || /\.(pdf|jpe?g|png|heic|heif|webp|csv)$/i.test(f.name); }); szShowPick(); });
   // ---- feltöltési folyamatjelző: kis sáv + lépéssorok (forgó ikon → pipa), az újabb lépés új sorban nyílik ----
   var SZP = { t: null, pct: 0, cap: 0, hide: null, grp: [] };
   var SZCHK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', SZX = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>', SZDASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>';
@@ -2065,11 +2065,13 @@
       }
       szSzoveg(f).then(function (tx) {
         ftx = tx;
+        var csv = szCsv(f);
         if (kiv) {
-          bank = /11600006|erste/i.test(tx) ? "Erste" : /10918001|unicredit/i.test(tx) ? "Unicredit" : /11773|otp\s*bank/i.test(tx) ? "OTP" : /12010|raiffeisen/i.test(tx) ? "Raiffeisen" : /10402|k&h|k\s*&\s*h/i.test(tx) ? "K&H" : /11600006/.test(f.name) ? "Erste" : "Egyéb bank";
-          ho = szDatum(tx) || ""; szpFile(idx, total, 0.32, "Feltöltés a Drive-ba · " + bank, 0.82);
+          bank = csv && (/revolut/i.test(f.name) || szRevolutCsv(tx)) ? "Revolut" : /11600006|erste/i.test(tx) ? "Erste" : /10918001|unicredit/i.test(tx) ? "Unicredit" : /11773|otp\s*bank/i.test(tx) ? "OTP" : /12010|raiffeisen/i.test(tx) ? "Raiffeisen" : /10402|k&h|k\s*&\s*h/i.test(tx) ? "K&H" : /11600006/.test(f.name) ? "Erste" : "Egyéb bank";
+          ho = (csv ? szCsvHo(tx) : szDatum(tx)) || ""; szpFile(idx, total, 0.32, "Feltöltés a Drive-ba · " + bank, 0.82);
           return szDrive(f, szolg, ho, bank).then(function (dv) { if (dv && dv.dup) { vissza.push(f.name + " (ez a kivonat már fent van: " + dv.folder + ")"); return "skip"; } if (!dv) throw new Error("a kivonatot nem sikerült a Drive-ba menteni" + (SZERR ? " (" + SZERR + ")" : "")); return dv; });
         }
+        if (csv) { ho = szCsvHo(tx); szpFile(idx, total, 0.32, "Feltöltés a Drive-ba · " + (ho || "Beérkező"), 0.82); return szDrive(f, szolg, ho); }   // CSV: a tételek leírásában lévő számok nem számlaszámok, ezért nincs „már megvan” ellenőrzés
         var mm = szMarMegvan(tx); if (mm) { vissza.push(f.name + " → " + mm.no + ", " + (mm.p || "") + (mm.d ? ", " + mm.d : "") + (mm.g ? ", " + ft(mm.g) : "")); return "skip"; }
         ho = szDatum(tx) || ""; szpFile(idx, total, 0.32, "Feltöltés a Drive-ba · " + (ho || "Beérkező"), 0.82);
         return szDrive(f, szolg, ho);
@@ -2113,7 +2115,16 @@
     for (i = 0; i < keys.length; i++) { k = keys[i]; k.lastIndex = 0; while ((m = k.exec(t))) { r = first(m.index); if (r) return r; } }
     return first(0);
   }
+  // CSV (pl. Revolut kivonat): a szövege közvetlenül olvasható; a hónap a tételek dátumai közül a leggyakoribb
+  function szCsv(f) { return /csv$/i.test(f.type) || /\.csv$/i.test(f.name); }
+  function szRevolutCsv(t) { var h = String(t).split(/\r?\n/)[0] || ""; return /Started Date|Completed Date|Date started \(UTC\)|Date completed \(UTC\)/i.test(h); }
+  function szCsvHo(t) {
+    var re = /(20\d{2})-(\d{2})-\d{2}/g, m, cnt = {}, best = "", bn = 0;
+    while ((m = re.exec(t))) { var k = m[1] + "-" + m[2]; if (+m[2] >= 1 && +m[2] <= 12) { cnt[k] = (cnt[k] || 0) + 1; if (cnt[k] > bn) { bn = cnt[k]; best = k; } } }
+    return best || szDatum(t);
+  }
   function szSzoveg(f) {
+    if (szCsv(f)) return f.text().catch(function () { return ""; });
     if (!/pdf$/i.test(f.type) && !/\.pdf$/i.test(f.name)) return Promise.resolve("");
     return Promise.all([szPdfjs(), f.arrayBuffer()]).then(function (a) {
       return a[0].getDocument({ data: new Uint8Array(a[1]) }).promise;
