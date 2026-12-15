@@ -65,6 +65,8 @@
       ".lpage .ms{position:absolute;inset:0}.lpage .ms i{position:absolute;display:block;background:linear-gradient(100deg,var(--sk) 30%,var(--skh) 50%,var(--sk) 70%) fixed;background-size:300% 100%;animation:skw 1.25s ease-in-out infinite}" +
       ".lpage .ms i.c{background:none;border:2px solid var(--sk);animation:none;opacity:.9}.lpage .ms i.f{background:var(--sk);animation:none;opacity:.45}" +
       ".lpage.meas .snav,.lpage.meas .smain{display:none}" +
+      ".lpage .msvg{display:block;animation:skp 1.25s ease-in-out infinite}.lpage .msvg *{fill:var(--sk)!important;stroke:var(--skbg)!important;stroke-width:1.5px!important;filter:none!important}.lpage .msvg text,.lpage .msvg tspan{fill:transparent!important;stroke:none!important}" +
+      "@keyframes skp{0%,100%{opacity:1}50%{opacity:.55}}" +
       ".lpage .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}" +
       ".lpage .serr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100% - 32px));box-sizing:border-box;padding:20px 22px;border-radius:18px;background:var(--card,#e5e5e5);color:var(--ink,#036);box-shadow:0 12px 36px rgba(0,0,0,.25)}" +
       ".lpage .serr b{display:block;margin:0 0 6px;font-size:1.05rem}.lpage .serr p{margin:0 0 12px;color:var(--muted,#369);line-height:1.4}" +
@@ -101,15 +103,25 @@
           return x2 - x1 > 2 && y2 - y1 > 2 ? { left: x1, top: y1, width: x2 - x1, height: y2 - y1 } : null;
         }
         for (var i = 0; i < all.length && n < MAX; i++) {
-          var e = all[i]; if (e === el || el.contains(e) || e.ownerSVGElement || /^(SCRIPT|STYLE|LINK|META|NOSCRIPT|BR|TEMPLATE|OPTION)$/i.test(e.tagName)) continue;
+          var e = all[i]; if (e === el || el.contains(e) || e.ownerSVGElement || (e.closest && e.closest("[data-sk]") && !e.hasAttribute("data-sk")) || /^(SCRIPT|STYLE|LINK|META|NOSCRIPT|BR|TEMPLATE|OPTION)$/i.test(e.tagName)) continue;
           var cs = win.getComputedStyle(e); if (cs.display === "none" || cs.opacity === "0") continue;
           if (e.closest && e.closest("[hidden]")) continue;
           var r0 = e.getBoundingClientRect(), r = abs(r0); if (!r) continue;
           var rad = cs.borderRadius && cs.borderRadius !== "0px" ? cs.borderRadius : "8px", tag = e.tagName.toUpperCase();
+          if (e.hasAttribute && e.hasAttribute("data-sk")) {   // az oldal saját csontváza (pl. kördiagram): pontosan így kerül a vázra
+            if (n++ <= MAX) out.push('<div style="position:absolute;left:' + Math.round(r0.left + ox) + 'px;top:' + Math.round(r0.top + oy) + 'px;width:' + Math.round(r0.width) + 'px;height:' + Math.round(r0.height) + 'px">' + e.outerHTML.replace(/style="width:100%[^"]*"/, 'style="width:100%;height:100%;display:block"') + '</div>');
+            drew++; continue;
+          }
           if (tag === "IFRAME") {
             var idoc = null; try { idoc = e.contentDocument; } catch (x) {}
             if (idoc && idoc.body && idoc.body.children.length) { var got = walk(idoc, r0.left + ox + (parseFloat(cs.borderLeftWidth) || 0), r0.top + oy + (parseFloat(cs.borderTopWidth) || 0), r); drew += got; if (got) continue; }
             push("f", r, rad); drew++; continue;
+          }
+          if (tag === "SVG" && r0.width >= 60 && r0.height >= 60) {   // nagyobb rajz (kördiagram, grafikon): a saját alakja kerül a vázra, szürkén, pulzálva
+            var cl = e.cloneNode(true); cl.removeAttribute("id"); cl.querySelectorAll("[id]").forEach(function (x) { x.removeAttribute("id"); });
+            cl.setAttribute("width", "100%"); cl.setAttribute("height", "100%"); cl.removeAttribute("style"); cl.setAttribute("class", "msvg");
+            if (n++ <= MAX) out.push('<div style="position:absolute;left:' + Math.round(r0.left + ox) + 'px;top:' + Math.round(r0.top + oy) + 'px;width:' + Math.round(r0.width) + 'px;height:' + Math.round(r0.height) + 'px">' + cl.outerHTML + '</div>');
+            drew++; continue;
           }
           if (/^(IMG|SVG|CANVAS|VIDEO|INPUT|SELECT|TEXTAREA|BUTTON|PICTURE)$/.test(tag) || (tag === "A" && /button|btn|pill|chip|tile|game|doc/i.test(e.className || ""))) { push("", r, tag === "SVG" && r.width < 40 ? "50%" : rad); drew++; continue; }
           var bg = cs.backgroundColor, hasBg = bg && !/rgba?\(0, 0, 0, 0\)|transparent/.test(bg), bw = parseFloat(cs.borderTopWidth) || 0;
