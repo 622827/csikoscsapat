@@ -57,6 +57,12 @@
   .tile:has(input:checked) .ck::after { transform: rotate(45deg) scale(1); border-color: var(--on-accent); }
   .tile:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
   @media (max-width: 420px) { .tiles { gap: 8px; } .tile .nm { font-size: .82rem; padding: 8px 4px 10px; } }
+  .njp { position: relative; }
+  .njp + .njp { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--track); }
+  .njp h3 { margin: 0 0 8px; font-size: .95rem; color: var(--muted); }
+  .njdel { position: absolute; top: 10px; right: 0; font: inherit; font-size: .85rem; font-weight: 700; padding: 4px 10px; border-radius: 10px; border: 1px solid var(--track); background: transparent; color: var(--muted); cursor: pointer; }
+  .njp:first-child .njdel { top: -4px; }
+  .njadd { width: 100%; margin-top: 12px; font: inherit; font-weight: 700; padding: 11px; border-radius: 12px; border: 2px dashed var(--accent); background: transparent; color: var(--accent); cursor: pointer; }
   .card { box-shadow: 0 1px 0 rgba(0,0,0,.03); }
   .opt { padding: 14px; border-radius: 14px; background: var(--bg); animation: wsIn .25s ease; }
   @keyframes wsIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
@@ -119,10 +125,8 @@
 
       <div class="opt" id="o-nj" hidden>
         <h2>Névjegykártya</h2>
-        <label class="f">MT neve<input type="text" id="nj-nev" autocomplete="off" placeholder="Vezetéknév Keresztnév"></label>
-        <label class="f">Pozíció a névjegykártyán<input type="text" id="nj-poz" autocomplete="off"></label>
-        <label class="f">MT telefonszáma<input type="tel" id="nj-tel" autocomplete="off" placeholder="+36 30 123 4567"></label>
-        <label class="f">MT e-mail címe<input type="email" id="nj-mail" autocomplete="off"></label>
+        <div id="nj-list"></div>
+        <button type="button" class="njadd" id="nj-add">+ Még egy munkatárs</button>
       </div>
 
       <div class="opt" id="o-pe" hidden>
@@ -184,19 +188,39 @@
 
   function ascii(s) { return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z\s-]/g, "").trim(); }
   function total() {
-    var t = ($("c-nj").checked ? PRICE.nj : 0) + ($("c-pe").checked ? PRICE.pe * (Number($("pe-db").value) || 0) : 0) + ($("c-ku").checked ? PRICE.ku : 0);
+    var t = ($("c-nj").checked ? PRICE.nj * njRows().length : 0) + ($("c-pe").checked ? PRICE.pe * (Number($("pe-db").value) || 0) : 0) + ($("c-ku").checked ? PRICE.ku : 0);
     $("total").hidden = !($("c-nj").checked || $("c-pe").checked || $("c-ku").checked);
     $("total-v").textContent = String(t).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") + "\u00a0Ft";
   }
   ["c-nj", "c-pe", "c-ku", "pe-db"].forEach(function (i) { $(i).addEventListener("change", total); });
-  $("f").addEventListener("reset", function () { setTimeout(total, 0); });
-  var mailDirty = false;
-  $("nj-mail").addEventListener("input", function () { mailDirty = this.value !== ""; });
-  $("nj-nev").addEventListener("input", function () {
-    if (mailDirty) return;
-    var w = ascii(this.value).split(/\s+/).filter(Boolean);
-    $("nj-mail").value = w.length >= 2 ? w.join(".") + ".ovb@gmail.com" : "";
-  });
+  $("f").addEventListener("reset", function () { setTimeout(function () { if (typeof njReset === "function") njReset(); total(); }, 0); });
+  // Névjegykártya: több munkatárs egy rendelésben („+ Még egy munkatárs”)
+  function njRows() { return [].slice.call($("nj-list").querySelectorAll(".njp")); }
+  function njRenum() {
+    var rows = njRows();
+    rows.forEach(function (d, i) { d.querySelector("h3").textContent = (i + 1) + ". munkatárs"; d.querySelector("h3").hidden = rows.length < 2; d.querySelector(".njdel").hidden = rows.length < 2; });
+    total();
+  }
+  function njAdd(focus) {
+    var d = document.createElement("div"); d.className = "njp";
+    d.innerHTML = '<h3></h3><button type="button" class="njdel" aria-label="Munkatárs törlése">Törlés</button>' +
+      '<label class="f">MT neve<input type="text" class="nj-nev" autocomplete="off" placeholder="Vezetéknév Keresztnév"></label>' +
+      '<label class="f">Pozíció a névjegykártyán<input type="text" class="nj-poz" autocomplete="off"></label>' +
+      '<label class="f">MT telefonszáma<input type="tel" class="nj-tel" autocomplete="off" placeholder="+36 30 123 4567"></label>' +
+      '<label class="f">MT e-mail címe<input type="email" class="nj-mail" autocomplete="off"></label>';
+    var nev = d.querySelector(".nj-nev"), mail = d.querySelector(".nj-mail"), dirty = false;
+    mail.addEventListener("input", function () { dirty = this.value !== ""; });
+    nev.addEventListener("input", function () {
+      if (dirty) return;
+      var w = ascii(this.value).split(/\s+/).filter(Boolean);
+      mail.value = w.length >= 2 ? w.join(".") + ".ovb@gmail.com" : "";
+    });
+    d.querySelector(".njdel").addEventListener("click", function () { d.remove(); njRenum(); });
+    $("nj-list").appendChild(d); njRenum(); if (focus) nev.focus();
+  }
+  function njReset() { $("nj-list").textContent = ""; njAdd(false); }
+  $("nj-add").addEventListener("click", function () { njAdd(true); });
+  njReset();
 
   function phone(v) {
     var d = String(v || "").replace(/[^\d+]/g, "");
@@ -241,11 +265,17 @@
     var nj = $("c-nj").checked, pe = $("c-pe").checked, ku = $("c-ku").checked;
     if (!nj && !pe && !ku) return err("Jelölj be legalább egy terméket.");
     var o = { megrendelo: { nev: v("m-nev"), tel: phone(v("m-tel")), email: v("m-mail") }, megjegyzes: v("megj") };
+    var njl = [];
     if (nj) {
-      if (!v("nj-nev") || !v("nj-poz")) return err("Névjegykártya: add meg az MT nevét és a pozíciót.");
-      if (!phone(v("nj-tel"))) return err("Névjegykártya: az MT telefonszáma legyen magyar mobilszám.");
-      if (!mailRe.test(v("nj-mail"))) return err("Névjegykártya: az MT e-mail címe hibás.");
-      o.nevjegykartya = { nev: v("nj-nev"), pozicio: v("nj-poz"), tel: phone(v("nj-tel")), email: v("nj-mail"), db: 50, ar: PRICE.nj };
+      var rows = njRows(), multi = rows.length > 1;
+      for (var i = 0; i < rows.length; i++) {
+        var q = function (c) { return rows[i].querySelector(c).value.trim(); }, pre = "Névjegykártya" + (multi ? " (" + (i + 1) + ". munkatárs)" : "") + ": ";
+        if (!q(".nj-nev") || !q(".nj-poz")) return err(pre + "add meg az MT nevét és a pozíciót.");
+        if (!phone(q(".nj-tel"))) return err(pre + "az MT telefonszáma legyen magyar mobilszám.");
+        if (!mailRe.test(q(".nj-mail"))) return err(pre + "az MT e-mail címe hibás.");
+        njl.push({ nev: q(".nj-nev"), pozicio: q(".nj-poz"), tel: phone(q(".nj-tel")), email: q(".nj-mail"), db: 50, ar: PRICE.nj });
+      }
+      o.nevjegykartya = njl[0];
     }
     if (pe) {
       if (!v("pe-db")) return err("Pezsgő: válaszd ki a darabszámot.");
@@ -258,12 +288,26 @@
     }
     o.osszesen = (o.nevjegykartya ? PRICE.nj : 0) + (o.pezsgo ? o.pezsgo.ar : 0) + (o.kulcstarto ? PRICE.ku : 0);
     err(""); var b = $("send"); b.disabled = true; $("ok").textContent = "Küldés…";
-    Promise.resolve(window.WSG && window.WSG.fresh ? window.WSG.fresh() : "").then(function (tok) {
-      var body = tok ? { webshop: 1, idToken: tok, order: o } : { webshop: 1, pw: PW, order: o };   /* Google-belépésnél jelszó helyett a Google-azonosító megy */
-      return fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
-    })
-      .then(function (r) { return r.json(); }).then(function (d) {
+    // Több névjegykártya: a háttér rendelésenként egy névjegykártyát fogad, ezért a további munkatársak külön rendelésként mennek (csak névjegykártyával)
+    var orders = [o], nN = njl.length;
+    for (var k = 1; k < nN; k++) orders.push({ megrendelo: o.megrendelo, megjegyzes: (o.megjegyzes ? o.megjegyzes + " · " : "") + "Névjegykártya " + (k + 1) + "/" + nN + " (egy rendelés része)", nevjegykartya: njl[k], osszesen: PRICE.nj });
+    if (nN > 1) o.megjegyzes = (o.megjegyzes ? o.megjegyzes + " · " : "") + "Névjegykártya 1/" + nN + " (egy rendelés része)";
+    var sent = 0;
+    function post(ord) {
+      return Promise.resolve(window.WSG && window.WSG.fresh ? window.WSG.fresh() : "").then(function (tok) {
+        var body = tok ? { webshop: 1, idToken: tok, order: ord } : { webshop: 1, pw: PW, order: ord };   /* Google-belépésnél jelszó helyett a Google-azonosító megy */
+        return fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
+      }).then(function (r) { return r.json(); });
+    }
+    orders.reduce(function (p, ord) {
+      return p.then(function (d) { if (d && !d.ok) return d; if (orders.length > 1) $("ok").textContent = "Küldés… " + (sent + 1) + "/" + orders.length; return post(ord).then(function (x) { if (x && x.ok) sent++; return x; }); });
+    }, Promise.resolve(null))
+      .then(function (d) {
         b.disabled = false;
+        if (d && !d.ok && sent > 0) {   // részben sikerült: a már elküldötteket ne küldje újra
+          $("ok").textContent = ""; njRows().slice(0, sent).forEach(function (row) { row.remove(); }); ["c-pe", "c-ku"].forEach(function (i) { $(i).checked = false; }); $("o-pe").hidden = $("o-ku").hidden = true; njRenum();   /* a pezsgő és a kulcstartó az első rendeléssel már elment */
+          return err("Az első " + sent + " névjegykártya elküldve, a többi nem ment el: " + ((d && d.error) || "ismeretlen hiba") + ". A még el nem küldöttek maradtak a listában, küldd el újra.");
+        }
         if (d && d.ok) { $("ok").className = "ok"; $("ok").textContent = "Köszönjük, a rendelést megkaptuk."; $("f").reset(); IMG = ""; $("ku-prev").hidden = true; mailDirty = false; ["o-nj", "o-pe", "o-ku"].forEach(function (i) { $(i).hidden = true; }); }
         else { $("ok").textContent = ""; err((d && d.error) || "Nem sikerült elküldeni."); }
       }).catch(function () { b.disabled = false; $("ok").textContent = ""; err("Nem sikerült csatlakozni, próbáld újra."); });
