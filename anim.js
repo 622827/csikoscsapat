@@ -691,3 +691,23 @@ window.__cskLocked = function (title, why, ev) {
   function start() { scan(); try { new MutationObserver(soon).observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (e) {} }
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();
+
+/* Képek csontváza: amíg egy kép nem töltött be, a helyén csillogó blokk látszik */
+(function () {
+  if (window.__cskImgSk) return; window.__cskImgSk = 1;
+  var st = document.createElement("style");
+  st.textContent = "img.csk-isk{background:linear-gradient(100deg,var(--csk-sk,#e8edf4) 30%,var(--csk-skh,#f6f8fb) 50%,var(--csk-sk,#e8edf4) 70%);background-size:300% 100%;animation:cskSkw 1.25s ease-in-out infinite;color:transparent}";
+  document.head.appendChild(st);
+  function mark(img) {
+    if (img.__csk || img.complete && img.naturalWidth) return; img.__csk = 1;
+    img.classList.add("csk-isk");
+    var done = function () { img.classList.remove("csk-isk"); };
+    img.addEventListener("load", done, { once: true }); img.addEventListener("error", done, { once: true });
+  }
+  function scan(root) { (root.querySelectorAll ? root.querySelectorAll("img") : []).forEach(mark); if (root.tagName === "IMG") mark(root); }
+  function start() {
+    scan(document);
+    try { new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.type === "attributes") { m.target.__csk = 0; mark(m.target); } else m.addedNodes.forEach(function (n) { if (n.nodeType === 1) scan(n); }); }); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] }); } catch (e) {}
+  }
+  if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
+})();

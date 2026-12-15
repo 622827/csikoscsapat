@@ -91,27 +91,42 @@
        Az oldal rejtve (de elrendezve) van, így a helyük mérhető; a váz a betöltés alatt félmásodpercenként frissül, ahogy az adatok megérkeznek. */
     function measure() {
       if (!el || !document.body) return;
-      var vw = innerWidth, vh = innerHeight, out = [], n = 0, MAX = 450;
-      function vis(r) { return r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw; }
+      var vw = innerWidth, vh = innerHeight, out = [], n = 0, MAX = 500;
       function push(cls, r, rad) { if (n++ > MAX) return; out.push('<i class="' + cls + '" style="left:' + Math.round(r.left) + 'px;top:' + Math.round(r.top) + 'px;width:' + Math.round(r.width) + 'px;height:' + Math.round(r.height) + 'px;border-radius:' + rad + '"></i>'); }
-      var all = document.body.querySelectorAll("*");
-      for (var i = 0; i < all.length && n < MAX; i++) {
-        var e = all[i]; if (e === el || el.contains(e) || e.ownerSVGElement || /^(SCRIPT|STYLE|LINK|META|NOSCRIPT|BR|TEMPLATE|OPTION)$/i.test(e.tagName)) continue;
-        var cs = getComputedStyle(e); if (cs.display === "none" || cs.opacity === "0") continue;
-        if (e.closest && e.closest("[hidden]")) continue;
-        var r = e.getBoundingClientRect(); if (!vis(r)) continue;
-        var rad = cs.borderRadius && cs.borderRadius !== "0px" ? cs.borderRadius : "8px", tag = e.tagName.toUpperCase();
-        if (/^(IMG|SVG|CANVAS|VIDEO|IFRAME|INPUT|SELECT|TEXTAREA|BUTTON|PICTURE)$/.test(tag) || (tag === "A" && /button|btn|pill|chip|tile|game|doc/i.test(e.className || ""))) { push("", r, tag === "SVG" && r.width < 40 ? "50%" : rad); continue; }
-        var bg = cs.backgroundColor, hasBg = bg && !/rgba?\(0, 0, 0, 0\)|transparent/.test(bg), bw = parseFloat(cs.borderTopWidth) || 0;
-        if ((hasBg || (bw > 0 && cs.borderTopStyle !== "none")) && r.width >= 40 && r.height >= 24 && r.width < vw * 1.02 - 0 && !(r.width >= vw - 2 && r.height >= vh - 2) && cs.position !== "fixed")
-          push(hasBg ? "f" : "c", r, rad);
-        else if (hasBg && cs.position === "fixed" && r.height < 140) push("f", r, "0");   // pl. a fejléc sávja
-        for (var c = e.firstChild; c; c = c.nextSibling) {
-          if (c.nodeType !== 3 || !/\S/.test(c.nodeValue)) continue;
-          var rg = document.createRange(); rg.selectNodeContents(c); var rs = rg.getClientRects();
-          for (var k = 0; k < rs.length && n < MAX; k++) { var t = rs[k]; if (!vis(t)) continue; var h = Math.max(6, Math.min(t.height * .62, 40)); push("", { left: t.left, top: t.top + (t.height - h) / 2, width: t.width, height: h }, Math.min(h / 2, 8) + "px"); }
+      // egy dokumentum bejárása; az admin beágyazott (iframe) oldalait is, eltolással és a keretre vágva
+      function walk(doc, ox, oy, clip) {
+        var win = doc.defaultView, all = doc.body ? doc.body.querySelectorAll("*") : [], drew = 0;
+        function abs(r) {
+          var x1 = Math.max(r.left + ox, clip.left), y1 = Math.max(r.top + oy, clip.top), x2 = Math.min(r.right + ox, clip.right), y2 = Math.min(r.bottom + oy, clip.bottom);
+          return x2 - x1 > 2 && y2 - y1 > 2 ? { left: x1, top: y1, width: x2 - x1, height: y2 - y1 } : null;
         }
+        for (var i = 0; i < all.length && n < MAX; i++) {
+          var e = all[i]; if (e === el || el.contains(e) || e.ownerSVGElement || /^(SCRIPT|STYLE|LINK|META|NOSCRIPT|BR|TEMPLATE|OPTION)$/i.test(e.tagName)) continue;
+          var cs = win.getComputedStyle(e); if (cs.display === "none" || cs.opacity === "0") continue;
+          if (e.closest && e.closest("[hidden]")) continue;
+          var r0 = e.getBoundingClientRect(), r = abs(r0); if (!r) continue;
+          var rad = cs.borderRadius && cs.borderRadius !== "0px" ? cs.borderRadius : "8px", tag = e.tagName.toUpperCase();
+          if (tag === "IFRAME") {
+            var idoc = null; try { idoc = e.contentDocument; } catch (x) {}
+            if (idoc && idoc.body && idoc.body.children.length) { var got = walk(idoc, r0.left + ox + (parseFloat(cs.borderLeftWidth) || 0), r0.top + oy + (parseFloat(cs.borderTopWidth) || 0), r); drew += got; if (got) continue; }
+            push("f", r, rad); drew++; continue;
+          }
+          if (/^(IMG|SVG|CANVAS|VIDEO|INPUT|SELECT|TEXTAREA|BUTTON|PICTURE)$/.test(tag) || (tag === "A" && /button|btn|pill|chip|tile|game|doc/i.test(e.className || ""))) { push("", r, tag === "SVG" && r.width < 40 ? "50%" : rad); drew++; continue; }
+          var bg = cs.backgroundColor, hasBg = bg && !/rgba?\(0, 0, 0, 0\)|transparent/.test(bg), bw = parseFloat(cs.borderTopWidth) || 0;
+          if ((hasBg || (bw > 0 && cs.borderTopStyle !== "none")) && r.width >= 40 && r.height >= 24 && !(r.width >= vw - 2 && r.height >= vh - 2) && cs.position !== "fixed") { push(hasBg ? "f" : "c", r, rad); drew++; }
+          else if (hasBg && cs.position === "fixed" && r.height < 140) { push("f", r, "0"); drew++; }   // pl. a fejléc sávja
+          for (var c = e.firstChild; c; c = c.nextSibling) {
+            if (c.nodeType !== 3 || !/\S/.test(c.nodeValue)) continue;
+            var rg = doc.createRange(); rg.selectNodeContents(c); var rs = rg.getClientRects();
+            for (var k = 0; k < rs.length && n < MAX; k++) {
+              var t = rs[k], h = Math.max(6, Math.min(t.height * .62, 40)), tr = abs({ left: t.left, top: t.top + (t.height - h) / 2, right: t.right, bottom: t.top + (t.height + h) / 2 });
+              if (tr) { push("", tr, Math.min(h / 2, 8) + "px"); drew++; }
+            }
+          }
+        }
+        return drew;
       }
+      walk(document, 0, 0, { left: 0, top: 0, right: vw, bottom: vh });
       var box = el.querySelector(".ms");
       if (out.length >= 4) { box.innerHTML = out.join(""); el.classList.add("meas"); }
     }
