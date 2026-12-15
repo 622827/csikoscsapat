@@ -104,7 +104,7 @@ function render() {
     li.textContent = "";
     if (CSK.role) {
       const sp = document.createElement("span"); sp.innerHTML = ""; const n = document.createElement("small"); n.textContent = (CSK.name.split(" ")[0] || CSK.user) + " · " + ROLES[CSK.role] + (CSK.modul ? " (" + MODULES[CSK.modul] + ")" : "") + (CSK.asszisztens && CSK.role !== "asszisztens" && CSK.role !== "bl" && CSK.role !== "gts" ? " + Asszisztens" : "") + (CSK.isAdmin ? " + Admin" : "");
-      const b = document.createElement("button"); b.type = "button"; b.textContent = "Kilépés"; b.onclick = () => CSK.signOut().then(() => location.reload());
+      const b = document.createElement("button"); b.type = "button"; b.className = "csk-out"; b.setAttribute("aria-label", "Kilépés"); b.title = "Kilépés"; b.textContent = "Kilépés"; b.onclick = () => CSK.signOut().then(() => location.reload());
       li.appendChild(n);
       if ((CSK.user || "").toLowerCase() === "csikos.mate.ovb@gmail.com") {   /* Vault: only for the owner's own account */
         const v = document.createElement("a"); v.href = "vault.html"; v.className = "csk-vault"; v.title = "Vault"; v.setAttribute("aria-label", "Vault");
