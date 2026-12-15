@@ -711,3 +711,6 @@ window.__cskLocked = function (title, why, ev) {
   }
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();
+
+/* A régi futó betöltő-csík (.ldbar) kikapcsolva: a betöltést mindenhol csontváz jelzi */
+(function () { var s = document.createElement("style"); s.textContent = ".ldbar{display:none!important}"; document.head.appendChild(s); })();
