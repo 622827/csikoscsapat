@@ -64,6 +64,7 @@
   .key.none { border-color: var(--hl); background: color-mix(in srgb, var(--hl) 12%, var(--bg)); }
   .sc input[type=number] { font-size: 1.2rem; font-weight: 700; text-align: center; }
   .sc .mx { text-align: center; color: var(--muted); font-weight: 700; font-size: .85rem; margin-top: 4px; }
+  .sc .sg { margin-top: 6px; display: grid; gap: 4px; } .sc .sg small { color: var(--muted); font-size: .74rem; line-height: 1.3; }
   .sc .au { text-align: center; font-size: .78rem; font-weight: 700; margin-top: 4px; }
   .sc input.c { font-size: .85rem; margin-top: 8px; }
   .gq.todo { outline: 3px solid var(--hl); }
@@ -164,7 +165,7 @@
   </section>
 </main>
 
-<script src="vizsga-modul.js?v=2"></script>
+<script src="vizsga-modul.js?v=3"></script>
 <script type="module" src="auth.js?v=12"></script>
 <script>
 (function () {
@@ -415,10 +416,25 @@
       inp.oninput = function () { var x = inp.value === "" ? null : Math.max(0, Math.min(l.points, +inp.value)); if (x == null) delete sc[l.id]; else sc[l.id] = x; el.classList.toggle("todo", val(l) == null); el.setAttribute("data-todo", val(l) == null ? "1" : "0"); persist(); };
       var mx = document.createElement("div"); mx.className = "mx"; mx.textContent = "/ " + VZ.fmtPts(l.points) + " pont";
       scd.appendChild(inp); scd.appendChild(mx);
+      var sg = au == null && VZ.answered(l, v) ? VZ.suggest(l, v, kk) : null;
+      if (sg) {
+        var sd = document.createElement("div"); sd.className = "sg";
+        var sb = document.createElement("button"); sb.type = "button"; sb.className = "btn sm ghost"; sb.textContent = "Javaslat: " + VZ.fmtPts(sg.p) + " p – elfogad";
+        sb.title = "A megoldókulcs kifejezései alapján, gépi becslés. Megtalálva: " + (sg.hit.join(", ") || "–") + ". Hiányzik: " + (sg.miss.join(", ") || "–");
+        sb.onclick = function () { inp.value = sg.p; inp.oninput(); };
+        sd.appendChild(sb);
+        if (sg.miss.length) { var ms = document.createElement("small"); ms.textContent = "Hiányzik: " + sg.miss.slice(0, 6).join(", ") + (sg.miss.length > 6 ? "…" : ""); sd.appendChild(ms); }
+        scd.appendChild(sd); el._sg = function () { if (inp.value === "") { inp.value = sg.p; inp.oninput(); } };
+      }
       if (au != null) { var a = document.createElement("div"); a.className = "au"; a.style.color = au ? "var(--ok)" : "var(--bad)"; a.textContent = au ? "Gépi: helyes" : "Gépi: hibás"; scd.appendChild(a); }
       var c = document.createElement("input"); c.className = "c"; c.placeholder = "Megjegyzés (a vizsgázó látja)"; c.value = cm[l.id] || ""; c.oninput = function () { if (c.value.trim()) cm[l.id] = c.value.trim(); else delete cm[l.id]; persist(); };
       scd.appendChild(c); el.appendChild(scd); wrap.appendChild(el);
     });
+    var allBtn = document.createElement("button"); allBtn.type = "button"; allBtn.className = "btn sm ghost"; allBtn.style.marginTop = "10px";
+    allBtn.textContent = "Pontjavaslatok beírása a még nem pontozott kérdésekhez";
+    allBtn.title = "Gépi becslés a megoldókulcs alapján. Csak az üres mezőket tölti ki, utána mindegyiket átírhatod.";
+    allBtn.onclick = function () { wrap.querySelectorAll(".gq").forEach(function (g) { if (g._sg) g._sg(); }); };
+    hd.appendChild(allBtn);
     $("j-only").onchange = function () { var on = this.checked; wrap.querySelectorAll(".gq").forEach(function (g) { g.hidden = on && g.getAttribute("data-todo") !== "1"; }); };
     drawSum(res[k] ? "Mentve" : "Még nincs mentve");
     if (!res[k]) persist();

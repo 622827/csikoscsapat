@@ -68,6 +68,39 @@
     idx.forEach(function (k) { out.push(pin.test(String(l.options[k]).trim()) ? k : sh[q++]); });
     return out;
   };
+  /* Pontjavaslat a kifejtős / számolós válaszokra a megoldókulcs alapján (a javító dönt, ez csak segítség).
+     A kulcs "kulcsszavak" (vagy "terms") tömbje, ha van; különben a kulcs szövegéből: a számok (2× súllyal) és a tartalmas szavak.
+     Visszaad: { p: javasolt pont (fél pontra kerekítve), hit: [megtalált], miss: [hiányzó] } vagy null, ha nincs mihez mérni. */
+  VZ.suggest = function (leaf, v, k) {
+    if (!k || leaf.options || (!k.answer && !k.kulcsszavak && !k.terms)) return null;
+    var txt = Array.isArray(v) ? v.join(" ") : String(v == null ? "" : v);
+    if (!txt.trim()) return { p: 0, hit: [], miss: [] };
+    var deacc = function (x) { return String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); };
+    var nums = function (x) { return (String(x).replace(/(\d)[\s\u00a0.](?=\d{3}\b)/g, "$1").match(/\d+(?:,\d+)?/g) || []).filter(function (n) { return n.length > 1 || +n > 0; }); };
+    var STOP = " amely amelyik ahol akkor illetve vagy hogy mert ezert mint csak meg mar nem igen lehet kell lesz volt van vannak ennek annak ezek azok ugyanis tehat pedig valamint akar minden kulonben ilyen olyan ahogy amikor eseten alapjan szerint kozott soran mellett nelkul altal miatt utan elott alatt felett eseteben ";
+    var stem = function (w) { return w.length > 7 ? w.slice(0, 6) : w; };
+    var words = function (x) { return deacc(x).replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(function (w) { return w.length >= 5 && !/^\d+$/.test(w) && STOP.indexOf(" " + w + " ") < 0; }); };
+    var terms = [], seen = {};
+    var add = function (t, w) { var key = (w === 2 ? "#" : "") + t; if (!seen[key]) { seen[key] = 1; terms.push({ t: t, w: w }); } };
+    var list = k.kulcsszavak || k.terms;
+    if (Array.isArray(list) && list.length) list.forEach(function (t) { add(String(t), /^\s*[\d\s.,]+\s*(ft|%)?\s*$/i.test(String(t)) ? 2 : 1); });
+    else { nums(k.answer).forEach(function (n) { add(n, 2); }); words(k.answer).forEach(function (w) { add(w, 1); }); }
+    // ami a kérdés szövegében is benne van (pl. a megadott adatok), az nem bizonyítja a tudást: nem számít bele
+    var qt = (leaf.item && leaf.part ? leaf.item.text + " " : "") + (leaf.text || ""), qNums = nums(qt), qWords = words(qt).map(stem);
+    if (!(Array.isArray(list) && list.length)) terms = terms.filter(function (o) { return o.w === 2 ? qNums.indexOf(o.t) < 0 : qWords.indexOf(stem(o.t)) < 0; });
+    if (!terms.length) return null;
+    var aNums = nums(txt), aWords = words(txt).map(stem), aFlat = deacc(txt);
+    var hit = [], miss = [], got = 0, all = 0;
+    terms.forEach(function (o) {
+      var ok;
+      if (o.w === 2) { var n = nums(o.t)[0] || o.t.replace(/\D/g, ""); ok = aNums.indexOf(n) >= 0; }
+      else if (/\s/.test(o.t.trim())) ok = aFlat.indexOf(deacc(o.t.trim())) >= 0;
+      else { var s0 = stem(deacc(o.t)); ok = aWords.some(function (w) { return w === s0 || (s0.length >= 5 && w.indexOf(s0.slice(0, 5)) === 0); }); }
+      all += o.w; if (ok) { got += o.w; hit.push(o.t); } else miss.push(o.t);
+    });
+    var ratio = Math.min(1, (got / all) / 0.65);   // kb. a kulcs kétharmada elég a teljes ponthoz: más szavakkal is lehet jól válaszolni
+    return { p: Math.round(ratio * leaf.points * 2) / 2, hit: hit, miss: miss };
+  };
   VZ.letter = function (i) { return "ABCDEFGH".charAt(i); };
   VZ.passPoints = function (meta, max) { return Math.ceil((max || 0) * ((meta && meta.passPct) || 75) / 100); };
   VZ.fmtPts = function (n) { n = Math.round((+n || 0) * 10) / 10; return String(n).replace(".", ","); };

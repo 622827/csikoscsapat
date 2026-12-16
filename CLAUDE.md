@@ -36,6 +36,7 @@ Statikus oldal (GitHub Pages, `main` → éles, kb. 1–2 perc), build nincs. Mi
 - A **kérdéssor és a kulcs soha nem kerül a repóba** (nyilvános); a kezelőben JSON-ként töltjük fel. A kérdés csak nyitott vizsga alatt olvasható, az idő a szerveridőhöz igazodik, a beadást a szabály is lezárja (időkeret + 2 perc).
 - A feleletválasztós lehetőségek személyenként kevertek (`VZ.order(leaf, email)`, determinisztikus); a tárolt válasz az eredeti sorszám, a javító a vizsgázó sorrendjét és betűit látja. A „Mindhárom/Egyik sem/Nincs…” és a csak számokból álló lista nem keveredik.
 - Eltérő napon vizsgázó: kézi nyitás → beadás → „Vissza előkészítésbe” (nyitott vizsga alatt bárki indíthat, akinek már kódja van; az állapotváltás a kitöltőt automatikusan beadja).
+- Javítás: a kifejtős/számolós válaszokhoz pontjavaslat (`VZ.suggest`, a kulcs `answer` szövegéből vagy `kulcsszavak` tömbjéből; a kérdésben szereplő adatok nem számítanak). Csak javaslat, a javító fogadja el.
 - Próbavizsga: `vizsga-kitoltes.html?proba=1` (gomb a vizsgaoldalon), minta kérdéssor + mintaválaszok a nyilvános `vizsga-proba.js`-ben (kód: `PROBA1`, 10 perc, csak belépve és a vizsgázók listáján), semmi nem mentődik. Ide soha ne kerüljön éles kérdés.
 - Tesztelés: az `auth.js`-t Playwrightban egy memóriás Firestore-utánzatra kell cserélni (a gstatic nem érhető el a konténerből).
 
