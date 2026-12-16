@@ -147,6 +147,15 @@
   @keyframes sp { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
+<style>
+  .pr { text-align: left; margin-top: 4px; }
+  .pr-s { margin: 0 0 16px; padding: 12px 16px; border-radius: 12px; background: var(--bg); font-weight: 600; line-height: 1.45; }
+  .pr-q { padding: 14px 0; border-top: 1px solid var(--line); }
+  .pr-h { margin: 0 0 6px; line-height: 1.4; }
+  .pr-a { display: inline-block; margin: 0 0 6px; font-weight: 700; font-size: .9rem; color: var(--muted); }
+  .pr-a.ok { color: var(--ok, #1f9d55); } .pr-a.no { color: var(--bad, #c0392b); }
+  .pr-m { margin: 2px 0; line-height: 1.45; } .pr-m span { font-weight: 700; color: var(--muted); }
+</style>
 </head>
 <body>
 
@@ -195,12 +204,13 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="vizsga-modul.js?v=2"></script>
+<script src="vizsga-proba.js?v=1"></script>
 <script type="module" src="auth.js?v=12"></script>
 <script>
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  var VID = VZ.id(), PREVIEW = /[?&]preview=1/.test(location.search);
+  var VID = VZ.id(), PREVIEW = /[?&]preview=1/.test(location.search), PROBA = /[?&]proba=1/.test(location.search) && !!window.VZP, NOSAVE = PREVIEW || PROBA;
   var C, Fs, db, metaRef, subRef, meta = null, Q = null, L = [], byId = {};
   var answers = {}, flags = {}, sub = null, startedMs = 0, offset = 0, deadline = 0, running = false, finishing = false, done = false;
   var leaves = 0, awayMs = 0, hiddenAt = 0, saveT = null, dirty = false, saving = false, lastOk = 0, saveBlocked = false;
@@ -229,6 +239,7 @@
     LSK = "csk_vz_" + VID + "_" + C.user;
     metaRef = Fs.doc(db, "vizsgak", VID); subRef = Fs.doc(db, "vizsgak", VID, "beadasok", C.user);
     if (PREVIEW) return startPreview();
+    if (PROBA) return probaLobby();
     Fs.onSnapshot(metaRef, function (s) {
       meta = s.exists() ? s.data() : null;
       if (running && meta && meta.status !== "open" && !finishing) { finish(true, "A vizsgát lezárták, a válaszaidat beadtuk."); return; }
@@ -315,6 +326,67 @@
       $("pv").hidden = false; startedMs = Date.now(); deadline = startedMs + durMin() * 60000; running = true;
       buildExam(); tick(); setInterval(tick, 250);
     }).catch(function (e) { msg("⚠️", "Nem sikerült betölteni a kérdéssort", e && e.code === "permission-denied" ? "A vizsga adatbázis-szabályai még nincsenek beállítva a Firebase-ben, vagy a kérdéssor nincs feltöltve." : (e.message || hint(e))); });
+  }
+
+  /* ---------- Próbavizsga (minta kérdéssor a vizsga-proba.js-ből, semmi nem mentődik) ---------- */
+  function probaLobby() {
+    Fs.getDoc(metaRef).then(function (s) { return s.exists() ? s.data() : null; }, function () { return null; }).then(function (m) {
+      var listed = C.isAdmin || (m && ((m.vizsgazok || []).indexOf(C.user) >= 0 || (m.javitok || []).indexOf(C.user) >= 0));
+      if (!listed) return msg("🚫", "Nem szerepelsz a vizsgázók listáján", "A próbavizsgát azok indíthatják el, akik az éles vizsgán is részt vesznek. Ezzel a fiókkal (" + C.user + ") nem szerepelsz a listán. Ha szerinted hiba, szólj Máténak.");
+      meta = Object.assign({}, m || {}, { title: VZP.Q.title, durationMin: VZP.durationMin, status: "open" });
+      Q = JSON.parse(JSON.stringify(VZP.Q)); L = VZ.leaves(Q); byId = {}; L.forEach(function (l, i) { l.n = i; byId[l.id] = l; });
+      var max = VZ.maxPoints(Q, false);
+      $("l-title").textContent = VZP.Q.title;
+      $("l-lead").textContent = "Gyakorló kérdéssor: minden kérdésfajtából egy példa. Így működik az éles vizsga is.";
+      $("l-dur").textContent = durMin() + " perc"; $("l-max").textContent = max + " pont"; $("l-pass").textContent = VZ.passPoints(meta, max) + " ponttól";
+      $("l-who").textContent = "Belépve: " + (C.name || C.user) + " (" + C.user + ")";
+      var st = $("l-state"), go = $("l-go"), ack = $("l-ack"), kod = $("l-kod"), kw = $("l-kodw");
+      st.className = "state"; st.textContent = "Ez próbavizsga: semmi nem mentődik, nem számít bele az eredménybe, és a beadás után megmutatjuk a helyes válaszokat.";
+      kw.hidden = false; kw.querySelector("small").textContent = "(a próbán a kód: " + VZP.code + ", élesben a vizsga elején kapod meg)";
+      var ready = function () { go.disabled = !(ack.checked && /^[A-Z0-9]{6}$/.test(kod.value.trim().toUpperCase())); };
+      kod.oninput = function () { kod.value = kod.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); kw.classList.remove("bad"); ready(); };
+      ack.checked = false; ack.closest("label").hidden = false; ack.onchange = ready;
+      go.textContent = "Próbavizsga indítása"; ready();
+      go.onclick = function () {
+        if (kod.value.trim().toUpperCase() !== VZP.code) { kw.classList.add("bad"); toast("Hibás vizsgakód. Ellenőrizd, és próbáld újra.", 1); kod.focus(); return; }
+        startedMs = Date.now(); deadline = startedMs + durMin() * 60000; running = true;
+        $("pv").textContent = "Próbavizsga – a válaszaid nem mentődnek, és nem számítanak bele az eredménybe."; $("pv").hidden = false;
+        buildExam(); tick(); setInterval(tick, 250);
+        window.addEventListener("beforeunload", function (e) { if (running && !done) { e.preventDefault(); e.returnValue = ""; } });
+        document.addEventListener("visibilitychange", vis);
+      };
+      show("s-lobby");
+    });
+  }
+  function probaResult(auto) {
+    $("pv").hidden = true;
+    var K = VZP.key, got = 0, autoMax = 0, req = 0, html = "";
+    L.forEach(function (l) {
+      var v = answers[l.id], k = K[l.id] || {}, a = VZ.auto(l, v, K), mine;
+      if (!l.optional) req += l.points;
+      if (a != null) { autoMax += l.points; got += a; }
+      if (l.type === "mc" || l.type === "multi") {
+        var sel = Array.isArray(v) ? v : [];
+        mine = sel.length ? sel.map(function (i) { return l.options[i]; }).join("; ") : "";
+        var good = (k.correct || []).map(function (i) { return l.options[i]; }).join("; ");
+        html += "<div class='pr-q'><div class='pr-h'><b>" + VZ.esc(l.label) + "</b> " + VZ.rich(l.text) + "</div>" +
+          "<div class='pr-a " + (a ? "ok" : "no") + "'>" + (a ? "✓ Helyes" : "✗ Nem jó") + " · " + VZ.fmtPts(a || 0) + "/" + VZ.fmtPts(l.points) + " p</div>" +
+          "<div class='pr-m'><span>Válaszod:</span> " + (mine ? VZ.esc(mine) : "<i>nem válaszoltál</i>") + "</div>" +
+          "<div class='pr-m'><span>Helyes:</span> " + VZ.esc(good) + "</div>" + (k.model ? "<div class='pr-m'>" + VZ.rich(k.model) + "</div>" : "") + "</div>";
+      } else {
+        mine = typeof v === "string" ? v.trim() : "";
+        html += "<div class='pr-q'><div class='pr-h'><b>" + VZ.esc(l.label) + "</b> " + VZ.rich(l.text) + (l.optional ? " <small>(nem kötelező)</small>" : "") + "</div>" +
+          "<div class='pr-a'>Élesben a javító pontozza · " + VZ.fmtPts(l.points) + " p</div>" +
+          "<div class='pr-m'><span>Válaszod:</span> " + (mine ? VZ.rich(mine) : "<i>nem válaszoltál</i>") + "</div>" +
+          "<div class='pr-m'><span>Mintaválasz:</span> " + VZ.rich(k.model || "") + "</div></div>";
+      }
+    });
+    var box = document.createElement("div"); box.className = "pr";
+    box.innerHTML = "<p class='pr-s'>A feleletválasztós kérdésekből: <b>" + VZ.fmtPts(got) + " / " + VZ.fmtPts(autoMax) + " pont</b>. A kifejtős és számolós válaszokat élesben a javító pontozza: vesd össze a válaszodat a mintaválasszal. Sikeres a vizsga " + VZ.passPoints(meta, req) + " ponttól (" + req + " pontból)." + (leaves ? " A vizsga alatt " + leaves + " alkalommal hagytad el a lapot: élesben ezt a javító látja." : "") + "</p>" + html;
+    var again = document.createElement("a"); again.className = "btn big"; again.href = location.pathname + location.search; again.textContent = "Újra próbálom"; again.style.cssText = "display:inline-block;text-decoration:none;margin-top:8px";
+    box.appendChild(again);
+    msg("📝", auto ? "Lejárt az idő – így teljesítettél" : "Így teljesítettél a próbán", "", box);
+    $("s-msg").querySelector(".panel").style.maxWidth = "820px"; $("s-msg").querySelector(".panel").style.textAlign = "left";
   }
 
   /* ---------- Kirajzolás ---------- */
@@ -424,12 +496,12 @@
     clearTimeout(navT); navT = setTimeout(renderNav, typing ? 500 : 0);
     queueSave(typing ? 1500 : 400);
   }
-  function backup() { if (PREVIEW) return; try { localStorage.setItem(LSK, JSON.stringify({ startedMs: startedMs, t: now(), answers: answers, flags: flags })); } catch (e) {} }
-  function queueSave(ms) { if (PREVIEW) return; clearTimeout(saveT); saveT = setTimeout(save, ms); setSave("Mentés…"); }
+  function backup() { if (NOSAVE) return; try { localStorage.setItem(LSK, JSON.stringify({ startedMs: startedMs, t: now(), answers: answers, flags: flags })); } catch (e) {} }
+  function queueSave(ms) { if (NOSAVE) return; clearTimeout(saveT); saveT = setTimeout(save, ms); setSave("Mentés…"); }
   function setSave(t, err) { var e = $("e-save"); e.textContent = t; e.className = "save" + (err ? " err" : ""); }
   function clean(o) { var r = {}; Object.keys(o).forEach(function (k) { if (byId[k]) r[k] = o[k]; }); return r; }
   function save() {
-    if (PREVIEW || saveBlocked) return Promise.resolve();
+    if (NOSAVE || saveBlocked) return Promise.resolve();
     if (saving) { queueSave(600); return Promise.resolve(); }
     if (!dirty) return Promise.resolve();
     saving = true; dirty = false;
@@ -448,12 +520,13 @@
     var left = deadline - now(), c = $("e-clock");
     c.textContent = fmt(left); c.title = "Hátralévő idő";
     c.className = "clock" + (left <= 120000 ? " crit" : left <= 600000 ? " warn" : "");
-    if (!PREVIEW && left <= 600000 && !warned10) { warned10 = true; toast("Még 10 perced van."); }
+    if (!PREVIEW && !PROBA && left <= 600000 && !warned10) { warned10 = true; toast("Még 10 perced van."); }
     if (!PREVIEW && left <= 120000 && !warned2) { warned2 = true; toast("Még 2 perc! Utána a válaszaidat automatikusan beadjuk.", 1); }
     if (left <= 0) { if (PREVIEW) { running = false; c.textContent = "0:00"; } else finish(true, "Lejárt az idő, a válaszaidat beadtuk."); }
   }
   function vis() {
     if (!running || PREVIEW) return;
+    if (PROBA) { if (document.hidden) leaves++; else toast("Elhagytad a vizsga lapját. Élesben ezt rögzítjük, és a javító látja.", 1); return; }
     if (document.hidden) { leaves++; hiddenAt = Date.now(); dirty = true; backup(); }
     else if (hiddenAt) { awayMs += Date.now() - hiddenAt; hiddenAt = 0; toast("Elhagytad a vizsga lapját – ezt rögzítettük.", 1); queueSave(200); }
   }
@@ -490,6 +563,7 @@
 
   function finish(auto, why) {
     if (finishing || done) return; finishing = true; running = false; clearTimeout(saveT);
+    if (PROBA) { done = true; return probaResult(auto); }
     if (hiddenAt) { awayMs += Date.now() - hiddenAt; hiddenAt = 0; }
     msg("⏳", "Beadás folyamatban…", "Ne zárd be az oldalt.");
     var flush = saveBlocked ? Promise.resolve() : (dirty = true, saving = false, save());
