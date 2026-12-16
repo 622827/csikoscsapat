@@ -85,7 +85,46 @@ function leadUsersMap_(tok, friss) {
 }
 function leadAdoCim_(o, tok) {
   var nev = leadNev_(o.adoNev); if (!nev) return o.adoEmail;
-  return leadUsersMap_(tok)[nev] || o.adoEmail;
+  var map = leadUsersMap_(tok);
+  return map[nev] || leadLegjobb_(o.adoNev, map) || o.adoEmail;   // pontos név, különben a leghasonlóbb (elgépelés, becenév, sorrend)
+}
+// Név szerinti hasonlóság (elgépelés, becenév, fordított sorrend, e-mail-cím). Pontszám 0–1.
+var LEAD_BECE = { szilvia: "szilvi szilvy szilva szilvike", katalin: "kati kata katica kató", maria: "mari marcsi marika mariska", marietta: "marcsi mari etta", anna: "anni panni ancsa annus ani", ildiko: "ildi ildo", gyongyi: "gyongyver", bianka: "bia bianca", mate: "mati matyi", david: "dave dabi davi", botond: "boti bodo", adam: "adi adika", imre: "imi imike", erzsebet: "erzsi zsoka bozsi erzso", krisztina: "kriszti kriszta krisztike", zsofia: "zsofi zsofika", nikolett: "niki niko nikoletta", virag: "viri viragh", oszkar: "oszi", balazs: "bazsi balu", kitti: "kitty kiti", boroka: "boro boki", pal: "pali", gabor: "gabi gabo", peter: "peti", laszlo: "laci lacika", istvan: "pisti isti", zoltan: "zoli", tamas: "tomi tomas", gergely: "gergo geri", daniel: "dani", krisztian: "krisz kriszi", ferenc: "feri", jozsef: "jozsi joci", sandor: "sanyi", andrea: "andi", edina: "edi", eszter: "eszti", judit: "judi jutka", agnes: "agi", eva: "evi evike", timea: "timi", viktoria: "viki", dora: "dori", noemi: "nono nomi", attila: "atti", gyorgy: "gyuri", janos: "jani", mihaly: "misi", akos: "aki", richard: "ricsi", norbert: "nori", reka: "reki", petra: "petri", fanni: "fani", barbara: "barbi", alexandra: "szandra alex szandi", nikoletta: "niki", melinda: "meli", henrietta: "heni", beata: "bea", szabina: "szabi", klaudia: "klau", kinga: "kingi" };
+var LEAD_BECE_IX = null;
+function leadBeceCsop_(t) {   // a becenév csoportjai (egy becenév több névhez is tartozhat: Marcsi = Mária, Marietta)
+  if (!LEAD_BECE_IX) { LEAD_BECE_IX = {}; Object.keys(LEAD_BECE).forEach(function (k) { [k].concat(LEAD_BECE[k].split(" ")).forEach(function (b) { (LEAD_BECE_IX[b] = LEAD_BECE_IX[b] || []).push(k); }); }); }
+  return LEAD_BECE_IX[t] || [];
+}
+function leadBeceRokon_(a, b) { var A = leadBeceCsop_(a), B = leadBeceCsop_(b); return A.some(function (x) { return B.indexOf(x) >= 0; }); }
+function leadLev_(a, b) {
+  if (a === b) return 0; var m = a.length, n = b.length, d = [], i, j;
+  for (j = 0; j <= n; j++) d[j] = j;
+  for (i = 1; i <= m; i++) { var p = d[0]; d[0] = i; for (j = 1; j <= n; j++) { var t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } }
+  return d[n];
+}
+function leadTokHas_(a, b) {
+  if (a === b) return 1;
+  if (leadBeceRokon_(a, b)) return 0.95;
+  var r = a.length < b.length ? [a, b] : [b, a];
+  if (r[0].length >= 3 && r[1].indexOf(r[0]) === 0) return 0.85;   // levágott / becézett alak (Szilv → Szilvia)
+  var l = Math.max(a.length, b.length); return l ? Math.max(0, 1 - leadLev_(a, b) / l) : 0;
+}
+function leadTok_(x) { return leadNev_(x).replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(function (t) { return t.length > 1 && !/^(dr|ifj|id|bl|ovb)$/.test(t); }); }
+function leadNevHas_(a, b) {   // a: keresett név, b: jelölt név (mindkét irány átlaga, a sorrend nem számít)
+  var A = leadTok_(a), B = leadTok_(b); if (!A.length || !B.length) return 0;
+  var f = function (X, Y) { var s = 0; X.forEach(function (x) { var m = 0; Y.forEach(function (y) { m = Math.max(m, leadTokHas_(x, y)); }); s += m; }); return s / X.length; };
+  return Math.min(f(A, B), f(B, A) * 0.3 + f(A, B) * 0.7);
+}
+// A leghasonlóbb felhasználó címe (név → cím térképből), ha elég biztos és egyértelmű; különben "".
+function leadLegjobb_(nev, map) {
+  var best = "", bs = 0, sec = 0;
+  Object.keys(map).forEach(function (n) {
+    var e = map[n], loc = String(e).split("@")[0].replace(/[._\-0-9]+/g, " ").replace(/\b(ovb|iroda)\b/g, " ");
+    var s = Math.max(leadNevHas_(nev, n), leadNevHas_(nev, loc) * 0.97);
+    if (e === best) { bs = Math.max(bs, s); return; }
+    if (s > bs) { sec = bs; bs = s; best = e; } else if (s > sec) sec = s;
+  });
+  return bs >= 0.78 && bs - sec >= 0.06 ? best : "";
 }
 function leadLista_(em, szerep) {
   var l = leadLap_(), n = l.getLastRow(), sorok = [];
