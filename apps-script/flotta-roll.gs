@@ -7,7 +7,18 @@ var ROLL_TITOK = "";
 var ROLL_FS = "https://firestore.googleapis.com/v1/projects/csikoscsapat/databases/(default)/documents";
 function rollKey_() { return FIREBASE_API_KEY; }
 // A Firestore-t a szkript tulajdonosának Google-jogosultságával éri el (a "perf" terület már nem nyitott). appsscript.json: + https://www.googleapis.com/auth/datastore
-function rollAuth_() { return { Authorization: "Bearer " + ScriptApp.getOAuthToken() }; }
+// Ha a tulajdonos még nem engedélyezte a "datastore" jogot (a manifestben), a régi, kulcsos hozzáférés marad (óránként újraellenőrzi).
+function rollAuth_() {
+  var c = CacheService.getScriptCache(), v = c.get("fsoa");
+  if (v === null) {
+    try {
+      var r = UrlFetchApp.fetch(ROLL_FS + "/perf/x/fl_meta/x?key=" + rollKey_(), { headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+      v = r.getResponseCode() === 403 && /scope/i.test(r.getContentText()) ? "0" : "1";
+    } catch (e) { v = "0"; }
+    c.put("fsoa", v, 3600);
+  }
+  return v === "1" ? { Authorization: "Bearer " + ScriptApp.getOAuthToken() } : {};
+}
 function rollBe_(hash) {
   if (!/^[0-9a-f]{64}$/.test(String(hash || ""))) return { ok: false, error: "Hibás azonosító." };
   PropertiesService.getScriptProperties().setProperty("FLOTTA_HASH", hash);

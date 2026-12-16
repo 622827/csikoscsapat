@@ -51,29 +51,41 @@ function leadSor_(v) { var o = {}; LEAD_FEJ.forEach(function (k, i) { o[k] = v[i
 function leadNev_(x) { return String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }
 function leadSajat_(o, szerep) { return !!szerep.nev && leadNev_(o.specialista) === leadNev_(szerep.nev); }
 function leadAdoja_(o, em, szerep) { return o.adoEmail === em || (!!szerep.nev && szerep.nev !== em && leadNev_(o.adoNev) === leadNev_(szerep.nev)); }
-// A lead adó e-mail-címe. Ha valaki más nevében rögzítette a leadet (pl. Csikós Máté Majoros Dávid nevében), az adoEmail a rögzítőé,
-// ezért a levél / értesítés címzettjét a lead adó NEVE alapján keressük a Firestore "users" gyűjteményben (a hívó saját tokenjével).
+// A lead adó e-mail-címe. Ha valaki más nevében rögzítette a leadet (pl. Csikós Máté Szekér Szilvia nevében), az adoEmail a rögzítőé,
+// ezért a levél / értesítés címzettjét a lead adó NEVE alapján keressük a Firestore "users" gyűjteményben.
+// A "users"-t csak az admin listázhatja: a specialista (pl. Ónodi Virág) tokenjével nem megy – emiatt ment a levél a rögzítőnek.
+// Ezért a név → cím térképet elmentjük (Script Properties), valahányszor sikerül beolvasni (a szkript saját jogával vagy az admin
+// tokenjével, pl. amikor az admin megnyitja a Leadek oldalt), és a többi hívás ezt használja.
+function leadUsersOlvas_(tok) {
+  var url = "https://firestore.googleapis.com/v1/projects/" + LEAD_PROJECT + "/databases/(default)/documents/users?pageSize=300&mask.fieldPaths=name", lap = "", map = {};
+  for (var g = 0; g < 20; g++) {
+    var x = UrlFetchApp.fetch(url + (lap ? "&pageToken=" + encodeURIComponent(lap) : ""), { headers: { Authorization: "Bearer " + tok }, muteHttpExceptions: true });
+    if (x.getResponseCode() !== 200) return null;
+    var j = JSON.parse(x.getContentText());
+    (j.documents || []).forEach(function (d) {
+      var n = d.fields && d.fields.name && d.fields.name.stringValue, e = decodeURIComponent(String(d.name).split("/").pop());
+      if (n && /@/.test(e)) map[leadNev_(n)] = e;
+    });
+    lap = j.nextPageToken || ""; if (!lap) break;
+  }
+  return map;
+}
+function leadUsersMap_(tok, friss) {
+  var cache = CacheService.getScriptCache(), hit = cache.get("umap2");
+  if (hit && !friss) return JSON.parse(hit);
+  var tokenek = [], map = null;
+  try { tokenek.push(ScriptApp.getOAuthToken()); } catch (e) {}
+  if (tok) tokenek.push(tok);
+  for (var t = 0; t < tokenek.length && !map; t++) { try { map = leadUsersOlvas_(tokenek[t]); } catch (e) {} }
+  var p = PropertiesService.getScriptProperties();
+  if (map) { var s = JSON.stringify(map); try { p.setProperty("LEAD_UMAP", s); } catch (e) {} cache.put("umap2", s, 600); return map; }
+  var regi = p.getProperty("LEAD_UMAP");
+  if (regi) { cache.put("umap2", regi, 600); return JSON.parse(regi); }
+  return {};
+}
 function leadAdoCim_(o, tok) {
-  var nev = leadNev_(o.adoNev); if (!nev || !tok) return o.adoEmail;
-  var cache = CacheService.getScriptCache(), k = "ado|" + nev.slice(0, 200), hit = cache.get(k);
-  if (hit) return hit === "-" ? o.adoEmail : hit;
-  var talalt = "";
-  try {
-    var url = "https://firestore.googleapis.com/v1/projects/" + LEAD_PROJECT + "/databases/(default)/documents/users?pageSize=300&mask.fieldPaths=name", lap = "";
-    for (var g = 0; g < 10 && !talalt; g++) {
-      var x = UrlFetchApp.fetch(url + (lap ? "&pageToken=" + encodeURIComponent(lap) : ""), { headers: { Authorization: "Bearer " + tok }, muteHttpExceptions: true });
-      if (x.getResponseCode() !== 200) break;
-      var j = JSON.parse(x.getContentText());
-      (j.documents || []).forEach(function (d) {
-        var n = d.fields && d.fields.name && d.fields.name.stringValue;
-        if (!talalt && n && leadNev_(n) === nev) talalt = decodeURIComponent(String(d.name).split("/").pop());
-      });
-      lap = j.nextPageToken || ""; if (!lap) break;
-    }
-  } catch (e) {}
-  if (talalt && !/@/.test(talalt)) talalt = "";
-  cache.put(k, talalt || "-", 600);
-  return talalt || o.adoEmail;
+  var nev = leadNev_(o.adoNev); if (!nev) return o.adoEmail;
+  return leadUsersMap_(tok)[nev] || o.adoEmail;
 }
 function leadLista_(em, szerep) {
   var l = leadLap_(), n = l.getLastRow(), sorok = [];
@@ -169,6 +181,7 @@ function leadLeiras_(em, szerep, b) {
 function leadKezel_(b, em) {
   var sz = leadSzerep_(em, b.idToken);
   if (!sz.ok) return { ok: false, error: "Nincs jogosultság." };
+  if (sz.spec && (!b.action || b.action === "leadek_lista")) { try { if (!CacheService.getScriptCache().get("umapfr")) { leadUsersMap_(b.idToken, true); CacheService.getScriptCache().put("umapfr", "1", 1800); } } catch (e) {} }   // az admin listázáskor frissíti a név → cím térképet
   if (b.action === "leadek_uj") return leadUj_(em, sz, b);
   if (b.action === "leadek_level") return leadLevelUzenet_(em, sz, b);
   if (b.action === "leadek_spec") return leadSpec_(sz, b);
