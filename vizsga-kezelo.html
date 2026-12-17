@@ -137,6 +137,7 @@
         <div class="fg" style="margin-top:12px">
           <label>Kérdéssor JSON (fájl vagy beillesztés)<input type="file" id="q-f1" accept=".json,application/json"><textarea id="q-t1" placeholder='{"title":"…","sections":[…]}'></textarea></label>
           <label>Megoldókulcs JSON<input type="file" id="q-f2" accept=".json,application/json"><textarea id="q-t2" placeholder='{"I1":{"answer":"…"}}'></textarea></label>
+          <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="q-merge" checked style="width:auto;margin:0"> A meglévő kulcsot kiegészíti (csak a beírt kérdések kulcsa változik, a többi megmarad)</label>
         </div>
         <button class="btn" id="q-save">Ellenőrzés és mentés</button><div class="msg" id="q-m"></div>
       </details>
@@ -264,7 +265,7 @@
   [["q-f1", "q-t1"], ["q-f2", "q-t2"]].forEach(function (p) { $(p[0]).onchange = function () { var f = this.files[0]; if (f) f.text().then(function (t) { $(p[1]).value = t; }); }; });
   $("q-save").onclick = function () {
     var q, k;
-    try { q = $("q-t1").value.trim() ? JSON.parse($("q-t1").value) : Q; k = $("q-t2").value.trim() ? JSON.parse($("q-t2").value) : K; } catch (e) { return say("q-m", "Hibás JSON: " + e.message, "err"); }
+    try { q = $("q-t1").value.trim() ? JSON.parse($("q-t1").value) : Q; k = $("q-t2").value.trim() ? JSON.parse($("q-t2").value) : K; if ($("q-t2").value.trim() && $("q-merge").checked) k = Object.assign({}, K || {}, k); } catch (e) { return say("q-m", "Hibás JSON: " + e.message, "err"); }
     if (!q || !Array.isArray(q.sections) || !q.sections.length) return say("q-m", "A kérdéssorban nincs egy rész sem.", "err");
     var ls = VZ.leaves(q), ids = {}, bad = [];
     ls.forEach(function (l) { if (!l.id || ids[l.id]) bad.push("duplikált/üres azonosító: " + l.id); ids[l.id] = 1; if (["mc", "multi", "text", "long", "calc"].indexOf(l.type) < 0) bad.push(l.id + ": ismeretlen típus " + l.type); if ((l.type === "mc" || l.type === "multi") && !(l.options && l.options.length > 1)) bad.push(l.id + ": nincs válaszlehetőség"); if (!(l.points >= 0)) bad.push(l.id + ": pontszám"); });
@@ -414,7 +415,7 @@
         var ch = Array.isArray(v) ? v : [];
         left += "<div class='ans'>" + VZ.order(l, k).map(function (i, pos) { var o = l.options[i]; var isK = kk && kk.correct && kk.correct.indexOf(i) >= 0, isA = ch.indexOf(i) >= 0; return "<span class='opt" + (isK ? " k" : "") + (isA ? " a" : "") + "'>" + (isA ? "● " : "○ ") + VZ.letter(pos) + ") " + VZ.esc(o) + (isK ? " ✓" : "") + "</span>"; }).join("") + (ch.length ? "" : "<i style='color:var(--muted)'>Nem jelölt semmit.</i>") + "</div>";
       } else left += "<div class='ans" + (VZ.answered(l, v) ? "" : " empty") + "'>" + (VZ.answered(l, v) ? (sg ? VZ.markAns(v, sg.hit) : VZ.esc(v)) : "Üresen hagyta.") + "</div>";
-      left += kk && (kk.answer || kk.note) ? "<div class='key'><b>Kulcs:</b> " + VZ.rich(kk.answer || "") + (kk.note ? "<br><i>" + VZ.rich(kk.note) + "</i>" : "") + "</div>" : (l.options ? "" : "<div class='key none'>Ehhez a kérdéshez nincs megoldókulcs.</div>");
+      left += kk && (kk.answer || kk.note) ? "<div class='key'><b>Kulcs:</b> " + VZ.rich(kk.answer || "") + (kk.note ? "<br><i>" + VZ.rich(kk.note) + "</i>" : "") + "</div>" : ("<div class='key none'>Ehhez a kérdéshez nincs megoldókulcs" + (l.options ? " (helyes válasz nincs megadva, ezért nem pontozza a gép)" : "") + ". A kulcsban az azonosítója: <code>" + VZ.esc(l.id) + "</code></div>");
       if (sg && sg.parts) {   // a pontjavaslat részletesen: kulcsrészenként hány pontot adna, és mi hiányzik
         var ico = function (x, mx) { return x >= mx - 0.01 ? "✓" : x > 0 ? "◐" : "✗"; }, cut = function (t) { t = String(t); return t.length > 70 ? t.slice(0, 68) + "…" : t; };
         left += "<div class='sgd'><b>Pontjavaslat részletei</b> <small>(gépi becslés a kulcs alapján; a megtalált kifejezések a válaszban kiemelve)</small>" + sg.parts.map(function (q) {
