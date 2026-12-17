@@ -74,32 +74,69 @@
   VZ.suggest = function (leaf, v, k) {
     if (!k || leaf.options || (!k.answer && !k.kulcsszavak && !k.terms)) return null;
     var txt = Array.isArray(v) ? v.join(" ") : String(v == null ? "" : v);
-    if (!txt.trim()) return { p: 0, hit: [], miss: [] };
     var deacc = function (x) { return String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); };
-    var nums = function (x) { return (String(x).replace(/(\d)[\s\u00a0.](?=\d{3}\b)/g, "$1").match(/\d+(?:,\d+)?/g) || []).filter(function (n) { return n.length > 1 || +n > 0; }); };
-    var STOP = " amely amelyik ahol akkor illetve vagy hogy mert ezert mint csak meg mar nem igen lehet kell lesz volt van vannak ennek annak ezek azok ugyanis tehat pedig valamint akar minden kulonben ilyen olyan ahogy amikor eseten alapjan szerint kozott soran mellett nelkul altal miatt utan elott alatt felett eseteben ";
+    var PT = /\(\s*(\d+(?:[.,]\d+)?)\s*p(?:ont)?\.?\s*\)/gi;   // pontjelölés a kulcsban: „(2p)”, „(1 pont)”
+    var nums = function (x) { return (String(x).replace(PT, " ").replace(/(\d)[\s\u00a0.](?=\d{3}\b)/g, "$1").match(/\d+(?:,\d+)?/g) || []).filter(function (n) { return n.length > 1 || +n > 0; }); };
+    var STOP = " amely amelyik ahol akkor illetve vagy hogy mert ezert mint csak meg mar nem igen lehet kell lesz volt van vannak ennek annak ezek azok ugyanis tehat pedig valamint akar minden kulonben ilyen olyan ahogy amikor eseten alapjan szerint kozott soran mellett nelkul altal miatt utan elott alatt felett eseteben mindenki akinek akiknek pelda peldaul ";
     var stem = function (w) { return w.length > 7 ? w.slice(0, 6) : w; };
-    var words = function (x) { return deacc(x).replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(function (w) { return w.length >= 5 && !/^\d+$/.test(w) && STOP.indexOf(" " + w + " ") < 0; }); };
-    var terms = [], seen = {};
-    var add = function (t, w) { var key = (w === 2 ? "#" : "") + t; if (!seen[key]) { seen[key] = 1; terms.push({ t: t, w: w }); } };
-    var list = k.kulcsszavak || k.terms;
-    if (Array.isArray(list) && list.length) list.forEach(function (t) { add(String(t), /^\s*[\d\s.,]+\s*(ft|%)?\s*$/i.test(String(t)) ? 2 : 1); });
-    else { nums(k.answer).forEach(function (n) { add(n, 2); }); words(k.answer).forEach(function (w) { add(w, 1); }); }
-    // ami a kérdés szövegében is benne van (pl. a megadott adatok), az nem bizonyítja a tudást: nem számít bele
+    var words = function (x) { return deacc(String(x).replace(PT, " ")).replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(function (w) { return w.length >= 5 && !/^\d+$/.test(w) && STOP.indexOf(" " + w + " ") < 0; }); };
     var qt = (leaf.item && leaf.part ? leaf.item.text + " " : "") + (leaf.text || ""), qNums = nums(qt), qWords = words(qt).map(stem);
-    if (!(Array.isArray(list) && list.length)) terms = terms.filter(function (o) { return o.w === 2 ? qNums.indexOf(o.t) < 0 : qWords.indexOf(stem(o.t)) < 0; });
-    if (!terms.length) return null;
     var aNums = nums(txt), aWords = words(txt).map(stem), aFlat = deacc(txt);
-    var hit = [], miss = [], got = 0, all = 0;
-    terms.forEach(function (o) {
-      var ok;
-      if (o.w === 2) { var n = nums(o.t)[0] || o.t.replace(/\D/g, ""); ok = aNums.indexOf(n) >= 0; }
-      else if (/\s/.test(o.t.trim())) ok = aFlat.indexOf(deacc(o.t.trim())) >= 0;
-      else { var s0 = stem(deacc(o.t)); ok = aWords.some(function (w) { return w === s0 || (s0.length >= 5 && w.indexOf(s0.slice(0, 5)) === 0); }); }
-      all += o.w; if (ok) { got += o.w; hit.push(o.t); } else miss.push(o.t);
+    function score(src, isList) {   // egy kulcsrész kifejezéseinek összevetése a válasszal
+      var terms = [], seen = {};
+      var add = function (t, w) { var key = (w === 2 ? "#" : "") + t; if (!seen[key]) { seen[key] = 1; terms.push({ t: t, w: w }); } };
+      if (isList) src.forEach(function (t) { add(String(t), /^\s*[\d\s.,]+\s*(ft|%)?\s*$/i.test(String(t)) ? 2 : 1); });
+      else {
+        nums(src).forEach(function (n) { add(n, 2); }); words(src).forEach(function (w) { add(w, 1); });
+        terms = terms.filter(function (o) { return o.w === 2 ? qNums.indexOf(o.t) < 0 : qWords.indexOf(stem(o.t)) < 0; });   // a kérdésben megadott adat nem bizonyítja a tudást
+      }
+      var hit = [], miss = [], got = 0, all = 0, orig = {};   // a hiányzó szót az eredeti (ékezetes) alakjában mutatjuk
+      if (!isList) String(src).split(/[^0-9A-Za-zÀ-ž]+/).forEach(function (w) { var d = deacc(w); if (d && !orig[d]) orig[d] = w.toLowerCase(); });
+      terms.forEach(function (o) {
+        var ok;
+        if (o.w === 2) { var n = nums(o.t)[0] || o.t.replace(/\D/g, ""); ok = aNums.indexOf(n) >= 0; }
+        else if (/\s/.test(o.t.trim())) ok = aFlat.indexOf(deacc(o.t.trim())) >= 0;
+        else { var s0 = stem(deacc(o.t)); ok = aWords.some(function (w) { return w === s0 || (s0.length >= 5 && w.indexOf(s0.slice(0, 5)) === 0); }); }
+        all += o.w; if (ok) { got += o.w; hit.push(o.t); } else miss.push(orig[o.t] || o.t);
+      });
+      return { all: all, ratio: all ? Math.min(1, (got / all) / 0.65) : null, hit: hit, miss: miss };   // kb. a kulcs kétharmada elég a teljes ponthoz
+    }
+    var list = k.kulcsszavak || k.terms, parts = [];
+    if (Array.isArray(list) && list.length) parts.push({ text: "", max: leaf.points, r: score(list, true) });
+    else {
+      var src = String(k.answer), m, last = 0; PT.lastIndex = 0;
+      while ((m = PT.exec(src))) { parts.push({ text: src.slice(last, m.index).replace(/^[\s.;,:–-]+|[\s.;,:–-]+$/g, ""), max: parseFloat(m[1].replace(",", ".")) }); last = PT.lastIndex; }
+      var rest = src.slice(last).replace(/^[\s.;,:–-]+|[\s.;,:–-]+$/g, "");
+      if (!parts.length) parts.push({ text: rest, max: leaf.points });
+      else if (rest.length > 3 && parts.length) parts[parts.length - 1].text += ". " + rest;
+      var sum = parts.reduce(function (a, q) { return a + q.max; }, 0);
+      if (sum > 0 && Math.abs(sum - leaf.points) > 0.01) parts.forEach(function (q) { q.max = q.max * leaf.points / sum; });   // a pontjelölések összege eltér a kérdés pontjától: arányosan
+      parts.forEach(function (q) {
+        q.r = score(q.text, false);
+        // a részen belül mondatonként is (pl. „Pozitív lista: … Negatív lista: …”), hogy látszódjon, melyik elem hiányos
+        var ss = q.text.split(/(?<=[.;])\s+(?=[A-ZÁÉÍÓÖŐÚÜŰ])/).map(function (t) { return t.trim(); }).filter(function (t) { return t.length > 3; });
+        if (ss.length > 1) q.subs = ss.map(function (t) { var r = score(t, false); return { text: t, ratio: r.ratio, hit: r.hit, miss: r.miss }; }).filter(function (x) { return x.ratio != null; });
+      });
+    }
+    parts = parts.filter(function (q) { return q.r.all > 0; });
+    if (!parts.length) return null;
+    var tot = 0, hit = [], miss = [];
+    parts.forEach(function (q) {
+      q.p = txt.trim() ? Math.round(q.r.ratio * q.max * 2) / 2 : 0; tot += q.p;
+      q.hit = q.r.hit; q.miss = q.r.miss; hit = hit.concat(q.hit); miss = miss.concat(q.miss); delete q.r;
     });
-    var ratio = Math.min(1, (got / all) / 0.65);   // kb. a kulcs kétharmada elég a teljes ponthoz: más szavakkal is lehet jól válaszolni
-    return { p: Math.round(ratio * leaf.points * 2) / 2, hit: hit, miss: miss };
+    return { p: Math.min(leaf.points, Math.round(tot * 2) / 2), parts: parts, hit: hit, miss: miss };
+  };
+  /* A válasz szövege, a kulcs alapján megtalált kifejezések kiemelésével (<mark>). */
+  VZ.markAns = function (txt, hits) {
+    var deacc = function (x) { return String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); };
+    var hs = (hits || []).map(function (h) { return deacc(h); }), hn = hs.filter(function (h) { return /^\d/.test(h); }).map(function (h) { return h.replace(/\D/g, ""); });
+    var hw = hs.filter(function (h) { return !/^\d/.test(h); }).map(function (h) { return h.length > 7 ? h.slice(0, 6) : h; });
+    return String(txt == null ? "" : txt).split(/(\s+)/).map(function (tok) {
+      var e = VZ.esc(tok), w = deacc(tok).replace(/[^a-z0-9]/g, ""), d = tok.replace(/\D/g, "");
+      var ok = (w.length >= 5 && hw.some(function (h) { return w === h || (h.length >= 5 && w.indexOf(h.slice(0, 5)) === 0); })) || (d.length > 1 && hn.indexOf(d) >= 0);
+      return ok ? "<mark>" + e + "</mark>" : e;
+    }).join("").replace(/\n/g, "<br>");
   };
   VZ.letter = function (i) { return "ABCDEFGH".charAt(i); };
   VZ.passPoints = function (meta, max) { return Math.ceil((max || 0) * ((meta && meta.passPct) || 75) / 100); };
