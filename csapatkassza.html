@@ -919,6 +919,7 @@
       if (!o || !o.ok) return; FCLAIMS = {}; (o.claims || []).forEach(function (c) { FCLAIMS[String(c.tel).slice(-9)] = c; }); if (FMODE === "live" && FD) renderF();
     }).catch(function () {});
   }
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && FMODE === "live" && FD) fclaimsLoad(); });   // visszatéréskor frissüljenek az ügyféljelzések
 
   function ffix1() {
     if (FFIXING || FMODE !== "live" || !FD || !FST || FINFO.fix1) return;
@@ -1295,6 +1296,8 @@
       var names = []; rs.forEach(function (x) { if (!x._dev && x.nev && names.indexOf(x.nev) < 0) names.push(x.nev); });
       nb.appendChild(document.createTextNode(g.pay ? g.pay + " · közös fizetés" : (names[0] || "–"))); var pseen = {}; rs.forEach(function (x) { if (x._dev || pseen[x.fl]) return; pseen[x.fl] = 1; var pe = pill(x); if (pe) nb.appendChild(pe); });
       for (var di = 0; di < rs.length; di++) if (rs[di].kesz > 0) { nb.appendChild(devFlag(rs[di])); break; }
+      var gcl = null; (g.tels || [g.tel]).concat(rs.map(function (x) { return x.tel; })).some(function (t) { var k = String(t || "").replace(/\D/g, "").slice(-9); return k && FCLAIMS[k] && (gcl = FCLAIMS[k]); });   // összecsukott csoportnál is látszódjon az ügyfél „Befizettem” jelzése
+      if (gcl) { r.className += " claimed"; var gbd = el("span", "pv claim", "💶 Befizettem – ellenőrizd"); gbd.title = "Az ügyfél jelezte (" + gcl.ts + ", " + ft(gcl.total) + "). A sor nincs átállítva."; var gcx = el("button", "claimx", "Ellenőriztem"); gcx.type = "button"; gcx.addEventListener("click", function (ev) { ev.stopPropagation(); fclaimPost({ claims: "del", tel: gcl.tel }).then(function () { delete FCLAIMS[String(gcl.tel).slice(-9)]; renderF(); }).catch(function (er) { toast("Nem sikerült: " + (er && er.message || er), true); }); }); nb.appendChild(gbd); nb.appendChild(gcx); }
       n.appendChild(nb); n.appendChild(el("small", "", g.pay ? [(g.tels || [g.tel]).map(ftel).join(" · "), names.join(" / ")].filter(Boolean).join(" · ") : [g.tels && g.tels.length > 1 ? g.tels.map(ftel).join(" · ") : ftel(g.tel), names.length > 1 ? names.slice(1).join(" / ") : ""].filter(Boolean).join(" · ")));
       var oldest = ""; rs.forEach(function (x) { if (!x.frissitve) oldest = oldest || ""; });
       var dts = rs.map(function (x) { return x.frissitve || ""; }), mn = dts.some(function (d) { return !d; }) ? "" : dts.sort()[0];
