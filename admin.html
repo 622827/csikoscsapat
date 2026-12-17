@@ -1314,6 +1314,24 @@
       .then(function () { PEND--; if (!PEND) { clearTimeout(LEVT); LEVT = setTimeout(function () { if (!PEND) load(); }, 4000); } });
   }
   function toastErr(t) { $("k-invmeta").textContent = "⚠ " + t; }
+  // Kategóriaváltás: kérdés, hogy csak ez a számla vagy a partner összes számlája változzon
+  function katKerdes(partner, n, cat, cb) {
+    var d = document.createElement("div");
+    d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true");
+    d.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:16px";
+    d.innerHTML = '<div style="background:var(--card,#13284d);color:var(--ink,#fff);border-radius:16px;padding:20px 22px;max-width:420px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.4)">' +
+      '<p style="margin:0 0 6px;font-weight:700">Kategória: „' + esc(cat) + '”</p>' +
+      '<p style="margin:0 0 16px;color:var(--muted,#9fb3d9)">' + esc(partner) + ' partnertől ' + n + ' számla van. Melyiket írjam át?</p>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
+      '<button type="button" data-k="1" class="btn">Csak ezt</button>' +
+      '<button type="button" data-k="2" class="btn">Mind a ' + n + ' számlát</button>' +
+      '<button type="button" data-k="0" class="btn" style="opacity:.75">Mégse</button></div></div>';
+    function vege(v) { document.removeEventListener("keydown", esck); d.remove(); cb(v); }
+    function esck(e) { if (e.key === "Escape") vege(null); }
+    d.addEventListener("click", function (e) { var b = e.target.closest("button[data-k]"); if (b) vege(b.getAttribute("data-k") === "0" ? null : b.getAttribute("data-k") === "2"); else if (e.target === d) vege(null); });
+    document.addEventListener("keydown", esck);
+    document.body.appendChild(d); d.querySelector("button[data-k='1']").focus();
+  }
   function pKulcs(p) {
     return String(p || "").toLowerCase().replace(/\([^)]*\)/g, " ").replace(/[^a-z0-9áéíóöőúüű]+/g, " ")
       .replace(/\b(kft|zrt|nyrt|bt|ev|rt|kkt|e v|korlátolt|felelősségű|társaság|zártkörűen|működő|részvénytársaság|kereskedelmi|magyarország|hungary|limited|ltd)\b/g, " ")
@@ -1375,15 +1393,20 @@
     $("k-inv").onchange = function (e) {
       var el = e.target, rn = +el.getAttribute("data-row"), r = D.rows.filter(function (x) { return x[x.length - 1] === rn; })[0]; if (!r) return;
       if (el.matches("select.kat")) {
-        // azonnal: az azonos partner (azonos irány) összes sora átíródik, villan; a mentés a háttérben megy
+        // ha ugyanattól a partnertől (azonos irány) több számla is van, rákérdez: csak ez, vagy mind; a mentés a háttérben megy
         var cat = el.value; if (!cat) return;
-        var key = pKulcs(r[c.partner]), hit = D.rows.filter(function (x) { return x === r || (key && x[c.dir] === r[c.dir] && pKulcs(x[c.partner]) === key); });
-        var olds = hit.map(function (x) { return x[c.cat]; });
-        hit.forEach(function (x) { x[c.cat] = cat; var s2 = document.querySelector('#k-inv select.kat[data-row="' + x[x.length - 1] + '"]'); if (s2) { s2.value = cat; flash(s2.closest("td"), "ok"); } });
-        $("k-invmeta").textContent = "„" + cat + "”: " + hit.length + " számla (" + (r[c.partner] || "") + ")";
-        save({ action: "kategoria", row: rn, no: r[c.no], cat: cat }, function () {
-          hit.forEach(function (x, i) { x[c.cat] = olds[i]; var s2 = document.querySelector('#k-inv select.kat[data-row="' + x[x.length - 1] + '"]'); if (s2) { s2.value = olds[i] || ""; flash(s2.closest("td"), "bad"); } });
-        });
+        var key = pKulcs(r[c.partner]), same = D.rows.filter(function (x) { return x === r || (key && x[c.dir] === r[c.dir] && pKulcs(x[c.partner]) === key); });
+        var prevCat = r[c.cat];
+        var go = function (all) {
+          if (all === null) { el.value = prevCat || ""; return; }
+          var hit = all ? same : [r], olds = hit.map(function (x) { return x[c.cat]; });
+          hit.forEach(function (x) { x[c.cat] = cat; var s2 = document.querySelector('#k-inv select.kat[data-row="' + x[x.length - 1] + '"]'); if (s2) { s2.value = cat; flash(s2.closest("td"), "ok"); } });
+          $("k-invmeta").textContent = "„" + cat + "”: " + hit.length + " számla (" + (r[c.partner] || "") + ")";
+          save({ action: "kategoria", row: rn, no: r[c.no], cat: cat, all: all }, function () {
+            hit.forEach(function (x, i) { x[c.cat] = olds[i]; var s2 = document.querySelector('#k-inv select.kat[data-row="' + x[x.length - 1] + '"]'); if (s2) { s2.value = olds[i] || ""; flash(s2.closest("td"), "bad"); } });
+          });
+        };
+        if (same.length < 2) go(false); else katKerdes(r[c.partner] || "", same.length, cat, go);
         return;
       }
       if (!el.matches("input[data-row]")) return;
