@@ -913,8 +913,8 @@
   }
 
 
-  /* ---------- Pénzszámlák: Erste főszámla, Erste Széchenyi, Házipénztár, UniCredit (megszűnt) ---------- */
-  var ACC = ["Erste főszámla", "Erste Széchenyi", "Házipénztár", "UniCredit"], acc = ACC[0], SZK_KERET = 5000000;
+  /* ---------- Pénzszámlák: Erste főszámla, Erste Széchenyi, BinX, Házipénztár, UniCredit (megszűnt) ---------- */
+  var ACC = ["Erste főszámla", "Erste Széchenyi", "BinX", "Házipénztár", "UniCredit"], acc = ACC[0], SZK_KERET = 5000000;
   function accRows(name) {
     if (name === "Házipénztár") {
       var hp = (D && D.hp) || { nyito: 0, rows: [] }, bal = num(hp.nyito);
@@ -1002,7 +1002,7 @@
   }
   function renderAcc() {
     $("p-cards").innerHTML = ACC.map(function (n) {
-      var b = accBal(n), sub = b.last ? "utolsó tétel: " + b.last : (n === "Házipénztár" ? "még nincs rögzített tétel" : "nincs kivonat"), extra = "";
+      var b = accBal(n), sub = b.last ? "utolsó tétel: " + b.last : (n === "Házipénztár" ? "még nincs rögzített tétel" : n === "BinX" ? "még nincs kivonat" : "nincs kivonat"), extra = "";
       if (n === "Erste Széchenyi" && b.bal !== null) {
         var used = Math.max(0, SZK_KERET - b.bal), pct = Math.min(100, used / SZK_KERET * 100);
         sub = "keret " + ft(SZK_KERET) + " · felhasznált " + ft(used);
@@ -2067,7 +2067,7 @@
         ftx = tx;
         var csv = szCsv(f);
         if (kiv) {
-          bank = csv && (/revolut/i.test(f.name) || szRevolutCsv(tx)) ? "Revolut" : /11600006|erste/i.test(tx) ? "Erste" : /10918001|unicredit/i.test(tx) ? "Unicredit" : /11773|otp\s*bank/i.test(tx) ? "OTP" : /12010|raiffeisen/i.test(tx) ? "Raiffeisen" : /10402|k&h|k\s*&\s*h/i.test(tx) ? "K&H" : /11600006/.test(f.name) ? "Erste" : "Egyéb bank";
+          bank = csv && (/revolut/i.test(f.name) || szRevolutCsv(tx)) ? "Revolut" : /ERSTE BANK HUNGARY/i.test(tx) ? "Erste" : /binx/i.test(tx) ? "BinX" : /11600006|erste/i.test(tx) ? "Erste" : /10918001|unicredit/i.test(tx) ? "Unicredit" : /11773|otp\s*bank/i.test(tx) ? "OTP" : /12010|raiffeisen/i.test(tx) ? "Raiffeisen" : /10402|k&h|k\s*&\s*h/i.test(tx) ? "K&H" : /11600006/.test(f.name) ? "Erste" : "Egyéb bank";
           ho = (csv ? szCsvHo(tx) : szDatum(tx)) || ""; szpFile(idx, total, 0.32, "Feltöltés a Drive-ba · " + bank, 0.82);
           return szDrive(f, szolg, ho, bank).then(function (dv) {
             if (!dv) throw new Error("a kivonatot nem sikerült a Drive-ba menteni" + (SZERR ? " (" + SZERR + ")" : ""));
