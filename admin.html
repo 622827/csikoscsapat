@@ -2046,10 +2046,10 @@
     if (!szShotOk) { szAsk(szPick.length, szPick[0].name, function () { szShotOk = true; $("sz-form").dispatchEvent(new Event("submit", { cancelable: true })); }); return; }
     szShotOk = false;
     var F = SZ.F, szolg = $("sz-szolg").value, list = szPick.slice(), done = 0, go = $("sz-go"), ho = "", kiv = /kivonat/i.test(szolg), bank = "", ftx = "";
-    var vissza = [];
+    var vissza = [], kvInfo = [];
     go.disabled = true; $("sz-retry").hidden = true; var total = list.length, idx = 0; szpReset(); msg.textContent = ""; szpSet(1, 3);
     (function next() {
-      if (!list.length) { go.disabled = false; msg.textContent = vissza.length ? "Visszadobva, mert már szerepel a könyvelésben: " + vissza.join("; ") : ""; szpEnd("ok", "Kész: " + done + " fájl feltöltve" + (vissza.length ? ", " + vissza.length + " kimaradt" : "")); szPick = []; $("sz-file").value = ""; szShowPick(); return; }
+      if (!list.length) { go.disabled = false; msg.textContent = (vissza.length ? "Visszadobva, mert már szerepel a könyvelésben: " + vissza.join("; ") : "") + (kvInfo.length ? (vissza.length ? " · " : "") + "Kivonat: " + kvInfo.join("; ") : ""); szpEnd("ok", "Kész: " + done + " fájl feltöltve" + (vissza.length ? ", " + vissza.length + " kimaradt" : "")); szPick = []; $("sz-file").value = ""; szShowPick(); return; }
       var f = list.shift(); idx = total - list.length - 1; szpGroup(idx, total, f.name); szpFile(idx, total, 0.04, "Beolvasás, dátum felismerése", 0.28);
       var ex = SZFILES.filter(function (x) { return x.name === f.name && x.size === f.size; })[0];
       if (ex) {
@@ -2069,7 +2069,11 @@
         if (kiv) {
           bank = csv && (/revolut/i.test(f.name) || szRevolutCsv(tx)) ? "Revolut" : /11600006|erste/i.test(tx) ? "Erste" : /10918001|unicredit/i.test(tx) ? "Unicredit" : /11773|otp\s*bank/i.test(tx) ? "OTP" : /12010|raiffeisen/i.test(tx) ? "Raiffeisen" : /10402|k&h|k\s*&\s*h/i.test(tx) ? "K&H" : /11600006/.test(f.name) ? "Erste" : "Egyéb bank";
           ho = (csv ? szCsvHo(tx) : szDatum(tx)) || ""; szpFile(idx, total, 0.32, "Feltöltés a Drive-ba · " + bank, 0.82);
-          return szDrive(f, szolg, ho, bank).then(function (dv) { if (dv && dv.dup) { vissza.push(f.name + " (ez a kivonat már fent van: " + dv.folder + ")"); return "skip"; } if (!dv) throw new Error("a kivonatot nem sikerült a Drive-ba menteni" + (SZERR ? " (" + SZERR + ")" : "")); return dv; });
+          return szDrive(f, szolg, ho, bank).then(function (dv) {
+            if (!dv) throw new Error("a kivonatot nem sikerült a Drive-ba menteni" + (SZERR ? " (" + SZERR + ")" : ""));
+            var kvp = szolg === "Bankszámlakivonat – TFC" && bank === "Erste" && !csv ? (szpFile(idx, total, 0.84, "Tételek beírása a Pénzmozgások közé", 0.87), kvBeolvas(f).then(function (t) { kvInfo.push(t); })) : Promise.resolve();
+            return kvp.then(function () { if (dv.dup) { vissza.push(f.name + " (ez a kivonat már fent van: " + dv.folder + ")"); return "skip"; } return dv; });
+          });
         }
         if (csv) { ho = szCsvHo(tx); szpFile(idx, total, 0.32, "Feltöltés a Drive-ba · " + (ho || "Beérkező"), 0.82); return szDrive(f, szolg, ho); }   // CSV: a tételek leírásában lévő számok nem számlaszámok, ezért nincs „már megvan” ellenőrzés
         var mm = szMarMegvan(tx); if (mm) { vissza.push(f.name + " → " + mm.no + ", " + (mm.p || "") + (mm.d ? ", " + mm.d : "") + (mm.g ? ", " + ft(mm.g) : "")); return "skip"; }
@@ -2096,6 +2100,120 @@
       }).then(function (r) { if (r !== "skip") done++; szpClose(); szpFile(idx, total, 1, null, 1); next(); }).catch(function (er) { go.disabled = false; var al = $("sz-steps").querySelector("li.act .tx"), h = szHiba(er, al ? al.textContent.split(" · ")[0] : ""); msg.textContent = "Hiba a feltöltésnél (" + f.name + ")" + (h.lepes ? ", a(z) „" + h.lepes + "” lépésnél" : "") + ": " + h.ok; szpEnd("err", (h.lepes ? h.lepes + ": " : "") + h.ok); szPick = [f].concat(list); szShowPick(); $("sz-retry").hidden = false; });   // a hibás és a még nem feldolgozott fájlok maradnak kijelölve
     })();
   });
+  // ===== Erste bankkivonat (TFC) beolvasása a Pénzmozgások fülre =====
+  // A PDF szövegét soronként rakja össze (pdf.js), majd a tételsorokat (könyvelés, értéknap, megnevezés, összeg, egyenleg) és a
+  // hozzájuk tartozó adatokat (partner, közlemény, elfogadó, jutalék) olvassa ki. Csak akkor ír, ha az egyenlegek tételről tételre egyeznek.
+  function kvSorok(doc) {
+    var jobs = [];
+    for (var i = 1; i <= doc.numPages; i++) jobs.push(doc.getPage(i).then(function (p) { return p.getTextContent(); }).then(function (c) {
+      var rows = [];
+      c.items.forEach(function (it) {
+        if (!it.str || !it.str.trim()) return;
+        var x = it.transform[4], y = it.transform[5], w = it.width || 0, r = null;
+        for (var k = 0; k < rows.length; k++) if (Math.abs(rows[k].y - y) < 2.5) { r = rows[k]; break; }
+        if (!r) { r = { y: y, it: [] }; rows.push(r); }
+        r.it.push({ x: x, w: w, s: it.str });
+      });
+      rows.sort(function (a, b) { return b.y - a.y; });
+      return rows.map(function (r) {
+        r.it.sort(function (a, b) { return a.x - b.x; });
+        var out = "", end = null;
+        r.it.forEach(function (t) { if (end !== null) out += (t.x - end > 6 ? "    " : (t.x - end > 0.8 ? " " : "")); out += t.s; end = t.x + t.w; });
+        return out.trim();
+      });
+    }));
+    return Promise.all(jobs).then(function (pp) { return [].concat.apply([], pp); });
+  }
+  function kvSzam(s) { return Number(String(s).replace(/\./g, "").replace(/\s/g, "")); }
+  function kvErste(L) {
+    var acc = "", kiv = "", open = null, close = null, tx = [], cur = null, skip = false, last = "";
+    var all = L.join("\n");
+    var mA = /11600006-0000000\d-(\d{8})/.exec(all); if (mA) acc = mA[1] === "06331263" ? "Erste főszámla" : mA[1] === "07703733" ? "Erste Széchenyi" : "";
+    var mK = /Kivonat száma\s+(E\s*\d{4}\/\d+)/.exec(all); if (mK) kiv = mK[1].replace(/\s+/, " ");
+    var mO = /Nyitó egyenleg[\s\S]{0,80}?\d{4}\.\d\d\.\d\d\.\s+(-?[\d.]+)/.exec(all); if (mO) open = kvSzam(mO[1]);
+    var mZ = /Záró egyenleg\s+(-?[\d.]+)/.exec(all); if (mZ) close = kvSzam(mZ[1]);
+    var FEJ = /^(Bankszámlakivonat|Eredeti példány|Készült egy|Ügyfél neve|Bankszámla típusa|Bankszámlaszám|Nemzetközi|\(IBAN\)|Ügyfélazonosító|Kivonat száma|Időszak|Kivonat dátuma|Devizanem|BANKSZÁMLA FORGALMAK|Könyvelés|dátuma|\d+\/\d+ oldal|3066 KUTASÓ|THE FINANCIAL COMPANY KFT\s*$|KUTASÓ\s*$|TOLDI UTCA|HU-3066|\(B32\))/;
+    L.forEach(function (raw) {
+      var s = raw.trim(); if (!s) return;
+      if (/^Ez a bankszámlakivonat egyúttal/.test(s)) { skip = true; return; }
+      if (skip) { if (/^Bankszámlakivonat/.test(s)) skip = false; return; }
+      var m = /^(\d{4}\.\d\d\.\d\d)\.\s+(\d{4}\.\d\d\.\d\d)\.\s+(.*?)\s{2,}(-?[\d.]+)\s+(-?[\d.]+)\s+\(\s*[-\d.,]+\s*\)/.exec(s);
+      if (m) { cur = { d: m[1], v: m[2], t: m[3].trim(), a: kvSzam(m[4]), b: kvSzam(m[5]), p: "", k: "", e: "", j: 0 }; tx.push(cur); last = "t"; return; }
+      if (/^Záró egyenleg|^Összes /.test(s)) { cur = null; return; }
+      if (!cur || FEJ.test(s) || /^\(\s*-\s*\)$/.test(s)) return;
+      var kv = /^(IBAN szám|Partner számla ?tulajdonos|Tranzakció azonosító|Közlemény|Tranzakció idopontja|Átutalás azonosító|Jutalék összege|Kártyaszám - Tr\.időpont|Terminál - eng\.kód Trtip|Kártyabirtokos neve|Bankszámla száma|Bizonylatszám|Tr\. azonosító|Megbízás azonosítója|Jogcím|Érvényességi idő):\s*(.*)$/.exec(s);
+      if (/^Elfogadó\s/.test(s)) { cur.e = s.replace(/^Elfogadó\s+/, "").trim(); last = "e"; return; }
+      if (kv) {
+        if (/^Partner/.test(kv[1])) { cur.p = kv[2].trim(); last = "p"; }
+        else if (kv[1] === "Közlemény") { cur.k = kv[2].trim(); last = "k"; }
+        else if (kv[1] === "Jutalék összege") { cur.j = Number(kv[2].replace(/\D/g, "")) || 0; last = "x"; }
+        else last = "x";
+        return;
+      }
+      if (last === "t" && /^[A-ZÁÉÍÓÖŐÚÜŰ][A-ZÁÉÍÓÖŐÚÜŰ\s\-]+$/.test(s)) cur.t += " " + s;
+      else if (last === "p") cur.p += " " + s;
+      else if (last === "k") cur.k += (/-$/.test(cur.k) ? "" : " ") + s;
+    });
+    // ellenőrzés: tételről tételre egyezik-e az egyenleg
+    var bal = open, hiba = "";
+    if (bal === null && tx.length) bal = tx[0].b - tx[0].a;
+    tx.forEach(function (x, i) { bal += x.a; if (!hiba && bal !== x.b) hiba = "a(z) " + (i + 1) + ". tételnél nem egyezik az egyenleg (" + x.d + ")"; });
+    if (!hiba && close !== null && tx.length && tx[tx.length - 1].b !== close) hiba = "a záró egyenleg nem egyezik";
+    return { acc: acc, kiv: kiv, open: open, close: close, tx: tx, hiba: hiba };
+  }
+  // A sorok a meglévő Pénzmozgások-sorok mintájára (partner, közlemény), és ha egyértelmű, a kapcsolódó számlával.
+  var KV_KARTYA = [[/TELEKOM/i, "Magyar Telekom (SimplePay)"], [/SIMPLEP\*one/i, "One Magyarország Zrt. (SimplePay)"], [/PARK AND GO/i, "Park and Go (reptéri parkoló)"], [/POSTA\s?(\d+)\s*(.*)/i, null], [/METRO/i, "METRO áruház"], [/RACKHOST/i, "Rackhost Zrt."], [/ANTHROPIC/i, "Anthropic Ireland (Claude)"], [/FOXPOST/i, "FoxPost Kft."]];
+  function kvSorokTablaba(r, szamlak) {
+    return r.tx.map(function (x) {
+      var t = x.t.toUpperCase(), p = x.p, k = x.k, rel = "", link = "";
+      if (t === "KÁRTYA HASZNÁLAT") {
+        k = x.e; p = x.e.replace(/^Apple Pay\s+/i, "");
+        KV_KARTYA.some(function (c) { var m = c[0].exec(x.e); if (!m) return false; p = c[1] || ("Magyar Posta (Posta " + m[1] + " " + (m[2] || "").trim() + ")"); return true; });
+      }
+      if (r.acc === "Erste Széchenyi") {
+        if (/FINANCIAL COMPANY|TFC Főszámla/i.test(p)) { p = "THE FINANCIAL COMPANY KFT (Erste főszámla)"; k = x.a < 0 ? "Széchenyi hitelkeret lehívása" : "Széchenyi hitelkeret visszatörlesztése"; }
+        if (/DÍJ/.test(t)) { p = "Erste Bank"; t = "HAVI SZÁMLAVEZETÉSI DÍJ"; }
+      } else if (/FINANCIAL COMPANY|TFC Főszámla/i.test(p)) p = "THE FINANCIAL COMPANY KFT";
+      if (/BESZED/.test(t) && /DAS/i.test(p)) { p = "DAS Jogvédelmi Biztosító Rt. (csoportos beszedés)"; var az = /Azonosító:\s*\d+/.exec(k); if (az) k = az[0]; }
+      if (/OVB VERM/i.test(p)) p = "OVB VERMÖGENSBERATUNG ÁLT. BIZT.ÉS PÉNZÜGYI";
+      if (/^HAVI CSOMAGD/.test(t)) { p = "Erste Bank"; t = "HAVI CSOMAGDÍJ"; }
+      if (/JUTALÉKA$/.test(t)) p = "";
+      if (/QVIK/.test(t) && !k) k = "Qvik fizetési kérelem";
+      var hit = kvSzamla(x, k, szamlak); if (hit.length) { rel = hit.map(function (h) { return h.no; }).join(", "); link = hit[0].link || ""; }
+      return [r.acc, r.kiv, x.d, x.v, t, x.a, x.b, p, k, x.j, rel, link];
+    });
+  }
+  // Kapcsolódó számla: a közleményben szereplő számlaszám(ok) (pl. "E-PEZO-2026-199, 204"), kártyás fizetésnél az egyetlen azonos összegű, közeli dátumú kiadás.
+  function kvSzamla(x, k, szamlak) {
+    var hits = [], base = null, nos = [];
+    String(k || "").split(/[,;]\s*/).forEach(function (part) {
+      part = part.trim(); var m = /^(.*-)(\d+)$/.exec(part);
+      if (m && /-/.test(m[1].slice(0, -1))) { base = m[1]; nos.push(part); } else if (base && /^\d+$/.test(part)) nos.push(base + part); else if (part) nos.push(part);
+    });
+    nos.forEach(function (n) { var key = n.replace(/\s/g, "").toLowerCase(); szamlak.forEach(function (s) { if (s.no.replace(/\s/g, "").toLowerCase() === key && hits.indexOf(s) < 0) hits.push(s); }); });
+    if (!hits.length && x.a < 0 && !x.k) {
+      var dd = Date.parse(x.d.replace(/\./g, "-")), c = szamlak.filter(function (s) { return s.dir === "Kiadás" && Math.round(s.g) === -x.a && s.d && Math.abs(Date.parse(s.d) - dd) <= 40 * 864e5; });
+      if (c.length === 1) hits = c;
+    }
+    return hits;
+  }
+  // Feltöltés után: TFC Erste kivonat → Pénzmozgások (a háttér ellenőrzi, hogy ez a kivonat ne kerüljön be kétszer)
+  function kvBeolvas(f) {
+    return Promise.all([szPdfjs(), f.arrayBuffer()]).then(function (a) { return a[0].getDocument({ data: new Uint8Array(a[1]) }).promise; })
+      .then(kvSorok).then(function (L) {
+        var r = kvErste(L);
+        if (!r.acc || !r.kiv) return "a kivonat száma vagy a számla nem ismerhető fel, kérd meg Claude-ot, hogy vigye fel";
+        if (!r.tx.length) return r.kiv + ": nincs benne tétel";
+        if (r.hiba) return r.kiv + ": nem írtam be, mert " + r.hiba + " – kérd meg Claude-ot, hogy vigye fel";
+        var c = { no: col("Számlaszám"), g: col("Bruttó (Ft)"), d: col("Teljesítés dátuma"), pdf: col("PDF link") };
+        var szl = ((D && D.rows) || []).filter(function (x) { return x[c.no]; }).map(function (x) { return { no: String(x[c.no]), dir: x[0], g: num(x[c.g]), d: String(x[c.d] || "").slice(0, 10), link: String(x[c.pdf] || "") }; });
+        return call({ action: "kivonat", token: tok(), rows: kvSorokTablaba(r, szl) }).then(function (d) {
+          if (d && d.dup) return r.acc + " " + r.kiv + ": már bent volt a Pénzmozgások között";
+          if (d && d.ok) return r.acc + " " + r.kiv + ": " + d.n + " tétel beírva a Pénzmozgások közé";
+          return r.kiv + ": a beírás nem sikerült (" + ((d && (d.msg || d.error)) || "ismeretlen hiba") + ")";
+        });
+      }).catch(function (e) { return "a kivonat nem olvasható ki (" + (e && e.message || e) + ")"; });
+  }
   // Hónap felismerése: PDF szövegéből a teljesítés dátuma, ha nincs, a kiállítás/kelt dátuma. Fotónál vagy szkennelt PDF-nél "" → Beérkező.
   var PDFJS = null;
   function szPdfjs() {
