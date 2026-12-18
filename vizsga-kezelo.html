@@ -263,6 +263,8 @@
         var ver = function (n) { var m = n.match(/gemini-(\d+(?:\.\d+)?)/); return m ? +m[1] : 0; };
         var rank = function (fam) { return ms.filter(function (n) { return n.indexOf(fam) > -1; }).sort(function (a, b) { var al = /latest/.test(a), bl = /latest/.test(b); if (al !== bl) return al ? -1 : 1; return ver(b) - ver(a) || (/preview|exp/.test(a) ? 1 : 0) - (/preview|exp/.test(b) ? 1 : 0); }); };
         var out = rank("pro").slice(0, 2).concat(rank("flash").slice(0, 2));
+        var lite = (d.models || []).map(function (m) { return m.name.replace(/^models\//, ""); }).filter(function (n) { return /^gemini-.*flash-lite/.test(n) && !/(image|tts|audio|live|preview)/.test(n); }).sort(function (a, b) { return /latest/.test(a) ? -1 : /latest/.test(b) ? 1 : ver(b) - ver(a); });
+        if (lite.length) out.push(lite[0]);
         if (!out.length) out = FB;
         try { localStorage.setItem(AI.LSM, JSON.stringify({ t: Date.now(), m: out })); } catch (e) {}
         return out;
@@ -271,9 +273,15 @@
     // Egy kérés: sorban próbálja a modelleket (404/429/5xx → következő), Google-kereséssel; ha a keresés nem megy, nélküle.
     call: function (prompt, onModel, noSearch) {
       return AI.models().then(function (ms) {
-        var i = 0, search = !noSearch, last = "";
+        var i = 0, search = !noSearch, last = "", round = 0;
         function next() {
-          if (i >= ms.length) { if (search) { search = false; i = 0; } else return Promise.reject(new Error("A Gemini most nem válaszolt (" + last + "). Próbáld újra pár perc múlva.")); }
+          if (i >= ms.length) {
+            if (search) { search = false; i = 0; }
+            else if (round < 3 && /\b(429|500|502|503|504|408|0)\b/.test(last)) {   // túlterhelt: kis szünet, aztán újra az összes modellel
+              var wait = [5, 15, 30][round++]; AI.cur = "a Gemini túlterhelt, " + wait + " mp múlva újrapróbálja"; i = 0;
+              return new Promise(function (res) { setTimeout(res, wait * 1000 * (window.VZ_AI_TO || 1)); }).then(next);
+            } else return Promise.reject(new Error("A Gemini most nem válaszolt (" + last + "). Próbáld újra pár perc múlva."));
+          }
           var m = ms[i]; if (onModel) onModel(m);
           var body = { contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1 } };
           if (search) body.tools = [{ google_search: {} }];
@@ -615,7 +623,9 @@
   /* ---------- Tanulás a már kijavított dolgozatokból ----------
      Minden kérdésnél megkeresi a többi (már pontozott) vizsgázó leghasonlóbb válaszát, és az arra adott pontot javasolja.
      A Gemini-pontozás ugyanezeket a javított mintákat kapja meg, hogy a javító mércéjét kövesse. */
-  var aiP = {};   // vizsgázó → kérdés → { p, indok } (a Gemini javaslatai; csak a memóriában)
+  var aiP = {};   // vizsgázó → kérdés → { p, indok } (a Gemini javaslatai; ezen a gépen megmaradnak)
+  try { aiP = JSON.parse(localStorage.getItem("vz_aip_" + VID) || "{}") || {}; } catch (e) { aiP = {}; }
+  function aiSave() { try { localStorage.setItem("vz_aip_" + VID, JSON.stringify(aiP)); } catch (e) {} }
   function stemSet(t) {
     var o = {}; (String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/(\d)[\s.](?=\d{3}\b)/g, "$1").match(/[a-z0-9]+/g) || []).forEach(function (w) {
       if (/\d/.test(w)) o[w] = 1; else if (w.length > 2 && !/^(az|egy|es|hogy|nem|van|vagy|ami|aki|ha|is|meg|mert|mint|csak|kell|lehet|ezt|azt|ez|nincs|vannak)$/.test(w)) o[w.slice(0, 6)] = 1;
@@ -637,8 +647,8 @@
   }
   function ansText(l, v) { return l.options ? (Array.isArray(v) ? v : []).map(function (i) { return l.options[i]; }).join(" | ") : String(v || ""); }
   function aiGrade(k, ls, done, prog) {
-    var s = subs[k], chunks = []; for (var i = 0; i < ls.length; i += 8) chunks.push(ls.slice(i, i + 8));
-    var out = aiP[k] = aiP[k] || {}, n = 0;
+    var s = subs[k], chunks = []; ls = ls.filter(function (l) { return !(aiP[k] && aiP[k][l.id]); }); for (var i = 0; i < ls.length; i += 6) chunks.push(ls.slice(i, i + 6));
+    var out = aiP[k] = aiP[k] || {}, n = 0, fail = "";
     return chunks.reduce(function (pr, ch) {
       return pr.then(function () {
         var qs = ch.map(function (l) {
@@ -655,10 +665,10 @@
           "\n\nVÁLASZ: CSAK egy JSON tömb, magyarázat és kódblokk nélkül, kérdésenként: {\"id\": \"…\", \"pont\": szám, \"indok\": \"egy rövid mondat: mi jó, mi hiányzik\"}";
         return AI.call(prompt, null, true).then(function (r) {
           (r.list || []).forEach(function (x) { var l = ch.filter(function (q) { return q.id === String(x.id); })[0]; if (!l) return; var p = Math.max(0, Math.min(l.points, Math.round(2 * (+x.pont || 0)) / 2)); out[l.id] = { p: p, indok: String(x.indok || "").slice(0, 300), model: r.model }; });
-          n += ch.length; if (prog) prog(n, ls.length);
-        });
+          n += ch.length; aiSave(); if (prog) prog(n, ls.length);
+        }, function (e) { if (/API-kulcs/.test(e.message)) throw e; fail = e.message; n += ch.length; if (prog) prog(n, ls.length); });   // egy csomag hibája nem állítja meg a többit
       });
-    }, Promise.resolve()).then(function () { if (done) done(); });
+    }, Promise.resolve()).then(function () { if (done) done(); if (fail) throw new Error("Néhány kérdésre most nem jött AI-javaslat (" + fail + "). Nyomd meg újra a gombot: csak a hiányzókat kéri le."); });
   }
 
   function renderGrade() {
@@ -754,15 +764,15 @@
     allBtn.onclick = function () { wrap.querySelectorAll(".gq").forEach(function (g) { if (g._sg) g._sg(); }); };
     hd.appendChild(allBtn);
     var gl = L.filter(function (l) { var v = (s.answers || {})[l.id]; return VZ.auto(l, v, K) == null && VZ.answered(l, v); });
-    if (gl.length) {
-      var gb = document.createElement("button"); gb.type = "button"; gb.className = "btn sm"; gb.style.margin = "10px 0 0 8px";
-      var had = aiP[k] && Object.keys(aiP[k]).length;
-      gb.textContent = had ? "AI-javaslatok beírása az üres mezőkbe" : "AI-pontozás (Gemini, " + gl.length + " kérdés)";
-      gb.title = "A Gemini a kulcs és a te eddigi pontozásaid alapján pontot javasol minden kifejtős válaszra. Te fogadod el.";
+    var have = gl.filter(function (l) { return aiP[k] && aiP[k][l.id]; }).length, rest = gl.length - have;
+    if (have) { var fb = document.createElement("button"); fb.type = "button"; fb.className = "btn sm"; fb.style.margin = "10px 0 0 8px"; fb.textContent = "AI-javaslatok beírása az üres mezőkbe (" + have + ")"; fb.onclick = function () { wrap.querySelectorAll(".gq").forEach(function (g) { if (g._ai) g._ai(); }); }; hd.appendChild(fb); }
+    if (rest) {
+      var gb = document.createElement("button"); gb.type = "button"; gb.className = "btn sm" + (have ? " ghost" : ""); gb.style.margin = "10px 0 0 8px";
+      gb.textContent = have ? "AI-pontozás a maradék " + rest + " kérdésre" : "AI-pontozás (Gemini, " + rest + " kérdés)";
+      gb.title = "A Gemini a kulcs és a te eddigi pontozásaid alapján pontot javasol a kifejtős válaszokra. Te fogadod el. A kész javaslatok ezen a gépen megmaradnak.";
       gb.onclick = function () {
-        if (had) { wrap.querySelectorAll(".gq").forEach(function (g) { if (g._ai) g._ai(); }); return; }
         if (!AI.key()) { var kv = prompt("Gemini API-kulcs (csak ezen a gépen tárolódik; aistudio.google.com/apikey):"); if (!kv) return; AI.setKey(kv.trim()); }
-        gb.disabled = true; gb.textContent = "A Gemini pontoz… 0/" + gl.length;
+        gb.disabled = true; gb.textContent = "A Gemini pontoz… 0/" + rest;
         aiGrade(k, gl, function () { if (sel === k) renderGrade(); }, function (n, t) { gb.textContent = "A Gemini pontoz… " + n + "/" + t; })
           .catch(function (e) { gb.disabled = false; gb.textContent = "AI-pontozás – újra"; if (/API-kulcs/.test(e.message)) AI.setKey(""); alert(e.message); });
       };
