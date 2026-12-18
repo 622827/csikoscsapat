@@ -81,6 +81,12 @@
   .aiq .meta { margin-top: 6px; font-size: .8rem; color: var(--muted); } .aiq .lo { color: var(--bad); font-weight: 700; }
   .aibar { position: sticky; bottom: -20px; background: var(--bg); padding: 12px 0 2px; margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
   .key .btn { margin-left: 8px; }
+  .aiprog { margin-top: 12px; max-width: 640px; } .aiprog small { display: block; margin-top: 6px; color: var(--muted); font-weight: 600; font-size: .82rem; }
+  .aiprog .bar { height: 10px; border-radius: 999px; background: var(--track); overflow: hidden; }
+  .aiprog .bar i { display: block; height: 100%; min-width: 6%; width: 0; border-radius: 999px; background-color: var(--accent); transition: width .5s;
+    background-image: linear-gradient(45deg, rgba(255,255,255,.28) 25%, transparent 25%, transparent 50%, rgba(255,255,255,.28) 50%, rgba(255,255,255,.28) 75%, transparent 75%); background-size: 20px 20px; animation: aist .8s linear infinite; }
+  @keyframes aist { to { background-position: 20px 0; } }
+  @media (prefers-reduced-motion: reduce) { .aiprog .bar i { animation: none; } }
   .sum { position: sticky; bottom: 14px; z-index: 5; margin: 22px 0 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px 12px 20px; display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap; box-shadow: 0 8px 28px rgba(0,51,102,.16), 0 1px 3px rgba(0,51,102,.08); }
   .sum .btn { margin-left: auto; }
   @media (prefers-color-scheme: dark) { .sum { box-shadow: 0 8px 28px rgba(0,0,0,.45); } }
@@ -246,7 +252,7 @@
      az admin átnézi/javítja, és jóváhagyás után a kulcsba kerül. Utána a megszokott gépi pontjavaslat működik.
      Az API-kulcs csak ennek a gépnek a böngészőjében van (localStorage), a repóba és az adatbázisba nem kerül. */
   var AI = {
-    LS: "vz_gemini_kulcs", LSM: "vz_gemini_modellek",
+    LS: "vz_gemini_kulcs", LSM: "vz_gemini_modellek2",
     key: function () { try { return localStorage.getItem(AI.LS) || ""; } catch (e) { return ""; } },
     setKey: function (v) { try { if (v) localStorage.setItem(AI.LS, v); else localStorage.removeItem(AI.LS); localStorage.removeItem(AI.LSM); } catch (e) {} },
     missing: function () { return L.filter(function (l) { var k = K[l.id]; return !k || (!k.answer && !k.kulcsszavak && !Array.isArray(k.correct)); }); },
@@ -277,8 +283,8 @@
         function next() {
           if (i >= ms.length) {
             if (search) { search = false; i = 0; }
-            else if (round < 3 && /\b(429|500|502|503|504|408|0)\b/.test(last)) {   // túlterhelt: kis szünet, aztán újra az összes modellel
-              var wait = [5, 15, 30][round++]; AI.cur = "a Gemini túlterhelt, " + wait + " mp múlva újrapróbálja"; i = 0;
+            else if (round < 5 && /\b(429|500|502|503|504|408|0)\b/.test(last)) {   // túlterhelt: kis szünet, aztán újra az összes modellel
+              var wait = [5, 15, 30, 45, 60][round++]; AI.cur = "a Gemini túlterhelt, " + wait + " mp múlva újrapróbálja"; i = 0;
               return new Promise(function (res) { setTimeout(res, wait * 1000 * (window.VZ_AI_TO || 1)); }).then(next);
             } else return Promise.reject(new Error("A Gemini most nem válaszolt (" + last + "). Próbáld újra pár perc múlva."));
           }
@@ -625,6 +631,14 @@
      A Gemini-pontozás ugyanezeket a javított mintákat kapja meg, hogy a javító mércéjét kövesse. */
   var aiP = {};   // vizsgázó → kérdés → { p, indok } (a Gemini javaslatai; ezen a gépen megmaradnak)
   try { aiP = JSON.parse(localStorage.getItem("vz_aip_" + VID) || "{}") || {}; } catch (e) { aiP = {}; }
+  var aiRun = {};   // vizsgázó → { n, t, t0, err } a futó AI-pontozás állapota (a kijelzőhöz)
+  function aiProgDraw() {
+    var box = $("ai-prog"); if (!box) return; var r = aiRun[box.getAttribute("data-k")]; if (!r) return;
+    var pct = r.t ? Math.round(100 * r.n / r.t) : 0, sec = Math.round((Date.now() - r.t0) / 1000);
+    box.querySelector("i").style.width = Math.max(6, pct) + "%";
+    box.querySelector("small").textContent = "A Gemini pontoz: " + r.n + "/" + r.t + " kérdés kész (" + pct + "%) · " + Math.floor(sec / 60) + ":" + ("0" + sec % 60).slice(-2) + " · " + (AI.cur || "indul…") + (r.err ? " · utolsó hiba: " + r.err : "") + ". Közben átválthatsz másik vizsgázóra.";
+  }
+  setInterval(aiProgDraw, 1000);
   function aiSave() { try { localStorage.setItem("vz_aip_" + VID, JSON.stringify(aiP)); } catch (e) {} }
   function stemSet(t) {
     var o = {}; (String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/(\d)[\s.](?=\d{3}\b)/g, "$1").match(/[a-z0-9]+/g) || []).forEach(function (w) {
@@ -666,7 +680,7 @@
         return AI.call(prompt, null, true).then(function (r) {
           (r.list || []).forEach(function (x) { var l = ch.filter(function (q) { return q.id === String(x.id); })[0]; if (!l) return; var p = Math.max(0, Math.min(l.points, Math.round(2 * (+x.pont || 0)) / 2)); out[l.id] = { p: p, indok: String(x.indok || "").slice(0, 300), model: r.model }; });
           n += ch.length; aiSave(); if (prog) prog(n, ls.length);
-        }, function (e) { if (/API-kulcs/.test(e.message)) throw e; fail = e.message; n += ch.length; if (prog) prog(n, ls.length); });   // egy csomag hibája nem állítja meg a többit
+        }, function (e) { if (/API-kulcs/.test(e.message)) throw e; fail = e.message; if (aiRun[k]) aiRun[k].err = e.message.slice(0, 80); n += ch.length; if (prog) prog(n, ls.length); });   // egy csomag hibája nem állítja meg a többit
       });
     }, Promise.resolve()).then(function () { if (done) done(); if (fail) throw new Error("Néhány kérdésre most nem jött AI-javaslat (" + fail + "). Nyomd meg újra a gombot: csak a hiányzókat kéri le."); });
   }
@@ -766,15 +780,16 @@
     var gl = L.filter(function (l) { var v = (s.answers || {})[l.id]; return VZ.auto(l, v, K) == null && VZ.answered(l, v); });
     var have = gl.filter(function (l) { return aiP[k] && aiP[k][l.id]; }).length, rest = gl.length - have;
     if (have) { var fb = document.createElement("button"); fb.type = "button"; fb.className = "btn sm"; fb.style.margin = "10px 0 0 8px"; fb.textContent = "AI-javaslatok beírása az üres mezőkbe (" + have + ")"; fb.onclick = function () { wrap.querySelectorAll(".gq").forEach(function (g) { if (g._ai) g._ai(); }); }; hd.appendChild(fb); }
-    if (rest) {
+    if (aiRun[k]) { var pb = document.createElement("div"); pb.className = "aiprog"; pb.id = "ai-prog"; pb.setAttribute("data-k", k); pb.innerHTML = "<div class='bar'><i></i></div><small></small>"; hd.appendChild(pb); setTimeout(aiProgDraw, 0); }
+    else if (rest) {
       var gb = document.createElement("button"); gb.type = "button"; gb.className = "btn sm" + (have ? " ghost" : ""); gb.style.margin = "10px 0 0 8px";
       gb.textContent = have ? "AI-pontozás a maradék " + rest + " kérdésre" : "AI-pontozás (Gemini, " + rest + " kérdés)";
       gb.title = "A Gemini a kulcs és a te eddigi pontozásaid alapján pontot javasol a kifejtős válaszokra. Te fogadod el. A kész javaslatok ezen a gépen megmaradnak.";
       gb.onclick = function () {
         if (!AI.key()) { var kv = prompt("Gemini API-kulcs (csak ezen a gépen tárolódik; aistudio.google.com/apikey):"); if (!kv) return; AI.setKey(kv.trim()); }
-        gb.disabled = true; gb.textContent = "A Gemini pontoz… 0/" + rest;
-        aiGrade(k, gl, function () { if (sel === k) renderGrade(); }, function (n, t) { gb.textContent = "A Gemini pontoz… " + n + "/" + t; })
-          .catch(function (e) { gb.disabled = false; gb.textContent = "AI-pontozás – újra"; if (/API-kulcs/.test(e.message)) AI.setKey(""); alert(e.message); });
+        aiRun[k] = { n: 0, t: rest, t0: Date.now() }; AI.cur = ""; if (sel === k) renderGrade();
+        aiGrade(k, gl, null, function (n, t) { if (aiRun[k]) { aiRun[k].n = n; aiRun[k].t = t; } aiProgDraw(); })
+          .then(function () { delete aiRun[k]; if (sel === k) renderGrade(); }, function (e) { delete aiRun[k]; if (sel === k) renderGrade(); if (/API-kulcs/.test(e.message)) AI.setKey(""); alert(e.message); });
       };
       hd.appendChild(gb);
     }
