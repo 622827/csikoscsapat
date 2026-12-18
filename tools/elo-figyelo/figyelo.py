@@ -41,7 +41,15 @@ async def check(browser, page):
     pg = await ctx.new_page()
     errs = []
     pg.on("pageerror", lambda e: noise(str(e)) or errs.append("JS-hiba: " + str(e)[:300]))
-    pg.on("console", lambda m: m.type == "error" and not noise(m.text) and errs.append("Konzol: " + m.text[:300]))
+    def cons(m):
+        if m.type != "error" or noise(m.text):
+            return
+        t = "Konzol: " + m.text[:300]
+        u = (m.location or {}).get("url") or ""
+        if u and "Failed to load resource" in m.text:
+            t += " – " + u[:160]
+        errs.append(t)
+    pg.on("console", cons)
 
     def resp(r):
         u = r.url
