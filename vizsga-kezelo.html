@@ -277,9 +277,14 @@
           var m = ms[i]; if (onModel) onModel(m);
           var body = { contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1 } };
           if (search) body.tools = [{ google_search: {} }];
-          return fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": AI.key() }, body: JSON.stringify(body) })
-            .then(function (r) { return r.text().then(function (t) { return { c: r.status, t: t }; }); }, function (e) { return { c: 0, t: String(e) }; })
+          // időkorlát: ha egy modell nem válaszol (pl. a keresés beragad), a következővel / kereső nélkül próbálja
+          var ac = window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(function () { ac.abort(); }, (window.VZ_AI_TO || 1) * (search ? 75000 : 60000)) : null;
+          AI.t0 = Date.now(); AI.cur = m + (search ? " + Google-keresés" : "");
+          return fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": AI.key() }, body: JSON.stringify(body), signal: ac ? ac.signal : undefined })
+            .then(function (r) { return r.text().then(function (t) { return { c: r.status, t: t }; }); }, function (e) { return { c: e && e.name === "AbortError" ? 408 : 0, t: String(e) }; })
+            .then(function (r) { clearTimeout(tm); if (r.c === 408 && search) { last = m + ": nem válaszolt időben"; search = false; return { retry: 1 }; } return r; })
             .then(function (r) {
+              if (r.retry) return next();
               if (r.c === 200) {
                 var j = JSON.parse(r.t), c = (j.candidates || [])[0] || {}, tx = ((c.content || {}).parts || []).map(function (p) { return p.text || ""; }).join("");
                 var src = (((c.groundingMetadata || {}).groundingChunks) || []).map(function (g) { return g.web && (g.web.title || g.web.uri); }).filter(Boolean);
@@ -329,12 +334,12 @@
     }
     function run() {
       if (!AI.key()) return askKey("");
-      var chunks = []; for (var i = 0; i < ls.length; i += 6) chunks.push(ls.slice(i, i + 6));
-      var got = {}, src = [], model = "", done = 0;
+      var chunks = []; for (var i = 0; i < ls.length; i += 3) chunks.push(ls.slice(i, i + 3));
+      var got = {}, src = [], model = "", done = 0; AI.t0 = 0; AI.cur = "";
       bx.innerHTML = "<h2>AI-kulcsjavaslat</h2><p class='muted' id='ai-st'>A Gemini dolgozik…</p><div class='aibar'><button class='btn ghost' id='ai-x'>Mégse</button></div>";
       $("ai-x").onclick = close;
-      var st = function () { var e = $("ai-st"); if (e) e.textContent = "A Gemini dolgozik" + (model ? " (" + model + ")" : "") + "… " + done + "/" + ls.length + " kérdés kész. Kérdésenként pár másodperc, közben a Google-ben is utánanéz."; };
-      st();
+      var st = function () { var e = $("ai-st"); if (e) e.textContent = "A Gemini dolgozik (" + (AI.cur || model || "indul") + ")… " + done + "/" + ls.length + " kérdés kész" + (AI.t0 ? " · " + Math.round((Date.now() - AI.t0) / 1000) + " mp" : "") + ". Egy kör általában 20–60 mp; ha egy modell 75 mp alatt nem válaszol, magától a következővel próbálja."; };
+      st(); var tick = setInterval(function () { if (!ov.isConnected) return clearInterval(tick); st(); }, 1000);
       chunks.reduce(function (p, ch) {
         return p.then(function () {
           if (!ov.isConnected) throw new Error("mégse");
