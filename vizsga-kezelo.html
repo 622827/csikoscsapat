@@ -252,7 +252,7 @@
      az admin átnézi/javítja, és jóváhagyás után a kulcsba kerül. Utána a megszokott gépi pontjavaslat működik.
      Az API-kulcs csak ennek a gépnek a böngészőjében van (localStorage), a repóba és az adatbázisba nem kerül. */
   var AI = {
-    LS: "vz_gemini_kulcs", LSM: "vz_gemini_modellek2",
+    LS: "vz_gemini_kulcs", LSM: "vz_gemini_modellek2", noThink: {},
     key: function () { try { return localStorage.getItem(AI.LS) || ""; } catch (e) { return ""; } },
     setKey: function (v) { try { if (v) localStorage.setItem(AI.LS, v); else localStorage.removeItem(AI.LS); localStorage.removeItem(AI.LSM); } catch (e) {} },
     missing: function () { return L.filter(function (l) { var k = K[l.id]; return !k || (!k.answer && !k.kulcsszavak && !Array.isArray(k.correct)); }); },
@@ -290,9 +290,11 @@
           }
           var m = ms[i]; if (onModel) onModel(m);
           var body = { contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1 } };
+          // kevesebb „gondolkodás” = sokszor gyorsabb válasz (a gondolkodó modellek különben percekig dolgozhatnak); ha a modell nem ismeri, nélküle
+          if (!AI.noThink[m]) { if (/gemini-([3-9]|\d\d)|latest/.test(m)) body.generationConfig.thinkingConfig = { thinkingLevel: "low" }; else if (/2\.5-flash/.test(m)) body.generationConfig.thinkingConfig = { thinkingBudget: 0 }; }
           if (search) body.tools = [{ google_search: {} }];
           // időkorlát: ha egy modell nem válaszol (pl. a keresés beragad), a következővel / kereső nélkül próbálja
-          var ac = window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(function () { ac.abort(); }, (window.VZ_AI_TO || 1) * (search ? 75000 : 60000)) : null;
+          var ac = window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(function () { ac.abort(); }, (window.VZ_AI_TO || 1) * 150000) : null;
           AI.t0 = Date.now(); AI.cur = m + (search ? " + Google-keresés" : "");
           return fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": AI.key() }, body: JSON.stringify(body), signal: ac ? ac.signal : undefined })
             .then(function (r) { return r.text().then(function (t) { return { c: r.status, t: t }; }); }, function (e) { return { c: e && e.name === "AbortError" ? 408 : 0, t: String(e) }; })
@@ -308,6 +310,7 @@
               }
               last = m + " " + r.c;
               if (r.c === 401 || r.c === 403) throw new Error("A Gemini nem fogadta el az API-kulcsot (" + r.c + "). Ellenőrizd, és add meg újra.");
+              if (r.c === 400 && body.generationConfig.thinkingConfig && /thinking/i.test(r.t)) { AI.noThink[m] = 1; return next(); }   // nem ismeri a gondolkodás-beállítást
               if (r.c === 400 && search) { search = false; return next(); }   // a modell nem tud keresni → ugyanez kereső nélkül
               i++; return next();
             });
@@ -352,7 +355,7 @@
       var got = {}, src = [], model = "", done = 0; AI.t0 = 0; AI.cur = "";
       bx.innerHTML = "<h2>AI-kulcsjavaslat</h2><p class='muted' id='ai-st'>A Gemini dolgozik…</p><div class='aibar'><button class='btn ghost' id='ai-x'>Mégse</button></div>";
       $("ai-x").onclick = close;
-      var st = function () { var e = $("ai-st"); if (e) e.textContent = "A Gemini dolgozik (" + (AI.cur || model || "indul") + ")… " + done + "/" + ls.length + " kérdés kész" + (AI.t0 ? " · " + Math.round((Date.now() - AI.t0) / 1000) + " mp" : "") + ". Egy kör általában 20–60 mp; ha egy modell 75 mp alatt nem válaszol, magától a következővel próbálja."; };
+      var st = function () { var e = $("ai-st"); if (e) e.textContent = "A Gemini dolgozik (" + (AI.cur || model || "indul") + ")… " + done + "/" + ls.length + " kérdés kész" + (AI.t0 ? " · " + Math.round((Date.now() - AI.t0) / 1000) + " mp" : "") + ". Egy kör általában 20–60 mp; ha egy modell 2,5 percig nem válaszol, magától a következővel próbálja."; };
       st(); var tick = setInterval(function () { if (!ov.isConnected) return clearInterval(tick); st(); }, 1000);
       chunks.reduce(function (p, ch) {
         return p.then(function () {
@@ -631,6 +634,7 @@
      A Gemini-pontozás ugyanezeket a javított mintákat kapja meg, hogy a javító mércéjét kövesse. */
   var aiP = {};   // vizsgázó → kérdés → { p, indok } (a Gemini javaslatai; ezen a gépen megmaradnak)
   try { aiP = JSON.parse(localStorage.getItem("vz_aip_" + VID) || "{}") || {}; } catch (e) { aiP = {}; }
+  var VER = "2026-12-18 16:40";   // a hibaüzenetekben látszik, melyik oldalváltozat fut (régi = frissíteni kell: Cmd+Shift+R)
   var aiRun = {};   // vizsgázó → { n, t, t0, err } a futó AI-pontozás állapota (a kijelzőhöz)
   function aiProgDraw() {
     var box = $("ai-prog"); if (!box) return; var r = aiRun[box.getAttribute("data-k")]; if (!r) return;
@@ -661,7 +665,7 @@
   }
   function ansText(l, v) { return l.options ? (Array.isArray(v) ? v : []).map(function (i) { return l.options[i]; }).join(" | ") : String(v || ""); }
   function aiGrade(k, ls, done, prog) {
-    var s = subs[k], chunks = []; ls = ls.filter(function (l) { return !(aiP[k] && aiP[k][l.id]); }); for (var i = 0; i < ls.length; i += 6) chunks.push(ls.slice(i, i + 6));
+    var s = subs[k], chunks = []; ls = ls.filter(function (l) { return !(aiP[k] && aiP[k][l.id]); }); for (var i = 0; i < ls.length; i += 4) chunks.push(ls.slice(i, i + 4));
     var out = aiP[k] = aiP[k] || {}, n = 0, fail = "";
     return chunks.reduce(function (pr, ch) {
       return pr.then(function () {
@@ -789,7 +793,7 @@
         if (!AI.key()) { var kv = prompt("Gemini API-kulcs (csak ezen a gépen tárolódik; aistudio.google.com/apikey):"); if (!kv) return; AI.setKey(kv.trim()); }
         aiRun[k] = { n: 0, t: rest, t0: Date.now() }; AI.cur = ""; if (sel === k) renderGrade();
         aiGrade(k, gl, null, function (n, t) { if (aiRun[k]) { aiRun[k].n = n; aiRun[k].t = t; } aiProgDraw(); })
-          .then(function () { delete aiRun[k]; if (sel === k) renderGrade(); }, function (e) { delete aiRun[k]; if (sel === k) renderGrade(); if (/API-kulcs/.test(e.message)) AI.setKey(""); alert(e.message); });
+          .then(function () { delete aiRun[k]; if (sel === k) renderGrade(); }, function (e) { delete aiRun[k]; if (sel === k) renderGrade(); if (/API-kulcs/.test(e.message)) AI.setKey(""); alert(e.message + "\n\n(Oldalváltozat: " + VER + ")"); });
       };
       hd.appendChild(gb);
     }
