@@ -72,6 +72,15 @@
   .sc .au { text-align: center; font-size: .78rem; font-weight: 700; margin-top: 4px; }
   .sc input.c { font-size: .85rem; margin-top: 8px; }
   .gq.todo { outline: 3px solid var(--hl); }
+  .aiov { position: fixed; inset: 0; z-index: 50; background: rgba(0,20,40,.55); display: flex; align-items: flex-start; justify-content: center; padding: 4vh 14px; overflow: auto; }
+  .aibox { background: var(--bg); color: var(--ink); border-radius: 20px; width: min(860px, 100%); padding: 20px 22px; box-shadow: 0 18px 60px rgba(0,0,0,.35); }
+  .aibox h2 { margin: 0 0 6px; } .aibox .muted { color: var(--muted); font-size: .86rem; }
+  .aiq { background: var(--card); border-radius: 14px; padding: 12px 14px; margin: 12px 0 0; }
+  .aiq .qh { display: flex; gap: 10px; align-items: baseline; justify-content: space-between; font-weight: 700; }
+  .aiq textarea { min-height: 70px; font: inherit; font-size: .92rem; } .aiq .opts label { display: flex; gap: 8px; align-items: flex-start; font-weight: 500; color: var(--ink); font-size: .92rem; margin: 3px 0; } .aiq .opts input { width: auto; margin: 3px 0 0; }
+  .aiq .meta { margin-top: 6px; font-size: .8rem; color: var(--muted); } .aiq .lo { color: var(--bad); font-weight: 700; }
+  .aibar { position: sticky; bottom: -20px; background: var(--bg); padding: 12px 0 2px; margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .key .btn { margin-left: 8px; }
   .sum { position: sticky; bottom: 14px; z-index: 5; margin: 22px 0 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px 12px 20px; display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap; box-shadow: 0 8px 28px rgba(0,51,102,.16), 0 1px 3px rgba(0,51,102,.08); }
   .sum .btn { margin-left: auto; }
   @media (prefers-color-scheme: dark) { .sum { box-shadow: 0 8px 28px rgba(0,0,0,.45); } }
@@ -143,6 +152,7 @@
         </div>
         <button class="btn" id="q-save">Ellenőrzés és mentés</button><div class="msg" id="q-m"></div>
       </details>
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn sm" id="q-ai" hidden>Hiányzó kulcsok megírása AI-val</button><button class="btn sm ghost" id="q-aik" type="button">Gemini API-kulcs törlése erről a gépről</button></div>
       <p style="margin:12px 0 0;color:var(--muted);font-size:.85rem">A kérdések a zárt adatbázisban vannak: a vizsgázók csak megnyitott vizsga alatt látják őket, a kulcsot csak a javítók. A weboldal kódjába nem kerülnek.</p>
     </div>
   </section>
@@ -230,6 +240,169 @@
     }).catch(function (e) { $("q-sum").textContent = "A kérdéssor nem olvasható: " + err(e); });
   }
 
+
+  /* ---------- AI-kulcsjavaslat (Gemini) ----------
+     A megoldókulcs nélküli kérdésekhez a Gemini megírja a helyes választ (feleletválasztósnál a helyes lehetőséget),
+     az admin átnézi/javítja, és jóváhagyás után a kulcsba kerül. Utána a megszokott gépi pontjavaslat működik.
+     Az API-kulcs csak ennek a gépnek a böngészőjében van (localStorage), a repóba és az adatbázisba nem kerül. */
+  var AI = {
+    LS: "vz_gemini_kulcs", LSM: "vz_gemini_modellek",
+    key: function () { try { return localStorage.getItem(AI.LS) || ""; } catch (e) { return ""; } },
+    setKey: function (v) { try { if (v) localStorage.setItem(AI.LS, v); else localStorage.removeItem(AI.LS); localStorage.removeItem(AI.LSM); } catch (e) {} },
+    missing: function () { return L.filter(function (l) { var k = K[l.id]; return !k || (!k.answer && !k.kulcsszavak && !Array.isArray(k.correct)); }); },
+    // Elérhető modellek a kulccsal: a legjobb „pro”, aztán a „flash” (a nevek változnak, ezért a Google listájából választ)
+    models: function () {
+      try { var c = JSON.parse(localStorage.getItem(AI.LSM) || "null"); if (c && c.t > Date.now() - 864e5 && c.m.length) return Promise.resolve(c.m); } catch (e) {}
+      var FB = ["gemini-pro-latest", "gemini-2.5-pro", "gemini-flash-latest", "gemini-2.5-flash"];
+      return fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": AI.key() } }).then(function (r) {
+        if (r.status === 400 || r.status === 401 || r.status === 403) throw new Error("kulcs");
+        return r.json();
+      }).then(function (d) {
+        var ms = (d.models || []).filter(function (m) { return (m.supportedGenerationMethods || []).indexOf("generateContent") > -1; }).map(function (m) { return m.name.replace(/^models\//, ""); })
+          .filter(function (n) { return /^gemini-/.test(n) && !/(image|tts|audio|embed|live|lite|nano|robot|computer|thinking-exp|learnlm|gemma)/.test(n); });
+        var ver = function (n) { var m = n.match(/gemini-(\d+(?:\.\d+)?)/); return m ? +m[1] : 0; };
+        var rank = function (fam) { return ms.filter(function (n) { return n.indexOf(fam) > -1; }).sort(function (a, b) { var al = /latest/.test(a), bl = /latest/.test(b); if (al !== bl) return al ? -1 : 1; return ver(b) - ver(a) || (/preview|exp/.test(a) ? 1 : 0) - (/preview|exp/.test(b) ? 1 : 0); }); };
+        var out = rank("pro").slice(0, 2).concat(rank("flash").slice(0, 2));
+        if (!out.length) out = FB;
+        try { localStorage.setItem(AI.LSM, JSON.stringify({ t: Date.now(), m: out })); } catch (e) {}
+        return out;
+      }, function (e) { if (e.message === "kulcs") throw new Error("A Gemini nem fogadta el az API-kulcsot. Ellenőrizd (aistudio.google.com/apikey), és add meg újra."); return FB; });
+    },
+    // Egy kérés: sorban próbálja a modelleket (404/429/5xx → következő), Google-kereséssel; ha a keresés nem megy, nélküle.
+    call: function (prompt, onModel) {
+      return AI.models().then(function (ms) {
+        var i = 0, search = true, last = "";
+        function next() {
+          if (i >= ms.length) { if (search) { search = false; i = 0; } else return Promise.reject(new Error("A Gemini most nem válaszolt (" + last + "). Próbáld újra pár perc múlva.")); }
+          var m = ms[i]; if (onModel) onModel(m);
+          var body = { contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1 } };
+          if (search) body.tools = [{ google_search: {} }];
+          return fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": AI.key() }, body: JSON.stringify(body) })
+            .then(function (r) { return r.text().then(function (t) { return { c: r.status, t: t }; }); }, function (e) { return { c: 0, t: String(e) }; })
+            .then(function (r) {
+              if (r.c === 200) {
+                var j = JSON.parse(r.t), c = (j.candidates || [])[0] || {}, tx = ((c.content || {}).parts || []).map(function (p) { return p.text || ""; }).join("");
+                var src = (((c.groundingMetadata || {}).groundingChunks) || []).map(function (g) { return g.web && (g.web.title || g.web.uri); }).filter(Boolean);
+                var a = tx.indexOf("["), b = tx.lastIndexOf("]");
+                if (a < 0 || b < a) { last = m + ": nem adott JSON-t"; i++; return next(); }
+                try { return { list: JSON.parse(tx.slice(a, b + 1)), model: m, src: src }; } catch (e) { last = m + ": hibás JSON"; i++; return next(); }
+              }
+              last = m + " " + r.c;
+              if (r.c === 401 || r.c === 403) throw new Error("A Gemini nem fogadta el az API-kulcsot (" + r.c + "). Ellenőrizd, és add meg újra.");
+              if (r.c === 400 && search) { search = false; return next(); }   // a modell nem tud keresni → ugyanez kereső nélkül
+              i++; return next();
+            });
+        }
+        return next();
+      });
+    },
+    prompt: function (ls) {
+      var qs = ls.map(function (l) {
+        var o = { id: l.id, tipus: l.type, pont: l.points, kerdes: l.text };
+        if (l.item && l.part && l.item.text) o.kontextus = l.item.text;
+        if (l.options) o.lehetosegek = l.options.map(function (x, i) { return i + ": " + x; });
+        if (l.hint) o.segitseg = l.hint;
+        return o;
+      });
+      return "Egy magyar pénzügyi tanácsadói vizsga (OVB, „" + ((Q && Q.title) || "Szakmai szombat vizsga") + "”) megoldókulcsát készíted. Ma " + new Date().toISOString().slice(0, 10) + " van.\n" +
+        "A most (" + new Date().getFullYear() + "-ben) hatályos magyar szabályok és a magyar piaci gyakorlat szerint válaszolj (önkéntes nyugdíj-, egészség- és önsegélyező pénztár, adó-visszatérítés, NYESZ, TBSZ, lakáshitel, biztosítások, KHR, állami támogatások stb.). Ha nem vagy biztos egy számban vagy határidőben, keress rá a Google-ben.\n\n" +
+        "KÉRDÉSEK (JSON):\n" + JSON.stringify(qs, null, 1) + "\n\n" +
+        "VÁLASZ: CSAK egy JSON tömb, magyarázat és kódblokk nélkül, kérdésenként egy objektum, ugyanabban a sorrendben:\n" +
+        "{\"id\": \"<a kérdés id-je>\", \"correct\": [a helyes lehetőség(ek) sorszáma 0-tól – CSAK ha a kérdésnek vannak lehetőségei; 'multi' típusnál több is lehet], " +
+        "\"answer\": \"a helyes válasz magyarul, tömören. Lehetőséges kérdésnél: a helyes lehetőség szövege betű nélkül + egy mondat indoklás. Kifejtős/számolós kérdésnél, ha a kérdés 1 pontnál többet ér, bontsd részekre, és minden rész után írd oda a részpontot így: (1p) – a részpontok összege egyezzen a kérdés pontjával. Számolásnál a végeredmény és a fő lépés.\", " +
+        "\"kulcsszavak\": [\"3–8 rövid kifejezés vagy szám, aminek egy jó válaszban szerepelnie kell (csak kifejtős/számolós kérdésnél)\"], " +
+        "\"forras\": \"rövid forrás (jogszabály vagy honlap)\", \"biztos\": 0-100 közötti szám, mennyire vagy biztos}\n" +
+        "Ha a kérdés kétértelmű, vagy egyik lehetőség sem jó, írd le az answer-ben, és a biztos legyen alacsony. Ne találj ki számot: ha nem találod, mondd meg.";
+    }
+  };
+  // Párbeszédablak: lekéri a javaslatokat (6-os csomagokban), megmutatja szerkeszthetően, és a kijelölteket a kulcsba menti.
+  function aiDialog(ls, after) {
+    if (!isAdm) return alert("A kulcsot csak admin módosíthatja.");
+    var ov = document.createElement("div"); ov.className = "aiov"; var bx = document.createElement("div"); bx.className = "aibox"; ov.appendChild(bx); document.body.appendChild(ov);
+    var close = function () { ov.remove(); document.removeEventListener("keydown", esc); }, esc = function (e) { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", esc); ov.onclick = function (e) { if (e.target === ov) close(); };
+    function askKey(msg) {
+      bx.innerHTML = "<h2>Gemini API-kulcs</h2><p class='muted'>" + VZ.esc(msg || "") + " A kulcs csak ennek a gépnek a böngészőjében tárolódik, a weboldalra és az adatbázisba nem kerül. Kulcsot itt kapsz: <a href='https://aistudio.google.com/apikey' target='_blank' rel='noopener'>aistudio.google.com/apikey</a></p>" +
+        "<label>API-kulcs<input id='ai-k' type='password' autocomplete='off' placeholder='AIza…'></label><div class='aibar'><button class='btn' id='ai-ks'>Mentés és indítás</button><button class='btn ghost' id='ai-x'>Mégse</button></div>";
+      $("ai-x").onclick = close; $("ai-k").focus();
+      $("ai-ks").onclick = function () { var v = $("ai-k").value.trim(); if (!v) return; AI.setKey(v); run(); };
+    }
+    function run() {
+      if (!AI.key()) return askKey("");
+      var chunks = []; for (var i = 0; i < ls.length; i += 6) chunks.push(ls.slice(i, i + 6));
+      var got = {}, src = [], model = "", done = 0;
+      bx.innerHTML = "<h2>AI-kulcsjavaslat</h2><p class='muted' id='ai-st'>A Gemini dolgozik…</p><div class='aibar'><button class='btn ghost' id='ai-x'>Mégse</button></div>";
+      $("ai-x").onclick = close;
+      var st = function () { var e = $("ai-st"); if (e) e.textContent = "A Gemini dolgozik" + (model ? " (" + model + ")" : "") + "… " + done + "/" + ls.length + " kérdés kész. Kérdésenként pár másodperc, közben a Google-ben is utánanéz."; };
+      st();
+      chunks.reduce(function (p, ch) {
+        return p.then(function () {
+          if (!ov.isConnected) throw new Error("mégse");
+          return AI.call(AI.prompt(ch), function (m) { model = m; st(); }).then(function (r) {
+            (r.list || []).forEach(function (x) { if (x && x.id != null) got[String(x.id)] = x; });
+            src = src.concat(r.src || []); model = r.model; done += ch.length; st();
+          });
+        });
+      }, Promise.resolve()).then(function () { if (ov.isConnected) review(got, model); }).catch(function (e) {
+        if (!ov.isConnected || e.message === "mégse") return;
+        if (/API-kulcs/.test(e.message)) { AI.setKey(""); return askKey(e.message); }
+        if (Object.keys(got).length) return review(got, model, e.message);
+        bx.innerHTML = "<h2>AI-kulcsjavaslat</h2><p class='msg err'>" + VZ.esc(e.message) + "</p><div class='aibar'><button class='btn' id='ai-r'>Újra</button><button class='btn ghost' id='ai-x'>Bezár</button></div>";
+        $("ai-r").onclick = run; $("ai-x").onclick = close;
+      });
+    }
+    function review(got, model, warn) {
+      var rows = ls.filter(function (l) { return got[l.id]; });
+      bx.innerHTML = "<h2>AI-kulcsjavaslat – ellenőrizd</h2><p class='muted'>Modell: " + VZ.esc(model || "?") + ". Nézd át és javítsd, ahol kell. Csak a bepipált kérdések kerülnek a kulcsba. A pirossal jelölteknél az AI maga sem biztos.</p>" +
+        (warn ? "<p class='msg err'>Nem mindegyik kérdésre jött válasz: " + VZ.esc(warn) + "</p>" : "") + "<div id='ai-l'></div>" +
+        "<div class='aibar'><button class='btn' id='ai-s'>Kijelöltek mentése a kulcsba</button><button class='btn ghost' id='ai-x'>Mégse</button><span class='msg' id='ai-m'></span></div>";
+      $("ai-x").onclick = close;
+      var box = $("ai-l"), ed = [];
+      if (!rows.length) box.innerHTML = "<p>Nem jött használható javaslat.</p>";
+      rows.forEach(function (l) {
+        var x = got[l.id], d = document.createElement("div"); d.className = "aiq";
+        var b = +x.biztos, cor = Array.isArray(x.correct) ? x.correct.map(Number) : [];
+        var h = "<div class='qh'><label style='display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:800'><input type='checkbox' class='ai-on' checked style='width:auto;margin:0'> " + VZ.esc(l.label) + " · " + VZ.fmtPts(l.points) + " p</label><code>" + VZ.esc(l.id) + "</code></div>" +
+          "<div class='qt' style='margin:4px 0 8px'>" + (l.item && l.part ? VZ.rich(l.item.text) + "<br>" : "") + VZ.rich(l.text) + "</div>";
+        if (l.options) h += "<div class='opts'>" + l.options.map(function (o, i) { return "<label><input type='" + (l.type === "multi" ? "checkbox" : "radio") + "' name='ai-o-" + VZ.esc(l.id) + "' value='" + i + "'" + (cor.indexOf(i) > -1 ? " checked" : "") + "> " + VZ.esc(o) + "</label>"; }).join("") + "</div>";
+        h += "<label style='margin-top:8px'>Helyes válasz / indoklás" + (l.options ? "" : " (a részpontok: (1p), (2p)…)") + "<textarea class='ai-a'>" + VZ.esc(x.answer || "") + "</textarea></label>";
+        if (!l.options) h += "<label>Kulcsszavak (vesszővel; ezek alapján ad pontjavaslatot)<input class='ai-w' value='" + VZ.esc((x.kulcsszavak || []).join(", ")) + "'></label>";
+        h += "<div class='meta'>" + (isFinite(b) ? "<span class='" + (b < 70 ? "lo" : "") + "'>Biztosság: " + b + "%</span> · " : "") + "Forrás: " + VZ.esc(x.forras || "–") + "</div>";
+        d.innerHTML = h; box.appendChild(d); ed.push({ l: l, d: d, x: x });
+      });
+      $("ai-s").onclick = function () {
+        var add = {}, bad = "";
+        ed.forEach(function (e) {
+          if (!e.d.querySelector(".ai-on").checked) return;
+          var o = { answer: e.d.querySelector(".ai-a").value.trim(), ai: { model: model, by: C.user, at: new Date().toISOString(), biztos: +e.x.biztos || null } };
+          if (e.x.forras) o.note = "AI-javaslat (jóváhagyva) · forrás: " + String(e.x.forras).slice(0, 300); else o.note = "AI-javaslat (jóváhagyva)";
+          if (e.l.options) {
+            o.correct = [].map.call(e.d.querySelectorAll(".opts input:checked"), function (i) { return +i.value; });
+            if (!o.correct.length) bad = bad || e.l.label;
+          } else {
+            var w = e.d.querySelector(".ai-w").value.split(/[,;\n]/).map(function (s) { return s.trim(); }).filter(Boolean); if (w.length) o.kulcsszavak = w;
+          }
+          if (!o.answer && !o.correct) return;
+          add[e.l.id] = o;
+        });
+        if (bad) return say("ai-m", "Jelöld be a helyes lehetőséget: " + bad, "err");
+        var n = Object.keys(add).length; if (!n) return say("ai-m", "Nincs kijelölt kérdés.", "err");
+        $("ai-s").disabled = true; say("ai-m", "Mentés…");
+        var ref = Fs.doc(db, "vizsgak", VID, "titkos", "kulcs");
+        Fs.getDoc(ref).then(function (r) {   // frissen olvasva egészíti ki, hogy közben más módosítását ne írja felül
+          var cur = r.exists() ? JSON.parse(r.data().json) : {};
+          Object.keys(add).forEach(function (id) { cur[id] = Object.assign({}, cur[id] || {}, add[id]); });
+          return Fs.setDoc(ref, { json: JSON.stringify(cur), at: Fs.serverTimestamp(), by: C.user }).then(function () { return cur; });
+        }).then(function (cur) {
+          K = cur; renderMeta(); close();
+          if (C.naplo) try { C.naplo("vizsga", "AI-kulcs " + n + " kérdéshez", { vizsga: VID, ids: Object.keys(add) }); } catch (e) {}
+          if (after) after();
+        }).catch(function (e) { $("ai-s").disabled = false; say("ai-m", err(e), "err"); });
+      };
+    }
+    run();
+  }
+
   /* ---------- Vezérlés ---------- */
   function renderMeta() {
     $("i-id").textContent = VID;
@@ -245,8 +418,12 @@
     if (Q) {
       var keyed = L.filter(function (l) { return K[l.id]; }).length, auto = L.filter(function (l) { return K[l.id] && Array.isArray(K[l.id].correct); }).length;
       $("q-sum").textContent = (Q.title || "Kérdéssor") + ": " + Q.sections.length + " rész, " + L.length + " kérdés, " + VZ.maxPoints(Q) + " pont (+" + (VZ.maxPoints(Q, true) - VZ.maxPoints(Q)) + " bónusz). Kulcs: " + keyed + "/" + L.length + " kérdéshez, ebből " + auto + " gépi javítású.";
+      var ms = AI.missing(); $("q-ai").hidden = !ms.length; $("q-ai").textContent = "Hiányzó kulcsok megírása AI-val (" + ms.length + ")";
     } else $("q-sum").textContent = "Még nincs feltöltött kérdéssor.";
+    $("q-aik").hidden = !AI.key();
   }
+  $("q-ai").onclick = function () { aiDialog(AI.missing(), function () { if (sel) renderGrade(); }); };
+  $("q-aik").onclick = function () { AI.setKey(""); renderMeta(); say("q-m", "A Gemini API-kulcs törölve erről a gépről.", "ok"); };
   $("i-b").onclick = function () {
     Fs.setDoc(metaRef, { title: "Szakmai szombat vizsga", status: "draft", durationMin: 90, passPct: 75, javitok: [NIKI], published: false, sikeresek: [], ujra: {}, createdAt: Fs.serverTimestamp() })
       .then(function () { say("i-m", "Létrehozva.", "ok"); }).catch(function (e) { say("i-m", err(e), "err"); });
@@ -406,7 +583,7 @@
           .then(function () { drawSum("Mentve ✓"); }).catch(function (e) { drawSum("<span class='warnc'>Mentési hiba: " + VZ.esc(err(e)) + "</span>"); });
       }, 700);
     }
-    var cur = -1;
+    var cur = -1, aiOne = false;
     L.forEach(function (l) {
       if (l.si !== cur) { cur = l.si; var h = document.createElement("h3"); h.textContent = (Q.sections[l.si].num || Q.sections[l.si].id) + ". " + Q.sections[l.si].title; h.style.margin = "18px 0 8px"; wrap.appendChild(h); }
       var v = (s.answers || {})[l.id], au = VZ.auto(l, v, K), kk = K[l.id], el = document.createElement("div");
@@ -418,6 +595,7 @@
         left += "<div class='ans'>" + VZ.order(l, k).map(function (i, pos) { var o = l.options[i]; var isK = kk && kk.correct && kk.correct.indexOf(i) >= 0, isA = ch.indexOf(i) >= 0; return "<span class='opt" + (isK ? " k" : "") + (isA ? " a" : "") + "'>" + (isA ? "● " : "○ ") + VZ.letter(pos) + ") " + VZ.esc(o) + (isK ? " ✓" : "") + "</span>"; }).join("") + (ch.length ? "" : "<i style='color:var(--muted)'>Nem jelölt semmit.</i>") + "</div>";
       } else left += "<div class='ans" + (VZ.answered(l, v) ? "" : " empty") + "'>" + (VZ.answered(l, v) ? (sg ? VZ.markAns(v, sg.hit) : VZ.esc(v)) : "Üresen hagyta.") + "</div>";
       left += kk && (kk.answer || kk.note) ? "<div class='key'><b>Kulcs:</b> " + VZ.rich(kk.answer || "") + (kk.note ? "<br><i>" + VZ.rich(kk.note) + "</i>" : "") + "</div>" : ("<div class='key none'>Ehhez a kérdéshez nincs megoldókulcs" + (l.options ? " (helyes válasz nincs megadva, ezért nem pontozza a gép)" : "") + ". A kulcsban az azonosítója: <code>" + VZ.esc(l.id) + "</code></div>");
+      if (!(kk && (kk.answer || kk.note)) && isAdm) aiOne = true;
       if (sg && sg.parts) {   // a pontjavaslat részletesen: kulcsrészenként hány pontot adna, és mi hiányzik
         var ico = function (x, mx) { return x >= mx - 0.01 ? "✓" : x > 0 ? "◐" : "✗"; }, cut = function (t) { t = String(t); return t.length > 70 ? t.slice(0, 68) + "…" : t; };
         left += "<div class='sgd'><b>Pontjavaslat részletei</b> <small>(gépi becslés a kulcs alapján; a megtalált kifejezések a válaszban kiemelve)</small>" + sg.parts.map(function (q) {
@@ -428,6 +606,7 @@
         }).join("") + "</div>";
       }
       el.innerHTML = "<div>" + left + "</div>";
+      if (aiOne) { aiOne = false; var kn = el.querySelector(".key.none"); if (kn) { var ab = document.createElement("button"); ab.type = "button"; ab.className = "btn sm"; ab.textContent = "AI-javaslat a kulcsra"; ab.title = "A Gemini megírja a helyes választ; átnézed, és jóváhagyás után a kulcsba kerül."; ab.onclick = function () { aiDialog([l], renderGrade); }; kn.appendChild(ab); } }
       var scd = document.createElement("div"); scd.className = "sc";
       var inp = document.createElement("input"); inp.type = "number"; inp.min = 0; inp.max = l.points; inp.step = 0.5; inp.value = sc[l.id] != null ? sc[l.id] : (au != null ? au : (!VZ.answered(l, v) ? 0 : "")); inp.setAttribute("aria-label", l.label + " pontszám");
       inp.oninput = function () { var x = inp.value === "" ? null : Math.max(0, Math.min(l.points, +inp.value)); if (x == null) delete sc[l.id]; else sc[l.id] = x; el.classList.toggle("todo", val(l) == null); el.setAttribute("data-todo", val(l) == null ? "1" : "0"); persist(); };
@@ -450,6 +629,8 @@
     allBtn.title = "Gépi becslés a megoldókulcs alapján. Csak az üres mezőket tölti ki, utána mindegyiket átírhatod.";
     allBtn.onclick = function () { wrap.querySelectorAll(".gq").forEach(function (g) { if (g._sg) g._sg(); }); };
     hd.appendChild(allBtn);
+    var miss = AI.missing();
+    if (isAdm && miss.length) { var aiB = document.createElement("button"); aiB.type = "button"; aiB.className = "btn sm"; aiB.style.margin = "10px 0 0 8px"; aiB.textContent = "Hiányzó kulcsok megírása AI-val (" + miss.length + ")"; aiB.title = "A Gemini megírja a kulcs nélküli kérdések helyes válaszát; átnézed, és jóváhagyás után a kulcsba kerül."; aiB.onclick = function () { aiDialog(AI.missing(), renderGrade); }; hd.appendChild(aiB); }
     $("j-only").onchange = function () { var on = this.checked; wrap.querySelectorAll(".gq").forEach(function (g) { g.hidden = on && g.getAttribute("data-todo") !== "1"; }); };
     drawSum(res[k] ? "Mentve" : "Még nincs mentve");
     if (!res[k]) persist();
