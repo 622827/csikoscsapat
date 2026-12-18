@@ -38,6 +38,7 @@ Statikus oldal (GitHub Pages, `main` → éles, kb. 1–2 perc), build nincs. Mi
 - Eltérő napon vizsgázó: kézi nyitás → beadás → „Vissza előkészítésbe” (nyitott vizsga alatt bárki indíthat, akinek már kódja van; az állapotváltás a kitöltőt automatikusan beadja).
 - Javítás: a kifejtős/számolós válaszokhoz pontjavaslat (`VZ.suggest`, a kulcs `answer` szövegéből vagy `kulcsszavak` tömbjéből; a kérdésben szereplő adatok nem számítanak). Csak javaslat, a javító fogadja el.
 - AI-kulcsjavaslat (admin): a kulcs nélküli kérdésekhez a kezelő a Gemini API-t hívja közvetlenül a böngészőből (kulcs: `localStorage` `vz_gemini_kulcs`, soha nem a repóban), a modellt a Google listájából választja (pro → flash), Google-kereséssel. Jóváhagyás után a `titkos/kulcs`-ba írja (`ai` mező).
+- Kódok e-mailben (Vizsgázók → „Kódok kiküldése e-mailben”): a böngésző a „Flotta levelek” levélküldőn át küld (`k` = `kassza_fid`, a flotta jelszavának hash-e; nincs külön Apps Script). Kiküldve: `kodok/<email>.sentAt`.
 - Próbavizsga: `vizsga-kitoltes.html?proba=1` (gomb a vizsgaoldalon), minta kérdéssor + mintaválaszok a nyilvános `vizsga-proba.js`-ben (kód: `PROBA1`, 10 perc, csak belépve és a vizsgázók listáján), semmi nem mentődik. Ide soha ne kerüljön éles kérdés.
 - Tesztelés: az `auth.js`-t Playwrightban egy memóriás Firestore-utánzatra kell cserélni (a gstatic nem érhető el a konténerből).
 
