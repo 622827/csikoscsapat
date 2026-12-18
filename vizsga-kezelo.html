@@ -269,9 +269,9 @@
       }, function (e) { if (e.message === "kulcs") throw new Error("A Gemini nem fogadta el az API-kulcsot. Ellenőrizd (aistudio.google.com/apikey), és add meg újra."); return FB; });
     },
     // Egy kérés: sorban próbálja a modelleket (404/429/5xx → következő), Google-kereséssel; ha a keresés nem megy, nélküle.
-    call: function (prompt, onModel) {
+    call: function (prompt, onModel, noSearch) {
       return AI.models().then(function (ms) {
-        var i = 0, search = true, last = "";
+        var i = 0, search = !noSearch, last = "";
         function next() {
           if (i >= ms.length) { if (search) { search = false; i = 0; } else return Promise.reject(new Error("A Gemini most nem válaszolt (" + last + "). Próbáld újra pár perc múlva.")); }
           var m = ms[i]; if (onModel) onModel(m);
@@ -607,6 +607,55 @@
     });
   }
   var saveT = null;
+  /* ---------- Tanulás a már kijavított dolgozatokból ----------
+     Minden kérdésnél megkeresi a többi (már pontozott) vizsgázó leghasonlóbb válaszát, és az arra adott pontot javasolja.
+     A Gemini-pontozás ugyanezeket a javított mintákat kapja meg, hogy a javító mércéjét kövesse. */
+  var aiP = {};   // vizsgázó → kérdés → { p, indok } (a Gemini javaslatai; csak a memóriában)
+  function stemSet(t) {
+    var o = {}; (String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/(\d)[\s.](?=\d{3}\b)/g, "$1").match(/[a-z0-9]+/g) || []).forEach(function (w) {
+      if (/\d/.test(w)) o[w] = 1; else if (w.length > 2 && !/^(az|egy|es|hogy|nem|van|vagy|ami|aki|ha|is|meg|mert|mint|csak|kell|lehet|ezt|azt|ez|nincs|vannak)$/.test(w)) o[w.slice(0, 6)] = 1;
+    }); return o;
+  }
+  function simil(l, a, b) {
+    if (l.options) { var x = (Array.isArray(a) ? a : []).slice().sort().join(","), y = (Array.isArray(b) ? b : []).slice().sort().join(","); return x && x === y ? 1 : 0; }
+    var A = stemSet(a), B = stemSet(b), ka = Object.keys(A), kb = Object.keys(B); if (!ka.length || !kb.length) return 0;
+    return 2 * ka.filter(function (w) { return B[w]; }).length / (ka.length + kb.length);
+  }
+  function examples(l, me) {
+    var out = [];
+    Object.keys(res).forEach(function (x) {
+      if (x === me) return; var r = res[x], sb = subs[x]; if (!r || !r.scores || r.scores[l.id] == null || !sb) return;
+      var v = (sb.answers || {})[l.id]; if (!VZ.answered(l, v)) return;
+      out.push({ k: x, n: sb.name || x, v: v, p: +r.scores[l.id], c: (r.comments || {})[l.id] || "" });
+    });
+    return out;
+  }
+  function ansText(l, v) { return l.options ? (Array.isArray(v) ? v : []).map(function (i) { return l.options[i]; }).join(" | ") : String(v || ""); }
+  function aiGrade(k, ls, done, prog) {
+    var s = subs[k], chunks = []; for (var i = 0; i < ls.length; i += 8) chunks.push(ls.slice(i, i + 8));
+    var out = aiP[k] = aiP[k] || {}, n = 0;
+    return chunks.reduce(function (pr, ch) {
+      return pr.then(function () {
+        var qs = ch.map(function (l) {
+          var kk = K[l.id] || {}, ex = examples(l, k).sort(function (a, b) { return simil(l, (s.answers || {})[l.id], b.v) - simil(l, (s.answers || {})[l.id], a.v); }).slice(0, 5);
+          var o = { id: l.id, max_pont: l.points, kerdes: (l.item && l.part && l.item.text ? l.item.text + "\n" : "") + l.text, vizsgazo_valasza: ansText(l, (s.answers || {})[l.id]) };
+          if (l.options) o.lehetosegek = l.options;
+          if (kk.answer) o.kulcs = kk.answer; if (kk.note) o.kulcs_megjegyzes = kk.note; if (kk.kulcsszavak) o.kulcsszavak = kk.kulcsszavak;
+          if (Array.isArray(kk.correct) && l.options) o.helyes = kk.correct.map(function (i) { return l.options[i]; });
+          if (ex.length) o.javito_mar_pontozta = ex.map(function (e) { return { valasz: ansText(l, e.v), pont: e.p, megjegyzes: e.c || undefined }; });
+          return o;
+        });
+        var prompt = "Egy magyar pénzügyi tanácsadói vizsga (OVB, „" + ((Q && Q.title) || "Szakmai szombat vizsga") + "”) egyik dolgozatát pontozod. A javító más vizsgázók hasonló válaszait már pontozta (javito_mar_pontozta): kövesd az ő mércéjét, hasonló tartalomért hasonló pontot adj. " +
+          "Ha van kulcs, az a mérvadó, a részpontokat (pl. (1p)) vedd figyelembe. A tartalom számít, a helyesírás és a fogalmazás nem. 0,5 pontos lépésekkel pontozz, 0 és max_pont között.\n\nKÉRDÉSEK (JSON):\n" + JSON.stringify(qs, null, 1) +
+          "\n\nVÁLASZ: CSAK egy JSON tömb, magyarázat és kódblokk nélkül, kérdésenként: {\"id\": \"…\", \"pont\": szám, \"indok\": \"egy rövid mondat: mi jó, mi hiányzik\"}";
+        return AI.call(prompt, null, true).then(function (r) {
+          (r.list || []).forEach(function (x) { var l = ch.filter(function (q) { return q.id === String(x.id); })[0]; if (!l) return; var p = Math.max(0, Math.min(l.points, Math.round(2 * (+x.pont || 0)) / 2)); out[l.id] = { p: p, indok: String(x.indok || "").slice(0, 300), model: r.model }; });
+          n += ch.length; if (prog) prog(n, ls.length);
+        });
+      });
+    }, Promise.resolve()).then(function () { if (done) done(); });
+  }
+
   function renderGrade() {
     var m = $("j-main"), k = sel, s = subs[k]; if (!s) return; m.textContent = "";
     if (!L.length) { m.innerHTML = "<div class='card'>A kérdéssor nem olvasható.</div>"; return; }
@@ -649,6 +698,15 @@
       } else left += "<div class='ans" + (VZ.answered(l, v) ? "" : " empty") + "'>" + (VZ.answered(l, v) ? (sg ? VZ.markAns(v, sg.hit) : VZ.esc(v)) : "Üresen hagyta.") + "</div>";
       left += kk && (kk.answer || kk.note) ? "<div class='key'><b>Kulcs:</b> " + VZ.rich(kk.answer || "") + (kk.note ? "<br><i>" + VZ.rich(kk.note) + "</i>" : "") + "</div>" : ("<div class='key none'>Ehhez a kérdéshez nincs megoldókulcs" + (l.options ? " (helyes válasz nincs megadva, ezért nem pontozza a gép)" : "") + ". A kulcsban az azonosítója: <code>" + VZ.esc(l.id) + "</code></div>");
       if (!(kk && (kk.answer || kk.note)) && isAdm) aiOne = true;
+      var exs = au == null && VZ.answered(l, v) ? examples(l, k) : [], sim = null, ai = (aiP[k] || {})[l.id];
+      exs.forEach(function (e) { e.sim = simil(l, v, e.v); if (!sim || e.sim > sim.sim || (e.sim === sim.sim && e.p > sim.p)) sim = e; });
+      if (sim && sim.sim < 0.3) sim = null;
+      if (!(kk && (kk.answer || kk.note)) && exs.length) {   // nincs kulcs: a legtöbb pontot kapott, már kijavított válasz a minta
+        var best = exs.slice().sort(function (a, b) { return b.p - a.p; })[0];
+        if (best.p > 0 && !(sim && sim.k === best.k)) left += "<div class='key' style='border-color:var(--soft,#6699cc)'><b>Minta – " + VZ.esc(best.n) + " válasza, " + VZ.fmtPts(best.p) + "/" + VZ.fmtPts(l.points) + " p:</b> " + VZ.esc(ansText(l, best.v)) + (best.c ? "<br><i>Megjegyzésed: " + VZ.esc(best.c) + "</i>" : "") + "</div>";
+      }
+      if (sim) left += "<div class='sgd'><b>Hasonló válasz – " + VZ.esc(sim.n) + " (" + Math.round(100 * sim.sim) + "% egyezés), erre " + VZ.fmtPts(sim.p) + " pontot adtál:</b><div class='sm' style='margin:3px 0 0'>" + VZ.esc(ansText(l, sim.v)) + "</div>" + (sim.c ? "<div class='sm'>Megjegyzésed: " + VZ.esc(sim.c) + "</div>" : "") + "</div>";
+      if (ai) left += "<div class='sgd' style='border-color:var(--accent)'><b>AI (Gemini): " + VZ.fmtPts(ai.p) + "/" + VZ.fmtPts(l.points) + " p</b> – " + VZ.esc(ai.indok || "") + "</div>";
       if (sg && sg.parts) {   // a pontjavaslat részletesen: kulcsrészenként hány pontot adna, és mi hiányzik
         var ico = function (x, mx) { return x >= mx - 0.01 ? "✓" : x > 0 ? "◐" : "✗"; }, cut = function (t) { t = String(t); return t.length > 70 ? t.slice(0, 68) + "…" : t; };
         left += "<div class='sgd'><b>Pontjavaslat részletei</b> <small>(gépi becslés a kulcs alapján; a megtalált kifejezések a válaszban kiemelve)</small>" + sg.parts.map(function (q) {
@@ -673,15 +731,38 @@
         sd.appendChild(sb);
         scd.appendChild(sd); el._sg = function () { if (inp.value === "") { inp.value = sg.p; inp.oninput(); } };
       }
+      if (sim || ai) {
+        var sd2 = document.createElement("div"); sd2.className = "sg";
+        if (sim) { var hb = document.createElement("button"); hb.type = "button"; hb.className = "btn sm ghost"; hb.textContent = "Mint " + sim.n.split(" ").pop() + ": " + VZ.fmtPts(sim.p) + " p – elfogad"; hb.title = "A leghasonlóbb, már kijavított válasz pontja (" + Math.round(100 * sim.sim) + "% egyezés)."; hb.onclick = function () { inp.value = sim.p; inp.oninput(); }; sd2.appendChild(hb); }
+        if (ai) { var abt = document.createElement("button"); abt.type = "button"; abt.className = "btn sm"; abt.textContent = "AI: " + VZ.fmtPts(ai.p) + " p – elfogad"; abt.title = ai.indok || ""; abt.onclick = function () { inp.value = ai.p; inp.oninput(); }; sd2.appendChild(abt); }
+        scd.appendChild(sd2);
+        if (!sg && sim && sim.sim >= 0.6) el._sg = function () { if (inp.value === "") { inp.value = sim.p; inp.oninput(); } };
+      }
+      if (ai) el._ai = function () { if (inp.value === "") { inp.value = ai.p; inp.oninput(); } };
       if (au != null) { var a = document.createElement("div"); a.className = "au"; a.style.color = au ? "var(--ok)" : "var(--bad)"; a.textContent = au ? "Gépi: helyes" : "Gépi: hibás"; scd.appendChild(a); }
       var c = document.createElement("input"); c.className = "c"; c.placeholder = "Megjegyzés (a vizsgázó látja)"; c.value = cm[l.id] || ""; c.oninput = function () { if (c.value.trim()) cm[l.id] = c.value.trim(); else delete cm[l.id]; persist(); };
       scd.appendChild(c); el.appendChild(scd); wrap.appendChild(el);
     });
     var allBtn = document.createElement("button"); allBtn.type = "button"; allBtn.className = "btn sm ghost"; allBtn.style.marginTop = "10px";
     allBtn.textContent = "Pontjavaslatok beírása a még nem pontozott kérdésekhez";
-    allBtn.title = "Gépi becslés a megoldókulcs alapján. Csak az üres mezőket tölti ki, utána mindegyiket átírhatod.";
+    allBtn.title = "Gépi becslés a megoldókulcs alapján (kulcs nélkül a leghasonlóbb, már kijavított válasz pontja). Csak az üres mezőket tölti ki, utána mindegyiket átírhatod.";
     allBtn.onclick = function () { wrap.querySelectorAll(".gq").forEach(function (g) { if (g._sg) g._sg(); }); };
     hd.appendChild(allBtn);
+    var gl = L.filter(function (l) { var v = (s.answers || {})[l.id]; return VZ.auto(l, v, K) == null && VZ.answered(l, v); });
+    if (gl.length) {
+      var gb = document.createElement("button"); gb.type = "button"; gb.className = "btn sm"; gb.style.margin = "10px 0 0 8px";
+      var had = aiP[k] && Object.keys(aiP[k]).length;
+      gb.textContent = had ? "AI-javaslatok beírása az üres mezőkbe" : "AI-pontozás (Gemini, " + gl.length + " kérdés)";
+      gb.title = "A Gemini a kulcs és a te eddigi pontozásaid alapján pontot javasol minden kifejtős válaszra. Te fogadod el.";
+      gb.onclick = function () {
+        if (had) { wrap.querySelectorAll(".gq").forEach(function (g) { if (g._ai) g._ai(); }); return; }
+        if (!AI.key()) { var kv = prompt("Gemini API-kulcs (csak ezen a gépen tárolódik; aistudio.google.com/apikey):"); if (!kv) return; AI.setKey(kv.trim()); }
+        gb.disabled = true; gb.textContent = "A Gemini pontoz… 0/" + gl.length;
+        aiGrade(k, gl, function () { if (sel === k) renderGrade(); }, function (n, t) { gb.textContent = "A Gemini pontoz… " + n + "/" + t; })
+          .catch(function (e) { gb.disabled = false; gb.textContent = "AI-pontozás – újra"; if (/API-kulcs/.test(e.message)) AI.setKey(""); alert(e.message); });
+      };
+      hd.appendChild(gb);
+    }
     var miss = AI.missing();
     if (isAdm && miss.length) { var aiB = document.createElement("button"); aiB.type = "button"; aiB.className = "btn sm"; aiB.style.margin = "10px 0 0 8px"; aiB.textContent = "Hiányzó kulcsok megírása AI-val (" + miss.length + ")"; aiB.title = "A Gemini megírja a kulcs nélküli kérdések helyes válaszát; átnézed, és jóváhagyás után a kulcsba kerül."; aiB.onclick = function () { aiDialog(AI.missing(), renderGrade); }; hd.appendChild(aiB); }
     $("j-only").onchange = function () { var on = this.checked; wrap.querySelectorAll(".gq").forEach(function (g) { g.hidden = on && g.getAttribute("data-todo") !== "1"; }); };
