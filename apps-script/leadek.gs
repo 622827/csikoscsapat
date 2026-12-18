@@ -226,6 +226,7 @@ function leadKezel_(b, em) {
   if (b.action === "leadek_spec") return leadSpec_(sz, b);
   if (b.action === "leadek_leiras") return leadLeiras_(em, sz, b);
   if (b.action === "leadek_allapot") return leadAllapot_(sz, b);
+  if (b.action === "leadek_vizsgakodok") return vizsgaKodok_(sz, b);
   return leadLista_(em, sz);
 }
 
@@ -248,4 +249,40 @@ function leadLevel_(v, megj, tok) {
     var szoveg = "Szia " + (o.adoNev || "") + "!\n\nA(z) " + o.ugyfel + " nevű lead (" + o.tipus + (o.termek ? ", " + o.termek : "") + ") állapota: Segítséget igényel.\n\nMegjegyzés: " + megj + "\nSpecialista: " + o.specialista + "\n\nA leadet itt találod: https://csikoscsapat.hu/leadek.html\n\nÜdv,\nCsikós Máté";
     UrlFetchApp.fetch(LEAD_MAIL_URL, { method: "post", contentType: "text/plain", payload: JSON.stringify({ leadmail: LEAD_MAIL_TITOK, to: leadAdoCim_(o, tok), subject: "Lead: segítséget kér – " + o.ugyfel, body: szoveg }), muteHttpExceptions: true });
   } catch (e) {}
+}
+
+// ===== Online vizsga: a vizsgakódok kiküldése e-mailben (vizsga-kezelo.html → Vizsgázók → „Kódok kiküldése e-mailben”) =====
+// Csak admin. A kódokat és a vizsgázók listáját a hívó saját tokenjével olvassa a Firestore-ból (a kodok-at a szabály szerint csak admin olvashatja),
+// így a böngészőből csak a címzettek listája jön; kódot, címet nem lehet kívülről beadni. A levelet a Flotta levelek szkript küldi (LEAD_MAIL_URL).
+function vizsgaKodok_(szerep, b) {
+  if (!szerep.spec) return { ok: false, error: "A kódokat csak admin küldheti ki." };
+  var vid = String(b.vizsga || "");
+  if (!/^[A-Za-z0-9_-]{1,60}$/.test(vid)) return { ok: false, error: "Hibás vizsga-azonosító." };
+  var base = "https://firestore.googleapis.com/v1/projects/" + LEAD_PROJECT + "/databases/(default)/documents/vizsgak/" + vid, h = { headers: { Authorization: "Bearer " + b.idToken }, muteHttpExceptions: true };
+  var m = UrlFetchApp.fetch(base, h); if (m.getResponseCode() !== 200) return { ok: false, error: "A vizsga nem olvasható (" + m.getResponseCode() + ")." };
+  var mf = JSON.parse(m.getContentText()).fields || {}, cim = (mf.title && mf.title.stringValue) || "Szakmai szombat vizsga";
+  var lista = ((mf.vizsgazok && mf.vizsgazok.arrayValue && mf.vizsgazok.arrayValue.values) || []).map(function (v) { return v.stringValue; });
+  var kod = {}, lap = "";
+  do {
+    var r = UrlFetchApp.fetch(base + "/kodok?pageSize=300" + (lap ? "&pageToken=" + encodeURIComponent(lap) : ""), h);
+    if (r.getResponseCode() !== 200) return { ok: false, error: "A kódok nem olvashatók (" + r.getResponseCode() + ")." };
+    var j = JSON.parse(r.getContentText());
+    (j.documents || []).forEach(function (d) { var f = d.fields || {}; kod[decodeURIComponent(d.name.split("/").pop())] = { code: f.code && f.code.stringValue, name: (f.name && f.name.stringValue) || "" }; });
+    lap = j.nextPageToken || "";
+  } while (lap);
+  var kell = (b.cimzettek || []).map(String), kuldve = [], hibak = [];
+  kell.slice(0, 100).forEach(function (e) {
+    var k = kod[e];
+    if (lista.indexOf(e) < 0 || !k || !k.code) { hibak.push(e + ": nincs kódja"); return; }
+    var nev = String(k.name || "").trim(), szolito = nev ? nev.split(/\s+/).pop() : "";
+    var szoveg = "Szia" + (szolito ? " " + szolito : "") + "!\n\nA(z) „" + cim + "” vizsgához a saját kódod:\n\n        " + k.code + "\n\n" +
+      "Így indítod el a vizsgát:\n1. Nyisd meg: https://csikoscsapat.hu/szakmai-szombat-vizsga.html\n2. Lépj be a saját Google-fiókoddal (" + e + ").\n3. Amikor a vizsga megnyílik, nyomd meg a „Vizsga indítása” gombot, és írd be a fenti kódot.\n\n" +
+      "A kód csak a te fiókoddal működik, ne add tovább.\n\nSok sikert!\nCsikós Máté";
+    try {
+      var x = UrlFetchApp.fetch(LEAD_MAIL_URL, { method: "post", contentType: "text/plain", payload: JSON.stringify({ leadmail: LEAD_MAIL_TITOK, to: e, subject: "Vizsgakód – " + cim, body: szoveg }), muteHttpExceptions: true });
+      var o = {}; try { o = JSON.parse(x.getContentText()); } catch (y) {}
+      if (o.ok) kuldve.push(e); else hibak.push(e + ": " + (o.err || o.error || "a levél nem ment ki"));
+    } catch (y) { hibak.push(e + ": " + y.message); }
+  });
+  return { ok: true, kuldve: kuldve, hibak: hibak };
 }

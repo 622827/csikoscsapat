@@ -111,7 +111,7 @@
     <div class="card">
       <h2>Ki vizsgázhat?</h2>
       <p style="margin:0 0 12px;color:var(--muted);font-weight:600">Jelöld be, kik vizsgázhatnak, és nyomd meg a Mentés gombot. Mindenki kap egy saját, 6 jegyű kódot: a vizsgát csak a saját Google-fiókjával és ezzel a kóddal tudja elindítani. A kódokat a vizsga kezdetén add ki (Kódlap nyomtatása).</p>
-      <div class="row" style="margin-bottom:12px"><button class="btn" id="v-save">Mentés és kódok generálása</button><button class="btn ghost" id="v-print">Kódlap nyomtatása</button><button class="btn ghost" id="v-all">Mind kijelölése</button><button class="btn ghost" id="v-none">Kijelölés törlése</button></div>
+      <div class="row" style="margin-bottom:12px"><button class="btn" id="v-save">Mentés és kódok generálása</button><button class="btn ghost" id="v-print">Kódlap nyomtatása</button><button class="btn ghost" id="v-mail">Kódok kiküldése e-mailben</button><button class="btn ghost" id="v-all">Mind kijelölése</button><button class="btn ghost" id="v-none">Kijelölés törlése</button></div>
       <div class="msg" id="v-m"></div>
       <div id="v-list"></div>
       <p style="margin:14px 0 0;color:var(--muted);font-size:.85rem">Csak az oldalra felvett munkatársak vizsgázhatnak (admin → Felhasználók). Ha valaki hiányzik, előbb ott vedd fel.</p>
@@ -478,7 +478,7 @@
         cb.onchange = function () { var i = picked.indexOf(u.email); if (cb.checked && i < 0) picked.push(u.email); if (!cb.checked && i >= 0) picked.splice(i, 1); renderV(); say("v-m", "Nem mentett változás – nyomd meg a Mentés gombot.", "err"); };
         var nm = document.createElement("span"); nm.innerHTML = "<b>" + VZ.esc(u.name) + "</b><br><small>" + VZ.esc(u.email) + "</small>";
         var cd = document.createElement("span"); var k = kodok[u.email];
-        if (k && picked.indexOf(u.email) >= 0) { cd.className = "code"; cd.textContent = k.code; } else if (cb.checked) { cd.className = "code new"; cd.textContent = "mentéskor kap kódot"; }
+        if (k && picked.indexOf(u.email) >= 0) { cd.className = "code"; cd.textContent = k.code; if (k.sentAt) { cd.title = "E-mailben kiküldve: " + hm(k.sentAt); cd.textContent += " ✉"; } } else if (cb.checked) { cd.className = "code new"; cd.textContent = "mentéskor kap kódot"; }
         var st = document.createElement("small"); var sb = subs[u.email]; st.textContent = sb ? (sb.submitted ? "beadta" : "kitölti") : "";
         row.appendChild(cb); row.appendChild(nm); row.appendChild(cd); row.appendChild(st); el.appendChild(row);
       });
@@ -507,6 +507,43 @@
     w.document.write("<!DOCTYPE html><html lang='hu'><head><meta charset='utf-8'><title>Vizsgakódok</title><style>body{font-family:system-ui,sans-serif;margin:24px;color:#003366}.g{display:grid;grid-template-columns:1fr 1fr;gap:0}.s{border:1px dashed #6699cc;padding:18px 20px;break-inside:avoid}.s h3{margin:0 0 2px;font-size:18px}.s small{color:#336699}.c{font:700 34px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;margin:10px 0 6px}.s p{margin:4px 0 0;font-size:12px}@media print{body{margin:8mm}}</style></head><body><div class='g'>" +
       list.map(function (x) { return "<div class='s'><small>" + VZ.esc(t) + "</small><h3>" + VZ.esc(x.n) + "</h3><small>" + VZ.esc(x.e) + "</small><div class='c'>" + x.c + "</div><p>csikoscsapat.hu → Szakmai szombat vizsga → Vizsga indítása. Lépj be a saját Google-fiókoddal, és írd be ezt a kódot.</p></div>"; }).join("") + "</div><script>setTimeout(function(){print()},300)<\/script></body></html>");
     w.document.close();
+  };
+
+  // A kódok kiküldése e-mailben: a háttér (Leadek szkript, „leadek_vizsgakodok”) maga olvassa ki a kódokat, a böngésző csak a címzetteket adja meg.
+  var KOD_API = "https://script.google.com/macros/s/AKfycbwWtz9MLLoc0NGajlXIyUm67yGKyib1M21-hj2gviek47bqXrj6sq7ZdIh2CCnI4i-e/exec";
+  $("v-mail").onclick = function () {
+    var list = (meta && meta.vizsgazok || []).filter(function (e) { return kodok[e]; }).map(function (e) { return { n: kodok[e].name || e, e: e, c: kodok[e].code, s: kodok[e].sentAt }; }).sort(function (a, b) { return a.n.localeCompare(b.n, "hu"); });
+    if (!list.length) return say("v-m", "Nincs még kód: jelöld ki a vizsgázókat, és mentsd.", "err");
+    if (picked && (picked.length !== (meta.vizsgazok || []).length || picked.some(function (e) { return (meta.vizsgazok || []).indexOf(e) < 0; }))) return say("v-m", "Előbb mentsd a vizsgázók listáját (Mentés gomb), utána küldd ki a kódokat.", "err");
+    var ov = document.createElement("div"); ov.className = "aiov"; var bx = document.createElement("div"); bx.className = "aibox"; ov.appendChild(bx); document.body.appendChild(ov);
+    var close = function () { ov.remove(); }; ov.onclick = function (e) { if (e.target === ov) close(); };
+    bx.innerHTML = "<h2>Kódok kiküldése e-mailben</h2><p class='muted'>Mindenki csak a saját kódját kapja meg, a belépés módjával együtt, a csikoscsapat levelezőjéből. Vedd ki a pipát annál, akinek nem kell. A ✉ jel azt mutatja, akinek már ment ki levél.</p>" +
+      "<div class='row' style='margin:8px 0'><button class='btn sm ghost' id='km-all' type='button'>Mind</button><button class='btn sm ghost' id='km-none' type='button'>Egyik sem</button><button class='btn sm ghost' id='km-new' type='button'>Csak akinek még nem ment</button></div>" +
+      "<div id='km-l'>" + list.map(function (x, i) { return "<label class='vrow' style='grid-template-columns:auto 1fr auto'><input type='checkbox' data-i='" + i + "' checked style='width:auto;margin:0'><span><b>" + VZ.esc(x.n) + "</b><br><small>" + VZ.esc(x.e) + "</small></span><small>" + (x.s ? "✉ kiküldve: " + hm(x.s) : "") + "</small></label>"; }).join("") + "</div>" +
+      "<div class='aibar'><button class='btn' id='km-s'>Küldés</button><button class='btn ghost' id='km-x'>Mégse</button><span class='msg' id='km-m'></span></div>";
+    var cbs = [].slice.call(bx.querySelectorAll("#km-l input"));
+    var cnt = function () { var n = cbs.filter(function (c) { return c.checked; }).length; $("km-s").textContent = "Küldés (" + n + " fő)"; $("km-s").disabled = !n; };
+    cbs.forEach(function (c) { c.onchange = cnt; }); cnt();
+    $("km-all").onclick = function () { cbs.forEach(function (c) { c.checked = true; }); cnt(); };
+    $("km-none").onclick = function () { cbs.forEach(function (c) { c.checked = false; }); cnt(); };
+    $("km-new").onclick = function () { cbs.forEach(function (c) { c.checked = !list[+c.getAttribute("data-i")].s; }); cnt(); };
+    $("km-x").onclick = close;
+    $("km-s").onclick = function () {
+      var to = cbs.filter(function (c) { return c.checked; }).map(function (c) { return list[+c.getAttribute("data-i")]; });
+      if (!confirm("Kiküldöd a vizsgakódot " + to.length + " főnek e-mailben?")) return;
+      $("km-s").disabled = true; say("km-m", "Küldés…");
+      Promise.resolve(C.auth && C.auth.currentUser ? C.auth.currentUser.getIdToken() : null).then(function (t) {
+        if (!t) throw new Error("Jelentkezz be újra.");
+        return fetch(KOD_API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "leadek_vizsgakodok", idToken: t, vizsga: VID, cimzettek: to.map(function (x) { return x.e; }) }) }).then(function (r) { return r.json(); });
+      }).then(function (d) {
+        if (!d || !d.ok) throw new Error((d && d.error) || "A háttér nem válaszolt. (Telepítve van a Leadek szkript új verziója?)");
+        var ok = d.kuldve || [];
+        ok.forEach(function (e) { Fs.updateDoc(Fs.doc(db, "vizsgak", VID, "kodok", e), { sentAt: Fs.serverTimestamp() }).catch(function () {}); });
+        try { if (C.naplo) C.naplo("vizsga", "Vizsgakódok kiküldve: " + ok.length + " fő", { vizsga: VID, cimzettek: ok }); } catch (e) {}
+        say("km-m", ok.length + " levél kiment." + ((d.hibak || []).length ? " Nem ment ki: " + d.hibak.join("; ") : ""), (d.hibak || []).length ? "err" : "ok");
+        $("km-x").textContent = "Bezár"; say("v-m", "Vizsgakódok kiküldve: " + ok.length + " fő.", "ok");
+      }).catch(function (e) { $("km-s").disabled = false; say("km-m", e.message === "Failed to fetch" ? "A háttér nem érhető el. (Telepítve van a Leadek szkript új verziója?)" : e.message, "err"); });
+    };
   };
 
   /* ---------- Élő ---------- */
