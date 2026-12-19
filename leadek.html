@@ -114,6 +114,8 @@
   .uk .p1 input { width: 24px; height: 24px; margin: 0; accent-color: #1f9d55; flex: none; } .uk .p1 small { display: block; font-weight: 600; font-size: .8rem; color: var(--muted); }
   .uk .p1.jo { border-color: #1f9d55; } .uk .p1.late { border-color: #cc0066; }
   .uk details.vf { margin: 4px 0 8px; font-size: .86rem; } .uk details.vf summary { cursor: pointer; font-weight: 700; color: var(--muted); padding: 4px 0; }
+  .uk { position: relative; } .uk .ukmc { float: right; margin: -4px -6px 0 6px; } .uk .ukmc .mc { margin: 0; width: 54px; } .uk .ukmc .mc svg { width: 54px; height: 65px; }
+  .uk.kesz { opacity: 1; } .uk.kesz > :not(.ukmc) { opacity: .78; }
   @media (max-width: 640px) { .ukl { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -385,7 +387,10 @@
       var u = UK[r.id] || {}, f = u.f || {}, h = u.h || {}, F = bf(r), A = ukAll(r), ed = ukSzerk(r), due = ukDue(r), dis = ed ? "" : " disabled";
       var tel = r.telefon ? "<a href='tel:" + esc(String(r.telefon).replace(/[^0-9+]/g, "")) + "'>" + esc(r.telefon) + "</a>" : "";
       var badge = A.kesz ? "<span class='ks'>Teljesítette ✓</span>" : A.bukott ? "<span class='ks' style='background:#cc0066'>Nem teljesült</span>" : A.jov ? "<span class='ks' style='background:#e67e22'>Jövedelem ✓, kártya/app hiányzik</span>" : "";
-      var c = "<div class='uk" + (due ? " due" : "") + (A.kesz ? " kesz" : "") + "' data-id='" + esc(r.id) + "'><h3>" + esc(r.ugyfel) + badge + "</h3>" +
+      /* kabala: a specialista figurája a kártya állapota szerint (a Leadek fül animációit használja) */
+      var mcA = A.kesz ? "100% Leadva" : A.bukott ? "Ügyfél elállt" : due ? "Hívásra vár" : (SAV[r.termek] && !savOf(r)) ? "Segítséget igényel" : A.jov ? "Szerződés kész" : "VH";
+      var mcT = { "100% Leadva": "Teljesítette!", "Ügyfél elállt": "Nem teljesült", "Hívásra vár": "Esedékes: ellenőrizd vagy hívd", "Segítséget igényel": "Add meg a vállalt jóváírást", "Szerződés kész": "A jövedelem rendben, egy pipa még hiányzik", "VH": "Várunk a következő jóváírásra" }[mcA];
+      var c = "<div class='uk" + (due ? " due" : "") + (A.kesz ? " kesz" : "") + "' data-id='" + esc(r.id) + "'><div class='ukmc' title='" + esc(mcT) + "'>" + mascot(mcA, r.specialista) + "</div><h3>" + esc(r.ugyfel) + badge + "</h3>" +
         "<div class='mt'>" + [tel, esc(r.termek || "termék nincs megadva"), "<span class='chip' style='" + sty(CSP, r.specialista) + "'>" + esc(r.specialista) + "</span>", "lead adó: " + esc(r.adoNev)].filter(Boolean).join(" · ") + "</div>";
       c += "<div class='hv'><label>Számlanyitás<input type='date' class='un' value='" + esc(nyit(r)) + "'" + dis + "></label></div>";
       var E = esOf(r), sk = savOf(r), tp = savTipp(r);
