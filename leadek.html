@@ -88,8 +88,17 @@
     .tw td.c-tip { margin-top: 2px; } .tw td.c-spe { margin-top: 8px; }
   }
   /* Utókövetés fül */
-  .tabs { display: flex; gap: 8px; margin: 0 0 16px; flex-wrap: wrap; } .tabs button { font: inherit; font-weight: 700; padding: 9px 18px; border-radius: 999px; border: 2px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
-  .tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); } .tabs .bd { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 6px; border-radius: 999px; background: #cc0066; color: #fff; font-size: .78rem; line-height: 20px; text-align: center; }
+  /* Mappafülek: a kiválasztott fül egybeolvad az alatta lévő lappal (mint egy regiszteres mappa kilógó füle) */
+  .tabs { display: flex; gap: 6px; align-items: flex-end; margin: 0; padding: 0; position: relative; z-index: 1; }
+  .tabs button { position: relative; font: inherit; font-weight: 700; font-size: 1rem; padding: 10px 22px 9px; border: 0; border-radius: 16px 16px 0 0; cursor: pointer;
+    background: color-mix(in srgb, var(--card) 45%, var(--bg)); color: var(--muted); transition: background .15s, color .15s, padding .15s; }
+  .tabs button:hover { background: color-mix(in srgb, var(--card) 70%, var(--bg)); color: var(--ink); }
+  .tabs button[aria-selected="true"] { background: var(--card); color: var(--ink); padding: 13px 24px 12px; cursor: default; }
+  .tabs button[aria-selected="true"]::before, .tabs button[aria-selected="true"]::after { content: ""; position: absolute; bottom: 0; width: 16px; height: 16px; pointer-events: none; }
+  .tabs button[aria-selected="true"]::after { right: -16px; background: radial-gradient(circle at 100% 0, transparent 15.5px, var(--card) 16px); }
+  .tabs button[aria-selected="true"]:not(:first-child)::before { left: -16px; background: radial-gradient(circle at 0 0, transparent 15.5px, var(--card) 16px); }
+  .tabs .bd { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 6px; border-radius: 999px; background: #cc0066; color: #fff; font-size: .78rem; line-height: 20px; text-align: center; }
+  .tabs + .card, .card.lap { border-top-left-radius: 0; }
   .ukban { background: #cc0066; color: #fff; border-radius: 14px; padding: 10px 14px; font-weight: 700; margin: 0 0 14px; cursor: pointer; }
   .ukl { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
   .uk { background: var(--bg); border-radius: 16px; padding: 14px 16px; border: 2px solid transparent; } .uk.due { border-color: #cc0066; } .uk.kesz { opacity: .72; }
@@ -115,15 +124,15 @@
   <div id="app" hidden>
     <h1>Leadek</h1>
     <p class="sub" id="who"></p>
-    <div class="tabs" role="tablist"><button type="button" role="tab" id="t-l" aria-selected="true">Leadek</button><button type="button" role="tab" id="t-u" aria-selected="false">Utókövetés<span class="bd" id="t-ub" hidden></span></button></div>
     <div class="ukban" id="ukban" hidden></div>
+    <div class="tabs" role="tablist"><button type="button" role="tab" id="t-l" aria-selected="true">Leadek</button><button type="button" role="tab" id="t-u" aria-selected="false">Utókövetés<span class="bd" id="t-ub" hidden></span></button></div>
     <section class="card" id="ukc" hidden>
       <h2>Utókövetés – megnyílt bankszámlák</h2>
       <p class="sub" style="margin:-6px 0 12px">A 100% Leadva bankszámla-leadek. Hónapról hónapra jelöld, megjött-e a bank által elvárt jóváírás. Ha egy hónap határideje elmúlt és még nincs jelölve, a kártya pirosra vált. Az üzletkötő nem utalhat az ügyfélnek!</p>
       <div class="fl"><label id="ufsl" hidden>Specialista<select id="ufs"><option value="">Mindenki</option></select></label><label>Mutasd<select id="ufm"><option value="">Mind</option><option value="due">Esedékes (ellenőrzés / hívás)</option><option value="nyitott">Még nem teljesített</option><option value="kesz">Teljesített</option></select></label></div>
       <div class="ukl" id="ukl"></div><div class="empty" id="uem" hidden>Nincs még 100% Leadva bankszámla-lead.</div>
     </section>
-    <section class="card" id="formc">
+    <section class="card lap" id="formc">
       <button class="go" id="nb" type="button" aria-expanded="false" style="margin:0">＋ Új lead</button>
       <form id="f" autocomplete="off" hidden style="margin-top:14px"><div class="fg">
         <label>Lead adó<input id="ado" maxlength="80" required list="adonevek" autocomplete="off"></label><datalist id="adonevek"></datalist>
@@ -356,6 +365,7 @@
   function tab(t) {
     TAB = t; $("t-l").setAttribute("aria-selected", t === "l"); $("t-u").setAttribute("aria-selected", t === "u");
     $("ukc").hidden = t !== "u"; $("formc").hidden = $("lc").hidden = t === "u"; ukBadge();
+    ["ukc", "formc", "lc"].forEach(function (i) { $(i).classList.remove("lap"); }); $(t === "u" ? "ukc" : "formc").classList.add("lap");
     if (t === "u") { if (!UKOK) ukLoad(); ukDraw(); }
     try { history.replaceState(null, "", t === "u" ? "#utokovetes" : location.pathname + location.search); } catch (e) {}
   }
