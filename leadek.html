@@ -99,8 +99,12 @@
   .uk .hv { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; } .uk .hv label { display: flex; gap: 8px; align-items: center; } .uk .hv input { width: auto; margin: 0; padding: 5px 8px; font-size: .9rem; }
   .uk .hv a { font-size: .82rem; font-weight: 700; color: var(--muted); } .uk .late { color: #cc0066; font-weight: 800; font-size: .84rem; }
   .uk .jz { font-size: .86rem; margin: 6px 0 0; max-height: 160px; overflow: auto; } .uk .jz div { padding: 4px 0; border-top: 1px solid var(--track); } .uk .jz small { color: var(--muted); font-weight: 600; }
-  .uk .jn { display: flex; gap: 8px; margin-top: 6px; } .uk .jn input { margin: 0; padding: 6px 10px; font-size: .9rem; } .uk .jn button, .uk .ok { font: inherit; font-weight: 700; font-size: .82rem; padding: 6px 14px; border: 0; border-radius: 999px; cursor: pointer; background: var(--accent); color: var(--on-accent); white-space: nowrap; }
+  .uk .jn { display: flex; gap: 8px; margin-top: 6px; } .uk .jn input { margin: 0; padding: 6px 10px; font-size: .9rem; } .uk .jn button { font: inherit; font-weight: 700; font-size: .82rem; padding: 6px 14px; border: 0; border-radius: 999px; cursor: pointer; background: var(--accent); color: var(--on-accent); white-space: nowrap; }
   .uk .ms { font-size: .78rem; min-height: 1em; color: var(--muted); font-weight: 600; } .uk .ks { display: inline-block; font-size: .75rem; font-weight: 800; border-radius: 999px; padding: 2px 10px; background: #1f9d55; color: #fff; margin-left: 6px; vertical-align: middle; }
+  .uk .uf2 { font-size: .86rem; margin: 6px 0; } .uk .hg { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; margin: 6px 0; }
+  .uk .hm { display: block; background: var(--card); border-radius: 10px; padding: 6px 8px; font-size: .8rem; color: var(--ink); border: 2px solid transparent; } .uk .hm select { margin: 4px 0 0; padding: 4px 28px 4px 8px; font-size: .85rem; background-position: right 8px center; }
+  .uk .hm.jo { border-color: #1f9d55; } .uk .hm.no { border-color: #8a8a8a; opacity: .8; } .uk .hm.late { border-color: #cc0066; } .uk .hm small { color: var(--muted); }
+  .uk details.ui { font-size: .82rem; margin: 6px 0; color: var(--muted); } .uk details.ui summary { cursor: pointer; font-weight: 700; }
   @media (max-width: 640px) { .ukl { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -115,8 +119,8 @@
     <div class="ukban" id="ukban" hidden></div>
     <section class="card" id="ukc" hidden>
       <h2>Utókövetés – megnyílt bankszámlák</h2>
-      <p class="sub" style="margin:-6px 0 12px">A 100% Leadva bankszámla-leadek. Itt követjük, hogy az ügyfél teljesítette-e a bank feltételeit (pl. odairányította-e a jövedelmét), és mikor kell újra felhívni.</p>
-      <div class="fl"><label id="ufsl" hidden>Specialista<select id="ufs"><option value="">Mindenki</option></select></label><label>Mutasd<select id="ufm"><option value="">Mind</option><option value="due">Ma felhívandó / lejárt</option><option value="nyitott">Még nem teljesített</option><option value="kesz">Teljesített</option></select></label></div>
+      <p class="sub" style="margin:-6px 0 12px">A 100% Leadva bankszámla-leadek. Hónapról hónapra jelöld, megjött-e a bank által elvárt jóváírás. Ha egy hónap határideje elmúlt és még nincs jelölve, a kártya pirosra vált. Az üzletkötő nem utalhat az ügyfélnek!</p>
+      <div class="fl"><label id="ufsl" hidden>Specialista<select id="ufs"><option value="">Mindenki</option></select></label><label>Mutasd<select id="ufm"><option value="">Mind</option><option value="due">Esedékes (ellenőrzés / hívás)</option><option value="nyitott">Még nem teljesített</option><option value="kesz">Teljesített</option></select></label></div>
       <div class="ukl" id="ukl"></div><div class="empty" id="uem" hidden>Nincs még 100% Leadva bankszámla-lead.</div>
     </section>
     <section class="card" id="formc">
@@ -243,18 +247,53 @@
   }
 
   /* ===================== Utókövetés =====================
-     A 100% Leadva bankszámla-leadek feltételeinek követése. Az adat a Firestore-ban van: perf/<PERF_ID>/lead_uk/<lead id>
-     { f: { <feltétel>: "ÉÉÉÉ-HH-NN" }, hivas: "ÉÉÉÉ-HH-NN", jz: [{ d, ki, t }], upd, by }. A listát (ki mit lát) az Apps Script adja, mint a Leadek fülön.
-     A feltételek bankonként a FELT térképben vannak (a termék neve szerint); ami nincs benne, az az ALAP listát kapja. */
+     A 100% Leadva bankszámla-leadek feltételeinek követése (OVB Portal „Bankszámla összefoglaló”, 2026-12).
+     Adat: Firestore perf/<PERF_ID>/lead_uk/<lead id> { nyit: számlanyitás napja, h: { "ÉÉÉÉ-HH": "ok"|"250"|"450"|"no" } (a nyitást követő hónapok jóváírása),
+     f: { <egyéb feltétel>: "ÉÉÉÉ-HH-NN" }, hivas, jz: [{ d, ki, t }], upd, by }. A listát (ki mit lát) az Apps Script adja, mint a Leadek fülön.
+     BANKF: bankonként hány hónapot vizsgál a bank (ho), ebből hányban kell megjönnie (kell), mennyinek, és mi nem számít bele. */
   var PERF_ID = "ca70b166b499782d23c9473fc913ab64d308ef617587ed029162825992ebf8d8";
-  var FELT_ALAP = ["Jövedelem átirányítva a számlára"];
-  var FELT = {};   // pl. "Erste Privilégium": ["Havi min. 250 000 Ft jóváírás", "…"] – a bankok feltételei ide kerülnek
+  var NEM_SZAMIT = "Saját számlák közti átvezetés és készpénzbefizetés nem számít. Az üzletkötő NEM utalhat az ügyfélnek!";
+  var BANKF = {
+    "CIB Eco": { ho: 5, kell: 3, min: "legalább 250 000 Ft/hó (3× 450 000 Ft-tól +25 ES követési jutalék)", cib: 1,
+      megj: "A nyitást követő 5 hónapból bármelyik 3-ban kell megjönnie, akár több tételben, átutalással. Ha nem jön meg 3×, a 25 ES-t visszaírják. " + NEM_SZAMIT },
+    "Erste Privilégium": { ho: 6, kell: 3, min: "legalább 225 000 Ft/hó, egy összegben", elso: 14,
+      megj: "Az első jóváírásnak a nyitást követő hónap 14-éig meg kell jönnie, összesen 6 hónapon belül 3×. Bármilyen jogcímen jöhet (bér, nyugdíj, CSED/GYED, vállalkozói), de a 2. hónaptól az utaló nem lehet maga az ügyfél (EV kivétel). " + NEM_SZAMIT + " Ha 6 hónapon belül megszünteti, vagy nem jön meg 3×, a jutalékot visszaírják." },
+    "Raiffeisen Aktív": { ho: 3, kell: 3, min: "legalább 214 662 Ft/hó, max. 2 tételben", elso: 19,
+      megj: "A nyitást követő hónap 19-éig kell először megjönnie, utána 3 hónapon át folyamatosan, bankon kívülről (nem a saját számláról). Visszaírás nincs, de a jutalék csak teljesülés után jár." },
+    "Raiffeisen Prémium": { ho: 3, kell: 3, min: "legalább 400 000 Ft/hó, egy összegben", elso: 19,
+      megj: "A nyitást követő hónap 19-éig kell először megjönnie, utána 3 hónapon át folyamatosan, bankon kívülről. Visszaírás nincs, de a jutalék csak teljesülés után jár." },
+    "Raiffeisen Prémium Plus": { ho: 3, kell: 3, min: "legalább 700 000 Ft/hó, egy összegben", elso: 19,
+      megj: "A nyitást követő hónap 19-éig kell először megjönnie, utána 3 hónapon át folyamatosan, bankon kívülről. Visszaírás nincs, de a jutalék csak teljesülés után jár." },
+    "Unicredit - Partner Aktív 0": { ho: 3, kell: 2, min: "legalább 214 662 Ft/hó (több tételben is)", extra: ["Bankkártya aktiválva", "Mobil App aktiválva"],
+      megj: "A nyitást követő 3 hónapból legalább 2-ben kell megjönnie, átutalással. Ha nem, vagy ha a kártya és a Mobil App nincs aktiválva, a 4. hónapban visszaírnak (20 ES). " + NEM_SZAMIT },
+    "Unicredit Partner Prestige": { ho: 3, kell: 2, min: "legalább 600 000 Ft/hó (több tételben is)", extra: ["Bankkártya aktiválva", "Mobil App aktiválva"],
+      megj: "A nyitást követő 3 hónapból legalább 2-ben kell megjönnie, átutalással. Ha nem, vagy ha a kártya és a Mobil App nincs aktiválva, a 4. hónapban visszaírnak (20 ES). " + NEM_SZAMIT }
+  };
+  var BANKF_ALAP = { ho: 3, kell: 3, min: "a bank feltétele szerint", megj: "Ennél a leadnél nincs megadva (vagy ismeretlen) a bankszámla terméke, ezért az általános 3 hónapos követés látszik. Állítsd be a terméket a leadnél." };
+  var HON = ["jan.", "febr.", "márc.", "ápr.", "máj.", "jún.", "júl.", "aug.", "szept.", "okt.", "nov.", "dec."];
   var UK = {}, UKOK = false, TAB = "l";
-  function felt(r) { return FELT[r.termek] || FELT_ALAP; }
+  function bf(r) { return BANKF[r.termek] || BANKF_ALAP; }
   function ma() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   function ukRows() { return ROWS.filter(function (r) { return r.allapot === "100% Leadva" && r.tipus === "Bankszámla"; }); }
-  function ukKesz(r) { var u = UK[r.id] || {}, f = u.f || {}; return felt(r).every(function (x) { return f[x]; }); }
-  function ukDue(r) { var u = UK[r.id] || {}; return !ukKesz(r) && u.hivas && u.hivas <= ma(); }
+  function nyit(r) { var u = UK[r.id] || {}; return u.nyit || String(r.allapotValtas || r.datum || "").slice(0, 10) || ma(); }
+  function honapok(r) {   // a nyitást követő vizsgált hónapok: [{ k: "ÉÉÉÉ-HH", n: "2027. jan.", le: a hónap utolsó napja, hat: ellenőrzési határidő }]
+    var p = nyit(r).split("-"), y = +p[0], m = +p[1] - 1, F = bf(r), out = [];
+    for (var i = 1; i <= F.ho; i++) {
+      var d = new Date(y, m + i, 1), yy = d.getFullYear(), mm = d.getMonth(), last = new Date(yy, mm + 1, 0).getDate();
+      var k = yy + "-" + ("0" + (mm + 1)).slice(-2);
+      out.push({ k: k, n: yy + ". " + HON[mm], le: k + "-" + ("0" + last).slice(-2), hat: i === 1 && F.elso ? k + "-" + ("0" + F.elso).slice(-2) : k + "-" + ("0" + last).slice(-2) });
+    }
+    return out;
+  }
+  function ukAll(r) {   // állapot: { got, kell, nyitott (még eldöntetlen hónapok), kesz, bukott, esed (ellenőrizendő hónap, ha a határideje elmúlt) }
+    var u = UK[r.id] || {}, h = u.h || {}, F = bf(r), hs = honapok(r), t = ma(), got = 0, und = 0, esed = null;
+    hs.forEach(function (x) { var v = h[x.k]; if (v && v !== "no") got++; else if (!v) { und++; if (!esed && x.hat < t) esed = x; } });
+    var exOk = (F.extra || []).every(function (x) { return (u.f || {})[x]; });
+    var jov = got >= F.kell, bukott = !jov && got + und < F.kell;
+    return { got: got, kell: F.kell, jov: jov, kesz: jov && exOk, bukott: bukott, esed: jov || bukott ? null : esed, hs: hs };
+  }
+  function ukKesz(r) { return ukAll(r).kesz; }
+  function ukDue(r) { var a = ukAll(r), u = UK[r.id] || {}; if (a.kesz || a.bukott) return false; return !!a.esed || !!(u.hivas && u.hivas <= ma()); }
   function ukSzerk(r) { return SPEC || r.sajat; }
   function ukMine(r) { return r.sajat || (ME && r.specialista === ME); }
   function ukRef(id) { var c = window.CSK; return c.Fs.doc(c.db, "perf", PERF_ID, "lead_uk", String(id)); }
@@ -265,8 +304,8 @@
   }
   function ukBadge() {
     var n = ukRows().filter(function (r) { return ukDue(r) && ukMine(r); }).length, b = $("t-ub");
-    b.hidden = !n; b.textContent = n; b.title = n + " ügyfelet ma (vagy már korábban) kellett volna felhívni";
-    $("ukban").hidden = !n || TAB === "u"; $("ukban").textContent = "📞 Ma " + n + " ügyfelet kell felhívnod az utókövetésben – kattints ide.";
+    b.hidden = !n; b.textContent = n; b.title = n + " ügyfélnél esedékes az ellenőrzés vagy a hívás";
+    $("ukban").hidden = !n || TAB === "u"; $("ukban").textContent = "📞 Utókövetés: " + n + " ügyfélnél esedékes a jóváírás ellenőrzése vagy a hívás – kattints ide.";
   }
   function ukSave(id, patch, msg) {
     var c = window.CSK; UK[id] = Object.assign({}, UK[id] || {}, patch);
@@ -279,7 +318,7 @@
     var x = d.replace(/-/g, ""), n = new Date(d + "T12:00:00"); n.setDate(n.getDate() + 1);
     var y = n.getFullYear() + ("0" + (n.getMonth() + 1)).slice(-2) + ("0" + n.getDate()).slice(-2);
     return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent("Utókövetés: " + r.ugyfel) + "&dates=" + x + "/" + y +
-      "&details=" + encodeURIComponent("Telefon: " + (r.telefon || "-") + "\nBank: " + (r.termek || "-") + "\nEllenőrizd: " + felt(r).join("; ") + "\nhttps://csikoscsapat.hu/leadek.html");
+      "&details=" + encodeURIComponent("Telefon: " + (r.telefon || "-") + "\nBank: " + (r.termek || "-") + "\nEllenőrizd: " + bf(r).min + " (" + bf(r).kell + "/" + bf(r).ho + " hónap)" + "\nhttps://csikoscsapat.hu/leadek.html");
   }
   function ukDraw() {
     var fs = $("ufs").value, fm = $("ufm").value, t = ma();
@@ -292,15 +331,25 @@
     });
     $("uem").hidden = list.length > 0; if (!list.length && UKOK) $("uem").textContent = ukRows().length ? "Ennek a szűrésnek nincs találata." : "Nincs még 100% Leadva bankszámla-lead.";
     $("ukl").innerHTML = list.map(function (r) {
-      var u = UK[r.id] || {}, f = u.f || {}, ed = ukSzerk(r), kesz = ukKesz(r), due = ukDue(r), dis = ed ? "" : " disabled";
+      var u = UK[r.id] || {}, f = u.f || {}, h = u.h || {}, F = bf(r), A = ukAll(r), ed = ukSzerk(r), due = ukDue(r), dis = ed ? "" : " disabled";
       var tel = r.telefon ? "<a href='tel:" + esc(String(r.telefon).replace(/[^0-9+]/g, "")) + "'>" + esc(r.telefon) + "</a>" : "";
-      var h = "<div class='uk" + (due ? " due" : "") + (kesz ? " kesz" : "") + "' data-id='" + esc(r.id) + "'><h3>" + esc(r.ugyfel) + (kesz ? "<span class='ks'>Teljesítette ✓</span>" : "") + "</h3>" +
-        "<div class='mt'>" + [tel, esc(r.termek || "bank nincs megadva"), "<span class='chip' style='" + sty(CSP, r.specialista) + "'>" + esc(r.specialista) + "</span>", "lead adó: " + esc(r.adoNev), "leadva: " + esc((r.allapotValtas || "").slice(0, 10))].filter(Boolean).join(" · ") + "</div>";
-      h += "<div class='fe'>" + felt(r).map(function (x, i) { return "<label><input type='checkbox' class='uf' data-i='" + i + "'" + (f[x] ? " checked" : "") + dis + "><span>" + esc(x) + "</span><input type='date' class='ud' data-i='" + i + "' value='" + esc(f[x] || "") + "'" + (f[x] ? "" : " hidden") + dis + " title='Mikor teljesült'></label>"; }).join("") + "</div>";
-      if (!kesz) h += "<div class='hv'><label>Következő hívás<input type='date' class='uh' value='" + esc(u.hivas || "") + "'" + dis + "></label>" + (due ? "<span class='late'>" + (u.hivas < t ? "Lejárt!" : "Ma!") + "</span>" : "") + (u.hivas ? "<a href='" + gcal(r, u.hivas) + "' target='_blank' rel='noopener'>📅 Naptárba</a>" : "") + "</div>";
-      h += "<div class='jz'>" + (u.jz || []).slice().reverse().map(function (j) { return "<div><small>" + esc(j.d) + " · " + esc(j.ki) + ":</small> " + esc(j.t) + "</div>"; }).join("") + "</div>";
-      if (ed) h += "<div class='jn'><input class='uj' maxlength='500' placeholder='Megjegyzés (pl. felhívtam, jövő héten intézi)'><button type='button' class='ub'>Hozzáad</button></div>";
-      return h + "<div class='ms'></div></div>";
+      var badge = A.kesz ? "<span class='ks'>Teljesítette ✓</span>" : A.bukott ? "<span class='ks' style='background:#cc0066'>Nem teljesült</span>" : A.jov ? "<span class='ks' style='background:#e67e22'>Jövedelem ✓, kártya/app hiányzik</span>" : "";
+      var c = "<div class='uk" + (due ? " due" : "") + (A.kesz ? " kesz" : "") + "' data-id='" + esc(r.id) + "'><h3>" + esc(r.ugyfel) + badge + "</h3>" +
+        "<div class='mt'>" + [tel, esc(r.termek || "termék nincs megadva"), "<span class='chip' style='" + sty(CSP, r.specialista) + "'>" + esc(r.specialista) + "</span>", "lead adó: " + esc(r.adoNev)].filter(Boolean).join(" · ") + "</div>";
+      c += "<div class='hv'><label>Számlanyitás<input type='date' class='un' value='" + esc(nyit(r)) + "'" + dis + "></label></div>";
+      c += "<div class='uf2'><b>Jóváírás: " + esc(F.min) + "</b> – " + F.kell + " hónapban kell a nyitást követő " + F.ho + "-ból. Eddig: <b>" + A.got + "/" + F.kell + "</b>" + (F.cib ? " · 450 000 Ft felett: <b>" + Object.keys(h).filter(function (k) { return h[k] === "450"; }).length + "/3</b> (+25 ES)" : "") + "</div>";
+      var opts = F.cib ? [["", "?"], ["450", "450 000+"], ["250", "250–449 e"], ["no", "nem jött"]] : [["", "?"], ["ok", "megjött"], ["no", "nem jött"]];
+      c += "<div class='hg'>" + A.hs.map(function (x) {
+        var v = h[x.k] || "", late = !v && x.hat < ma();
+        return "<label class='hm" + (v && v !== "no" ? " jo" : v === "no" ? " no" : late ? " late" : "") + "'><span>" + esc(x.n) + (x.hat !== x.le ? " <small>(" + x.hat.slice(8) + "-ig)</small>" : "") + "</span><select class='uh2' data-k='" + x.k + "'" + dis + ">" + opts.map(function (o) { return "<option value='" + o[0] + "'" + (o[0] === v ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>";
+      }).join("") + "</div>";
+      if (A.esed) c += "<div class='late' style='margin:4px 0'>Ellenőrizd: " + esc(A.esed.n) + " – megjött-e a jóváírás?</div>";
+      if (F.extra) c += "<div class='fe'>" + F.extra.map(function (x, i) { return "<label><input type='checkbox' class='uf' data-i='" + i + "'" + (f[x] ? " checked" : "") + dis + "><span>" + esc(x) + "</span><small style='color:var(--muted)'>" + esc(f[x] || "") + "</small></label>"; }).join("") + "</div>";
+      c += "<details class='ui'><summary>Mire figyelj ennél a banknál?</summary>" + esc(F.megj) + "</details>";
+      if (!A.kesz && !A.bukott) c += "<div class='hv'><label>Következő hívás<input type='date' class='uh' value='" + esc(u.hivas || "") + "'" + dis + "></label>" + (u.hivas && u.hivas <= ma() ? "<span class='late'>" + (u.hivas < ma() ? "Lejárt!" : "Ma!") + "</span>" : "") + (u.hivas ? "<a href='" + gcal(r, u.hivas) + "' target='_blank' rel='noopener'>📅 Naptárba</a>" : "") + "</div>";
+      c += "<div class='jz'>" + (u.jz || []).slice().reverse().map(function (j) { return "<div><small>" + esc(j.d) + " · " + esc(j.ki) + ":</small> " + esc(j.t) + "</div>"; }).join("") + "</div>";
+      if (ed) c += "<div class='jn'><input class='uj' maxlength='500' placeholder='Megjegyzés (pl. felhívtam, jövő héten utalja)'><button type='button' class='ub'>Hozzáad</button></div>";
+      return c + "<div class='ms'></div></div>";
     }).join("");
   }
   function tab(t) {
@@ -313,13 +362,14 @@
   $("ufs").onchange = $("ufm").onchange = ukDraw;
   $("ukl").addEventListener("change", function (e) {
     var card = e.target.closest(".uk"); if (!card) return; var id = card.dataset.id, r = ROWS.filter(function (x) { return String(x.id) === id; })[0]; if (!r || !ukSzerk(r)) return;
-    var c = e.target.classList, u = UK[id] || {}, f = Object.assign({}, u.f || {}), ms = card.querySelector(".ms");
-    if (c.contains("uf") || c.contains("ud")) {
-      var x = felt(r)[+e.target.getAttribute("data-i")]; if (!x) return;
-      if (c.contains("uf")) { if (e.target.checked) f[x] = ma(); else delete f[x]; } else if (e.target.value) f[x] = e.target.value;
-      var patch = { f: f }; if (felt(r).every(function (y) { return f[y]; })) patch.hivas = "";   // teljesítette: nincs több hívás
-      ukSave(id, patch, ms).then(ukDraw);
-    } else if (c.contains("uh")) ukSave(id, { hivas: e.target.value }, ms).then(ukDraw);
+    var c = e.target.classList, u = UK[id] || {}, ms = card.querySelector(".ms"), patch = null;
+    if (c.contains("uf")) { var f = Object.assign({}, u.f || {}), x = (bf(r).extra || [])[+e.target.getAttribute("data-i")]; if (!x) return; if (e.target.checked) f[x] = ma(); else delete f[x]; patch = { f: f }; }
+    else if (c.contains("uh2")) { var h = Object.assign({}, u.h || {}); if (e.target.value) h[e.target.getAttribute("data-k")] = e.target.value; else delete h[e.target.getAttribute("data-k")]; patch = { h: h }; }
+    else if (c.contains("un")) { if (!e.target.value) return; patch = { nyit: e.target.value }; }
+    else if (c.contains("uh")) patch = { hivas: e.target.value };
+    if (!patch) return;
+    UK[id] = Object.assign({}, u, patch); var A = ukAll(r); if ((A.kesz || A.bukott) && u.hivas) patch.hivas = "";   // lezárult: nincs több hívás
+    ukSave(id, patch, ms).then(ukDraw);
   });
   $("ukl").addEventListener("click", function (e) {
     if (!e.target.classList.contains("ub")) return;
