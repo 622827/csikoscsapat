@@ -256,8 +256,8 @@
   var BANKF = {
     "CIB Eco": { ho: 5, kell: 3, min: "legalább 250 000 Ft/hó (3× 450 000 Ft-tól +25 ES követési jutalék)", cib: 1,
       megj: "A nyitást követő 5 hónapból bármelyik 3-ban kell megjönnie, akár több tételben, átutalással. Ha nem jön meg 3×, a 25 ES-t visszaírják. " + NEM_SZAMIT },
-    "Erste Privilégium": { ho: 6, kell: 3, min: "legalább 225 000 Ft/hó, egy összegben", elso: 14,
-      megj: "Az első jóváírásnak a nyitást követő hónap 14-éig meg kell jönnie, összesen 6 hónapon belül 3×. Bármilyen jogcímen jöhet (bér, nyugdíj, CSED/GYED, vállalkozói), de a 2. hónaptól az utaló nem lehet maga az ügyfél (EV kivétel). " + NEM_SZAMIT + " Ha 6 hónapon belül megszünteti, vagy nem jön meg 3×, a jutalékot visszaírják." },
+    "Erste Privilégium": { ho: 6, kell: 3, min: "legalább 225 000 Ft/hó, egy összegben", nap: 14,
+      megj: "A bank 15-étől a következő hónap 14-éig tartó időszakokat vizsgál: az első jóváírásnak a nyitást követő hónap 14-éig kell megjönnie (ha a 14-e hétvége vagy ünnep, az előtte lévő munkanapig). 6 hónapon belül 3× kell. Az első 2 utalásnál az utalót nem nézik, de legkésőbb a 3. hónaptól bankon kívülről kell jönnie, és az utaló nem lehet maga az ügyfél (EV kivétel). Jövedelem és egyéb jóváírás is jó, de törekedjünk a jövedelemre. Bankon belüli átvezetés és készpénz nem számít. Az üzletkötő NEM utalhat az ügyfélnek! Ha 6 hónapon belül megszünteti, vagy nem jön meg 3×, a jutalékot visszaírják." },
     "Raiffeisen Aktív": { ho: 3, kell: 3, min: "legalább 214 662 Ft/hó, max. 2 tételben", elso: 19,
       megj: "A nyitást követő hónap 19-éig kell először megjönnie, utána 3 hónapon át folyamatosan, bankon kívülről (nem a saját számláról). Visszaírás nincs, de a jutalék csak teljesülés után jár." },
     "Raiffeisen Prémium": { ho: 3, kell: 3, min: "legalább 400 000 Ft/hó, egy összegben", elso: 19,
@@ -281,7 +281,8 @@
     for (var i = 1; i <= F.ho; i++) {
       var d = new Date(y, m + i, 1), yy = d.getFullYear(), mm = d.getMonth(), last = new Date(yy, mm + 1, 0).getDate();
       var k = yy + "-" + ("0" + (mm + 1)).slice(-2);
-      out.push({ k: k, n: yy + ". " + HON[mm], le: k + "-" + ("0" + last).slice(-2), hat: i === 1 && F.elso ? k + "-" + ("0" + F.elso).slice(-2) : k + "-" + ("0" + last).slice(-2) });
+      var vege = F.nap ? k + "-" + ("0" + F.nap).slice(-2) : k + "-" + ("0" + last).slice(-2);   // Erste: minden időszak 15-étől 14-éig tart
+      out.push({ k: k, n: yy + ". " + HON[mm], le: vege, hat: i === 1 && F.elso ? k + "-" + ("0" + F.elso).slice(-2) : vege, ig: !!(F.nap || (i === 1 && F.elso)) });
     }
     return out;
   }
@@ -341,7 +342,7 @@
       var opts = F.cib ? [["", "?"], ["450", "450 000+"], ["250", "250–449 e"], ["no", "nem jött"]] : [["", "?"], ["ok", "megjött"], ["no", "nem jött"]];
       c += "<div class='hg'>" + A.hs.map(function (x) {
         var v = h[x.k] || "", late = !v && x.hat < ma();
-        return "<label class='hm" + (v && v !== "no" ? " jo" : v === "no" ? " no" : late ? " late" : "") + "'><span>" + esc(x.n) + (x.hat !== x.le ? " <small>(" + x.hat.slice(8) + "-ig)</small>" : "") + "</span><select class='uh2' data-k='" + x.k + "'" + dis + ">" + opts.map(function (o) { return "<option value='" + o[0] + "'" + (o[0] === v ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>";
+        return "<label class='hm" + (v && v !== "no" ? " jo" : v === "no" ? " no" : late ? " late" : "") + "'><span>" + esc(x.n) + (x.ig ? " <small>(" + (+x.hat.slice(8)) + "-ig)</small>" : "") + "</span><select class='uh2' data-k='" + x.k + "'" + dis + ">" + opts.map(function (o) { return "<option value='" + o[0] + "'" + (o[0] === v ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>";
       }).join("") + "</div>";
       if (A.esed) c += "<div class='late' style='margin:4px 0'>Ellenőrizd: " + esc(A.esed.n) + " – megjött-e a jóváírás?</div>";
       if (F.extra) c += "<div class='fe'>" + F.extra.map(function (x, i) { return "<label><input type='checkbox' class='uf' data-i='" + i + "'" + (f[x] ? " checked" : "") + dis + "><span>" + esc(x) + "</span><small style='color:var(--muted)'>" + esc(f[x] || "") + "</small></label>"; }).join("") + "</div>";
