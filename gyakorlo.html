@@ -204,6 +204,8 @@ table.t td.n { text-align: right; font-variant-numeric: tabular-nums; }
 @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
+<link rel="stylesheet" href="mappafulek.css?v=1">
+<style>.tabs.mf,#ad-body.mf-lap{--mf-lap:var(--surface);--mf-hatter:var(--bg)} .tabs.mf+.mf-lap{box-shadow:var(--shadow)}</style>
 </head>
 <body>
 <header class="top" id="top" hidden><div class="in" id="topin"></div></header>
@@ -775,7 +777,7 @@ var Admin = {
     $("#ad-me").onclick = function () {
       if (EMBED) { try { window.top.location.href = "gyakorlo.html"; return; } catch (e) {} }
       history.replaceState(null, "", location.pathname + location.search); if (S.me) Home.open(); else who(); };
-    view('<div id="ad-menu"></div><div class="tabs"><button data-tab="users">Munkatársak</button><button data-tab="reports">Hibásnak jelölt kérdések</button></div><div id="ad-body" class="card"><div class="muted">Betöltés…</div></div>' +
+    view('<div id="ad-menu"></div><div class="tabs mf"><button data-tab="users">Munkatársak</button><button data-tab="reports">Hibásnak jelölt kérdések</button></div><div id="ad-body" class="card mf-lap"><div class="muted">Betöltés…</div></div>' +
       (EMBED ? "" : '<p><a class="btn ghost sm" href="admin.html#gyakorlo">' + IC.back + 'Vissza az adminba</a></p>') + '<p class="muted small">A munkatársak a főmenü Development center → Skillek pontjából, Google-belépéssel érik el. A régi kifogáskezelő (<code>kifogas.html</code>) érintetlenül megmaradt a repóban.</p>');
     $$("[data-tab]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-tab") === Admin.tab); b.onclick = function () { Admin.tab = b.getAttribute("data-tab"); Admin.open(); }; });
     if (Admin.tab === "users") Admin.users(); else Admin.reports();

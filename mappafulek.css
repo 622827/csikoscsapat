@@ -1,0 +1,20 @@
+/* Mappafülek – közös dizájn minden oldalon, ahol fülek vannak.
+   Használat: a fülsor kapja az "mf" osztályt, a fül alatti tartalom (lap) az "mf-lap" osztályt.
+   A kiválasztott fül (.on / aria-selected="true" / aria-pressed="true") egybeolvad a lappal, mint egy regiszteres mappa kilógó füle.
+   Színek oldalanként felülírhatók: --mf-lap (a lap és az aktív fül), --mf-hatter (az oldal háttere), --mf-szin, --mf-halvany. */
+.mf { --mf-l: var(--mf-lap, var(--card, #e5e5e5)); --mf-h: var(--mf-hatter, var(--bg, #fff));
+  display: flex !important; flex-wrap: nowrap !important; gap: 6px !important; align-items: flex-end !important; margin: 0 !important; padding: 0 16px 0 0 !important;
+  background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; position: relative; z-index: 1; }
+.mf::-webkit-scrollbar { display: none; }
+.mf > button, .mf > a { position: relative; flex: 0 0 auto; font: inherit; font-weight: 700 !important; font-size: 1rem; line-height: 1.25; white-space: nowrap; cursor: pointer; text-decoration: none;
+  margin: 0 !important; border: 0 !important; box-shadow: none !important; border-radius: 16px 16px 0 0 !important; padding: 10px 20px 9px !important;
+  background: color-mix(in srgb, var(--mf-l) 45%, var(--mf-h)) !important; color: var(--mf-halvany, var(--muted, #336699)) !important; transition: background .15s, color .15s, padding .15s; }
+.mf > button:hover, .mf > a:hover { background: color-mix(in srgb, var(--mf-l) 70%, var(--mf-h)) !important; color: var(--mf-szin, var(--ink, #003366)) !important; }
+.mf > :is(button, a):is(.on, [aria-selected="true"], [aria-pressed="true"]) { background: var(--mf-l) !important; color: var(--mf-szin, var(--ink, #003366)) !important; padding: 13px 22px 12px !important; cursor: default; }
+.mf > :is(button, a):is(.on, [aria-selected="true"], [aria-pressed="true"])::before,
+.mf > :is(button, a):is(.on, [aria-selected="true"], [aria-pressed="true"])::after { content: ""; position: absolute; bottom: 0; width: 16px; height: 16px; pointer-events: none; }
+.mf > :is(button, a):is(.on, [aria-selected="true"], [aria-pressed="true"])::after { right: -16px; background: radial-gradient(circle at 100% 0, transparent 15.5px, var(--mf-l) 16px); }
+.mf > :is(button, a):is(.on, [aria-selected="true"], [aria-pressed="true"]):not(:first-child)::before { left: -16px; background: radial-gradient(circle at 0 0, transparent 15.5px, var(--mf-l) 16px); }
+.mf-lap { background: var(--mf-lap, var(--card, #e5e5e5)) !important; border-radius: 0 18px 18px 18px !important; }
+@media (max-width: 640px) { .mf > button, .mf > a { font-size: .92rem; padding: 9px 14px 8px !important; } .mf > :is(button, a):is(.on, [aria-selected="true"], [aria-pressed="true"]) { padding: 12px 16px 11px !important; } }
+.mf[hidden] { display: none !important; }

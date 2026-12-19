@@ -54,6 +54,7 @@ Statikus oldal (GitHub Pages, `main` → éles, kb. 1–2 perc), build nincs. Mi
 - A tulajdonos rövid, lényegre törő válaszokat kér, fájlt csak kérésre készíts, és szóljon, ha egy feladat sok tokent visz (akkor Gemini is szóba jön).
 
 ## Új elemek (2026-12)
+- **Mappafülek** (`mappafulek.css`): a fülsor `mf`, a fül alatti lap `mf-lap` osztályt kap; színek: `--mf-lap` (a fülsoron ÉS a lapon is meg kell adni), `--mf-hatter`. Használja: leadek, vizsga, vizsga-kezelő (fejléc-fülek), gyakorló/kifogás admin, admin Vagyon, csapatkassza Iroda alfülei. A `.vtabs`/`.vtabs2`/`#ktabs` fülsorokat az anim.js elrejti (a menü almenüje helyettesíti), ezekre nem kell.
 - **Telepíthető app**: `manifest.webmanifest`, `sw.js` (hálózat-előbb oldalak, tárolt statikus fájlok; a `VERSION`-t emeld, ha a CORE lista változik; az `anim.js?v=`/`toltes.js?v=` számát a CORE-ban is). Képek: `media/` (a régi beágyazott base64 képek), Cégbemutató képkockái: `media/cegbemutato/`.
 - **Élő hibafigyelő**: `.github/workflows/elo-figyelo.yml` + `tools/elo-figyelo/figyelo.py` (naponta 5:41 UTC, élő oldal; hiba → piros futás, e-mail). Ártalmatlan üzenetek: `NOISE` lista.
 - **Jelszavak**: az oldalakon nincs jelszó-kivonat. Portál: fő szkript `PORTAL_JELSZO` szkripttulajdonság. Teljesítmény/Webshop/PPT: `TELJESITMENY_JELSZO` (Iroda kassza, PPT generátor, ADMIN háttér), ellenőrzés: Iroda `pwcheck`. A perf tár azonosítója rögzített: `ca70b166…` (nem a jelszóból számolódik).
