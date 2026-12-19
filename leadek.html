@@ -87,6 +87,21 @@
     .tw:not(.ed) td.st .sm { display: inline-block; margin-left: 8px; font-size: .78rem; color: var(--muted); vertical-align: middle; }   /* lead adó: látszik az utolsó lépés dátuma */
     .tw td.c-tip { margin-top: 2px; } .tw td.c-spe { margin-top: 8px; }
   }
+  /* Utókövetés fül */
+  .tabs { display: flex; gap: 8px; margin: 0 0 16px; flex-wrap: wrap; } .tabs button { font: inherit; font-weight: 700; padding: 9px 18px; border-radius: 999px; border: 2px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); } .tabs .bd { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 6px; border-radius: 999px; background: #cc0066; color: #fff; font-size: .78rem; line-height: 20px; text-align: center; }
+  .ukban { background: #cc0066; color: #fff; border-radius: 14px; padding: 10px 14px; font-weight: 700; margin: 0 0 14px; cursor: pointer; }
+  .ukl { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+  .uk { background: var(--bg); border-radius: 16px; padding: 14px 16px; border: 2px solid transparent; } .uk.due { border-color: #cc0066; } .uk.kesz { opacity: .72; }
+  .uk h3 { margin: 0; font-size: 1.1rem; } .uk .mt { color: var(--muted); font-size: .84rem; font-weight: 600; margin: 2px 0 8px; } .uk .mt a { color: inherit; }
+  .uk .fe { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 10px; align-items: center; margin: 8px 0; padding: 8px 10px; background: var(--card); border-radius: 12px; }
+  .uk .fe label { display: contents; color: var(--ink); font-weight: 600; font-size: .9rem; } .uk .fe input[type=checkbox] { width: 20px; height: 20px; margin: 0; accent-color: #1f9d55; } .uk .fe input[type=date] { width: auto; margin: 0; padding: 3px 6px; font-size: .82rem; }
+  .uk .hv { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; } .uk .hv label { display: flex; gap: 8px; align-items: center; } .uk .hv input { width: auto; margin: 0; padding: 5px 8px; font-size: .9rem; }
+  .uk .hv a { font-size: .82rem; font-weight: 700; color: var(--muted); } .uk .late { color: #cc0066; font-weight: 800; font-size: .84rem; }
+  .uk .jz { font-size: .86rem; margin: 6px 0 0; max-height: 160px; overflow: auto; } .uk .jz div { padding: 4px 0; border-top: 1px solid var(--track); } .uk .jz small { color: var(--muted); font-weight: 600; }
+  .uk .jn { display: flex; gap: 8px; margin-top: 6px; } .uk .jn input { margin: 0; padding: 6px 10px; font-size: .9rem; } .uk .jn button, .uk .ok { font: inherit; font-weight: 700; font-size: .82rem; padding: 6px 14px; border: 0; border-radius: 999px; cursor: pointer; background: var(--accent); color: var(--on-accent); white-space: nowrap; }
+  .uk .ms { font-size: .78rem; min-height: 1em; color: var(--muted); font-weight: 600; } .uk .ks { display: inline-block; font-size: .75rem; font-weight: 800; border-radius: 999px; padding: 2px 10px; background: #1f9d55; color: #fff; margin-left: 6px; vertical-align: middle; }
+  @media (max-width: 640px) { .ukl { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -96,6 +111,14 @@
   <div id="app" hidden>
     <h1>Leadek</h1>
     <p class="sub" id="who"></p>
+    <div class="tabs" role="tablist"><button type="button" role="tab" id="t-l" aria-selected="true">Leadek</button><button type="button" role="tab" id="t-u" aria-selected="false">Utókövetés<span class="bd" id="t-ub" hidden></span></button></div>
+    <div class="ukban" id="ukban" hidden></div>
+    <section class="card" id="ukc" hidden>
+      <h2>Utókövetés – megnyílt bankszámlák</h2>
+      <p class="sub" style="margin:-6px 0 12px">A 100% Leadva bankszámla-leadek. Itt követjük, hogy az ügyfél teljesítette-e a bank feltételeit (pl. odairányította-e a jövedelmét), és mikor kell újra felhívni.</p>
+      <div class="fl"><label id="ufsl" hidden>Specialista<select id="ufs"><option value="">Mindenki</option></select></label><label>Mutasd<select id="ufm"><option value="">Mind</option><option value="due">Ma felhívandó / lejárt</option><option value="nyitott">Még nem teljesített</option><option value="kesz">Teljesített</option></select></label></div>
+      <div class="ukl" id="ukl"></div><div class="empty" id="uem" hidden>Nincs még 100% Leadva bankszámla-lead.</div>
+    </section>
     <section class="card" id="formc">
       <button class="go" id="nb" type="button" aria-expanded="false" style="margin:0">＋ Új lead</button>
       <form id="f" autocomplete="off" hidden style="margin-top:14px"><div class="fg">
@@ -111,7 +134,7 @@
       </div>
       <button class="go" id="send" type="submit">Lead leadása</button><div class="msg" id="fm" role="status"></div></form>
     </section>
-    <section class="card">
+    <section class="card" id="lc">
       <h2 id="lt">Leadjeim</h2>
       <div class="fl" id="filt" hidden>
         <label>Lead adó<select id="fa"><option value="">Mindenki</option></select></label>
@@ -212,9 +235,99 @@
         var u = function (k) { return ROWS.map(function (r) { return r[k]; }).filter(function (v, i, x) { return v && x.indexOf(v) === i; }).sort(function (p, q) { return p.localeCompare(q, "hu"); }); };
         fill($("fl"), ALL, "Mind"); fill($("fa"), u("adoNev"), "Mindenki"); fill($("fs"), u("specialista"), "Mindenki");
       }
+      $("ufsl").hidden = !SPEC; if (SPEC) fill($("ufs"), ukRows().map(function (r) { return r.specialista; }).filter(function (v, i, x) { return v && x.indexOf(v) === i; }).sort(), "Mindenki");
       $("gate").style.display = "none"; $("app").hidden = false; draw(); rel();
+      if (!UKOK) ukLoad(); else { ukBadge(); if (TAB === "u") ukDraw(); }
+      if (location.hash === "#utokovetes" && TAB !== "u") tab("u");
     });
   }
+
+  /* ===================== Utókövetés =====================
+     A 100% Leadva bankszámla-leadek feltételeinek követése. Az adat a Firestore-ban van: perf/<PERF_ID>/lead_uk/<lead id>
+     { f: { <feltétel>: "ÉÉÉÉ-HH-NN" }, hivas: "ÉÉÉÉ-HH-NN", jz: [{ d, ki, t }], upd, by }. A listát (ki mit lát) az Apps Script adja, mint a Leadek fülön.
+     A feltételek bankonként a FELT térképben vannak (a termék neve szerint); ami nincs benne, az az ALAP listát kapja. */
+  var PERF_ID = "ca70b166b499782d23c9473fc913ab64d308ef617587ed029162825992ebf8d8";
+  var FELT_ALAP = ["Jövedelem átirányítva a számlára"];
+  var FELT = {};   // pl. "Erste Privilégium": ["Havi min. 250 000 Ft jóváírás", "…"] – a bankok feltételei ide kerülnek
+  var UK = {}, UKOK = false, TAB = "l";
+  function felt(r) { return FELT[r.termek] || FELT_ALAP; }
+  function ma() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function ukRows() { return ROWS.filter(function (r) { return r.allapot === "100% Leadva" && r.tipus === "Bankszámla"; }); }
+  function ukKesz(r) { var u = UK[r.id] || {}, f = u.f || {}; return felt(r).every(function (x) { return f[x]; }); }
+  function ukDue(r) { var u = UK[r.id] || {}; return !ukKesz(r) && u.hivas && u.hivas <= ma(); }
+  function ukSzerk(r) { return SPEC || r.sajat; }
+  function ukMine(r) { return r.sajat || (ME && r.specialista === ME); }
+  function ukRef(id) { var c = window.CSK; return c.Fs.doc(c.db, "perf", PERF_ID, "lead_uk", String(id)); }
+  function ukLoad() {
+    var c = window.CSK; if (!c || !c.Fs) return Promise.resolve();
+    return c.Fs.getDocs(c.Fs.collection(c.db, "perf", PERF_ID, "lead_uk")).then(function (qs) { UK = {}; qs.forEach(function (d) { UK[d.id] = d.data() || {}; }); UKOK = true; ukBadge(); if (TAB === "u") ukDraw(); })
+      .catch(function (e) { UKOK = true; $("uem").hidden = false; $("uem").textContent = "Az utókövetési adatok nem olvashatók: " + (e && e.code === "permission-denied" ? "nincs jogosultság." : (e.message || e)); });
+  }
+  function ukBadge() {
+    var n = ukRows().filter(function (r) { return ukDue(r) && ukMine(r); }).length, b = $("t-ub");
+    b.hidden = !n; b.textContent = n; b.title = n + " ügyfelet ma (vagy már korábban) kellett volna felhívni";
+    $("ukban").hidden = !n || TAB === "u"; $("ukban").textContent = "📞 Ma " + n + " ügyfelet kell felhívnod az utókövetésben – kattints ide.";
+  }
+  function ukSave(id, patch, msg) {
+    var c = window.CSK; UK[id] = Object.assign({}, UK[id] || {}, patch);
+    if (msg) { msg.textContent = "Mentés…"; msg.style.color = ""; }
+    return c.Fs.setDoc(ukRef(id), Object.assign({}, patch, { upd: c.Fs.serverTimestamp(), by: c.user || "" }), { merge: true })
+      .then(function () { if (msg) msg.textContent = "Elmentve ✓"; ukBadge(); })
+      .catch(function (e) { if (msg) { msg.textContent = "Nem sikerült menteni: " + (e.message || e); msg.style.color = "#cc0066"; } });
+  }
+  function gcal(r, d) {   // Google Naptár esemény (a telefon értesít róla)
+    var x = d.replace(/-/g, ""), n = new Date(d + "T12:00:00"); n.setDate(n.getDate() + 1);
+    var y = n.getFullYear() + ("0" + (n.getMonth() + 1)).slice(-2) + ("0" + n.getDate()).slice(-2);
+    return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent("Utókövetés: " + r.ugyfel) + "&dates=" + x + "/" + y +
+      "&details=" + encodeURIComponent("Telefon: " + (r.telefon || "-") + "\nBank: " + (r.termek || "-") + "\nEllenőrizd: " + felt(r).join("; ") + "\nhttps://csikoscsapat.hu/leadek.html");
+  }
+  function ukDraw() {
+    var fs = $("ufs").value, fm = $("ufm").value, t = ma();
+    var list = ukRows().filter(function (r) {
+      if (fs && r.specialista !== fs) return false;
+      if (fm === "due") return ukDue(r); if (fm === "nyitott") return !ukKesz(r); if (fm === "kesz") return ukKesz(r); return true;
+    }).sort(function (a, b) {
+      var ka = ukKesz(a) ? 2 : ukDue(a) ? 0 : 1, kb = ukKesz(b) ? 2 : ukDue(b) ? 0 : 1; if (ka !== kb) return ka - kb;
+      var ha = (UK[a.id] || {}).hivas || "9999", hb = (UK[b.id] || {}).hivas || "9999"; return ha < hb ? -1 : ha > hb ? 1 : String(b.allapotValtas || "").localeCompare(String(a.allapotValtas || ""));
+    });
+    $("uem").hidden = list.length > 0; if (!list.length && UKOK) $("uem").textContent = ukRows().length ? "Ennek a szűrésnek nincs találata." : "Nincs még 100% Leadva bankszámla-lead.";
+    $("ukl").innerHTML = list.map(function (r) {
+      var u = UK[r.id] || {}, f = u.f || {}, ed = ukSzerk(r), kesz = ukKesz(r), due = ukDue(r), dis = ed ? "" : " disabled";
+      var tel = r.telefon ? "<a href='tel:" + esc(String(r.telefon).replace(/[^0-9+]/g, "")) + "'>" + esc(r.telefon) + "</a>" : "";
+      var h = "<div class='uk" + (due ? " due" : "") + (kesz ? " kesz" : "") + "' data-id='" + esc(r.id) + "'><h3>" + esc(r.ugyfel) + (kesz ? "<span class='ks'>Teljesítette ✓</span>" : "") + "</h3>" +
+        "<div class='mt'>" + [tel, esc(r.termek || "bank nincs megadva"), "<span class='chip' style='" + sty(CSP, r.specialista) + "'>" + esc(r.specialista) + "</span>", "lead adó: " + esc(r.adoNev), "leadva: " + esc((r.allapotValtas || "").slice(0, 10))].filter(Boolean).join(" · ") + "</div>";
+      h += "<div class='fe'>" + felt(r).map(function (x, i) { return "<label><input type='checkbox' class='uf' data-i='" + i + "'" + (f[x] ? " checked" : "") + dis + "><span>" + esc(x) + "</span><input type='date' class='ud' data-i='" + i + "' value='" + esc(f[x] || "") + "'" + (f[x] ? "" : " hidden") + dis + " title='Mikor teljesült'></label>"; }).join("") + "</div>";
+      if (!kesz) h += "<div class='hv'><label>Következő hívás<input type='date' class='uh' value='" + esc(u.hivas || "") + "'" + dis + "></label>" + (due ? "<span class='late'>" + (u.hivas < t ? "Lejárt!" : "Ma!") + "</span>" : "") + (u.hivas ? "<a href='" + gcal(r, u.hivas) + "' target='_blank' rel='noopener'>📅 Naptárba</a>" : "") + "</div>";
+      h += "<div class='jz'>" + (u.jz || []).slice().reverse().map(function (j) { return "<div><small>" + esc(j.d) + " · " + esc(j.ki) + ":</small> " + esc(j.t) + "</div>"; }).join("") + "</div>";
+      if (ed) h += "<div class='jn'><input class='uj' maxlength='500' placeholder='Megjegyzés (pl. felhívtam, jövő héten intézi)'><button type='button' class='ub'>Hozzáad</button></div>";
+      return h + "<div class='ms'></div></div>";
+    }).join("");
+  }
+  function tab(t) {
+    TAB = t; $("t-l").setAttribute("aria-selected", t === "l"); $("t-u").setAttribute("aria-selected", t === "u");
+    $("ukc").hidden = t !== "u"; $("formc").hidden = $("lc").hidden = t === "u"; ukBadge();
+    if (t === "u") { if (!UKOK) ukLoad(); ukDraw(); }
+    try { history.replaceState(null, "", t === "u" ? "#utokovetes" : location.pathname + location.search); } catch (e) {}
+  }
+  $("t-l").onclick = function () { tab("l"); }; $("t-u").onclick = function () { tab("u"); }; $("ukban").onclick = function () { $("ufm").value = "due"; tab("u"); };
+  $("ufs").onchange = $("ufm").onchange = ukDraw;
+  $("ukl").addEventListener("change", function (e) {
+    var card = e.target.closest(".uk"); if (!card) return; var id = card.dataset.id, r = ROWS.filter(function (x) { return String(x.id) === id; })[0]; if (!r || !ukSzerk(r)) return;
+    var c = e.target.classList, u = UK[id] || {}, f = Object.assign({}, u.f || {}), ms = card.querySelector(".ms");
+    if (c.contains("uf") || c.contains("ud")) {
+      var x = felt(r)[+e.target.getAttribute("data-i")]; if (!x) return;
+      if (c.contains("uf")) { if (e.target.checked) f[x] = ma(); else delete f[x]; } else if (e.target.value) f[x] = e.target.value;
+      var patch = { f: f }; if (felt(r).every(function (y) { return f[y]; })) patch.hivas = "";   // teljesítette: nincs több hívás
+      ukSave(id, patch, ms).then(ukDraw);
+    } else if (c.contains("uh")) ukSave(id, { hivas: e.target.value }, ms).then(ukDraw);
+  });
+  $("ukl").addEventListener("click", function (e) {
+    if (!e.target.classList.contains("ub")) return;
+    var card = e.target.closest(".uk"), id = card.dataset.id, inp = card.querySelector(".uj"), t = inp.value.trim(); if (!t) return;
+    var jz = ((UK[id] || {}).jz || []).concat([{ d: ma(), ki: ME || (window.CSK && window.CSK.user) || "", t: t.slice(0, 500) }]).slice(-50);
+    e.target.disabled = true; ukSave(id, { jz: jz }, card.querySelector(".ms")).then(ukDraw);
+  });
+  $("ukl").addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.classList.contains("uj")) { e.preventDefault(); var b = e.target.closest(".uk").querySelector(".ub"); if (b) b.click(); } });
   $("nb").onclick = function () { var f = $("f"), o = f.hidden; f.hidden = !o; $("nb").setAttribute("aria-expanded", o ? "true" : "false"); $("nb").textContent = o ? "✕ Bezár" : "＋ Új lead"; if (o) $("ugyfel").focus({ preventScroll: true }); };
   /* opt: { cim, szoveg, nem } – állapotváltozás után előre kitöltött ajánlat */
   function mail(tr, opt) {

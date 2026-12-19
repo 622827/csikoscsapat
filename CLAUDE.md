@@ -21,6 +21,9 @@ Statikus oldal (GitHub Pages, `main` → éles, kb. 1–2 perc), build nincs. Mi
 ## Flotta (`csapatkassza.html`)
 - A sor típusa: mobilszám vagy `tipus: "keszulek"` (+ `gazda` = akinek a száma alá tartozik). A régi, telefonszám nélküli sorokat név alapján találgatja. A nyilvános ügyfél-lekérdezés (`flotta-fizetes.html`) az admin oldal betöltésekor frissül (`fpubSync`), tehát a változás látszik, ha az admin Flotta oldalt megnyitják.
 
+## Leadek (`leadek.html`, háttér: Leadek Apps Script `AKfycbwWtz…`, másolat: `apps-script/leadek.gs`)
+- Két fül: Leadek és **Utókövetés** (`#utokovetes`): a 100% Leadva bankszámla-leadek; a bank feltételeinek pipái dátummal, következő hívás (lejárt → piros, fül-jelvény + sáv a specialistának, Google Naptár link), megjegyzések. Adat: Firestore `perf/<PERF_ID>/lead_uk/<lead id>` (`f`, `hivas`, `jz`). A bankonkénti feltételek a `FELT` térképben (termék neve → lista), alapból `FELT_ALAP`.
+
 ## Különbözetszámoló (`kulonbozet.html` + `kulonbozet-motor.js`, admin csempe)
 - Az OVB vezetői jutaléklista xlsx-ét az admin tölti fel (a jelszavas fájlt a böngésző fejti vissza), a motor a táblázat **saját képleteivel** számol (HyperFormula). A feldolgozott lista **titkosítva** (AES-GCM, „lista jelszava”) a Firestore `config/jutlista` + `config/jutlista_N` dokumentumokban van; a kulcsot a böngésző a `localStorage`-ban tartja. Top 5: `config/jutstat`.
 - Új havi lista: admin → Különbözetszámoló → „Új lista feltöltése”. A jutaléklistát **soha ne tedd a repóba**.
