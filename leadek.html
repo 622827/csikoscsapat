@@ -110,6 +110,10 @@
   .uk .es { margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: var(--card); font-size: .9rem; } .uk .es.biztos { box-shadow: inset 4px 0 0 #1f9d55; } .uk .es.fuggo { box-shadow: inset 4px 0 0 #e67e22; } .uk .es.elveszett { box-shadow: inset 4px 0 0 #cc0066; } .uk .es.nincs { box-shadow: inset 4px 0 0 #cc0066; } .uk .es small { color: var(--muted); font-weight: 600; } .uk .es .sm { color: var(--muted); font-size: .8rem; margin-top: 2px; }
   .uk .hv.sv label { display: block; width: 100%; } .uk .hv.sv select { width: 100%; margin-top: 4px; }
   .uk .hv select { width: auto; margin: 0; padding: 5px 30px 5px 8px; font-size: .88rem; background-position: right 10px center; }
+  .uk .p1 { display: flex; gap: 12px; align-items: center; margin: 8px 0; padding: 12px 14px; border-radius: 12px; background: var(--card); border: 2px solid transparent; color: var(--ink); font-weight: 700; font-size: 1rem; cursor: pointer; }
+  .uk .p1 input { width: 24px; height: 24px; margin: 0; accent-color: #1f9d55; flex: none; } .uk .p1 small { display: block; font-weight: 600; font-size: .8rem; color: var(--muted); }
+  .uk .p1.jo { border-color: #1f9d55; } .uk .p1.late { border-color: #cc0066; }
+  .uk details.vf { margin: 4px 0 8px; font-size: .86rem; } .uk details.vf summary { cursor: pointer; font-weight: 700; color: var(--muted); padding: 4px 0; }
   @media (max-width: 640px) { .ukl { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -389,11 +393,17 @@
       c += "<div class='es " + E.all + "'><b>" + (E.all === "nincs" ? "Egység: ?" : "Egység: " + fes(E.all === "elveszett" ? 0 : E.most) + (E.v != null && E.v !== E.most && E.all !== "elveszett" ? " <small>(várható " + fes(E.v) + ")</small>" : "")) + "</b>" + (SAV[r.termek] && !sk && tp ? " <small>– a lead jövedelméből becsülve, erősítsd meg fent</small>" : "") + (E.megj ? "<div class='sm'>" + esc(E.megj) + "</div>" : "") + "</div>";
       c += "<div class='uf2'><b>Jóváírás: " + esc(F.min) + "</b> – " + F.kell + " hónapban kell a nyitást követő " + F.ho + "-ból. Eddig: <b>" + A.got + "/" + F.kell + "</b>" + (F.cib ? " · 450 000 Ft felett: <b>" + Object.keys(h).filter(function (k) { return h[k] === "450"; }).length + "/3</b> (+25 ES)" : "") + "</div>";
       var opts = F.cib ? [["", "?"], ["450", "450 000+"], ["250", "250–449 e"], ["no", "nem jött"]] : [["", "?"], ["ok", "megjött"], ["no", "nem jött"]];
-      c += "<div class='hg'>" + A.hs.map(function (x) {
+      var cella = function (x) {
         var v = h[x.k] || "", late = !v && x.hat < ma();
         return "<label class='hm" + (v && v !== "no" ? " jo" : v === "no" ? " no" : late ? " late" : "") + "'><span>" + esc(x.n) + (x.ig ? " <small>(" + (+x.hat.slice(8)) + "-ig)</small>" : "") + "</span><select class='uh2' data-k='" + x.k + "'" + dis + ">" + opts.map(function (o) { return "<option value='" + o[0] + "'" + (o[0] === v ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>";
-      }).join("") + "</div>";
-      if (A.esed) c += "<div class='late' style='margin:4px 0'>Ellenőrizd: " + esc(A.esed.n) + " – megjött-e a jóváírás?</div>";
+      };
+      if (F.cib) c += "<div class='hg'>" + A.hs.map(cella).join("") + "</div>";
+      else {   // egy nagy pipa az első jóváírásra; a többi hónap (visszaírás figyelése) összecsukva
+        var x1 = A.hs[0], v1 = h[x1.k] || "", late1 = !v1 && x1.hat < ma(), rest = A.hs.slice(1), restLate = rest.some(function (x) { return !h[x.k] && x.hat < ma(); });
+        c += "<label class='p1" + (v1 === "ok" ? " jo" : late1 || v1 === "no" ? " late" : "") + "'><input type='checkbox' class='uf1' data-k='" + x1.k + "'" + (v1 === "ok" ? " checked" : "") + dis + "><span>Első jóváírás megérkezett<small>" + esc(x1.n) + ", " + (+x1.hat.slice(8)) + "-ig" + (v1 === "no" ? " · nem jött" : "") + "</small></span></label>";
+        if (rest.length) c += "<details class='vf'" + (restLate ? " open" : "") + "><summary>Visszaírás figyelése: <b>" + A.got + "/" + F.kell + "</b>" + (restLate ? " <span class='late'>– ellenőrizendő hónap!</span>" : "") + "</summary><div class='hg'>" + rest.map(cella).join("") + "</div></details>";
+      }
+      if (A.esed && (F.cib || A.esed.k === A.hs[0].k)) c += "<div class='late' style='margin:4px 0'>Ellenőrizd: " + esc(A.esed.n) + " – megjött-e a jóváírás?</div>";
       if (F.extra) c += "<div class='fe'>" + F.extra.map(function (x, i) { return "<label><input type='checkbox' class='uf' data-i='" + i + "'" + (f[x] ? " checked" : "") + dis + "><span>" + esc(x) + "</span><small style='color:var(--muted)'>" + esc(f[x] || "") + "</small></label>"; }).join("") + "</div>";
       c += "<details class='ui'><summary>Mire figyelj ennél a banknál?</summary>" + esc(F.megj) + "</details>";
       if (!A.kesz && !A.bukott) c += "<div class='hv'><label>Következő hívás<input type='date' class='uh' value='" + esc(u.hivas || "") + "'" + dis + "></label>" + (u.hivas && u.hivas <= ma() ? "<span class='late'>" + (u.hivas < ma() ? "Lejárt!" : "Ma!") + "</span>" : "") + (u.hivas ? "<a href='" + gcal(r, u.hivas) + "' target='_blank' rel='noopener'>📅 Naptárba</a>" : "") + "</div>";
@@ -415,6 +425,7 @@
     var card = e.target.closest(".uk"); if (!card) return; var id = card.dataset.id, r = ROWS.filter(function (x) { return String(x.id) === id; })[0]; if (!r || !ukSzerk(r)) return;
     var c = e.target.classList, u = UK[id] || {}, ms = card.querySelector(".ms"), patch = null;
     if (c.contains("uf")) { var f = Object.assign({}, u.f || {}), x = (bf(r).extra || [])[+e.target.getAttribute("data-i")]; if (!x) return; if (e.target.checked) f[x] = ma(); else delete f[x]; patch = { f: f }; }
+    else if (c.contains("uf1")) { var h1 = Object.assign({}, u.h || {}); if (e.target.checked) h1[e.target.getAttribute("data-k")] = "ok"; else delete h1[e.target.getAttribute("data-k")]; patch = { h: h1 }; }
     else if (c.contains("uh2")) { var h = Object.assign({}, u.h || {}); if (e.target.value) h[e.target.getAttribute("data-k")] = e.target.value; else delete h[e.target.getAttribute("data-k")]; patch = { h: h }; }
     else if (c.contains("un")) { if (!e.target.value) return; patch = { nyit: e.target.value }; }
     else if (c.contains("usv")) patch = { sav: e.target.value };
