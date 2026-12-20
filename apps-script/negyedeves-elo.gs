@@ -54,7 +54,29 @@ function nqRefresh() {
   var body = { fields: { qm: { stringValue: QM.join(",") }, at: { stringValue: new Date().toISOString() }, cd: num(t.csikos.done), co: num(t.csikos.outlook), fd: num(t.farkas.done), fo: num(t.farkas.outlook) } };
   var r = UrlFetchApp.fetch(NQ_FS + "/perf/pub-nq-v1/pub/" + nqHash_(), { method: "patch", contentType: "application/json", headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken() }, payload: JSON.stringify(body), muteHttpExceptions: true });
   if (r.getResponseCode() !== 200) throw new Error("Firestore írás: " + r.getResponseCode() + " " + r.getContentText().slice(0, 200));
+  try { nqPushAllapot_(d, QM); } catch (e) { Logger.log("pushallapot: " + e); }
   return body;
+}
+// TELEFONOS ÉRTESÍTÉSEK: személyenkénti állás a figyelőnek (Iroda kassza háttér, pushFigyelo) – Firestore pushallapot/fo (kliens nem olvashatja).
+// p[lap neve] = { q: negyedéves összeg (lezárt hónap befagyasztva + élő hónapok 100% Leadva + Elszámolt, mint a negyedev.html), m: { élő hónap: 100% Leadva + Elszámolt } }
+function nqPushAllapot_(d, QM) {
+  var P = (d && d.people) || [], closed = {}, nevek = {}, out = {};
+  ((d && d.closed) || []).forEach(function (r) { var m = +r.m; if (QM.indexOf(m) < 0) return; var nm = /^vas marietta$/i.test(String(r.name).trim()) ? "Vas Marcsi" : String(r.name).trim(); (closed[m] = closed[m] || {})[nqPlain_(nm)] = { n: nm, v: (+r.lead || 0) + (+r.el || 0) }; });
+  P.forEach(function (x) { if (x && x.name) nevek[nqPlain_(x.name)] = x; });
+  Object.keys(closed).forEach(function (m) { Object.keys(closed[m]).forEach(function (k) { if (!nevek[k]) nevek[k] = { name: closed[m][k].n, proc: {} }; }); });
+  Object.keys(nevek).forEach(function (k) {
+    var x = nevek[k], q = 0, live = {};
+    QM.forEach(function (m) {
+      if (closed[m]) { var c = closed[m][k]; if (c) q += c.v; return; }
+      var r = (x.proc || {})[m]; if (!r) return; var s = 0;
+      Object.keys(r).forEach(function (pk) { var v = +r[pk] || 0, pq = nqPlain_(pk); if ((pq.indexOf("100") > -1 && pq.indexOf("leadva") > -1) || pq.indexOf("elszamolt") > -1) s += v; });
+      q += s; live[m] = s;
+    });
+    out[x.name] = { q: Math.round(q * 10) / 10, m: live };
+  });
+  var body = { fields: { j: { stringValue: JSON.stringify({ at: new Date().toISOString(), qm: QM, p: out }) } } };
+  var r = UrlFetchApp.fetch(NQ_FS + "/pushallapot/fo", { method: "patch", contentType: "application/json", headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken() }, payload: JSON.stringify(body), muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) throw new Error(r.getResponseCode() + " " + r.getContentText().slice(0, 200));
 }
 // Egyszer futtasd: 5 percenkénti időzítő.
 function installNqTrigger() {
