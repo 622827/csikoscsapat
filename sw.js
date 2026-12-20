@@ -3,9 +3,9 @@
    Képek, szkriptek, stílusok, betűtípusok, Firebase SDK: a tárolt példány azonnal, a háttérben frissül.
    A Firestore, a Google-belépés és az Apps Script forgalma soha nem kerül tárolásra.
    A Blackjack oldalnak saját szolgáltatása van (bj-sw.js, /blackjack… hatókör), azt ez nem érinti. */
-var VERSION = "csk-v11";
+var VERSION = "csk-v12";
 var STATIC = VERSION + "-static", PAGES = VERSION + "-pages";
-var CORE = ["index.html", "offline.html", "jatekok.html", "orszagvaros.html", "anim.js?v=77", "toltes.js?v=16", "firebase-config.json",
+var CORE = ["index.html", "offline.html", "jatekok.html", "orszagvaros.html", "anim.js?v=78", "toltes.js?v=16", "firebase-config.json",
   "manifest.webmanifest", "ikon/app-192.png?v=2", "ikon/favicon-32.png?v=2"];
 
 self.addEventListener("install", function (e) {
@@ -49,4 +49,4 @@ self.addEventListener("fetch", function (e) {
 });
 
 /* Telefonos értesítések (Firebase Cloud Messaging): a push üzenet megjelenítése – ertesites-sw.js */
-try { importScripts("ertesites-sw.js?v=1"); } catch (e) {}
+try { importScripts("ertesites-sw.js?v=2"); } catch (e) {}

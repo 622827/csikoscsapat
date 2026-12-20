@@ -6,7 +6,9 @@ self.addEventListener("push", function (e) {
   var title = m.title || "Csikós csapat";
   e.waitUntil(self.registration.showNotification(title, {
     body: m.body || "", icon: "ikon/app-192.png", badge: "ikon/app-192.png", tag: m.tag || undefined, renotify: !!m.tag,
-    data: { link: m.link || "index.html" }, lang: "hu"
+    data: { link: m.link || "index.html" }, lang: "hu", vibrate: [80, 40, 80]
+  }).then(function () {   // ikon-jelvény az appon (ahol támogatott)
+    try { if (self.navigator && navigator.setAppBadge) return self.registration.getNotifications().then(function (l) { return navigator.setAppBadge(l.length || 1); }); } catch (x) {}
   }));
 });
 self.addEventListener("notificationclick", function (e) {

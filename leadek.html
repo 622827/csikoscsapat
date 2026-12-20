@@ -481,7 +481,7 @@
       .then(function () {
         /* Állapotváltozás után felajánljuk, hogy a specialista írjon a lead adónak. A „Segítséget igényel” állapotról magától megy levél. */
         var r = ROWS.filter(function (x) { return String(x.id) === String(id); })[0];
-        if (r && regi !== v && adoCim(r) && window.cskPush) window.cskPush("lead_allapot", { cimzett: adoCim(r), ugyfel: r.ugyfel || "", allapot: v });   // telefonos értesítés a lead adónak
+        /* a telefonos értesítést (lead állapota) a háttér figyelője küldi – apps-script/ertesitesek.gs */
         if (r && regi !== v && v === "100% Leadva" && r.tipus === "Bankszámla" && SAV[r.termek] && !savOf(r)) return savKerdes(r).then(function () { levelAjanlat(r); });
         levelAjanlat(r);
       })
@@ -535,7 +535,7 @@
     if (!e.target.classList.contains("sp")) return;
     paint(e.target, CSP);
     var tr = e.target.closest("tr"), sl = e.target; sl.disabled = true;
-    call({ action: "leadek_spec", id: tr.dataset.id, specialista: sl.value }).then(function () { var r0 = ROWS.filter(function (x) { return String(x.id) === String(tr.dataset.id); })[0]; if (window.cskPush && sl.value) window.cskPush("lead_uj", { spec: sl.value, ugyfel: (r0 && r0.ugyfel) || "" }); return load(); }).catch(function (er) { alert(er.message); sl.disabled = false; });
+    call({ action: "leadek_spec", id: tr.dataset.id, specialista: sl.value }).then(function () { return load();   /* a telefonos értesítést (új lead) a háttér figyelője küldi */ }).catch(function (er) { alert(er.message); sl.disabled = false; });
   });
   $("tb").addEventListener("change", function (e) {
     var c = e.target.classList, tr = e.target.closest("tr"); if (!tr || !(c.contains("sa") || c.contains("sn") || c.contains("sg"))) return;
@@ -551,7 +551,7 @@
     e.preventDefault(); var m = $("fm"), tip = $("tipus").value;
     var body = { action: "leadek_uj", ado: $("ado").value, ugyfel: $("ugyfel").value, telefon: $("telefon").value, specialista: $("specialista").value, tipus: tip, kezelo: $("kezelo").value, termek: tip === "Bankszámla" ? $("termekS").value : $("termekT").value, jovedelem: $("jovedelem").value || 0, leiras: $("leiras").value };
     m.className = "msg"; m.textContent = "Küldés…"; $("send").disabled = true;
-    call(body).then(function () { if (window.cskPush && body.specialista) window.cskPush("lead_uj", { spec: body.specialista, ugyfel: body.ugyfel, tipus2: body.tipus || "" }); m.className = "msg ok"; m.textContent = "A lead rögzítve."; $("f").hidden = true; $("nb").setAttribute("aria-expanded", "false"); $("nb").textContent = "＋ Új lead"; $("f").reset(); $("ado").value = ME; KEZ_SAJAT = false; syncKez(); $("tipus").onchange(); return load(); })
+    call(body).then(function () { m.className = "msg ok"; m.textContent = "A lead rögzítve."; $("f").hidden = true; $("nb").setAttribute("aria-expanded", "false"); $("nb").textContent = "＋ Új lead"; $("f").reset(); $("ado").value = ME; KEZ_SAJAT = false; syncKez(); $("tipus").onchange(); return load(); })
       .catch(function (er) { m.className = "msg err"; m.textContent = er.message; }).then(function () { $("send").disabled = false; });
   };
   (function w() {
@@ -563,6 +563,6 @@
   })();
 })();
 </script>
-<script src="anim.js?v=77" defer></script>
+<script src="anim.js?v=78" defer></script>
 </body>
 </html>
