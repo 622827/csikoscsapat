@@ -8,7 +8,7 @@
 <script>window.CSK_HOLD = true;</script>
 <script src="mascot.js?v=4"></script>
 <script src="datepick.js?v=1" defer></script>
-<script src="toltes.js?v=16"></script>
+<script src="toltes.js?v=17"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-32.png?v=2" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-dark-32.png?v=2" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" sizes="48x48" href="ikon/favicon-48.png?v=2">
@@ -358,6 +358,7 @@
     $("ukban").hidden = !n || TAB === "u"; $("ukban").textContent = "📞 Utókövetés: " + n + " ügyfélnél esedékes a jóváírás ellenőrzése vagy a hívás – kattints ide.";
   }
   function ukSave(id, patch, msg) {
+    try { window.cskNz && cskNz("utokovetes", Object.keys(patch).join(",")); } catch (e) {}
     var c = window.CSK; UK[id] = Object.assign({}, UK[id] || {}, patch);
     if (msg) { msg.textContent = "Mentés…"; msg.style.color = ""; }
     return c.Fs.setDoc(ukRef(id), Object.assign({}, patch, { upd: c.Fs.serverTimestamp(), by: c.user || "" }), { merge: true })
@@ -477,7 +478,7 @@
     m.textContent = "Mentés…";
     var id = tr.dataset.id, elotte = ROWS.filter(function (x) { return String(x.id) === String(id); })[0], regi = elotte ? elotte.allapot : "", nap = tr.querySelector(".sn").value;
     call({ action: "leadek_allapot", id: id, allapot: v, nap: nap, megj: tr.querySelector(".sg").value })
-      .then(function () { return load(); })
+      .then(function () { try { window.cskNz && cskNz("lead_allapot", v); } catch (e) {} return load(); })
       .then(function () {
         /* Állapotváltozás után felajánljuk, hogy a specialista írjon a lead adónak. A „Segítséget igényel” állapotról magától megy levél. */
         var r = ROWS.filter(function (x) { return String(x.id) === String(id); })[0];
@@ -563,6 +564,6 @@
   })();
 })();
 </script>
-<script src="anim.js?v=79" defer></script>
+<script src="anim.js?v=80" defer></script>
 </body>
 </html>

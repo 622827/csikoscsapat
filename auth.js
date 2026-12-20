@@ -132,6 +132,7 @@ function lock(needLogin) {
   box.innerHTML = "<h2></h2><p></p>";
   box.querySelector("h2").textContent = needLogin ? "Belépés szükséges" : "Ehhez az oldalhoz nincs jogosultságod";
   box.querySelector("p").textContent = needLogin ? "Lépj be a Google-fiókoddal. Csak a listán szereplő munkatársak léphetnek be. Ha még nem vagy a listán, a belépés után regisztrációs igényt küldhetsz." : "A te pozíciód (" + ROLES[CSK.role] + (CSK.modul ? ", " + MODULES[CSK.modul] : "") + (CSK.asszisztens && CSK.role !== "asszisztens" ? ", asszisztens" : "") + ") ehhez az oldalhoz nem ad hozzáférést.";
+  if (needLogin) { const pn = document.createElement("p"); pn.style.cssText = "font-size:.78rem;margin:0 0 14px"; pn.textContent = "Adatvédelem: az oldal használatát (megnyitott oldalak, eltöltött idő, eszköz, hibák) az oldal fejlesztése érdekében mérjük."; box.appendChild(pn); }
   if (needLogin) { const b = document.createElement("button"); b.type = "button"; b.textContent = "Belépés Google-fiókkal"; b.onclick = () => CSK.signIn().then(() => location.reload()).catch(e => toast("A belépés nem sikerült: " + (e && e.code || e))); box.appendChild(b); }
   const a = document.createElement("a"); a.href = "index.html"; a.textContent = "← Vissza a főoldalra"; if (page !== "index.html") box.appendChild(a);
   d.appendChild(box); document.body.appendChild(d);

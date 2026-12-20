@@ -2,7 +2,7 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
-<script src="toltes.js?v=16"></script>
+<script src="toltes.js?v=17"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Vizsga – Csikós BL csapat</title>
@@ -205,7 +205,7 @@
 
 <script src="vizsga-modul.js?v=4"></script>
 <script src="vizsga-proba.js?v=1"></script>
-<script type="module" src="auth.js?v=12"></script>
+<script type="module" src="auth.js?v=12"></script><script src="nezet.js?v=1" defer></script>
 <script>
 (function () {
   "use strict";
@@ -308,7 +308,7 @@
       return loadQ();
     }).then(function () {
       if (now() >= deadline) return finish(true, "Lejárt az időd, a válaszaidat beadtuk.");
-      running = true; buildExam(); tick(); setInterval(tick, 250);
+      running = true; try { window.cskNz && cskNz("vizsga_inditas", PROBA ? "proba" : "ele"); } catch (e) {} buildExam(); tick(); setInterval(tick, 250);
       if (dirty) queueSave(200);
       window.addEventListener("beforeunload", function (e) { if (running && !done) { e.preventDefault(); e.returnValue = ""; } });
       document.addEventListener("visibilitychange", vis);
@@ -349,7 +349,7 @@
       go.textContent = "Próbavizsga indítása"; ready();
       go.onclick = function () {
         if (kod.value.trim().toUpperCase() !== VZP.code) { kw.classList.add("bad"); toast("Hibás vizsgakód. Ellenőrizd, és próbáld újra.", 1); kod.focus(); return; }
-        startedMs = Date.now(); deadline = startedMs + durMin() * 60000; running = true;
+        startedMs = Date.now(); deadline = startedMs + durMin() * 60000; running = true; try { window.cskNz && cskNz("vizsga_inditas", "proba"); } catch (e) {}
         $("pv").textContent = "Próbavizsga – a válaszaid nem mentődnek, és nem számítanak bele az eredménybe."; $("pv").hidden = false;
         buildExam(); tick(); setInterval(tick, 250);
         window.addEventListener("beforeunload", function (e) { if (running && !done) { e.preventDefault(); e.returnValue = ""; } });
@@ -563,6 +563,7 @@
 
   function finish(auto, why) {
     if (finishing || done) return; finishing = true; running = false; clearTimeout(saveT);
+    try { window.cskNz && cskNz("vizsga_beadas", (PROBA ? "proba" : "ele") + (auto ? " auto" : " kezi")); } catch (e) {}
     if (PROBA) { done = true; return probaResult(auto); }
     if (hiddenAt) { awayMs += Date.now() - hiddenAt; hiddenAt = 0; }
     msg("⏳", "Beadás folyamatban…", "Ne zárd be az oldalt.");

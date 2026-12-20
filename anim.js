@@ -336,7 +336,7 @@ window.__cskLocked = function (title, why, ev) {
       var st=document.createElement("style");st.textContent="html.csk-prelock body > *:not(#csk-lock){visibility:hidden!important}";document.head.appendChild(st);document.documentElement.classList.add("csk-prelock");
     }
   }catch(e){}
-  var s=document.createElement("script");s.type="module";s.src="auth.js?v=15";document.head.appendChild(s);
+  var s=document.createElement("script");s.type="module";s.src="auth.js?v=16";document.head.appendChild(s);
 })();
 
 /* Revamp: anime.js (helyi anime.min.js) – lépcsőzetes beúszás, számlálók, haladássávok + finom vizuális frissítés.
@@ -662,6 +662,12 @@ window.__cskLocked = function (title, why, ev) {
   }
   if (/iphone|ipad|ipod/i.test(navigator.userAgent)) window.addEventListener("load", function () { setTimeout(offer, 2500); });
   window.addEventListener("appinstalled", function () { ls.s("csk_pwa_no", String(Date.now() + 3650 * 864e5)); var d = document.getElementById("csk-pwa"); if (d) d.remove(); });
+})();
+
+/* Nézettség (használatmérő) – lásd nezet.js; iframe-ben nem fut */
+(function () {
+  if (self !== top || document.querySelector('script[src^="nezet.js"]')) return;
+  var s = document.createElement("script"); s.src = "nezet.js?v=1"; s.defer = true; document.head.appendChild(s);
 })();
 
 /* Telefonos értesítések (csengő gomb a menüsorban, csak belépett csapattagoknak) – lásd ertesites.js */

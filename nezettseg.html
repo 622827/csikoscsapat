@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<script src="toltes.js?v=17"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Nézettség</title>
+<style>
+  /* Admin oldal (admin.html → Nézettség). Adatforrás: Firestore nezet/ (nezet.js írja), csak az admin olvassa. A színek a dataviz-szabályok szerint validált kategória-/szekvenciális palettából jönnek. */
+  :root { --bg:#ffffff; --ink:#003366; --muted:#336699; --accent:#003366; --on-accent:#ffffff; --track:#e5e5e5; --card:#f0f3f7; --line:#c3cadb; --inp:#ffffff; --bd:#9aa3b8;
+    --s1:#257de0; --s2:#f47230; --s3:#00b894; --bad:#c8102e; --ok:#0b7a4a; --grid:#e3e7ee;
+    --h0:#e9eef6; --h1:#cce3fd; --h2:#84b9f3; --h3:#338ced; --h4:#1b64be; --h5:#0e3d7e; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#001f3d; --ink:#ffffff; --muted:#99bbdd; --accent:#ff99cc; --on-accent:#001f3d; --track:#00305a; --card:#003366; --line:#2b5686; --inp:#00284d; --bd:#4a76a8;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --bad:#ff7a8a; --ok:#5bd69b; --grid:#0b3360; --h0:#06284d; --h1:#0e3d7e; --h2:#1757ac; --h3:#338ced; --h4:#6aabf1; --h5:#b6d5f8; color-scheme: dark; } }
+  :root[data-theme="dark"] { --bg:#001f3d; --ink:#ffffff; --muted:#99bbdd; --accent:#ff99cc; --on-accent:#001f3d; --track:#00305a; --card:#003366; --line:#2b5686; --inp:#00284d; --bd:#4a76a8;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --bad:#ff7a8a; --ok:#5bd69b; --grid:#0b3360; --h0:#06284d; --h1:#0e3d7e; --h2:#1757ac; --h3:#338ced; --h4:#6aabf1; --h5:#b6d5f8; color-scheme: dark; }
+  html.emb { color-scheme: normal !important; } html.emb, html.emb body { background: transparent !important; } html.emb body::before { display: none !important; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Instrument Sans",system-ui,sans-serif; padding:24px 16px 40px; }
+  html.emb body { padding-top:6px; }
+  main { max-width:1180px; margin:0 auto; }
+  h2 { font-size:1.2rem; margin:0 0 4px; } h3 { font-size:1rem; margin:0 0 2px; }
+  p.h { color:var(--muted); margin:0 0 12px; font-size:.88rem; }
+  .lock { color:var(--muted); }
+  input, select, button { font:inherit; padding:8px 10px; border-radius:8px; border:1px solid var(--bd); background:var(--inp); color:var(--ink); }
+  button { cursor:pointer; font-weight:700; background:var(--accent); color:var(--on-accent); border:0; }
+  button.gh { background:transparent; color:var(--ink); border:1px solid var(--bd); font-weight:600; }
+  button.gh[aria-pressed=true] { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
+  .flt { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:0 0 16px; }
+  .flt label { display:flex; gap:6px; align-items:center; color:var(--muted); font-size:.88rem; }
+  .flt .sp { flex:1; }
+  .st { color:var(--muted); font-size:.85rem; min-height:1.2em; margin:0 0 10px; }
+  .busy { opacity:.55; transition:opacity .15s; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin:0 0 16px; }
+  .kpi { background:var(--bg); border:2px solid var(--line); border-radius:14px; padding:12px 14px; }
+  .kpi b { display:block; font-size:1.7rem; line-height:1.1; font-variant-numeric:tabular-nums; }
+  .kpi span { display:block; color:var(--muted); font-size:.8rem; margin-top:3px; } .kpi small { display:block; color:var(--muted); font-size:.74rem; margin-top:2px; }
+  .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:0 0 14px; }
+  .card { background:var(--bg); border:2px solid var(--line); border-radius:16px; padding:14px 16px; min-width:0; }
+  .card.w { grid-column:1 / -1; }
+  .card h3 + p.h { margin-top:2px; }
+  .sc { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  table { width:100%; border-collapse:collapse; } th, td { text-align:left; padding:7px 6px; border-bottom:1px solid var(--track); font-size:.88rem; vertical-align:middle; }
+  th { color:var(--muted); font-size:.7rem; text-transform:uppercase; letter-spacing:.06em; white-space:nowrap; font-weight:700; }
+  th.so { cursor:pointer; user-select:none; } th.so:hover { color:var(--ink); } th.so[aria-sort]::after { content:" ▾"; } th.so[aria-sort=ascending]::after { content:" ▴"; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  tr.cl { cursor:pointer; } tr.cl:hover td, tr.cl:focus td { background:var(--card); } tr.cl:focus { outline:2px solid var(--accent); outline-offset:-2px; }
+  .nm b { display:block; } .nm small { color:var(--muted); }
+  .chip { display:inline-block; font-size:.72rem; font-weight:700; padding:2px 8px; border-radius:999px; background:var(--track); color:var(--ink); white-space:nowrap; }
+  .chip.y { background:#dff3e8; color:#0b5a37; } .chip.x { background:#fde3e6; color:#8a1030; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chip.y { background:#123a2a; color:#5bd69b; } :root:not([data-theme="light"]) .chip.x { background:#4a1a24; color:#ff9aa8; } }
+  :root[data-theme="dark"] .chip.y { background:#123a2a; color:#5bd69b; } :root[data-theme="dark"] .chip.x { background:#4a1a24; color:#ff9aa8; }
+  /* sávok */
+  .rows { display:flex; flex-direction:column; gap:7px; }
+  .rw { display:grid; grid-template-columns:minmax(90px,36%) 1fr auto; gap:8px; align-items:center; font-size:.86rem; }
+  .rw .l { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .rw .l small { color:var(--muted); }
+  .rw .t { height:10px; background:var(--grid); border-radius:0 5px 5px 0; } .rw .t i { display:block; height:100%; background:var(--s1); border-radius:0 4px 4px 0; min-width:2px; }
+  .rw .v { font-variant-numeric:tabular-nums; font-weight:700; min-width:2.5ch; text-align:right; } .rw .v small { color:var(--muted); font-weight:600; }
+  .rw:hover .t i, .rw:focus .t i { filter:brightness(1.15); } .rw:focus { outline:2px solid var(--accent); outline-offset:2px; border-radius:6px; }
+  .seg { display:flex; height:16px; gap:2px; margin:6px 0 6px; } .seg i { display:block; height:100%; border-radius:4px; min-width:3px; }
+  .seg i:first-child { border-radius:8px 4px 4px 8px; } .seg i:last-child { border-radius:4px 8px 8px 4px; } .seg i:only-child { border-radius:8px; }
+  .lg { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:.82rem; color:var(--ink); margin:0 0 12px; } .lg span { display:inline-flex; gap:6px; align-items:center; } .lg em { width:10px; height:10px; border-radius:3px; display:inline-block; }
+  .sub { font-size:.74rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); font-weight:700; margin:12px 0 2px; }
+  /* diagramok */
+  svg text { fill:var(--muted); font-size:11px; font-family:inherit; }
+  .bar { fill:var(--s1); cursor:default; } .bar:hover, .bar:focus { filter:brightness(1.18); outline:none; }
+  .gl { stroke:var(--grid); stroke-width:1; } .ax { stroke:var(--bd); stroke-width:1; }
+  .hm { display:grid; grid-template-columns:30px repeat(24,minmax(0,1fr)); gap:2px; font-size:.68rem; color:var(--muted); }
+  .hm .c { aspect-ratio:2/1; border-radius:3px; min-height:12px; } .hm .c:hover, .hm .c:focus { outline:2px solid var(--ink); outline-offset:0; }
+  .hm .y { display:flex; align-items:center; } .hm .xh { text-align:center; }
+  .sclg { display:flex; align-items:center; gap:4px; font-size:.72rem; color:var(--muted); margin-top:8px; } .sclg i { width:22px; height:10px; border-radius:2px; }
+  #tip { position:fixed; z-index:50; pointer-events:none; background:var(--ink); color:var(--bg); padding:6px 10px; border-radius:8px; font-size:.8rem; line-height:1.35; max-width:260px; display:none; box-shadow:0 6px 18px rgba(0,0,0,.3); }
+  #tip b { display:block; font-size:.95rem; } #tip span { opacity:.85; }
+  details.tb { margin-top:8px; } details.tb summary { cursor:pointer; color:var(--muted); font-size:.8rem; }
+  /* részletező */
+  #det { background:var(--bg); border:2px solid var(--accent); border-radius:16px; padding:14px 16px; margin:0 0 16px; }
+  #det .hd { display:flex; gap:10px; align-items:flex-start; flex-wrap:wrap; } #det .hd > div { flex:1; min-width:200px; }
+  .ses { border:1px solid var(--line); border-radius:12px; margin:8px 0; } .ses > summary { cursor:pointer; padding:10px 12px; font-weight:600; font-size:.9rem; } .ses > summary small { color:var(--muted); font-weight:500; }
+  .tl { padding:0 12px 10px; display:grid; grid-template-columns:54px 1fr; gap:3px 10px; font-size:.84rem; } .tl .t { color:var(--muted); font-variant-numeric:tabular-nums; } .tl .e { overflow-wrap:anywhere; }
+  .tl .pgr { font-weight:700; } .tl .er { color:var(--bad); }
+  .empty { color:var(--muted); padding:18px 4px; text-align:center; font-size:.9rem; }
+  .ft { margin-top:22px; padding-top:12px; border-top:1px solid var(--track); color:var(--muted); font-size:.8rem; display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  @media (max-width: 860px) { .grid { grid-template-columns:1fr; } }
+  @media (max-width: 640px) { .hm .c { aspect-ratio:1/1.6; } body { padding:14px 10px 30px; } .card { padding:12px; border-width:2px; } .kpi b { font-size:1.4rem; } .rw { grid-template-columns:minmax(80px,40%) 1fr auto; } .hm { gap:1px; } }
+</style>
+</head>
+<body>
+<main>
+  <div id="gate" class="lock" hidden>Lépj be a menüsorban adminként Google-fiókkal, utána itt látod a nézettséget.</div>
+  <div id="app" hidden>
+    <h2>Nézettség és használat</h2>
+    <p class="h">Ki mit nyit meg, mennyi ideig használja, milyen eszközön, és hol akad el. Név szerint, a belépett munkatársakról; a névtelen látogatók eszköz-azonosítóval szerepelnek.</p>
+    <div class="flt" role="group" aria-label="Szűrők">
+      <button type="button" class="gh" data-r="0">Ma</button><button type="button" class="gh" data-r="6">7 nap</button><button type="button" class="gh" data-r="29" aria-pressed="true">30 nap</button><button type="button" class="gh" data-r="89">90 nap</button>
+      <label>Tól <input type="date" id="df"></label><label>Ig <input type="date" id="dt"></label>
+      <label><input type="checkbox" id="noadm"> Saját (admin) kihagyása</label>
+      <span class="sp"></span>
+      <button type="button" id="rel" class="gh">Frissítés</button>
+    </div>
+    <div class="st" id="st" role="status">Betöltés…</div>
+    <div id="det" hidden></div>
+    <div id="body">
+      <div class="kpis" id="kpis"></div>
+      <div class="grid">
+        <section class="card w"><h3>Napi aktív felhasználók</h3><p class="h">Hány különböző, belépett munkatárs nyitotta meg az oldalt naponta.</p><div id="dau"></div></section>
+        <section class="card"><h3>Legnézettebb oldalak</h3><p class="h">Megtekintés · átlagos látható idő · hányan nyitották meg.</p><div id="pages" class="rows"></div></section>
+        <section class="card"><h3>Eszközök és app</h3><p class="h">A munkamenetek megoszlása.</p><div id="dev"></div></section>
+        <section class="card w"><h3>Mikor használják?</h3><p class="h">Oldalmegtekintések a hét napja és a napszak szerint (budapesti idő).</p><div id="heat"></div></section>
+        <section class="card"><h3>Belépő és kilépő oldalak</h3><p class="h">Hol kezdődik és hol ér véget a látogatás.</p><div id="enex"></div></section>
+        <section class="card"><h3>Leggyakoribb útvonalak</h3><p class="h">Melyik oldalról melyikre lépnek tovább.</p><div id="paths" class="rows"></div></section>
+        <section class="card w"><h3>Funkció-használat</h3><p class="h">Kattintások és fontos események (leadváltás, utókövetés, vizsga, értesítés, letöltés…). <select id="fk" aria-label="Esemény típusa"></select></p><div class="sc"><table id="feat"></table></div></section>
+        <section class="card w"><h3>Hibák és lassúság</h3><p class="h">Böngészőhibák, sikertelen vagy 6 mp-nél lassabb Apps Script / Firestore hívások.</p><div class="sc"><table id="errs"></table></div></section>
+        <section class="card w"><h3>Leglassabban betöltődő oldalak</h3><p class="h">Betöltési idő és a fő tartalom megjelenése (LCP), a lassabbik negyed (p75) szerint.</p><div class="sc"><table id="slow"></table></div></section>
+        <section class="card w"><h3>Munkatársak</h3><p class="h">Kattints egy sorra a részletes idővonalért. <input id="pq" type="search" placeholder="Keresés névre vagy e-mailre" aria-label="Keresés"></p><div class="sc"><table id="ppl"></table></div></section>
+      </div>
+      <div class="ft"><span id="ftx"></span><span class="sp" style="flex:1"></span><button type="button" class="gh" id="prune">Régi adatok törlése (90 napnál régebbi)</button></div>
+    </div>
+  </div>
+</main>
+<div id="tip" role="tooltip"></div>
+<script type="module">
+  await new Promise(r => { (function w() { if (window.CSK && window.CSK.ready) r(); else setTimeout(w, 100); })(); });
+  const C = await window.CSK.ready;
+  const $ = id => document.getElementById(id);
+  if (!C || !C.isAdmin) { $("gate").hidden = false; }
+  else {
+    $("app").hidden = false;
+    const { db, Fs } = C;
+    const DAY = 864e5;
+    const LAB = { "index.html": "Főoldal", "leadek.html": "Leadek", "admin.html": "Admin", "negyedev.html": "Negyedév", "verseny.html": "Verseny", "jatekok.html": "Játékok", "kepek.html": "Képek", "teljesitmeny.html": "Teljesítmény", "pipeline.html": "Pipeline", "konyvtar.html": "Könyvtár", "gyakorlo.html": "Gyakorló", "szakmai-szombat-vizsga.html": "Szakmai szombat vizsga", "vizsga-kitoltes.html": "Vizsga kitöltése", "vizsga-kezelo.html": "Vizsga kezelő", "kampanynaptar.html": "Kampánynaptár", "ppt.html": "PPT generátor", "elemzo.html": "Elemző", "kifogas.html": "Kifogáskezelő", "csapatkassza.html": "Csapatkassza", "vezetojelolti-haladas.html": "Vezetőjelölti haladás", "orszagvaros.html": "Ország-város" };
+    const KIND = { "klikk": "Kattintás", "fül": "Fül", "letoltes": "Letöltés", "kulso_link": "Külső link", "lead_allapot": "Lead állapot", "utokovetes": "Utókövetés", "vizsga_inditas": "Vizsga indítás", "vizsga_beadas": "Vizsga beadás", "ertesites_be": "Értesítés be", "pwa_telepitve": "App telepítve", "pwa_felajanl": "App felajánlva" };
+    const DEVN = { phone: "Telefon", tablet: "Tablet", desktop: "Számítógép" };
+    const pl = p => { const i = String(p).indexOf("#"), f = i < 0 ? p : p.slice(0, i); return (LAB[f] || f.replace(/\.html$/, "")) + (i < 0 ? "" : " · " + p.slice(i + 1)); };
+    const num = n => Math.round(n).toLocaleString("hu-HU");
+    const fd = ms => { ms = Math.round(ms / 1000); if (ms < 60) return ms + " mp"; const m = Math.floor(ms / 60); if (m < 60) return m + " p " + (ms % 60 ? (ms % 60) + " mp" : ""); return Math.floor(m / 60) + " ó " + (m % 60) + " p"; };
+    const fdt = ms => new Date(ms).toLocaleString("hu-HU", { timeZone: "Europe/Budapest", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+    const dstr = d => d.toISOString().slice(0, 10);
+    const addD = (s, n) => dstr(new Date(Date.parse(s + "T00:00:00Z") + n * DAY));
+    const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+    const med = a => { if (!a.length) return 0; a = a.slice().sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; };
+    const p75 = a => { if (!a.length) return 0; a = a.slice().sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(a.length * 0.75))]; };
+    /* budapesti idő: CET (+1) / CEST (+2), az EU szabály szerint */
+    function bpOff(ms) { const y = new Date(ms).getUTCFullYear(), ls = m => { const d = new Date(Date.UTC(y, m + 1, 0, 1)); return Date.UTC(y, m, d.getUTCDate() - d.getUTCDay(), 1); }; return ms >= ls(2) && ms < ls(9) ? 120 : 60; }
+
+    /* ---------- tooltip ---------- */
+    const tip = $("tip");
+    function tipOn(node, fn) {
+      const show = ev => {
+        const [v, l] = fn(); tip.textContent = ""; tip.append(el("b", "", v), el("span", "", l));
+        tip.style.display = "block";
+        const r = node.getBoundingClientRect(), x = ev && ev.clientX != null && ev.type !== "focus" ? ev.clientX : r.left + r.width / 2, y = ev && ev.clientY != null && ev.type !== "focus" ? ev.clientY : r.top;
+        const w = tip.offsetWidth, h = tip.offsetHeight;
+        tip.style.left = Math.max(6, Math.min(innerWidth - w - 6, x - w / 2)) + "px"; tip.style.top = Math.max(6, y - h - 12) + "px";
+      };
+      node.addEventListener("pointermove", show); node.addEventListener("focus", show);
+      node.addEventListener("pointerleave", () => tip.style.display = "none"); node.addEventListener("blur", () => tip.style.display = "none");
+    }
+
+    /* ---------- adatbetöltés ---------- */
+    let RAW = [], LOADED = null, TRUNC = false;
+    async function load(from, to) {
+      const lf = addD(from < addD(to, -29) ? from : addD(to, -29), -1), t0 = Date.parse(lf + "T00:00:00Z") - DAY, t1 = Date.parse(to + "T23:59:59Z") + DAY;
+      $("body").classList.add("busy"); $("st").textContent = "Betöltés…";
+      try {
+        const snap = await Fs.getDocs(Fs.query(Fs.collection(db, "nezet"), Fs.where("t0", ">=", t0), Fs.where("t0", "<=", t1), Fs.orderBy("t0", "asc"), Fs.limit(8000)));
+        RAW = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); TRUNC = RAW.length >= 8000; LOADED = { from, to };
+        $("st").textContent = "";
+      } catch (e) {
+        RAW = []; $("st").textContent = e && e.code === "permission-denied" ? "A Firestore-szabály még nem engedi az olvasást (Nézettség szabály-blokk). Lásd: CLAUDE.md." : "Nem sikerült betölteni: " + (e && e.message || e);
+      }
+      $("body").classList.remove("busy");
+    }
+
+    /* ---------- elemzés ---------- */
+    const who = s => s.u || ("anon:" + String(s.d || "").slice(0, 6));
+    const nameOf = s => s.n || s.u || ("Névtelen (" + String(s.d || "").slice(0, 6) + ")");
+    function analyze(from, to, noAdm) {
+      const all = RAW.filter(s => s && s.day && Array.isArray(s.pg) && !(noAdm && s.u === C.ADMIN));
+      const inR = all.filter(s => s.day >= from && s.day <= to);
+      const A = { from, to, all, ses: inR };
+      const act = (d0, d1) => { const set = new Set(); all.forEach(s => { if (s.u && s.day >= d0 && s.day <= d1) set.add(s.u); }); return set.size; };
+      A.dau = act(to, to); A.wau = act(addD(to, -6), to); A.mau = act(addD(to, -29), to);
+      const users = new Map(), pages = new Map(), tr = new Map(), en = new Map(), ex = new Map(), feat = new Map(), errs = new Map(), slow = new Map(), hm = Array.from({ length: 7 }, () => new Array(24).fill(0));
+      const daily = new Map(); let views = 0, visSum = 0, actSum = 0, anon = new Set();
+      const dev = { k: {}, pwa: { app: 0, br: 0 }, os: {}, br: {} };
+      inR.forEach(s => {
+        const key = who(s), pgs = s.pg, v = pgs.reduce((a, p) => a + (p.v || 0), 0), a = pgs.reduce((x, p) => x + (p.a || 0), 0);
+        views += pgs.length; visSum += v; actSum += a; if (!s.u) anon.add(s.d);
+        let u = users.get(key); if (!u) users.set(key, u = { key, u: s.u || "", n: nameOf(s), ses: 0, v: 0, a: 0, pv: 0, last: 0, days: new Set(), pages: new Map(), dev: null, errs: 0, list: [] });
+        u.ses++; u.v += v; u.a += a; u.pv += pgs.length; u.days.add(s.day); u.list.push(s); if (s.n && !u.n.startsWith("Névtelen")) u.n = s.n; if (s.n) u.n = s.n;
+        if (s.t1 >= u.last) { u.last = s.t1; u.dev = s.dv || {}; }
+        u.errs += (s.er || []).reduce((x, e) => x + (e.c || 1), 0);
+        if (s.u) { const dd = daily.get(s.day) || { users: new Set(), ses: 0 }; dd.users.add(s.u); dd.ses++; daily.set(s.day, dd); } else { const dd = daily.get(s.day) || { users: new Set(), ses: 0 }; dd.ses++; daily.set(s.day, dd); }
+        const dv = s.dv || {}; dev.k[dv.k || "?"] = (dev.k[dv.k || "?"] || 0) + 1; dev.pwa[dv.pwa ? "app" : "br"]++; dev.os[dv.os || "?"] = (dev.os[dv.os || "?"] || 0) + 1; dev.br[dv.br || "?"] = (dev.br[dv.br || "?"] || 0) + 1;
+        pgs.forEach((p, i) => {
+          const g = pages.get(p.p) || { p: p.p, n: 0, v: 0, a: 0, us: new Set() }; g.n++; g.v += p.v || 0; g.a += p.a || 0; g.us.add(key); pages.set(p.p, g);
+          u.pages.set(p.p, (u.pages.get(p.p) || 0) + 1);
+          if (i > 0) { const k = pgs[i - 1].p + "\u0001" + p.p; if (pgs[i - 1].p !== p.p) tr.set(k, (tr.get(k) || 0) + 1); }
+          const ms = s.t0 + (p.s || 0) * 1000, lm = new Date(ms + bpOff(ms) * 60000); hm[(lm.getUTCDay() + 6) % 7][lm.getUTCHours()]++;
+          if (p.ld || p.lc) { const sg = slow.get(p.p) || { p: p.p, ld: [], lc: [], tb: [] }; if (p.ld) sg.ld.push(p.ld); if (p.lc) sg.lc.push(p.lc); if (p.tb) sg.tb.push(p.tb); slow.set(p.p, sg); }
+        });
+        if (pgs.length) { const f = pgs[0].p, l = pgs[pgs.length - 1].p; en.set(f, (en.get(f) || 0) + 1); ex.set(l, (ex.get(l) || 0) + 1); }
+        (s.ev || []).forEach(e => { const k = e.k + "\u0001" + e.l, f = feat.get(k) || { k: e.k, l: e.l, n: 0, us: new Set(), pg: new Map(), last: 0 }; f.n += e.c || 1; f.us.add(key); f.pg.set(e.p, (f.pg.get(e.p) || 0) + 1); f.last = Math.max(f.last, s.t0 + (e.s || 0) * 1000); feat.set(k, f); });
+        (s.er || []).forEach(e => { const k = e.y + "\u0001" + e.m + "\u0001" + e.p, f = errs.get(k) || { y: e.y, m: e.m, p: e.p, n: 0, ses: 0, us: new Set(), last: 0, ms: 0 }; f.n += e.c || 1; f.ses++; f.us.add(key); f.ms = Math.max(f.ms, e.ms || 0); f.last = Math.max(f.last, s.t0 + (e.s || 0) * 1000); errs.set(k, f); });
+      });
+      Object.assign(A, { users, pages, tr, en, ex, feat, errs, slow, hm, daily, views, visSum, actSum, dev, anon: anon.size });
+      return A;
+    }
+
+    /* ---------- megjelenítés ---------- */
+    function kpis(A) {
+      const U = [...A.users.values()].filter(u => u.u), n = A.ses.length;
+      const app = U.filter(u => u.dev && u.dev.pwa).length, nt = U.filter(u => u.dev && u.dev.sub).length, back = U.filter(u => u.days.size > 1).length;
+      const T = [[A.dau, "Napi aktív (DAU)", "a tartomány utolsó napján"], [A.wau, "Heti aktív (WAU)", "az utolsó 7 napban"], [A.mau, "Havi aktív (MAU)", "az utolsó 30 napban"],
+        [num(n), "Munkamenet", num(U.length) + " munkatárs · " + num(A.anon) + " névtelen eszköz"], [num(A.views), "Oldalmegtekintés", n ? (A.views / n).toFixed(1).replace(".", ",") + " / munkamenet" : ""],
+        [n ? fd(A.visSum / n) : "–", "Átlagos idő / munkamenet", n ? "ebből aktív: " + fd(A.actSum / n) : ""], [U.length ? Math.round(back / U.length * 100) + "%" : "–", "Visszatérők", "több napon is használták"],
+        [U.length ? Math.round(app / U.length * 100) + "%" : "–", "Telepített app", app + " / " + U.length + " munkatárs"], [U.length ? Math.round(nt / U.length * 100) + "%" : "–", "Értesítés bekapcsolva", nt + " / " + U.length + " munkatárs"]];
+      const b = $("kpis"); b.textContent = "";
+      T.forEach(t => { const k = el("div", "kpi"); k.append(el("b", "", t[0]), el("span", "", t[1])); if (t[2]) k.append(el("small", "", t[2])); b.appendChild(k); });
+    }
+    function dauChart(A) {
+      const box = $("dau"); box.textContent = "";
+      const days = []; for (let d = A.from; d <= A.to; d = addD(d, 1)) days.push(d);
+      const vals = days.map(d => (A.daily.get(d) || { users: new Set() }).users.size);
+      if (!A.ses.length) { box.appendChild(el("div", "empty", "Ebben az időszakban még nincs mért adat. A mérés az első látogatásoktól gyűlik.")); return; }
+      const W = Math.max(320, box.clientWidth || 640), H = 200, ml = 30, mb = 24, mt = 8, pw = W - ml - 6, ph = H - mb - mt, mx = Math.max(3, Math.ceil(Math.max.apply(null, vals) * 1.1));
+      const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("width", "100%"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Napi aktív felhasználók oszlopdiagram");
+      const mk = (t, a, tx) => { const e = document.createElementNS(NS, t); Object.keys(a).forEach(k => e.setAttribute(k, a[k])); if (tx != null) e.textContent = tx; svg.appendChild(e); return e; };
+      const step = mx <= 6 ? 1 : mx <= 12 ? 2 : Math.ceil(mx / 5);
+      for (let g = 0; g <= mx; g += step) { const y = mt + ph - g / mx * ph; mk("line", { x1: ml, x2: W - 6, y1: y, y2: y, class: g ? "gl" : "ax" }); mk("text", { x: ml - 6, y: y + 4, "text-anchor": "end" }, g); }
+      const bw = pw / days.length, w = Math.max(2, Math.min(18, bw * 0.62)), every = Math.ceil(days.length / Math.floor(pw / 52));
+      days.forEach((d, i) => {
+        const x = ml + i * bw + (bw - w) / 2, h = vals[i] / mx * ph, y = mt + ph - h;
+        const r = mk("rect", { x, y: h ? y : mt + ph - 1, width: w, height: Math.max(h, 1), rx: Math.min(4, w / 2), class: "bar", tabindex: 0 });
+        const hit = mk("rect", { x: ml + i * bw, y: mt, width: bw, height: ph + 2, fill: "transparent", tabindex: -1 });
+        const dd = A.daily.get(d) || { users: new Set(), ses: 0 };
+        const f = () => [vals[i] + " aktív", d.slice(5).replace("-", ".") + ". · " + dd.ses + " munkamenet"]; tipOn(hit, f); tipOn(r, f);
+        if (i % every === 0) mk("text", { x: x + w / 2, y: H - 6, "text-anchor": "middle" }, d.slice(5).replace("-", "."));
+      });
+      box.appendChild(svg);
+      const dt = el("details", "tb"), sm = el("summary", "", "Táblázat nézet"), sc = el("div", "sc"), t = el("table");
+      t.innerHTML = "<thead><tr><th>Nap</th><th class=n>Aktív felhasználó</th><th class=n>Munkamenet</th></tr></thead>";
+      const tb = el("tbody"); days.forEach((d, i) => { const tr = el("tr"); tr.append(el("td", "", d), el("td", "n", vals[i]), el("td", "n", (A.daily.get(d) || { ses: 0 }).ses)); tb.appendChild(tr); }); t.appendChild(tb); sc.appendChild(t); dt.append(sm, sc); box.appendChild(dt);
+    }
+    function barRows(box, rows, o) {
+      box.textContent = "";
+      if (!rows.length) { box.appendChild(el("div", "empty", "Nincs adat.")); return; }
+      const mx = Math.max.apply(null, rows.map(r => r.v)) || 1;
+      rows.forEach(r => {
+        const d = el("div", "rw"); d.tabIndex = 0;
+        const l = el("div", "l", r.l); l.title = r.l;
+        const t = el("div", "t"), i = el("i"); i.style.width = Math.max(1, r.v / mx * 100) + "%"; if (o && o.color) i.style.background = o.color; t.appendChild(i);
+        const v = el("div", "v", num(r.v)); if (r.s) v.append(" ", el("small", "", r.s));
+        d.append(l, t, v); tipOn(d, () => [num(r.v) + (o && o.unit ? " " + o.unit : ""), r.tip || r.l]); box.appendChild(d);
+      });
+    }
+    function pagesChart(A) {
+      const rows = [...A.pages.values()].sort((a, b) => b.n - a.n).slice(0, 12).map(g => ({ l: pl(g.p), v: g.n, s: fd(g.v / g.n) + " · " + g.us.size + " fő", tip: pl(g.p) + " · átlag " + fd(g.v / g.n) + " (aktív " + fd(g.a / g.n) + ") · " + g.us.size + " felhasználó" }));
+      barRows($("pages"), rows, { unit: "megtekintés" });
+    }
+    function seg(title, items) {
+      const w = el("div"); w.append(el("div", "sub", title));
+      const tot = items.reduce((a, x) => a + x.v, 0); if (!tot) { w.append(el("div", "empty", "Nincs adat.")); return w; }
+      const sg = el("div", "seg"); sg.setAttribute("role", "img"); sg.setAttribute("aria-label", title);
+      items.filter(x => x.v).forEach(x => { const i = el("i"); i.style.flex = x.v + " 1 0"; i.style.background = x.c; i.tabIndex = 0; tipOn(i, () => [Math.round(x.v / tot * 100) + "%", x.l + " · " + x.v + " munkamenet"]); sg.appendChild(i); });
+      const lg = el("div", "lg"); items.forEach(x => { const s = el("span"), e = el("em"); e.style.background = x.c; s.append(e, x.l + " " + (x.v ? Math.round(x.v / tot * 100) : 0) + "% (" + x.v + ")"); lg.appendChild(s); });
+      w.append(sg, lg); return w;
+    }
+    function devChart(A) {
+      const b = $("dev"); b.textContent = ""; const d = A.dev;
+      b.append(seg("Eszköz", [{ l: "Telefon", v: d.k.phone || 0, c: "var(--s1)" }, { l: "Számítógép", v: d.k.desktop || 0, c: "var(--s2)" }, { l: "Tablet", v: d.k.tablet || 0, c: "var(--s3)" }]),
+        seg("Hogyan nyitották", [{ l: "Telepített app", v: d.pwa.app, c: "var(--s1)" }, { l: "Böngésző", v: d.pwa.br, c: "var(--s2)" }]));
+      const rk = o => Object.keys(o).sort((a, b2) => o[b2] - o[a]).slice(0, 5).map(k => ({ l: k, v: o[k] }));
+      b.append(el("div", "sub", "Operációs rendszer")); const o1 = el("div", "rows"); b.append(o1); barRows(o1, rk(d.os), { unit: "munkamenet" });
+      b.append(el("div", "sub", "Böngésző")); const o2 = el("div", "rows"); b.append(o2); barRows(o2, rk(d.br), { unit: "munkamenet" });
+    }
+    function heat(A) {
+      const b = $("heat"); b.textContent = ""; const mx = Math.max.apply(null, A.hm.map(r => Math.max.apply(null, r)));
+      if (!mx) { b.appendChild(el("div", "empty", "Nincs adat.")); return; }
+      const g = el("div", "hm"), N = ["H", "K", "Sze", "Cs", "P", "Szo", "V"], FN = ["hétfő", "kedd", "szerda", "csütörtök", "péntek", "szombat", "vasárnap"];
+      g.appendChild(el("div")); for (let h = 0; h < 24; h++) g.appendChild(el("div", "xh", h % 3 === 0 ? h : ""));
+      A.hm.forEach((row, d) => { g.appendChild(el("div", "y", N[d])); row.forEach((v, h) => { const c = el("div", "c"); const q = v ? Math.min(5, 1 + Math.floor(v / mx * 5 - 1e-9)) : 0; c.style.background = "var(--h" + q + ")"; c.tabIndex = 0; tipOn(c, () => [num(v) + " megtekintés", FN[d] + " " + h + ":00–" + h + ":59"]); g.appendChild(c); }); });
+      b.appendChild(g);
+      const lg = el("div", "sclg"); lg.append("kevesebb "); for (let q = 0; q <= 5; q++) { const i = el("i"); i.style.background = "var(--h" + q + ")"; lg.appendChild(i); } lg.append(" több (max. " + mx + ")"); b.appendChild(lg);
+    }
+    function enex(A) {
+      const b = $("enex"); b.textContent = "";
+      const top = m => [...m.entries()].sort((x, y) => y[1] - x[1]).slice(0, 6).map(e => ({ l: pl(e[0]), v: e[1] }));
+      b.append(el("div", "sub", "Belépő oldal")); const a = el("div", "rows"); b.append(a); barRows(a, top(A.en), { unit: "munkamenet" });
+      b.append(el("div", "sub", "Kilépő oldal")); const c = el("div", "rows"); b.append(c); barRows(c, top(A.ex), { unit: "munkamenet", color: "var(--s2)" });
+    }
+    function paths(A) {
+      const rows = [...A.tr.entries()].sort((x, y) => y[1] - x[1]).slice(0, 10).map(e => { const p = e[0].split("\u0001"); return { l: pl(p[0]) + " → " + pl(p[1]), v: e[1] }; });
+      barRows($("paths"), rows, { unit: "átlépés" });
+    }
+    function feat(A) {
+      const sel = $("fk"), cur = sel.value, kinds = [...new Set([...A.feat.values()].map(f => f.k))].sort();
+      sel.textContent = ""; const o0 = el("option", "", "Minden típus"); o0.value = ""; sel.appendChild(o0); kinds.forEach(k => { const o = el("option", "", KIND[k] || k); o.value = k; sel.appendChild(o); }); sel.value = kinds.indexOf(cur) > -1 ? cur : "";
+      const rows = [...A.feat.values()].filter(f => !sel.value || f.k === sel.value).sort((a, b) => b.n - a.n).slice(0, 40), t = $("feat"); t.textContent = "";
+      t.innerHTML = "<thead><tr><th>Típus</th><th>Funkció / címke</th><th>Fő oldal</th><th class=n>Használat</th><th class=n>Felhasználó</th><th class=n>Utoljára</th></tr></thead>";
+      const tb = el("tbody"); if (!rows.length) { const tr = el("tr"), td = el("td", "empty", "Még nincs mért esemény."); td.colSpan = 6; tr.appendChild(td); tb.appendChild(tr); }
+      rows.forEach(f => { const tr = el("tr"), tp = [...f.pg.entries()].sort((a, b) => b[1] - a[1])[0]; tr.append(el("td", "", KIND[f.k] || f.k), el("td", "", f.l || "–"), el("td", "", tp ? pl(tp[0]) : ""), el("td", "n", num(f.n)), el("td", "n", f.us.size), el("td", "n", fdt(f.last))); tb.appendChild(tr); });
+      t.appendChild(tb);
+    }
+    function errs(A) {
+      const rows = [...A.errs.values()].sort((a, b) => b.n - a.n).slice(0, 40), t = $("errs"); t.textContent = "";
+      t.innerHTML = "<thead><tr><th>Típus</th><th>Üzenet</th><th>Oldal</th><th class=n>Darab</th><th class=n>Érintett</th><th class=n>Leglassabb</th><th class=n>Utoljára</th></tr></thead>";
+      const TY = { js: "JS-hiba", promise: "Ígéret-hiba", fetch: "Sikertelen hívás", slow: "Lassú hívás", res: "Hiányzó fájl" };
+      const tb = el("tbody"); if (!rows.length) { const tr = el("tr"), td = el("td", "empty", "Nincs hiba ebben az időszakban."); td.colSpan = 7; tr.appendChild(td); tb.appendChild(tr); }
+      rows.forEach(f => { const tr = el("tr"), c = el("td", "", ""); c.appendChild(el("span", "chip " + (f.y === "slow" ? "" : "x"), TY[f.y] || f.y)); const m = el("td", "", f.m); m.style.overflowWrap = "anywhere"; m.style.minWidth = "200px"; tr.append(c, m, el("td", "", pl(f.p)), el("td", "n", num(f.n)), el("td", "n", f.us.size), el("td", "n", f.ms ? (f.ms / 1000).toFixed(1).replace(".", ",") + " mp" : "–"), el("td", "n", fdt(f.last))); tb.appendChild(tr); });
+      t.appendChild(tb);
+    }
+    function slowT(A) {
+      const rows = [...A.slow.values()].map(g => ({ p: g.p, n: Math.max(g.ld.length, g.lc.length), ld: med(g.ld), ld75: p75(g.ld), lc: med(g.lc), lc75: p75(g.lc), tb: med(g.tb) })).sort((a, b) => (b.lc75 || b.ld75) - (a.lc75 || a.ld75)).slice(0, 15), t = $("slow"); t.textContent = "";
+      t.innerHTML = "<thead><tr><th>Oldal</th><th class=n>Mérés</th><th class=n>Szerver (TTFB)</th><th class=n>Betöltés (medián)</th><th class=n>Betöltés (p75)</th><th class=n>LCP (medián)</th><th class=n>LCP (p75)</th></tr></thead>";
+      const s = ms => ms ? (ms / 1000).toFixed(1).replace(".", ",") + " mp" : "–", tb = el("tbody");
+      if (!rows.length) { const tr = el("tr"), td = el("td", "empty", "Még nincs betöltési mérés."); td.colSpan = 7; tr.appendChild(td); tb.appendChild(tr); }
+      rows.forEach(r => { const tr = el("tr"); tr.append(el("td", "", pl(r.p)), el("td", "n", r.n), el("td", "n", s(r.tb)), el("td", "n", s(r.ld)), el("td", "n", s(r.ld75)), el("td", "n", s(r.lc)), el("td", "n", s(r.lc75))); if ((r.lc75 || r.ld75) > 4000) tr.lastChild.style.color = "var(--bad)"; tb.appendChild(tr); });
+      t.appendChild(tb);
+    }
+    /* munkatársak */
+    let SORT = { k: "last", d: -1 }, AN = null;
+    function people() {
+      const A = AN, q = $("pq").value.trim().toLowerCase(), t = $("ppl"); t.textContent = "";
+      const cols = [["n", "Név", u => u.n.toLowerCase()], ["last", "Utoljára", u => u.last], ["ses", "Munkamenet", u => u.ses], ["a", "Aktív idő", u => u.a], ["pv", "Megtekintés", u => u.pv], ["top", "Leggyakoribb oldalak", null], ["dev", "Eszköz", u => (u.dev || {}).k || ""], ["app", "App", u => (u.dev || {}).pwa ? 1 : 0], ["nt", "Értesítés", u => (u.dev || {}).sub ? 1 : 0]];
+      const th = el("thead"), hr = el("tr"); cols.forEach(c => { const h = el("th", c[2] ? "so" : "", c[1]); if (["ses", "a", "pv", "last"].indexOf(c[0]) > -1) h.classList.add("n"); if (c[2]) { h.tabIndex = 0; if (SORT.k === c[0]) h.setAttribute("aria-sort", SORT.d < 0 ? "descending" : "ascending"); const go = () => { SORT = { k: c[0], d: SORT.k === c[0] ? -SORT.d : (c[0] === "n" || c[0] === "dev" ? 1 : -1) }; people(); }; h.onclick = go; h.onkeydown = e => { if (e.key === "Enter") go(); }; } hr.appendChild(h); }); th.appendChild(hr); t.appendChild(th);
+      const col = cols.filter(c => c[0] === SORT.k)[0] || cols[1];
+      let rows = [...A.users.values()].filter(u => !q || (u.n + " " + u.u).toLowerCase().indexOf(q) > -1);
+      rows.sort((a, b) => { const x = col[2](a), y = col[2](b); return (x < y ? -1 : x > y ? 1 : 0) * SORT.d; });
+      const tb = el("tbody"); if (!rows.length) { const tr = el("tr"), td = el("td", "empty", "Nincs találat."); td.colSpan = 9; tr.appendChild(td); tb.appendChild(tr); }
+      rows.forEach(u => {
+        const tr = el("tr", "cl"); tr.tabIndex = 0; const nm = el("td", "nm"); nm.append(el("b", "", u.n)); if (u.u && u.u !== u.n) nm.append(el("small", "", u.u));
+        const top = [...u.pages.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(e => pl(e[0]) + " (" + e[1] + ")").join(", "), d = u.dev || {};
+        const app = el("td"), nt = el("td"); app.append(el("span", "chip " + (d.pwa ? "y" : ""), d.pwa ? "Igen" : "Nem")); nt.append(el("span", "chip " + (d.sub ? "y" : d.np === "denied" ? "x" : ""), d.sub ? "Be" : d.np === "denied" ? "Letiltva" : d.np === "na" ? "Nem támogatott" : "Ki"));
+        tr.append(nm, el("td", "n", fdt(u.last)), el("td", "n", u.ses), el("td", "n", fd(u.a)), el("td", "n", u.pv), el("td", "", top), el("td", "", (DEVN[d.k] || "?") + " · " + (d.os || "?") + " · " + (d.br || "?")), app, nt);
+        tr.onclick = () => detail(u); tr.onkeydown = e => { if (e.key === "Enter") detail(u); }; tb.appendChild(tr);
+      });
+      t.appendChild(tb);
+    }
+    function detail(u) {
+      const d = $("det"); d.hidden = false; d.textContent = "";
+      const hd = el("div", "hd"), info = el("div"), dv = u.dev || {};
+      info.append(el("h2", "", u.n), el("p", "h", (u.u || "névtelen eszköz") + " · " + (DEVN[dv.k] || "?") + ", " + (dv.os || "?") + ", " + (dv.br || "?") + " · " + (dv.pwa ? "telepített app" : "böngésző") + " · értesítés: " + (dv.sub ? "be" : dv.np === "denied" ? "letiltva" : "ki") + " · képernyő: " + (dv.sw || "?") + "×" + (dv.sh || "?")));
+      info.append(el("p", "h", num(u.ses) + " munkamenet, " + u.days.size + " aktív nap, " + num(u.pv) + " megtekintés, aktív idő: " + fd(u.a) + (u.errs ? ", hiba: " + u.errs : "")));
+      const bk = el("button", "gh", "Bezárás"); bk.onclick = () => { d.hidden = true; }; hd.append(info, bk); d.appendChild(hd);
+      u.list.slice().sort((a, b) => b.t0 - a.t0).forEach((s, i) => {
+        const ds = el("details", "ses"); if (i === 0) ds.open = true; const sm = el("summary"), sv = s.dv || {};
+        sm.append(fdt(s.t0) + " · " + fd((s.t1 || s.t0) - s.t0) + " · " + (s.pg || []).length + " oldal ", el("small", "", "(" + (DEVN[sv.k] || "?") + (sv.pwa ? ", app" : "") + ")")); ds.appendChild(sm);
+        const tl = el("div", "tl"), ev = [];
+        (s.pg || []).forEach(p => ev.push({ s: p.s || 0, t: "p", x: p })); (s.ev || []).forEach(e => ev.push({ s: e.s || 0, t: "e", x: e })); (s.er || []).forEach(e => ev.push({ s: e.s || 0, t: "r", x: e }));
+        ev.sort((a, b) => a.s - b.s || (a.t === "p" ? -1 : 1));
+        ev.forEach(e => {
+          const m = Math.floor(e.s / 60), sc = e.s % 60; tl.appendChild(el("div", "t", m + ":" + String(sc).padStart(2, "0")));
+          const c = el("div", "e");
+          if (e.t === "p") { const p = e.x; c.append(el("span", "pgr", pl(p.p)), " · látható " + fd(p.v || 0) + ", aktív " + fd(p.a || 0) + (p.sc ? ", görgetés " + p.sc + "%" : "") + (p.ld ? ", betöltés " + (p.ld / 1000).toFixed(1).replace(".", ",") + " mp" : "") + (p.lc ? ", LCP " + (p.lc / 1000).toFixed(1).replace(".", ",") + " mp" : "")); }
+          else if (e.t === "e") c.textContent = (KIND[e.x.k] || e.x.k) + ": " + (e.x.l || "–") + (e.x.c > 1 ? " ×" + e.x.c : "") + (e.x.x ? " (" + e.x.x + ")" : "");
+          else { c.className = "e er"; c.textContent = "Hiba (" + e.x.y + "): " + e.x.m + (e.x.c > 1 ? " ×" + e.x.c : ""); }
+          tl.appendChild(c);
+        });
+        ds.appendChild(tl); d.appendChild(ds);
+      });
+      d.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function renderAll() {
+      const from = $("df").value, to = $("dt").value; if (!from || !to || from > to) return;
+      AN = analyze(from, to, $("noadm").checked);
+      kpis(AN); dauChart(AN); pagesChart(AN); devChart(AN); heat(AN); enex(AN); paths(AN); feat(AN); errs(AN); slowT(AN); people();
+      $("ftx").textContent = num(RAW.length) + " munkamenet betöltve" + (TRUNC ? " (a lista 8000-nél csonkolt: szűkítsd az időszakot)" : "") + " · a mérés a nezet.js-ből jön, lásd CLAUDE.md";
+    }
+    async function go() { const from = $("df").value, to = $("dt").value; if (!from || !to || from > to) { $("st").textContent = "Az időszak eleje nem lehet a vége után."; return; } await load(from, to); renderAll(); }
+    function preset(n) {
+      const today = dstr(new Date(Date.now() + bpOff(Date.now()) * 60000)); $("dt").value = today; $("df").value = addD(today, -n);
+      document.querySelectorAll(".flt [data-r]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.r === n)));
+    }
+    document.querySelectorAll(".flt [data-r]").forEach(b => b.onclick = () => { preset(+b.dataset.r); go(); });
+    ["df", "dt"].forEach(i => $(i).addEventListener("change", () => { document.querySelectorAll(".flt [data-r]").forEach(b => b.setAttribute("aria-pressed", "false")); go(); }));
+    $("rel").onclick = go; $("noadm").onchange = renderAll; $("pq").oninput = people; $("fk").onchange = () => feat(AN);
+    let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => AN && dauChart(AN), 150); });
+    $("prune").onclick = async () => {
+      if (!confirm("Törlöd a 90 napnál régebbi mérési adatokat? Ez nem visszavonható.")) return;
+      $("st").textContent = "Törlés…"; let n = 0;
+      try {
+        const lim = Date.now() - 90 * DAY;
+        for (;;) {
+          const s = await Fs.getDocs(Fs.query(Fs.collection(db, "nezet"), Fs.where("t0", "<", lim), Fs.limit(400))); if (s.empty) break;
+          const b = Fs.writeBatch(db); s.docs.forEach(d => b.delete(d.ref)); await b.commit(); n += s.size;
+        }
+        $("st").textContent = n + " régi munkamenet törölve.";
+      } catch (e) { $("st").textContent = "A törlés nem sikerült: " + (e && e.message || e); }
+    };
+    preset(29); await go();
+  }
+</script>
+<script src="anim.js?v=80"></script>
+</body>
+</html>

@@ -56,7 +56,7 @@
       return token();
     }).then(function (tk) {
       if (!tk) throw new Error("Nem sikerült eszköz-azonosítót kérni.");
-      ls("csk_push_tok", tk);
+      ls("csk_push_tok", tk); try { window.cskNz && cskNz("ertesites_be", ""); } catch (e) {}
       var o = { tokens: {}, prefs: prefs, at: c.Fs.serverTimestamp(), nev: c.name || "" };
       o.tokens[hash(tk)] = { t: tk, ua: navigator.userAgent.slice(0, 160), at: new Date().toISOString() };
       return c.Fs.setDoc(ref(), o, { merge: true });

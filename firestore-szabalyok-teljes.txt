@@ -36,6 +36,36 @@ service cloud.firestore {
         && request.resource.data.r is string && request.resource.data.r.size() <= 2000;
     }
 
+    // Nézettség (nezet.js írja, nezettseg.html admin oldal olvassa): munkamenetenként egy dokumentum. A belépett csapattag csak a saját e-mail-címén (Google-ellenőrzött),
+    // a névtelen látogató csak üres "u" mezővel írhat; olvasni és törölni (régi adatok takarítása) csak az admin tud. Mezők, méretek korlátozva.
+    function nz_ok(d) {
+      return d.keys().hasOnly(['v', 'sid', 'u', 'n', 'd', 'day', 't0', 't1', 'ret', 'dv', 'pg', 'ev', 'er', 'exp'])
+        && d.keys().hasAll(['sid', 'd', 'day', 't0', 't1', 'dv', 'pg'])
+        && d.sid is string && d.sid.size() >= 12 && d.sid.size() <= 40
+        && d.d is string && d.d.size() <= 40
+        && d.get('u', '') is string && d.get('u', '').size() <= 120
+        && d.get('n', '') is string && d.get('n', '').size() <= 80
+        && d.day is string && d.day.size() == 10
+        && d.t0 is number && d.t1 is number && d.t1 >= d.t0
+        && d.t1 > request.time.toMillis() - 86400000 && d.t1 < request.time.toMillis() + 86400000
+        && d.dv is map && d.dv.keys().hasOnly(['k', 'os', 'br', 'pwa', 'np', 'sub', 'w', 'h', 'sw', 'sh'])
+        && d.pg is list && d.pg.size() <= 80
+        && d.get('ev', []) is list && d.get('ev', []).size() <= 200
+        && d.get('er', []) is list && d.get('er', []).size() <= 25
+        && (!('exp' in d) || d.exp is timestamp);
+    }
+    function nz_who(u) {
+      return (request.auth == null && u == '')
+        || (request.auth != null && request.auth.token.email != null && request.auth.token.email_verified == true && u == csk_email());
+    }
+    match /nezet/{sid} {
+      allow read, delete: if csk_admin();
+      allow create: if sid == request.resource.data.sid && nz_ok(request.resource.data) && nz_who(request.resource.data.get('u', ''));
+      allow update: if sid == resource.data.sid && nz_ok(request.resource.data) && nz_who(request.resource.data.get('u', ''))
+        && request.resource.data.d == resource.data.d && request.resource.data.t0 == resource.data.t0
+        && (resource.data.get('u', '') == '' || resource.data.get('u', '') == request.resource.data.get('u', ''));
+    }
+
     // Telefonos értesítések (ertesites.js): mindenki csak a saját eszköz-azonosítóit és beállításait írja/olvassa; a küldést az Apps Script végzi (OAuth).
     match /push/{e} {
       allow read, write: if request.auth != null && request.auth.token.email != null && csk_email() == e && csk_member();
