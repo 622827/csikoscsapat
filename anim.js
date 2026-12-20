@@ -313,7 +313,7 @@ window.__cskLocked = function (title, why, ev) {
     st.textContent = ".csk-logos{display:inline-flex;align-items:center;gap:6px;margin-right:10px;flex:none}" +
       ".csk-logos a{display:inline-flex;width:34px;height:34px;border-radius:50%;align-items:center;justify-content:center;transition:transform .18s ease,background .2s ease}" +
       ".csk-logos a:hover{transform:scale(1.1);background:var(--track,#e5e5e5)}.csk-logos a:focus-visible{outline:3px solid var(--accent,#003366);outline-offset:2px}" +
-      ".csk-logos .lg-k{display:block;width:30px;height:30px;background:var(--ink,#003366);-webkit-mask:url(ikon/csikos-96.png) center/contain no-repeat;mask:url(ikon/csikos-96.png) center/contain no-repeat}" +
+      ".csk-logos .lg-k{display:block;width:30px;height:30px;background:var(--ink,#003366);-webkit-mask:url(ikon/csikos-96.png?v=2) center/contain no-repeat;mask:url(ikon/csikos-96.png?v=2) center/contain no-repeat}" +
       ".csk-logos img{width:26px;height:26px;display:block}.csk-logos a.lg-o,.csk-logos a.lg-c{background:#eaf3ff}.csk-logos a.lg-o:hover,.csk-logos a.lg-c:hover{background:#d6e8ff}.csk-logos a.lg-c .lg-k{background:#003366;width:26px;height:26px}.csk-logos a.lg-f{background:#eaf3ff}.csk-logos a.lg-f:hover{background:#d6e8ff}.csk-logos .lg-v{display:block;width:22px;height:22px;background:#0f7a45;-webkit-mask:url(ikon/villam-96.png) center/contain no-repeat;mask:url(ikon/villam-96.png) center/contain no-repeat}" +
       "@media (max-width:640px){.topnav .csk-logos{display:inline-flex!important}}";
     document.head.appendChild(st);
@@ -622,6 +622,13 @@ window.__cskLocked = function (title, why, ev) {
   var h = document.head;
   function add(tag, at) { var e = document.createElement(tag); for (var k in at) e.setAttribute(k, at[k]); h.appendChild(e); return e; }
   if (!document.querySelector('link[rel="manifest"]')) add("link", { rel: "manifest", href: "manifest.webmanifest" });
+  /* Ikon minden oldalra, ahol nincs saját (böngészőlap + főképernyő) */
+  if (!document.querySelector('link[rel~="icon"]')) {
+    add("link", { rel: "icon", type: "image/png", sizes: "32x32", href: "ikon/favicon-32.png?v=2", media: "(prefers-color-scheme: light)" });
+    add("link", { rel: "icon", type: "image/png", sizes: "32x32", href: "ikon/favicon-dark-32.png?v=2", media: "(prefers-color-scheme: dark)" });
+    add("link", { rel: "icon", type: "image/png", sizes: "48x48", href: "ikon/favicon-48.png?v=2" });
+  }
+  if (!document.querySelector('link[rel="apple-touch-icon"]')) add("link", { rel: "apple-touch-icon", href: "ikon/apple-touch-icon.png?v=2" });
   if (!document.querySelector('meta[name="theme-color"]')) add("meta", { name: "theme-color", content: "#001f3d" });
   if (!document.querySelector('meta[name="apple-mobile-web-app-capable"]')) { add("meta", { name: "apple-mobile-web-app-capable", content: "yes" }); add("meta", { name: "mobile-web-app-capable", content: "yes" }); add("meta", { name: "apple-mobile-web-app-title", content: "Csikós csapat" }); add("meta", { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" }); }
   if ("serviceWorker" in navigator && location.protocol === "https:" && !/^\/(blackjack|sikerfuzet)/.test(location.pathname)) {
