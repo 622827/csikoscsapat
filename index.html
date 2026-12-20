@@ -290,7 +290,13 @@
   .qc { display: block; text-decoration: none; color: inherit; margin: 0 0 40px; }
   .qc .qlbl { color: var(--muted); font-size: clamp(1rem, 2.2vw, 1.4rem); margin: 0 0 8px; }
   .qc .qnum { font-size: clamp(4.5rem, 18vw, 12rem); font-weight: 700; line-height: .95; letter-spacing: -.04em; color: var(--accent); font-variant-numeric: tabular-nums; margin: 0; }
-  .qc .qnum.busy { animation: ldpulse 1.2s ease-in-out infinite; }
+  /* betöltés közben csontváz (skeleton) a szám helyén és a sávon, nem egy villogó „0” */
+  .qc .qnum.busy { color: transparent; width: 3.4ch; max-width: 100%; border-radius: 22px;
+    background: linear-gradient(90deg, var(--track) 0%, var(--track) 30%, rgba(255,255,255,.14) 50%, var(--track) 70%, var(--track) 100%);
+    background-size: 220% 100%; animation: qSkel 1.3s linear infinite; user-select: none; }
+  .qc:has(.qnum.busy) .qbar { background: linear-gradient(90deg, var(--track) 30%, rgba(255,255,255,.14) 50%, var(--track) 70%); background-size: 220% 100%; animation: qSkel 1.3s linear infinite; }
+  @keyframes qSkel { from { background-position: 100% 0; } to { background-position: -120% 0; } }
+  @media (prefers-reduced-motion: reduce) { .qc .qnum.busy, .qc:has(.qnum.busy) .qbar { animation: none; } }
   .qc .qgoal { font-size: clamp(1.1rem, 3vw, 2.2rem); font-weight: 600; margin: 8px 0 0; }
   .qc .qgoal span { color: var(--muted); font-weight: 400; }
   .qc .qbar { position: relative; height: 20px; background: var(--track); border-radius: 10px; overflow: hidden; margin: 22px 0 0; }
@@ -355,7 +361,7 @@
 
       <a class="qc" id="qc" href="negyedev.html" aria-label="Negyedéves cél">
         <p class="qlbl" id="q-lbl"></p>
-        <p class="qnum busy" id="q-num">0</p>
+        <p class="qnum busy" id="q-num" aria-busy="true" aria-label="Betöltés">0</p>
         <p class="qgoal" id="q-goal"></p>
         <div class="qwrap"><div class="qbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="q-bar"><div class="qfill"><span class="csk" id="q-sc"></span><span class="frk" id="q-sf"></span></div><div class="qoutl"><span id="q-og"></span><span class="csk" id="q-oc"></span><span class="frk" id="q-of"></span></div></div><div class="qmark" id="q-mark"><span class="qmlbl">vállalás<br>11 000 ES</span></div></div>
       </a>
@@ -606,7 +612,7 @@
     var shown = 0;
     function animateTo(to) {
       var from = shown, t0 = null, my = ++token; shown = to;
-      numEl.classList.remove("busy");
+      numEl.classList.remove("busy"); numEl.removeAttribute("aria-busy"); numEl.removeAttribute("aria-label");
       if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) { numEl.textContent = nf.format(to); return; }
       requestAnimationFrame(function step(t) {
         if (my !== token) return;
@@ -666,7 +672,7 @@
         apply(d);
         if (d.counter) try { localStorage.setItem("nev_cache_v1", JSON.stringify({ t: Date.now(), d: d })); } catch (e) {}
       })
-      .catch(function () { if (had) return; numEl.classList.remove("busy"); numEl.textContent = "–"; });
+      .catch(function () { if (had) return; numEl.classList.remove("busy"); numEl.removeAttribute("aria-busy"); numEl.removeAttribute("aria-label"); numEl.textContent = "–"; });
   })();
 </script>
 <script>
