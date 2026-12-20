@@ -85,6 +85,26 @@
   if (!tok && !PUB) build();
 })();
 </script>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<script>
+/* Negyedéves szám gyorsított útja: az Apps Script 2-5 mp-es, ezért egy előre kiszámolt kis Firestore-dokumentumot olvasunk (REST, ~0,3 mp).
+   A dokumentum azonosítója a portál tokenjének kivonata (az Apps Script 5 percenként írja, lásd apps-script/negyedeves-elo.gs). */
+(function () {
+  window.__nqP = Promise.resolve(null);
+  try {
+    var tok = localStorage.getItem("csk_token") || ((document.cookie.match(/(?:^|; )csk_token=([^;]*)/) || [])[1] || "");
+    if (!tok || !window.crypto || !crypto.subtle) return;
+    window.__nqP = crypto.subtle.digest("SHA-256", new TextEncoder().encode("csk-nq|" + decodeURIComponent(tok))).then(function (b) {
+      var h = Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+      return fetch("https://firestore.googleapis.com/v1/projects/csikoscsapat/databases/(default)/documents/perf/pub-nq-v1/pub/" + h + "?key=AIzaSyDekvnHB2WjwfWg2PO_JK_P3z5FFTpWo4I");
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      var f = j && j.fields; if (!f) return null;
+      var n = function (k) { var v = f[k] || {}; return +(v.doubleValue !== undefined ? v.doubleValue : v.integerValue) || 0; };
+      return { qm: (f.qm || {}).stringValue || "", csikos: { done: n("cd"), outlook: n("co") }, farkas: { done: n("fd"), outlook: n("fo") } };
+    }).catch(function () { return null; });
+  } catch (e) {}
+})();
+</script>
 <link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-32.png?v=2" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-dark-32.png?v=2" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" sizes="48x48" href="ikon/favicon-48.png?v=2">
@@ -652,6 +672,9 @@
     // Ugyanaz az adat, mint a Negyedéves cél oldalon: a tárolt (utoljára látott) szám azonnal megjelenik, a friss betöltés után frissül.
     function apply(d) {
         var t = d && d.teams; var qt = quarterTeams(d); if (qt) t = qt;
+        applyT(t);
+    }
+    function applyT(t) {
         if (!t || !t.csikos || !t.farkas) throw new Error("nincs csapat-adat");
         var tc = t.csikos.done, tf = t.farkas.done, tot = tc + tf;
         animateTo(tot);
@@ -664,12 +687,17 @@
           $("q-bar").setAttribute("aria-valuenow", Math.round(pct));
         }, 50);   // a dicsőségfal két csapatának összege
     }
-    var had = false;
+    var had = false, fresh = false;
+    // Gyors út: az előre kiszámolt dokumentum (csak ha ugyanarra a negyedévre szól); a friss Apps Script-válasz mindig felülírja.
+    window.__nqP.then(function (q) {
+      if (!q || fresh || q.qm !== qMonths().join(",")) return;
+      try { applyT(q); had = true; } catch (e) {}
+    });
     try { var cc = JSON.parse(localStorage.getItem("nev_cache_v1") || "null"); if (cc && cc.d && Date.now() - cc.t < 30 * 86400000) { apply(cc.d); had = true; } } catch (e) {}
     fetch(CAL_API + "?_=" + Date.now())
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        apply(d);
+        fresh = true; apply(d);
         try { localStorage.setItem("nev_cache_v1", JSON.stringify({ t: Date.now(), d: d })); } catch (e) {}
       })
       .catch(function () { if (had) return; numEl.classList.remove("busy"); numEl.removeAttribute("aria-busy"); numEl.removeAttribute("aria-label"); numEl.textContent = "–"; });
