@@ -665,12 +665,12 @@
         }, 50);   // a dicsőségfal két csapatának összege
     }
     var had = false;
-    try { var cc = JSON.parse(localStorage.getItem("nev_cache_v1") || "null"); if (cc && cc.d && Date.now() - cc.t < 7 * 86400000) { apply(cc.d); had = true; } } catch (e) {}
+    try { var cc = JSON.parse(localStorage.getItem("nev_cache_v1") || "null"); if (cc && cc.d && Date.now() - cc.t < 30 * 86400000) { apply(cc.d); had = true; } } catch (e) {}
     fetch(CAL_API + "?_=" + Date.now())
       .then(function (r) { return r.json(); })
       .then(function (d) {
         apply(d);
-        if (d.counter) try { localStorage.setItem("nev_cache_v1", JSON.stringify({ t: Date.now(), d: d })); } catch (e) {}
+        try { localStorage.setItem("nev_cache_v1", JSON.stringify({ t: Date.now(), d: d })); } catch (e) {}
       })
       .catch(function () { if (had) return; numEl.classList.remove("busy"); numEl.removeAttribute("aria-busy"); numEl.removeAttribute("aria-label"); numEl.textContent = "–"; });
   })();
