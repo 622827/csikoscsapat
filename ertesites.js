@@ -99,7 +99,11 @@
       "#csk-push .ures{text-align:center;padding:26px 8px;color:#99bbdd}#csk-push .ures span{display:block;font-size:2rem;margin-bottom:6px}" +
       "#csk-push-nudge{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:100001;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 24px);width:420px;padding:12px 12px 12px 16px;background:#003366;color:#fff;border:2px solid #ff99cc;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-family:'Instrument Sans',system-ui,sans-serif;animation:cskNu .4s ease-out;box-sizing:border-box}" +
       "#csk-push-nudge span{flex:1;line-height:1.35;font-size:.95rem}#csk-push-nudge button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:9px 14px;cursor:pointer;background:#ff99cc;color:#001f3d;white-space:nowrap}#csk-push-nudge button.x{background:none;color:#99bbdd;padding:6px 8px;font-size:1.2rem}" +
-      "@keyframes cskNu{from{opacity:0;transform:translate(-50%,20px)}to{opacity:1;transform:translate(-50%,0)}}@media (prefers-reduced-motion:reduce){#csk-push-nudge{animation:none}}";
+      "#csk-push .start{text-align:center;padding:22px 16px}#csk-push .start .big-ik{font-size:3rem;line-height:1;margin-bottom:8px;animation:cskBell 1.6s ease-in-out 2}#csk-push .start b{font-size:1.35rem}#csk-push .start ul{list-style:none;margin:12px 0 0;padding:0;color:#cfe0f1;line-height:1.9;text-align:left;display:inline-block}" +
+      "#csk-push .fine{text-align:center;font-size:.85rem;margin:8px 0 0}#csk-push .okk{border:2px solid #9be7b4}#csk-push .okk span{display:block}#csk-push .okk button{margin-top:10px}" +
+      "#csk-push details.set{margin-top:14px;border-top:1px solid #00305a;padding-top:8px}#csk-push details.set summary{cursor:pointer;font-weight:700;color:#cfe0f1;padding:8px 0;list-style:none}#csk-push details.set summary::-webkit-details-marker{display:none}#csk-push details.set summary::after{content:' ▾'}#csk-push details[open].set summary::after{content:' ▴'}" +
+      "@keyframes cskBell{0%,100%{transform:rotate(0)}15%{transform:rotate(14deg)}30%{transform:rotate(-12deg)}45%{transform:rotate(8deg)}60%{transform:rotate(-4deg)}}" +
+      "@keyframes cskNu{from{opacity:0;transform:translate(-50%,20px)}to{opacity:1;transform:translate(-50%,0)}}@media (prefers-reduced-motion:reduce){#csk-push-nudge,#csk-push .start .big-ik{animation:none}}";
     document.head.appendChild(s);
   }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -113,98 +117,110 @@
     h.appendChild(ol); box.appendChild(h);
   }
 
-  function panel(btn, d0, lap) {
+  function mindBe(d) { var p = {}; CSOP.forEach(function (g) { g[1].forEach(function (x) { p[x[0]] = true; }); }); return Object.assign(p, (d && d.prefs) || {}); }
+  // Egy koppintás: engedély + feliratkozás + minden téma bekapcsolva (a korábban kikapcsolt témák kikapcsolva maradnak)
+  function egyKoppintas(btn, d) { return bekapcs(mindBe(d)).then(function () { return load(); }).then(function (nd) { jelveny(btn, nd); return nd; }); }
+
+  function panel(btn, d0, friss) {
     css();
     var old = document.getElementById("csk-push"); if (old) old.remove();
     var o = el("div"); o.id = "csk-push"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Értesítések");
     var bx = el("div", "bx"); o.appendChild(bx);
-    var x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "Bezárás"); bx.appendChild(x);
-    bx.appendChild(el("h2", "", "Értesítések"));
-    var tb = el("div", "tb"); tb.setAttribute("role", "tablist");
-    var t1 = el("button", "", "Legutóbbiak"), t2 = el("button", "", "Beállítások"); [t1, t2].forEach(function (b) { b.type = "button"; b.setAttribute("role", "tab"); tb.appendChild(b); });
-    bx.appendChild(tb);
-    var body = el("div"); bx.appendChild(body);
     function close() { o.remove(); document.removeEventListener("keydown", esc); btn.focus(); }
     function esc(e) { if (e.key === "Escape") close(); }
-    x.onclick = close; o.addEventListener("click", function (e) { if (e.target === o) close(); }); document.addEventListener("keydown", esc);
+    o.addEventListener("click", function (e) { if (e.target === o) close(); }); document.addEventListener("keydown", esc);
     document.body.appendChild(o);
     var d = d0 || {};
-    function mutat(melyik) {
-      t1.setAttribute("aria-selected", melyik === 1 ? "true" : "false"); t2.setAttribute("aria-selected", melyik === 2 ? "true" : "false");
-      body.textContent = ""; if (melyik === 1) lista(); else beall();
+    function rajzol() {
+      bx.textContent = "";
+      var x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "Bezárás"); x.onclick = close; bx.appendChild(x);
+      if (bekapcsolva(d)) bekapcsoltNezet(); else elsoNezet();
     }
-    t1.onclick = function () { mutat(1); }; t2.onclick = function () { mutat(2); };
-
+    /* Első indítás: egyetlen nagy gomb, nincs témalista */
+    function elsoNezet() {
+      var h = el("div", "hero start");
+      h.appendChild(el("div", "big-ik", "🔔"));
+      h.appendChild(el("b", "", "Ne maradj le semmiről"));
+      var ul = el("ul"); ["📥 Új lead és a leadjeid állapota", "🔥 Ha valaki lead a csapatban", "⚡ Ha megelőznek a rangsorban", "💸 Jutalék, 📅 események, ⏳ zárások"].forEach(function (t) { ul.appendChild(el("li", "", t)); });
+      h.appendChild(ul); bx.appendChild(h);
+      var msg = el("div", "msg"); msg.setAttribute("role", "status");
+      if (ios && !standalone) { iosUtmutato(bx); return; }
+      if (!supported) { bx.appendChild(el("p", "", "Ez a böngésző nem tud értesítést fogadni. Androidon nyisd meg Chrome-ban, vagy telepítsd az appot a kezdőképernyőre.")); return; }
+      if (Notification.permission === "denied") { tiltva(bx); return; }
+      var b = el("button", "big", "🔔 Értesítések bekapcsolása"); b.type = "button"; bx.appendChild(b); bx.appendChild(msg);
+      bx.appendChild(el("p", "fine", "Később bármelyiket kikapcsolhatod."));
+      b.onclick = function () {
+        b.disabled = true; msg.className = "msg"; msg.textContent = "Koppints az „Engedélyezés”-re…";
+        egyKoppintas(btn, d).then(function (nd) { d = nd; friss = true; rajzol(); })
+          .catch(function (e) { b.disabled = false; if (supported && Notification.permission === "denied") { rajzol(); return; } msg.className = "msg"; msg.textContent = e.message || String(e); });
+      };
+      setTimeout(function () { try { b.focus(); } catch (e) {} }, 50);
+    }
+    function proba(gomb, kimenet) {
+      gomb.disabled = true;
+      window.cskPush("teszt").then(function (r) { gomb.disabled = false; kimenet.className = r && r.ok ? "msg ok" : "msg"; kimenet.textContent = r && r.ok ? "Elküldve – pár másodperc, és megjön." : "Nem sikerült: " + ((r && r.error) || "a háttér nem válaszolt"); });
+    }
+    /* Bekapcsolva: siker-sáv (első alkalommal), legutóbbiak, lent összecsukva a témák */
+    function bekapcsoltNezet() {
+      bx.appendChild(el("h2", "", "Értesítések"));
+      if (friss) {
+        var msg = el("div", "msg"); msg.setAttribute("role", "status");
+        var ok = el("div", "hero okk"); ok.appendChild(el("b", "", "🎉 Kész, be vagy kapcsolva!")); ok.appendChild(el("span", "", "Minden fontosról szólunk. Nézd meg, megjön-e:"));
+        var tb = el("button", "", "Próbaértesítés küldése 🔔"); tb.type = "button"; ok.appendChild(tb); ok.appendChild(msg); bx.appendChild(ok);
+        tb.onclick = function () { proba(tb, msg); };
+      }
+      lista();
+      var det = el("details", "set"); det.appendChild(el("summary", "", "⚙️ Beállítások")); bx.appendChild(det);
+      var prefs = d.prefs || {}, m2 = el("div", "msg"); m2.setAttribute("role", "status");
+      CSOP.forEach(function (g) {
+        det.appendChild(el("h3", "", g[0]));
+        g[1].forEach(function (t) {
+          var l = el("label"), sw = el("span", "sw"), c = el("input"); c.type = "checkbox"; c.checked = prefs[t[0]] !== false; c.dataset.k = t[0]; c.setAttribute("role", "switch");
+          sw.appendChild(c); sw.appendChild(el("i"));
+          var tx = el("span", "tx"); tx.appendChild(el("b", "", t[2])); tx.appendChild(el("small", "", t[3]));
+          l.appendChild(el("span", "ik", t[1])); l.appendChild(tx); l.appendChild(sw); det.appendChild(l);
+          c.addEventListener("change", function () {
+            var p = {}; p[t[0]] = c.checked; d.prefs = Object.assign({}, d.prefs || {}, p);
+            C().Fs.setDoc(ref(), { prefs: p }, { merge: true }).then(function () { m2.className = "msg ok"; m2.textContent = "✓ " + t[2] + ": " + (c.checked ? "bekapcsolva" : "kikapcsolva"); })
+              .catch(function (e) { m2.className = "msg"; m2.textContent = "Nem sikerült menteni: " + e.message; });
+          });
+        });
+      });
+      var row = el("div", "row");
+      if (!friss) { var tb2 = el("button", "", "Próbaértesítés 🔔"); tb2.type = "button"; row.appendChild(tb2); tb2.onclick = function () { proba(tb2, m2); }; }
+      var kb = el("button", "s", "Kikapcsolás ezen az eszközön"); kb.type = "button"; row.appendChild(kb);
+      kb.onclick = function () { kikapcs().then(function () { jelveny(btn, d); friss = false; rajzol(); }); };
+      det.appendChild(row); det.appendChild(m2);
+    }
     function lista() {
       var L = (d.inbox || []).filter(Boolean), o2 = d.olvasva || "";
-      if (!bekapcsolva(d)) {
-        var cta = el("button", "big", "🔔 Értesítések bekapcsolása"); cta.type = "button"; cta.onclick = function () { mutat(2); };
-        body.appendChild(cta); var sp = el("div"); sp.style.height = "10px"; body.appendChild(sp);
-      }
-      if (!L.length) { var u = el("div", "ures"); u.appendChild(el("span", "", "🔕")); u.appendChild(document.createTextNode("Még nincs értesítésed. Ha valaki lead, ha leadet kapsz, vagy ha megelőznek – itt látod.")); body.appendChild(u); return; }
+      bx.appendChild(el("h3", "", "Legutóbbiak"));
+      if (!L.length) { var u = el("div", "ures"); u.appendChild(el("span", "", "📭")); u.appendChild(document.createTextNode("Még üres. Ha valaki lead, ha leadet kapsz, vagy ha megelőznek – itt látod.")); bx.appendChild(u); return; }
       L.forEach(function (n) {
         var a = el("a", "it" + (n.at > o2 ? " uj" : "")); a.href = n.l || "index.html";
         var cm = String(n.t || "").match(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u);   // a cím eleji emoji lesz az ikon (ne legyen dupla)
         a.appendChild(el("span", "ik", cm ? cm[1] : IKON[n.k] || "🔔"));
         var tx = el("span"); tx.style.flex = "1"; tx.appendChild(el("b", "", cm ? n.t.slice(cm[0].length) : n.t)); if (n.b) tx.appendChild(el("small", "", n.b)); a.appendChild(tx);
         var tm = el("time", "", mikor(n.at)); tm.dateTime = n.at; a.appendChild(tm);
-        body.appendChild(a);
+        bx.appendChild(a);
       });
       if (olvasatlan(d)) {   // megnyitáskor olvasottnak jelöljük
         var most = new Date().toISOString(); d.olvasva = most; jelveny(btn, d);
         C().Fs.setDoc(ref(), { olvasva: most }, { merge: true }).catch(function () {});
       }
     }
-
-    function beall() {
-      var msg = el("div", "msg"); msg.setAttribute("role", "status");
-      var nemMegy = !supported || (ios && !standalone);
-      if (nemMegy) {
-        if (ios && !standalone) iosUtmutato(body);
-        else body.appendChild(el("p", "", "Ez a böngésző nem tud értesítést fogadni. Androidon nyisd meg Chrome-ban, vagy telepítsd az appot a kezdőképernyőre."));
-      }
-      var on = bekapcsolva(d), prefs = d.prefs || {};
-      if (!on && !nemMegy) {
-        var h = el("div", "hero"); h.appendChild(el("b", "", "Ne maradj le semmiről 🚀")); h.appendChild(el("span", "", "Új lead, leadás a csapatban, ha megelőznek, jutalék, zárás – azonnal a telefonodon. Lent kiválaszthatod, mi érdekel."));
-        body.appendChild(h);
-      }
-      CSOP.forEach(function (g) {
-        body.appendChild(el("h3", "", g[0]));
-        g[1].forEach(function (t) {
-          var l = el("label"), sw = el("span", "sw"), c = el("input"); c.type = "checkbox"; c.checked = prefs[t[0]] !== false; c.dataset.k = t[0]; c.setAttribute("role", "switch");
-          sw.appendChild(c); sw.appendChild(el("i"));
-          var tx = el("span", "tx"); tx.appendChild(el("b", "", t[2])); tx.appendChild(el("small", "", t[3]));
-          l.appendChild(el("span", "ik", t[1])); l.appendChild(tx); l.appendChild(sw); body.appendChild(l);
-          c.addEventListener("change", function () {
-            var p = {}; p[t[0]] = c.checked; d.prefs = Object.assign({}, d.prefs || {}, p);
-            C().Fs.setDoc(ref(), { prefs: p }, { merge: true }).then(function () { msg.className = "msg ok"; msg.textContent = "✓ " + t[2] + ": " + (c.checked ? "bekapcsolva" : "kikapcsolva"); })
-              .catch(function (e) { msg.className = "msg"; msg.textContent = "Nem sikerült menteni: " + e.message; });
-          });
-        });
-      });
-      var row = el("div", "row"); body.appendChild(row); body.appendChild(msg);
-      function prefsNow() { var p = {}; body.querySelectorAll("input[data-k]").forEach(function (c) { p[c.dataset.k] = c.checked; }); return p; }
-      function gombok() {
-        row.textContent = "";
-        if (nemMegy) return;
-        if (!on) {
-          var b = el("button", "big", "🔔 Bekapcsolom ezen a telefonon"); b.type = "button"; row.appendChild(b);
-          b.onclick = function () {
-            b.disabled = true; msg.className = "msg"; msg.textContent = "Engedélykérés… (koppints az „Engedélyezés”-re)";
-            bekapcs(prefsNow()).then(function () { return load(); }).then(function (nd) { d = nd; on = true; msg.className = "msg ok"; msg.textContent = "🎉 Kész! Mostantól itt jönnek az értesítések."; jelveny(btn, d); gombok(); })
-              .catch(function (e) { b.disabled = false; msg.className = "msg"; msg.textContent = e.message || String(e); });
-          };
-        } else {
-          var tb2 = el("button", "", "Próbaértesítés 🔔"); tb2.type = "button"; row.appendChild(tb2);
-          tb2.onclick = function () { tb2.disabled = true; window.cskPush("teszt").then(function (r) { tb2.disabled = false; msg.className = r && r.ok ? "msg ok" : "msg"; msg.textContent = r && r.ok ? "Elküldve – pár másodperc, és megjön." : "Nem sikerült: " + ((r && r.error) || "a háttér nem válaszolt"); }); };
-          var kb = el("button", "s", "Kikapcsolás ezen az eszközön"); kb.type = "button"; row.appendChild(kb);
-          kb.onclick = function () { kikapcs().then(function () { on = false; jelveny(btn, d); msg.className = "msg ok"; msg.textContent = "Kikapcsolva ezen az eszközön."; gombok(); }); };
-        }
-      }
-      gombok();
-    }
-    mutat(lap || (bekapcsolva(d) ? 1 : 2));
-    load().then(function (nd) { d = nd; if (t1.getAttribute("aria-selected") === "true") mutat(1); });
+    rajzol();
+    if (!friss) load().then(function (nd) { d = nd; if (!o.querySelector("button.big[disabled]")) rajzol(); });
+  }
+  /* Letiltott engedély: rövid útmutató az újraengedélyezéshez */
+  function tiltva(box) {
+    var h = el("div", "hero");
+    h.appendChild(el("b", "", "🚫 Az értesítések le vannak tiltva"));
+    var ol = el("ol");
+    (ios ? ["iPhone: Beállítások → Értesítések → Csikós csapat → Értesítések engedélyezése.", "Nyisd meg újra az appot, és koppints a 🔔-re."]
+      : /android/i.test(navigator.userAgent) ? ["Koppints a címsor melletti lakat ikonra (vagy hosszan nyomd az app ikonját → Alkalmazásinfó).", "Engedélyek → Értesítések → Engedélyezés.", "Töltsd újra az oldalt, és koppints a 🔔-re."]
+      : ["Kattints a címsorban a lakat ikonra → Értesítések → Engedélyezés.", "Töltsd újra az oldalt, és kattints a 🔔-re."]).forEach(function (t) { ol.appendChild(el("li", "", t)); });
+    h.appendChild(ol); box.appendChild(h);
   }
 
   function jelveny(b, d) {
@@ -228,7 +244,11 @@
     var x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "Most nem");
     n.appendChild(go); n.appendChild(x); document.body.appendChild(n);
     function zar() { n.remove(); ls("csk_push_nudge", String(Date.now() + 14 * 864e5)); }
-    x.onclick = zar; go.onclick = function () { zar(); panel(btn, d, 2); };
+    x.onclick = zar;
+    go.onclick = function () {   // egy koppintás = bekapcsolás (iPhone-on, ha nincs telepítve: útmutató)
+      zar(); if (iosKell || !supported) { panel(btn, d); return; }
+      egyKoppintas(btn, d).then(function (nd) { panel(btn, nd, true); }).catch(function () { load().then(function (nd) { panel(btn, nd); }); });
+    };
   }
 
   /* Tesztüzem: a tulajdonos mindig látja; mindenki más csak élesítés után (config/push.mindenki) */
