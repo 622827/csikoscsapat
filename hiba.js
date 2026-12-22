@@ -34,6 +34,9 @@
     ".ckh-row{display:flex;gap:10px;margin-top:14px}.ckh-row button{flex:1;font:inherit;font-weight:700;padding:12px;border-radius:12px;border:0;cursor:pointer}" +
     ".ckh-go{background:var(--accent,#003366);color:var(--on-accent,#fff)}.ckh-no{background:var(--track,#e5e5e5);color:var(--ink,#003366)}.ckh-row button[disabled]{opacity:.6;cursor:wait}" +
     ".ckh-msg{margin:10px 0 0;font-size:.9rem;font-weight:600;min-height:1.2em}.ckh-msg.err{color:#e0566c}.ckh-msg.ok{color:#1a9a5c}" +
+    /* a gomb ne takarja a főoldal alján az adatvédelmi sort, és a telepítő sáv fölé kerüljön */
+    "body #csk-nz-note{margin-bottom:calc(68px + env(safe-area-inset-bottom))!important}" +
+    "body:has(#csk-pwa) .ckh-fab{bottom:calc(92px + env(safe-area-inset-bottom))}" +
     "@media print{.ckh-fab{display:none!important}}";
   var BUG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2l1.9 1.9M16 2l-1.9 1.9M9 7.1V6a3 3 0 0 1 6 0v1.1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6z"/><path d="M12 20v-9M6.5 9C4.6 8.8 3 7.2 3 5M6 13H2M3 21c0-2.1 1.7-3.9 3.8-4M20.97 5c0 2.1-1.6 3.8-3.5 4M22 13h-4M17.2 17c2.1.1 3.8 1.9 3.8 4"/></svg>';
 

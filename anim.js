@@ -652,7 +652,7 @@ window.__cskLocked = function (title, why, ev) {
 /* Hibabejelentő gomb (jobb alsó sarok, csak belépett csapattagoknak) – lásd hiba.js */
 (function () {
   if (self !== top || document.querySelector('script[src^="hiba.js"]')) return;
-  var s = document.createElement("script"); s.src = "hiba.js?v=1"; s.defer = true; document.head.appendChild(s);
+  var s = document.createElement("script"); s.src = "hiba.js?v=2"; s.defer = true; document.head.appendChild(s);
 })();
 
 /* Telepíthető app (PWA): jegyzékfájl, szolgáltatás (sw.js), és egy egyszeri telepítési ajánlat telefonon a főoldalon */
@@ -712,7 +712,7 @@ window.__cskLocked = function (title, why, ev) {
 /* Telefonos értesítések (csengő gomb a menüsorban, csak belépett csapattagoknak) – lásd ertesites.js */
 (function () {
   if (self !== top || document.querySelector('script[src^="ertesites.js"]')) return;
-  var s = document.createElement("script"); s.src = "ertesites.js?v=5"; s.defer = true; document.head.appendChild(s);
+  var s = document.createElement("script"); s.src = "ertesites.js?v=6"; s.defer = true; document.head.appendChild(s);
 })();
 
 /* Csontváz (skeleton) a „Betöltés…” feliratok helyén: a felirat láthatatlan, helyette csillogó sávok látszanak, amíg az oldal le nem cseréli a szöveget */
