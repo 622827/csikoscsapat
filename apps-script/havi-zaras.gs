@@ -47,15 +47,9 @@ function lapOsszeg_(sh, honap) {
   return { lead: lead, el: el, camp: camp };
 }
 
-// A táblázat: önálló projektben a SPREADSHEET_ID-vel (a Kód.gs-ben már megvan), táblázathoz kötött projektben az aktív táblázat.
-function tabla_() {
-  if (typeof SPREADSHEET_ID !== "undefined" && SPREADSHEET_ID) return SpreadsheetApp.openById(SPREADSHEET_ID);
-  return SpreadsheetApp.getActiveSpreadsheet();
-}
-
 // Napi trigger: ha az előző hónap még nincs a "Havi zárás" lapon, beírja. Meglévő sort sosem módosít.
 function snapshotClosedMonths() {
-  var ss = tabla_(), lap = ss.getSheetByName(ZARAS_LAP);
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID), lap = ss.getSheetByName(ZARAS_LAP);
   if (!lap) { lap = ss.insertSheet(ZARAS_LAP); lap.appendRow(["Hónap", "Név", "100% Leadva", "Elszámolt", "Összesen", "Rögzítve", "Kampány ES"]); lap.setFrozenRows(1); }
   var honap = elozoHonap_(termelesiHonap_(new Date()));
   var van = lap.getLastRow() > 1 && lap.getRange(2, 1, lap.getLastRow() - 1, 1).getValues().some(function (r) { return Number(r[0]) === honap; });
@@ -64,7 +58,7 @@ function snapshotClosedMonths() {
   ss.getSheets().forEach(function (sh) {
     if (KIHAGY.indexOf(sh.getName()) > -1) return;
     var o = lapOsszeg_(sh, honap); if (!o) return;
-    var nev = sh.getName();   // a lap neve (ezt használja a versenyszkript is: pl. "Vas Marcsi")
+    var nev = String(sh.getRange(1, 1).getValue()).trim() || sh.getName();
     sorok.push([honap, nev, o.lead, o.el, o.lead + o.el, Utilities.formatDate(most, ss.getSpreadsheetTimeZone(), "yyyy-MM-dd HH:mm"), o.camp]);
   });
   if (sorok.length) lap.getRange(lap.getLastRow() + 1, 1, sorok.length, 7).setValues(sorok);
@@ -72,7 +66,7 @@ function snapshotClosedMonths() {
 
 // A honlapnak: a lezárt hónapok mentett sorai.
 function readClosed() {
-  var lap = tabla_().getSheetByName(ZARAS_LAP);
+var lap = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ZARAS_LAP);
   if (!lap || lap.getLastRow() < 2) return [];
   return lap.getRange(2, 1, lap.getLastRow() - 1, 7).getValues()
     .filter(function (r) { return r[0] && r[1]; })

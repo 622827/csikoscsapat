@@ -65,6 +65,7 @@ function nqPushAllapot_(d, QM) {
   P.forEach(function (x) { if (x && x.name) nevek[nqPlain_(x.name)] = x; });
   Object.keys(closed).forEach(function (m) { Object.keys(closed[m]).forEach(function (k) { if (!nevek[k]) nevek[k] = { name: closed[m][k].n, proc: {} }; }); });
   Object.keys(nevek).forEach(function (k) {
+    if (/^(sznyt alex|urban gergo)$/.test(k)) return;   // lekerültek az oldalról (lapjuk rejtve; a lezárt hónapjaik a "Havi zárás"-ban maradnak)
     var x = nevek[k], q = 0, live = {};
     QM.forEach(function (m) {
       if (closed[m]) { var c = closed[m][k]; if (c) q += c.v; return; }
