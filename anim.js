@@ -557,24 +557,16 @@ window.__cskLocked = function (title, why, ev) {
   st.textContent =
     "@media (max-width:640px){" +
       ".topnav{padding-right:0!important}.topnav .in{gap:6px!important;min-width:0;padding-left:8px!important;padding-right:8px!important}" +
-      ".topnav .csk-logos{min-width:0;flex:0 1 auto!important;overflow:hidden;margin-right:0!important;gap:3px!important}" +
-      ".topnav .csk-logos a{flex:none;width:32px!important;height:32px!important}" +
-      ".topnav .zm{flex:none!important}" +
-      ".topnav .zm.dv{margin-left:auto}" +
-      ".topnav .zm.dv+.zm.dv{margin-left:0!important}" +
-      ".topnav .zm>button{padding:8px 10px!important;gap:3px!important}" +
+      ".topnav .zm>button{display:inline-flex;align-items:center;justify-content:center;height:40px;min-width:48px;padding:0 10px!important;gap:3px!important}" +
       ".topnav .zm.dv:not(.vk)>button>span:first-child{font-size:0!important;line-height:0}" +
       ".topnav .zm.dv:not(.vk)>button>span:first-child::before{font-size:17px;line-height:1}" +
       ".topnav .zm.dv.vk>button .vk-l{display:none!important}.topnav .zm.dv.vk>button .vk-s{display:inline!important;font-size:0!important;line-height:0}.topnav .zm.dv.vk>button .vk-s::before{content:'\\1F4DD';font-size:17px;line-height:1}" +
       ".topnav .zm.dv:not(.vk)>button>span:first-child::before{content:'\\1F517'}" +
-      ".topnav .csk-u{gap:6px!important;margin-left:6px}" +
-      ".topnav .zm.dv~.csk-u{margin-left:0!important}" +
-      ".topnav .csk-u button.csk-out{font-size:0!important;line-height:0!important;width:36px;height:36px;padding:0!important;display:inline-flex!important;align-items:center;justify-content:center;flex:none}" +
+      ".topnav .csk-u button.csk-out{font-size:0!important;line-height:0!important;width:40px;height:40px;padding:0!important;display:inline-flex!important;align-items:center;justify-content:center;flex:none}" +
       ".topnav .csk-u button.csk-out::before{content:'';flex:none;display:block;width:18px;height:18px;margin-left:2px;background:currentColor;-webkit-mask:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'/%3E%3Cpath d='M16 17l5-5-5-5'/%3E%3Cpath d='M21 12H9'/%3E%3C/svg%3E\") center/contain no-repeat;mask:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'/%3E%3Cpath d='M16 17l5-5-5-5'/%3E%3Cpath d='M21 12H9'/%3E%3C/svg%3E\") center/contain no-repeat}" +
       "p,li,h1,h2,h3,h4,dd,dt,label,small,.st{overflow-wrap:break-word}" +
       "img,video,select,input,textarea{max-width:100%}" +
     "}" +
-    "@media (max-width:340px){.topnav .csk-logos a:nth-child(n+3){display:none!important}}" +
     ".csk-tw{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}";
   document.head.appendChild(st);
 
@@ -608,6 +600,53 @@ window.__cskLocked = function (title, why, ev) {
   window.addEventListener("load", soon);
   window.addEventListener("resize", soon);
   try { new MutationObserver(soon).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
+})();
+
+/* Telefonos fejléc két sorban (≤640px): 1. sor menü + csapatlogók + cím, 2. sor lenyílók, Vault, csengő, belépés/kilépés.
+   A magasabb fejléc miatt a body felső margója ugyanennyivel nő (--csk-hh = a fejléc tényleges magassága). */
+(function () {
+  if (self !== top) return;
+  var mq = window.matchMedia("(max-width:640px)"), st = document.createElement("style");
+  st.textContent =
+    "@media (max-width:640px){" +
+      "html{scroll-padding-top:var(--csk-hh,97px)}" +
+      "html .topnav{padding:env(safe-area-inset-top,0px) 0 0!important}" +
+      "html .topnav .in{flex-wrap:wrap;align-content:flex-start;align-items:center;height:auto!important;min-height:96px;box-sizing:border-box;column-gap:6px!important;row-gap:2px!important;" +
+        "padding:6px max(8px,env(safe-area-inset-right,0px)) 6px max(8px,env(safe-area-inset-left,0px))!important}" +
+      /* sortörés, majd a 2. sor elején kitöltő: a gombok jobbra kerülnek */
+      "html .topnav .in::after{content:'';order:1;flex:0 0 100%;height:0}" +
+      "html .topnav .in::before{content:'';order:2;flex:1 1 0}" +
+      "html .topnav .zm,html .topnav .csk-u{order:2;margin:0!important;position:static}" +
+      "html .topnav .csk-u{gap:8px!important;min-height:40px}" +
+      "html .topnav .csk-logos{flex:none!important;margin:0!important;gap:2px!important}" +
+      "html .topnav .csk-logos a{flex:none;width:40px!important;height:40px!important}" +
+      "html .topnav .brand{display:block!important;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:clamp(.88rem,4.4vw,1.05rem)}" +
+      "html .topnav .csk-u button,html .topnav .csk-u .csk-bell,html .topnav .csk-u .csk-vault{min-height:40px;box-sizing:border-box}" +
+      "html .topnav .csk-u .csk-bell,html .topnav .csk-u .csk-vault{width:40px;height:40px;flex:none}" +
+      /* a lenyíló panel a fejléchez igazodik, így a 2. sorból sem lóg ki */
+      "html .topnav .zm .panel{left:auto!important;right:8px!important;top:calc(100% + 4px)!important;max-height:calc(100vh - var(--csk-hh,97px) - 16px);overflow-y:auto}" +
+      "html .csk-sidebar{top:var(--csk-hh,97px)}html .csk-bd{top:var(--csk-hh,97px)}" +
+      "html body .steps{top:var(--csk-hh,97px)}" +
+      "html body .add-btn{top:calc(var(--csk-hh,97px) + 15px)}" +
+    "}";
+  document.head.appendChild(st);
+  function init() {
+    var nav = document.querySelector(".topnav"); if (!nav) return;
+    var set = false;
+    function fit() {
+      var b = document.body;
+      if (set) { b.style.removeProperty("padding-top"); set = false; }
+      if (!mq.matches || !nav.offsetHeight) return;
+      var h = nav.offsetHeight;
+      document.documentElement.style.setProperty("--csk-hh", h + "px");
+      b.style.setProperty("padding-top", (parseFloat(getComputedStyle(b).paddingTop) || 0) + h - 57 + "px", "important");
+      set = true;
+    }
+    fit();
+    window.addEventListener("resize", fit); window.addEventListener("load", fit);
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(nav);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
 
 /* Hibabejelentő gomb (jobb alsó sarok, csak belépett csapattagoknak) – lásd hiba.js */
