@@ -605,14 +605,13 @@
   });
 
   var PIPE_BASE = "https://docs.google.com/spreadsheets/d/1YKwZYWzi1nBNX3HQCDXUlKeovPqnMce0A4C4hnYFaHY/edit?gid=";
-  var PIPE_GID = { "Csikós Máté": 280798494, "Szilágyi Gyöngyi": 2143669784, "Toth Oszkár": 21594542, "Gulyás Anna": 981392015, "Farkas Nikolett": 1614854832, "Ispán Botond": 1712089749, "Kiss Ádám": 173432979, "Bencze Boró": 1513473205, "Ágfalvi Flóra": 1358194441, "Vas Marcsi": 1717028714, "Sztankó Balázs": 13736081, "Fehér Kitti": 1542169486 };
+  var PIPE_GID = { "Csikós Máté": 280798494, "Szilágyi Gyöngyi": 2143669784, "Toth Oszkár": 21594542, "Gulyás Anna": 981392015, "Farkas Nikolett": 1614854832, "Sznyt Alex": 1057663678, "Ispán Botond": 1712089749, "Kiss Ádám": 173432979, "Bencze Boró": 1513473205, "Ágfalvi Flóra": 1358194441, "Vas Marcsi": 1717028714, "Sztankó Balázs": 13736081, "Fehér Kitti": 1542169486, "Urbán Gergő": 236366794 };
   function ppLink(name) { var g = PIPE_GID[name]; return g ? '<a class="pp-lnk" href="' + PIPE_BASE + g + '#gid=' + g + '" target="_blank" rel="noopener">Pipeline megnyitása ↗</a>' : ''; }
   /* ---- Negyedéves összesítés: a pipeline-lapokon csak az adott termelési hónap látszik,
      a negyedév összegét itt számoljuk: a negyedév hónapjainak "100% Leadva" és "Elszámolt" tételei. ---- */
   var QM = [qYear * 100 + q * 3 + 1, qYear * 100 + q * 3 + 2, qYear * 100 + q * 3 + 3];
   var TEAM_GOAL_MULT = 3;   // a csapatcél a táblázatban havi; a negyedéves cél a háromszorosa
   function isEl(k) { return plain(k).indexOf("elszamolt") > -1; }
-  var LEKERULT = ["sznyt alex", "urban gergo"];   // nem szerepelnek a névsorban; a lezárt hónapjaik a csapatösszegben maradnak
   function quarterize(d) {
     var P = (d.people || []).filter(function (x) { return x && x.name; });
     var closed = {};   // lezárt hónapok mentett állása: closed[hónap][név] = {lead, el}
@@ -641,7 +640,7 @@
       });
       var o = {}; Object.keys(x).forEach(function (k) { o[k] = x[k]; });
       o.proc = proc; o.mt = mt; o.lead = lead; o.total = lead + el; o.outlook = all;
-      if (LEKERULT.indexOf(key) < 0) out.push(o);
+      out.push(o);
       var tm = CSK_MEMBERS.indexOf(key) > -1 ? T.csikos : T.farkas;
       tm.done += lead + el; tm.outlook += all;
     });
