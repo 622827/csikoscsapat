@@ -712,7 +712,7 @@ window.__cskLocked = function (title, why, ev) {
 /* Telefonos értesítések (csengő gomb a menüsorban, csak belépett csapattagoknak) – lásd ertesites.js */
 (function () {
   if (self !== top || document.querySelector('script[src^="ertesites.js"]')) return;
-  var s = document.createElement("script"); s.src = "ertesites.js?v=4"; s.defer = true; document.head.appendChild(s);
+  var s = document.createElement("script"); s.src = "ertesites.js?v=5"; s.defer = true; document.head.appendChild(s);
 })();
 
 /* Csontváz (skeleton) a „Betöltés…” feliratok helyén: a felirat láthatatlan, helyette csillogó sávok látszanak, amíg az oldal le nem cseréli a szöveget */

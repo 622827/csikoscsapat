@@ -56,7 +56,7 @@
       return token();
     }).then(function (tk) {
       if (!tk) throw new Error("Nem sikerült eszköz-azonosítót kérni.");
-      ls("csk_push_tok", tk); try { window.cskNz && cskNz("ertesites_be", ""); } catch (e) {}
+      ls("csk_push_tok", tk); ls("csk_push_off", null); ls("csk_push_on", "1"); ENG = true; try { window.cskNz && cskNz("ertesites_be", ""); } catch (e) {}
       var o = { tokens: {}, prefs: prefs, at: c.Fs.serverTimestamp(), nev: c.name || "" };
       o.tokens[hash(tk)] = { t: tk, ua: navigator.userAgent.slice(0, 160), at: new Date().toISOString() };
       return c.Fs.setDoc(ref(), o, { merge: true });
@@ -64,11 +64,36 @@
   }
   function kikapcs() {
     var c = C(), tk = ls("csk_push_tok") || "";
-    if (!tk) return Promise.resolve();
+    if (!tk) { ls("csk_push_off", "1"); ls("csk_push_on", null); return Promise.resolve(); }
     var u = {}; u["tokens." + hash(tk)] = c.Fs.deleteField();
+    ls("csk_push_off", "1"); ls("csk_push_on", null); ls("csk_push_nudge", String(Date.now() + 365 * 864e5));   // aki kikapcsolta, azt nem unszoljuk
     return c.Fs.updateDoc(ref(), u).catch(function () {}).then(function () { ls("csk_push_tok", null); });
   }
-  function bekapcsolva(d) { var tk = ls("csk_push_tok") || ""; return supported && Notification.permission === "granted" && !!tk && !!(d.tokens && d.tokens[hash(tk)]); }
+  /* Eszközszintű állapot. Az engedély számít (Notification.permission === "granted", vagy – iOS-appban, ahol a permission néha „default”-ot mutat –
+     egy élő push-feliratkozás), nem a localStorage-ban tárolt token: azt az iOS app törölheti, a FCM pedig cserélheti (ilyenkor csendben újramentjük).
+     „Kikapcsolás ezen az eszközön” → csk_push_off. */
+  var ENG = false;
+  function engedve() { return supported && Notification.permission === "granted"; }
+  function bekapcsolva() { return (ENG || engedve()) && ls("csk_push_off") !== "1"; }
+  function felirva() {   // van-e élő push-feliratkozás ezen az eszközön (az engedélykérés nélkül)
+    if (!supported) return Promise.resolve(false);
+    return navigator.serviceWorker.getRegistration("/").then(function (r) { return r && r.pushManager ? r.pushManager.getSubscription() : null; })
+      .then(function (x) { return !!x; }).catch(function () { return false; });
+  }
+  /* Engedély van, de az eszköz tokenje hiányzik / cserélődött / nincs a Firestore-ban: csendben újramentjük (nincs ablak). */
+  function csendesFrissit(d) {
+    var c = C();
+    return token().then(function (tk) {
+      if (!tk) return d;
+      var old = ls("csk_push_tok"), h = hash(tk);
+      ls("csk_push_tok", tk); ls("csk_push_on", "1"); ENG = true;
+      if (tk === old && d.tokens && d.tokens[h]) return d;
+      var tok = {}; tok[h] = { t: tk, ua: navigator.userAgent.slice(0, 160), at: new Date().toISOString() };
+      if (old && old !== tk && d.tokens && d.tokens[hash(old)]) tok[hash(old)] = c.Fs.deleteField();
+      var o = { tokens: tok }; if (!d.prefs) o.prefs = mindBe(d);
+      return c.Fs.setDoc(ref(), o, { merge: true }).then(load);
+    });
+  }
   function olvasatlan(d) { var o = d.olvasva || ""; return (d.inbox || []).filter(function (x) { return x && x.at > o; }).length; }
   function mikor(iso) {
     var t = new Date(iso).getTime(), s = (Date.now() - t) / 1000; if (!(s >= 0)) return "";
@@ -134,7 +159,7 @@
     function rajzol() {
       bx.textContent = "";
       var x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "Bezárás"); x.onclick = close; bx.appendChild(x);
-      if (bekapcsolva(d)) bekapcsoltNezet(); else elsoNezet();
+      if (bekapcsolva()) bekapcsoltNezet(); else elsoNezet();
     }
     /* Első indítás: egyetlen nagy gomb, nincs témalista */
     function elsoNezet() {
@@ -226,14 +251,14 @@
   function jelveny(b, d) {
     var n = olvasatlan(d || {}), s = b.querySelector(".db");
     if (n) { if (!s) { s = el("span", "db"); b.appendChild(s); } s.textContent = n > 9 ? "9+" : String(n); } else if (s) s.remove();
-    b.classList.toggle("off", !n && !bekapcsolva(d || {}));
+    b.classList.toggle("off", !n && !bekapcsolva());
     b.setAttribute("aria-label", n ? "Értesítések, " + n + " új" : "Értesítések");
     try { if (navigator.setAppBadge) { if (n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } } catch (e) {}
   }
 
   /* Finom unszolás: egyszer (utána legfeljebb 14 naponként), ha ezen az eszközön még nincs bekapcsolva */
   function unszol(btn, d) {
-    if (bekapcsolva(d) || document.getElementById("csk-push-nudge") || document.getElementById("csk-push")) return;
+    if (bekapcsolva() || ls("csk_push_on") === "1" || document.getElementById("csk-push-nudge") || document.getElementById("csk-push")) return;
     if (+(ls("csk_push_nudge") || 0) > Date.now()) return;
     if (supported && Notification.permission === "denied") return;
     css();
@@ -269,22 +294,14 @@
       var out = u.querySelector("button:last-of-type"); u.insertBefore(b, out || null);
       var D = {};
       b.onclick = function () { panel(b, D); };
-      load().then(function (d) {
+      Promise.all([load(), felirva()]).then(function (r) {
+        var d = r[0]; if (r[1]) ENG = true;
         D = d; jelveny(b, d);
         if (location.hash === "#ertesitesek") panel(b, d);
-        else setTimeout(function () { unszol(b, d); }, 4000);
+        if (bekapcsolva()) {   // be van kapcsolva: soha nincs automatikus ablak; a tokent csendben frissen tartjuk
+          csendesFrissit(d).then(function (nd) { D = nd; jelveny(b, nd); }).catch(function () {});
+        } else if (location.hash !== "#ertesitesek") setTimeout(function () { unszol(b, D); }, 4000);
       });
-      // ha már be van kapcsolva, a tokent frissen tartjuk (a böngésző időnként cseréli)
-      try {
-        if (supported && Notification.permission === "granted" && ls("csk_push_tok")) setTimeout(function () {
-          token().then(function (tk) {
-            if (!tk || tk === ls("csk_push_tok")) return;
-            var old = ls("csk_push_tok"), o = {}; o["tokens." + hash(tk)] = { t: tk, ua: navigator.userAgent.slice(0, 160), at: new Date().toISOString() };
-            if (old) o["tokens." + hash(old)] = c.Fs.deleteField();
-            ls("csk_push_tok", tk); return c.Fs.updateDoc(ref(), o);
-          }).catch(function () {});
-        }, 4000);
-      } catch (e) {}
     }, function () { mountolva = false; });
   }
   (function wait(n) {
