@@ -487,7 +487,7 @@ function jtHeti_(S, w, now, ctx) {
     var lh = p.ldh[w], esed = (S.esed || {})[lap] || [];
     var kov = null; Object.keys(JT_JEL).forEach(function (id) { if (p.jel[id]) return; var hd = (p.halad || {})[id]; if (!hd) return; var r = hd[0] / hd[1]; if (!kov || r > kov.r) kov = { id: id, h: hd, r: r }; });
     var ujJel = Object.keys(p.jel).filter(function (id) { var a = p.jel[id]; return !a.b && a.at >= jtHetTol_(w) && a.at.slice(0, 10) <= jtHetIg_(jtHetLep_(w, 1)); });
-    var doc = { v: JT_VER, w: w, tol: jtHetTol_(w), ig: jtHetIg_(w), kn: p.kn, csapat: jtCsapat_(lap), at: now.toISOString(),
+    var doc = { v: JT_VER, w: w, tol: jtHetTol_(w), ig: jtHetIg_(w), kn: p.kn, cs: jtCsapat_(lap), at: now.toISOString(),
       es: { het: jtR1_(Math.max(0, h.es)), elozo: elozo ? jtR1_(Math.max(0, elozo.es)) : 0, l: jtR1_(h.l), e: jtR1_(h.e), db: h.db, sav: sav, rekord: h.rekord ? 'ossz' : h.negyedRekord ? 'negyed' : '' },
       rang: rg ? rg.o : null,
       csapat: { ossz: jtR1_(ossz), vallalas: cfg.vallalas, cel: cfg.cel, csikos: jtR1_(cs), farkas: jtR1_(fa), het: jtR1_(hetOssz), tempo: tempo, hatra: hatraHet, resz: ossz > 0 ? jtR1_(100 * ((NQ.p[lap] || {}).q || 0) / ossz) : 0, q: jtHetNegyed_(w) },
@@ -511,16 +511,16 @@ function jtHeti_(S, w, now, ctx) {
 /* ---------- 8) Negyedéves Wrapped ---------- */
 function jtWrapped_(S, q, QM, now, ctx) {
   var mind = Object.keys(S.p), n = 0, irt = 0, NQ = S.qZaro || ctx.NQ;
-  var ossz = 0; Object.keys(NQ.p).forEach(function (lap) { ossz += NQ.p[lap].q; });
+  var ossz = 0, cs = 0, fa = 0; Object.keys(NQ.p).forEach(function (lap) { var v = NQ.p[lap].q; ossz += v; if (jtCsapat_(lap) === 'csikos') cs += v; else fa += v; });
   mind.forEach(function (lap) {
     var p = S.p[lap]; if (!p.em) return;
     var qa = p.qa[q] || { kud: 0, uz: 0, uzk: '', jel: [], hetek: 0, best: 0 }, hetek = Object.keys(p.het).filter(function (w) { return jtHetNegyed_(w) === q; }).sort();
     var best = null; hetek.forEach(function (w) { var h = p.het[w]; if (h.es > 0 && (!best || h.es > best.es)) best = { w: w, es: jtR1_(h.es) }; });
     var rg = jtRang_(NQ, lap, 0), mh = (NQ.p[lap] || {}).mh || {};
-    var doc = { v: JT_VER, q: q, kn: p.kn, csapat: jtCsapat_(lap), at: now.toISOString(),
+    var doc = { v: JT_VER, q: q, kn: p.kn, cs: jtCsapat_(lap), at: now.toISOString(),
       ossz: (NQ.p[lap] || {}).q || 0, honapok: QM.map(function (m) { return { m: +m, es: jtR1_(mh[m] || 0) }; }), legjobbHet: best, hetekLeadassal: qa.hetek, hetekOssz: hetek.length,
       sorozatBest: qa.best, jelvenyek: qa.jel, kudos: qa.kud, uzlet: qa.uz ? { es: qa.uz, kat: qa.uzk } : null,
-      rang: rg ? rg.o : null, csapat: { ossz: jtR1_(ossz), vallalas: ctx.cfg.vallalas, cel: ctx.cfg.cel, resz: ossz > 0 ? jtR1_(100 * ((NQ.p[lap] || {}).q || 0) / ossz) : 0 } };
+      rang: rg ? rg.o : null, csapat: { ossz: jtR1_(ossz), csikos: jtR1_(cs), farkas: jtR1_(fa), vallalas: ctx.cfg.vallalas, cel: ctx.cfg.cel, resz: ossz > 0 ? jtR1_(100 * ((NQ.p[lap] || {}).q || 0) / ossz) : 0 } };
     jtIr_('jatek/' + p.em + '/negyedev/' + q, doc); irt++; p.wrappedUtolso = q;
     n += jtPush_(S, ctx.cfg, lap, 'wrapped', '🎁 Itt a negyedéves Wrappeded!', doc.ossz + ' ES, ' + qa.jel.length + ' új jelvény – nézd meg a negyedévedet!', 'heti.html?q=' + q, true, now);
   });
