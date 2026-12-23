@@ -150,6 +150,7 @@
 <dialog id="dHist"><div class="dlg" id="bHist"></div></dialog>
 <dialog id="dCfg" style="width:min(900px, calc(100vw - 20px))"><div class="dlg cfg" id="bCfg"></div></dialog>
 
+<script src="struktura.js?v=1"></script>
 <script type="module">
   await new Promise(r => { (function w() { if (window.CSK && window.CSK.ready) r(); else setTimeout(w, 80); })(); });
   const C = await window.CSK.ready;
@@ -168,7 +169,7 @@
     throw new Error("nincs belépve");
   }
 
-  const { db, Fs } = C, ME = C.user, ADMIN = !!C.isAdmin;
+  const { db, Fs } = C, ME = C.user, ADMIN = !!C.isAdmin, K = window.CSKS;
   const RULES_MSG = "<h2>A pilot még nincs bekapcsolva</h2><p>Az adatbázis-szabályokat (Firestore) még nem élesítették, ezért az oldal nem éri el a másolatot. Ez nem hiba a te gépeden.</p>" +
     (ADMIN ? "<p><b>Teendő (Máté):</b> Firebase-konzol → Firestore → Szabályok: előbb mentsd el az élő szabályokat, utána illeszd be a <code>firestore-szabalyok-pipeline-pilot.txt</code> blokkját, és kattints a <b>Közzététel</b> gombra.</p>" : "<p>Szólj Máténak, hogy élesítse a szabályt.</p>");
   const denied = e => e && (e.code === "permission-denied" || /permission|insufficient/i.test(e.message || ""));
@@ -216,6 +217,7 @@
     let ids = [];
     try {
       if (ADMIN) {
+        await K.syncPilot(db, Fs).catch(() => {});   // a láthatóság igazítása a struktúrafához (pl. friss betöltés után)
         const s = await Fs.getDocs(Fs.collection(db, "pipeline_pilot"));
         s.docs.forEach(d => { TABS[d.id] = Object.assign({ id: d.id }, d.data()); ids.push(d.id); });
       } else {
@@ -497,9 +499,10 @@
   // ---- admin: beállítások, friss betöltés ----
   async function openCfg() {
     const b = $("bCfg"); b.innerHTML = "<h2>Beállítások (admin)</h2><p class='sub'>Betöltés…</p>"; $("dCfg").showModal();
-    let cfg = {}, imp = {};
+    let cfg = {}, imp = {}; const users = {};
     try {
-      const [a, i] = await Promise.all([Fs.getDoc(Fs.doc(db, "pp_cfg", "main")), Fs.getDoc(Fs.doc(db, "pp_cfg", "import"))]);
+      const [a, i, u] = await Promise.all([Fs.getDoc(Fs.doc(db, "pp_cfg", "main")), Fs.getDoc(Fs.doc(db, "pp_cfg", "import")), Fs.getDocs(Fs.collection(db, "users"))]);
+      u.docs.forEach(d => { users[d.id] = d.data(); });
       cfg = a.exists() ? a.data() : {}; imp = i.exists() ? i.data() : {};
     } catch (e) { b.querySelector(".sub").innerHTML = denied(e) ? RULES_MSG : esc(e.message || e); return; }
     const sz = cfg.szemelyek || {}, vez = Object.assign({}, cfg.vezetok || {});
@@ -509,7 +512,7 @@
       "<div class='box'><b>Másolat</b><p class='sub' id='c_imp'></p><details><summary>Ellenőrzés részletei</summary><pre id='c_log' style='white-space:pre-wrap;font-size:.8rem'></pre></details>" +
       "<div class='bar' style='margin-top:8px'><button type='button' class='warn' id='c_go'>Friss másolat betöltése</button></div></div>" +
       "<div class='box'><b>Kinek a lapja (e-mail)</b><p class='sub'>A munkatárs csak a saját lapját látja és szerkeszti. Üres e-mail = senki nem látja (csak az admin).</p><table><thead><tr><th>Lap</th><th>Csapat</th><th>E-mail</th></tr></thead><tbody id='c_sz'></tbody></table></div>" +
-      "<div class='box'><b>Vezetők</b><p class='sub'>A vezető a bejelölt lapokat is látja és szerkeszti.</p><div id='c_vz'></div><div class='bar'><input id='c_nv' type='email' class='grow' placeholder='Új vezető e-mail-címe'><button type='button' id='c_add'>Hozzáadás</button></div></div>" +
+      "<div class='box'><b>Vezetők</b><p class='sub'>A vezető az alatta lévők lapjait is látja és szerkeszti. Ezt az Admin → Felhasználók „Felettese” mezője (struktúrafa) adja. A kézi lista csak annál számít, akinek a fában nincs beosztottja.</p><div id='c_tree'></div><div id='c_vz'></div><div class='bar'><input id='c_nv' type='email' class='grow' placeholder='Új vezető e-mail-címe'><button type='button' id='c_add'>Hozzáadás</button></div></div>" +
       "<p class='sub' id='c_err' role='alert'></p><div class='dact'><button type='button' data-x>Bezárás</button><button type='button' class='pri' id='c_save'>Mentés</button></div>";
     $("c_imp").textContent = "Utolsó betöltés: " + fmtTs(imp.kesz) + " (" + (imp.keszKi || "–") + ") · állapot: " + (AL[imp.allapot] || imp.allapot || "–") + (imp.kert ? " · utolsó kérés: " + fmtTs(imp.kert) : "") + (imp.hiba ? " · hiba: " + imp.hiba : "");
     $("c_log").textContent = imp.log || "–";
@@ -517,7 +520,8 @@
     tids.forEach(t => { const tr = document.createElement("tr"); tr.innerHTML = "<td></td><td></td><td><input type='email' autocomplete='off'></td>"; tr.children[0].textContent = sz[t].nev + (sz[t].a1 && sz[t].a1 !== sz[t].nev ? " (A1: " + sz[t].a1 + ")" : ""); tr.children[1].textContent = sz[t].csapat === "csikos" ? "Csikós" : "Farkas"; const i = tr.querySelector("input"); i.value = sz[t].email || ""; i.dataset.t = t; if (!i.value) i.style.borderColor = "var(--hot)"; tb.appendChild(tr); });
     function drawV() {
       const box = $("c_vz"); box.textContent = "";
-      Object.keys(vez).forEach(e => {
+      const tm = K.childMap(users);
+      Object.keys(vez).filter(e => !tm[e.toLowerCase()]).forEach(e => {
         const d = document.createElement("div"); d.className = "ldr"; d.innerHTML = "<div class='bar' style='justify-content:space-between'><b></b><button type='button'>Törlés</button></div><div class='tabs'></div>";
         d.querySelector("b").textContent = e; d.querySelector("button").onclick = () => { delete vez[e]; drawV(); };
         tids.forEach(t => { const l = document.createElement("label"); l.innerHTML = "<input type='checkbox'> <span></span>"; l.querySelector("span").textContent = sz[t].nev; const c = l.querySelector("input"); c.checked = (vez[e] || []).indexOf(t) > -1; c.onchange = () => { vez[e] = tids.filter(x => x === t ? c.checked : (vez[e] || []).indexOf(x) > -1); }; d.querySelector(".tabs").appendChild(l); });
@@ -525,6 +529,14 @@
       });
     }
     drawV();
+    // akinek a fában (Admin → Felhasználók → Struktúra) van beosztottja, annak a láthatóságát a fa adja
+    const ch = K.childMap(users), own = K.accOf({ szemelyek: sz, vezetok: {} }, users);
+    Object.keys(ch).forEach(e => {
+      const d = document.createElement("div"); d.className = "ldr"; d.innerHTML = "<b></b><p class='sub' style='margin:4px 0 0'></p>";
+      d.querySelector("b").textContent = users[e].name || e;
+      d.querySelector("p").textContent = "A fa alapján: " + (((own[e] || {}).tabs || []).map(t => (sz[t] || {}).nev).join(", ") || "nincs lap");
+      $("c_tree").appendChild(d);
+    });
     $("c_add").onclick = () => { const e = $("c_nv").value.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { $("c_err").textContent = "Érvényes e-mail-címet adj meg."; return; } vez[e] = vez[e] || []; $("c_nv").value = ""; drawV(); };
     b.querySelector("[data-x]").onclick = () => $("dCfg").close();
     $("c_go").onclick = async () => {
@@ -538,7 +550,7 @@
       for (const i of tb.querySelectorAll("input")) { const e = i.value.trim().toLowerCase(), t = i.dataset.t; if (e && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { er.textContent = "Hibás e-mail: " + e; i.focus(); return; } if (e !== (nsz[t].email || "")) { nsz[t].email = e; nsz[t].kezi = true; } }
       const ncfg = { szemelyek: nsz, vezetok: vez, at: Fs.serverTimestamp(), ki: ME };
       try {
-        const acc = accOf(ncfg), old = await Fs.getDocs(Fs.collection(db, "pp_acc")), bt = Fs.writeBatch(db);
+        const acc = K.accOf(ncfg, users), old = await Fs.getDocs(Fs.collection(db, "pp_acc")), bt = Fs.writeBatch(db);
         bt.set(Fs.doc(db, "pp_cfg", "main"), ncfg);
         old.docs.forEach(d => { if (!acc[d.id]) bt.delete(d.ref); });
         Object.keys(acc).forEach(e => bt.set(Fs.doc(db, "pp_acc", e), Object.assign(acc[e], { at: Fs.serverTimestamp() })));
@@ -548,13 +560,6 @@
       } catch (e) { er.textContent = "Nem sikerült menteni: " + (e.message || e); }
     };
   }
-  function accOf(cfg) {   // ugyanaz, mint a pipeline-pilot.gs ppAcc_
-    const acc = {}, sz = cfg.szemelyek || {};
-    Object.keys(sz).forEach(t => { const e = String(sz[t].email || "").toLowerCase().trim(); if (!e) return; const a = acc[e] = acc[e] || { tabs: [], sajat: [], vezeto: false, nev: sz[t].nev || "" }; if (a.tabs.indexOf(t) < 0) a.tabs.push(t); a.sajat.push(t); });
-    Object.keys(cfg.vezetok || {}).forEach(e0 => { const e = e0.toLowerCase().trim(), L = cfg.vezetok[e0] || []; if (!e || !L.length) return; const a = acc[e] = acc[e] || { tabs: [], sajat: [], vezeto: false, nev: "" }; a.vezeto = true; L.forEach(t => { if (sz[t] && a.tabs.indexOf(t) < 0) a.tabs.push(t); }); });
-    return acc;
-  }
-
   // ---- események ----
   const findRow = id => { for (const t in ROWS) if (ROWS[t][id]) return ROWS[t][id]; return null; };
   $("list").addEventListener("click", e => {

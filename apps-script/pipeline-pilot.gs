@@ -175,7 +175,8 @@ function ppEmail_(users, nevek) {
   return cands.length === 1 ? cands[0] : "";
 }
 
-// Hozzáférés: pp_acc/<email> = { tabs, sajat, vezeto, nev } a pp_cfg/main alapján (a régi, már nem érvényes dokumentumok törlődnek)
+// Hozzáférés: pp_acc/<email> = { tabs, sajat, vezeto, nev } a pp_cfg/main és a struktúrafa (users.felettes) alapján; ugyanaz, mint a struktura.js accOf.
+// Akinek a fában van beosztottja, a saját lapja mellett az egész alatta lévő ágét látja; akinek nincs, annál a kézi vezető-lista (cfg.vezetok) érvényes.
 function ppAcc_(cfg) {
   var acc = {}, sz = cfg.szemelyek || {};
   Object.keys(sz).forEach(function (t) {
@@ -183,8 +184,23 @@ function ppAcc_(cfg) {
     var a = acc[e] = acc[e] || { tabs: [], sajat: [], vezeto: false, nev: sz[t].nev || "" };
     if (a.tabs.indexOf(t) < 0) a.tabs.push(t); a.sajat.push(t);
   });
+  var users = {}, ch = {}, own = {};
+  ppList_("users", ["name", "felettes"]).forEach(function (u) { users[u.id] = u.d; });
+  Object.keys(users).forEach(function (e) { var m = String(users[e].felettes || "").toLowerCase().trim(); if (m && m !== e && users[m]) (ch[m] = ch[m] || []).push(e); });
+  Object.keys(acc).forEach(function (e) { own[e] = acc[e].sajat.slice(); });
+  Object.keys(ch).forEach(function (e) {
+    var seen = {}, q = ch[e].slice(), add = []; seen[e] = 1;
+    while (q.length) {
+      var x = q.shift(); if (seen[x]) continue; seen[x] = 1;
+      (own[x] || []).forEach(function (t) { if (add.indexOf(t) < 0) add.push(t); });
+      Array.prototype.push.apply(q, ch[x] || []);
+    }
+    if (!add.length && !acc[e]) return;
+    var a = acc[e] = acc[e] || { tabs: [], sajat: [], vezeto: false, nev: users[e].name || "" };
+    add.forEach(function (t) { if (a.tabs.indexOf(t) < 0) { a.tabs.push(t); a.vezeto = true; } });
+  });
   Object.keys(cfg.vezetok || {}).forEach(function (e0) {
-    var e = e0.toLowerCase().trim(), L = cfg.vezetok[e0] || []; if (!e || !L.length) return;
+    var e = e0.toLowerCase().trim(), L = cfg.vezetok[e0] || []; if (!e || !L.length || ch[e]) return;
     var a = acc[e] = acc[e] || { tabs: [], sajat: [], vezeto: false, nev: "" };
     a.vezeto = true; L.forEach(function (t) { if (sz[t] && a.tabs.indexOf(t) < 0) a.tabs.push(t); });
   });
