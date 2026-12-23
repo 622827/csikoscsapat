@@ -59,11 +59,14 @@ FIXNOW = ("(function(){var T=Date.UTC(2026,11,21,8,0,0),R=Date,S0=R.now();functi
           "return new (Function.prototype.bind.apply(R,[null].concat(a)))()}D.now=function(){return T+(R.now()-S0)};D.UTC=R.UTC;D.parse=R.parse;D.prototype=R.prototype;window.Date=D})();")
 
 
-async def uj_oldal(browser, w, h, mode="eles", ls=None, extra=None, scheme="dark"):
-    ctx = await browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=2, color_scheme=scheme, is_mobile=True, has_touch=True,
-                                    user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1")
+UA_IOS = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1"
+UA_AND = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36"
+
+
+async def uj_oldal(browser, w, h, mode="eles", ls=None, extra=None, scheme="dark", ua=UA_IOS):
+    ctx = await browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=2, color_scheme=scheme, is_mobile=True, has_touch=True, user_agent=ua)
     init = seed(mode, extra) + "try{localStorage.setItem('csk_tags','[\"admin\",\"bl\"]');" + \
-        "".join("localStorage.setItem(%s,%s);" % (json.dumps(k), json.dumps(v)) for k, v in (ls or {"csk_jt_latott": "2026-12-01T00:00:00Z"}).items()) + "}catch(e){}"
+        "".join("localStorage.setItem(%s,%s);" % (json.dumps(k), json.dumps(v)) for k, v in dict({"csk_jt_latott": "2030-01-01T00:00:00Z"} if ls is None else ls, csk_push_nudge="4102444800000").items()) + "}catch(e){}"
     await ctx.add_init_script(init)
     await ctx.add_init_script(FIXNOW)
     if mode == "tag":   # nem admin csapattag (élesítés után)
@@ -74,8 +77,8 @@ async def uj_oldal(browser, w, h, mode="eles", ls=None, extra=None, scheme="dark
         u = r.request.url
         if "gstatic.com/firebasejs" in u:
             await r.fulfill(body=MOCK, content_type="text/javascript")
-        elif u.startswith("http://t/"):
-            f = os.path.join(ROOT, u[9:].split("?")[0].split("#")[0])
+        elif u.startswith("http://t/") or u.startswith("https://t/"):
+            f = os.path.join(ROOT, u.split("://t/", 1)[1].split("?")[0].split("#")[0])
             if os.path.isfile(f):
                 await r.fulfill(path=f)
             else:
@@ -296,24 +299,34 @@ async def egyeb(browser):
             href = await pg.get_attribute(".csk-jt", "href")
             check(href.startswith("heti.html"), f"fejléc: új heti összefoglalónál a chip a heti oldalra visz ({w})")
         await ctx.close()
-    ctx, pg, errs, _ = await uj_oldal(browser, 390, 844, "eles", ls={"csk_jt_latott": "2030-01-01T00:00:00Z", "csk_push_on": "1"}, extra={"push/" + A: {"tokens": {"x": {"t": "x"}}, "prefs": {}, "inbox": [{"t": "Megjött a heti összefoglalód 🎉", "b": "124 ES, 🔥 8 hetes sorozat – nézd meg, hogy ment!", "l": "heti.html?w=2026-W51", "k": "heti", "at": "2026-12-21T06:20:00.000Z"}, {"t": "🏅 Új jelvény: Százas", "b": "Megszerezted! Nézd meg a jelvényfaladon. 🎉", "l": "jatek.html#jelvenyek", "k": "jelveny", "at": "2026-12-18T15:00:00.000Z"}]}})
-    await pg.goto("http://t/index.html", wait_until="load")
-    try:
-        await pg.wait_for_selector(".csk-bell", timeout=15000)
-        await pg.evaluate("localStorage.setItem('csk_push_on','1')")
-        await pg.click(".csk-bell")
-        await pg.wait_for_selector("#csk-push", timeout=5000)
-        await pg.evaluate("var d=document.querySelector('#csk-push details.set'); if(d) d.open=true")
-        await pg.wait_for_timeout(500)
-        txt = await pg.inner_text("#csk-push")
-        check("Heti összefoglaló" in txt and "Jelvények" in txt, "értesítések: a Játék témák látszanak a beállításokban")
-        await kep(pg, "ertesites-lista-390")
-        await pg.evaluate("var h=[...document.querySelectorAll('#csk-push h3')].find(x=>x.textContent==='Játék'); if(h) h.scrollIntoView()")
-        await pg.wait_for_timeout(300)
-        await kep(pg, "ertesites-jatek-temak-390")
-    except Exception as e:
-        check(False, "értesítések panel: " + str(e)[:120])
-    await ctx.close()
+    inbox = [{"t": "Megjött a heti összefoglalód 🎉", "b": "114 ES, 🔥 8 hetes sorozat – nézd meg, hogy ment!", "l": "heti.html?w=2026-W51", "k": "heti", "at": "2026-12-21T06:20:00.000Z"},
+             {"t": "🏅 Új jelvény: Százas", "b": "Megszerezted! Nézd meg a jelvényfaladon. 🎉", "l": "jatek.html#jelvenyek", "k": "jelveny", "at": "2026-12-18T15:00:00.000Z"},
+             {"t": "🔥 3 gratulációt kaptál!", "b": "Lili, Petra és még 1 gratulált a leadásodhoz. Csak így tovább! 💪", "l": "jatek.html#gratulaciok", "k": "kudos", "at": "2026-12-17T16:00:00.000Z"}]
+    for mode, varhato in (("eles", True), ("ki", False)):
+        ctx, pg, errs, _ = await uj_oldal(browser, 390, 844, mode, ua=UA_AND, extra={"push/" + A: {"tokens": {"x": {"t": "x"}}, "prefs": {}, "inbox": inbox, "olvasva": "2026-12-01"}})
+        await ctx.grant_permissions(["notifications"], origin="https://t")
+        await pg.add_init_script("try{Object.defineProperty(Notification,'permission',{get:function(){return 'granted'}})}catch(e){}")
+        await pg.goto("https://t/index.html", wait_until="load")
+        try:
+            await pg.wait_for_selector(".csk-bell", timeout=15000)
+            await pg.wait_for_timeout(1500)
+            await pg.click(".csk-bell")
+            await pg.wait_for_selector("#csk-push", timeout=5000)
+            await pg.wait_for_timeout(1600)
+            if mode == "eles":
+                await kep(pg, "ertesites-lista-390")
+            await pg.evaluate("var d=document.querySelector('#csk-push details.set'); if(d) d.open=true")
+            await pg.wait_for_timeout(300)
+            txt = await pg.text_content("#csk-push")
+            van = "Heti összefoglaló" in txt and "Gratulációk" in txt and "Negyedéves Wrapped" in txt
+            check(van == varhato, "értesítések: a Játék témák " + ("látszanak (bekapcsolva)" if varhato else "nem látszanak (kikapcsolva)"))
+            if mode == "eles":
+                await pg.evaluate("var h=[...document.querySelectorAll('#csk-push h3')].find(x=>x.textContent==='Játék'); if(h) h.scrollIntoView({block:'start'})")
+                await pg.wait_for_timeout(300)
+                await kep(pg, "ertesites-jatek-temak-390")
+        except Exception as e:
+            check(False, "értesítések panel (" + mode + "): " + str(e)[:160])
+        await ctx.close()
     # kikapcsolt kapcsolóval a nem admin nem lát semmit (chip, Játék témák)
     ctx, pg, errs, _ = await uj_oldal(browser, 390, 844, "ki")
     await pg.add_init_script("(function(){var t=setInterval(function(){var c=window.CSK;if(c&&c.ready){clearInterval(t);c.ready.then(function(){c.isAdmin=false;});}},1)})();")

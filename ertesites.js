@@ -2,7 +2,8 @@
    Bekapcsolás: koppintás → engedélykérés → eszköz-azonosító (token) → Firestore push/<email> (tokens, prefs). A küldést az Iroda kassza háttér végzi
    (pushKuld_, figyelő: pushFigyelo – lásd apps-script/ertesitesek.gs). A háttér a push/<email>.inbox mezőbe is beírja az utolsó 30 értesítést: ez a csengő listája.
    ÉLESÍTÉS: Firestore config/push { mindenki: true } – addig a csengő csak a tulajdonosnak (CSK.ADMIN) látszik, és a háttér is csak neki küld.
-   window.cskPush(tipus, adat): esemény jelzése a háttérnek (teszt, vizsga, verseny). */
+   window.cskPush(tipus, adat): esemény jelzése a háttérnek (teszt, vizsga, verseny).
+   Játékosítás (NINCS ÉLESÍTVE): a „Játék” témacsoport csak akkor látszik, ha a cskJatek (jatek.js) szerint látható (config/jatek.aktiv vagy admin előnézet). */
 (function () {
   if (window.__cskPush) return; window.__cskPush = 1;
   var AKTIV = true;   // vészkapcsoló: false = a csengő senkinek nem jelenik meg
@@ -19,7 +20,14 @@
     ["Egyéb", [["feladat", "✅", "Feladatok", "Ma lejáró vagy lejárt feladataid (reggel)"], ["vizsga", "🎓", "Vizsgaeredmény", "Ha megjelent az eredményed"],
       ["verseny", "🏁", "Verseny", "Ha megelőznek az aktuális versenyben"]]]
   ];
-  var IKON = { teszt: "🔔" }; CSOP.forEach(function (g) { g[1].forEach(function (x) { IKON[x[0]] = x[1]; }); });
+  // Játékosítás témái – csak akkor látszanak, ha a játékosítás be van kapcsolva (config/jatek.aktiv), vagy az admin előnézetében (jatek.js)
+  var JATEK = ["Játék", [["heti", "🎉", "Heti összefoglaló", "Hétfő reggel a heted röviden"], ["jelveny", "🏅", "Jelvények", "Ha új jelvényt szereztél"], ["rekord", "🚀", "Egyéni rekord", "Ha megdöntötted a saját csúcsodat"],
+    ["kihivas", "⚔️", "Heti kihívás", "Csütörtökön, ha a csapatod hátrányban van"], ["kudos", "🔥", "Gratulációk", "Naponta egyszer, ha gratuláltak neked"], ["wrapped", "🎁", "Negyedéves Wrapped", "A negyedév zárása után"]]];
+  var jatekOn = false;
+  function jatekCsop() { return CSOP.concat(jatekOn ? [JATEK] : []); }
+  function jatekFigyel() { var J = window.cskJatek; if (J && J.ready) J.ready.then(function (o) { jatekOn = !!(o && o.lathato); }); else if (!window.__cskJtV) { window.__cskJtV = 1; var n = 0, t = setInterval(function () { if (window.cskJatek || ++n > 60) { clearInterval(t); if (window.cskJatek) jatekFigyel(); } }, 250); } }
+  jatekFigyel();
+  var IKON = { teszt: "🔔" }; CSOP.concat([JATEK]).forEach(function (g) { g[1].forEach(function (x) { IKON[x[0]] = x[1]; }); });
   var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   var standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
   var supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && location.protocol === "https:";
@@ -143,7 +151,7 @@
     h.appendChild(ol); box.appendChild(h);
   }
 
-  function mindBe(d) { var p = {}; CSOP.forEach(function (g) { g[1].forEach(function (x) { p[x[0]] = true; }); }); return Object.assign(p, (d && d.prefs) || {}); }
+  function mindBe(d) { var p = {}; jatekCsop().forEach(function (g) { g[1].forEach(function (x) { p[x[0]] = true; }); }); return Object.assign(p, (d && d.prefs) || {}); }
   // Egy koppintás: engedély + feliratkozás + minden téma bekapcsolva (a korábban kikapcsolt témák kikapcsolva maradnak)
   function egyKoppintas(btn, d) { return bekapcs(mindBe(d)).then(function () { return load(); }).then(function (nd) { jelveny(btn, nd); return nd; }); }
 
@@ -198,7 +206,7 @@
       lista();
       var det = el("details", "set"); det.appendChild(el("summary", "", "⚙️ Beállítások")); bx.appendChild(det);
       var prefs = d.prefs || {}, m2 = el("div", "msg"); m2.setAttribute("role", "status");
-      CSOP.forEach(function (g) {
+      jatekCsop().forEach(function (g) {
         det.appendChild(el("h3", "", g[0]));
         g[1].forEach(function (t) {
           var l = el("label"), sw = el("span", "sw"), c = el("input"); c.type = "checkbox"; c.checked = prefs[t[0]] !== false; c.dataset.k = t[0]; c.setAttribute("role", "switch");

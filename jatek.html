@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Sorozat és jelvények – Csikós BL csapat</title>
+<script src="toltes.js?v=17"></script>
+<link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-32.png?v=2" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-dark-32.png?v=2" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" sizes="48x48" href="ikon/favicon-48.png?v=2">
+<link rel="apple-touch-icon" href="ikon/apple-touch-icon.png?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mappafulek.css?v=1">
+<style>
+  /* Sorozat, jelvények, rekordok, heti kihívás, gratulációk – a játékosítás oldala. Adat: cskJatek (jatek.js). NINCS ÉLESÍTVE: config/jatek { aktiv }. */
+  :root { --bg:#ffffff; --ink:#003366; --muted:#336699; --accent:#003366; --on-accent:#fff; --track:#e5e5e5; --card:#eef2f7; --line:#c3cadb; --pink:#ff99cc; --pink2:#ff5fae; --gold:#D6B04C; --gold1:#F2DC94; --gold3:#A47A1E; --mint:#0b8a5f; --sky:#2b7fd0; --navy:#001f3d;
+    --disp:"Bricolage Grotesque","Instrument Sans",system-ui,sans-serif; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#001f3d; --ink:#ffffff; --muted:#99bbdd; --accent:#ff99cc; --on-accent:#001f3d; --track:#00305a; --card:#003366; --line:#2b5686; --mint:#7ef0c6; --sky:#8fc8ff; } }
+  :root[data-theme="dark"] { --bg:#001f3d; --ink:#ffffff; --muted:#99bbdd; --accent:#ff99cc; --on-accent:#001f3d; --track:#00305a; --card:#003366; --line:#2b5686; --mint:#7ef0c6; --sky:#8fc8ff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 76px 16px 48px; background: var(--bg); color: var(--ink); font-family: "Instrument Sans", system-ui, sans-serif; }
+  .topnav { position: fixed; top: 0; left: 0; right: 0; z-index: 40; background: var(--bg); border-bottom: 1px solid var(--track); }
+  .topnav .in { max-width: 1100px; margin: 0 auto; padding: 0 16px; height: 56px; display: flex; align-items: center; gap: 20px; }
+  .topnav .brand { font-weight: 700; color: var(--ink); text-decoration: none; white-space: nowrap; font-size: 1.05rem; margin: 0; }
+  .topnav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; flex: 1; }
+  .topnav ul::-webkit-scrollbar { display: none; }
+  .topnav li a { display: block; padding: 8px 14px; border-radius: 999px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: .95rem; white-space: nowrap; }
+  @media (max-width: 640px) { .topnav .brand { display: none; } .topnav .in { gap: 0; padding: 0 8px; } body { padding: 68px 10px 32px; } }
+  main { max-width: 860px; margin: 0 auto; }
+  h1 { margin: 8px 0 4px; font-size: clamp(1.7rem, 3.6vw, 2.3rem); letter-spacing: -.02em; }
+  .sub { margin: 0 0 16px; color: var(--muted); font-weight: 600; }
+  .elo { display: inline-block; margin: 0 0 14px; font-size: .78rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 5px 12px; border-radius: 99px; border: 1px dashed var(--gold); color: var(--gold3); background: rgba(214,176,76,.12); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .elo { color: var(--gold1); } }
+  .mf-lap { padding: 18px; }
+  h2 { font-size: 1.15rem; margin: 26px 0 10px; display: flex; align-items: baseline; gap: 8px; }
+  h2 small { color: var(--muted); font-weight: 600; font-size: .85rem; }
+  .hero { position: relative; overflow: hidden; border-radius: 22px; padding: 20px; color: #FFFCF4; background: radial-gradient(300px 220px at 100% 0, rgba(255,95,174,.55), transparent 70%), radial-gradient(300px 240px at 0 100%, rgba(255,138,61,.45), transparent 70%), #06284d; border: 1.5px solid rgba(242,220,148,.4); }
+  .hero .k { font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #ff99cc; }
+  .hero .sr { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+  .hero .sr svg { width: 74px; height: 92px; flex: none; animation: flick 1.4s ease-in-out infinite alternate; }
+  @keyframes flick { to { transform: scale(1.05, 1.08) rotate(2deg); } }
+  .hero .n { font: 800 96px/.85 var(--disp); letter-spacing: -.05em; }
+  .hero .u { font-weight: 700; font-size: 1.05rem; line-height: 1.25; }
+  .hero .u small { display: block; font-weight: 600; opacity: .75; font-size: .85rem; }
+  .dots { display: flex; gap: 6px; margin: 14px 0 6px; }
+  .dots i { flex: 1; height: 10px; border-radius: 99px; background: rgba(255,255,255,.16); }
+  .dots i.on { background: linear-gradient(90deg, #ffb347, #ff5fae); } .dots i.p { background: repeating-linear-gradient(90deg, #F2DC94 0 4px, transparent 4px 7px); } .dots i.most { outline: 2px dashed rgba(255,255,255,.55); outline-offset: 2px; }
+  .hero .leg { display: flex; justify-content: space-between; font-size: .78rem; opacity: .7; }
+  .hero .st { margin-top: 12px; font-size: .95rem; line-height: 1.4; }
+  .hero .st b { color: #7ef0c6; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+  .tile { background: var(--card); border-radius: 16px; padding: 12px; min-width: 0; }
+  .tile small { display: block; color: var(--muted); font-size: .78rem; font-weight: 600; }
+  .tile b { display: block; font: 800 1.55rem/1.1 var(--disp); white-space: nowrap; margin-top: 2px; }
+  .tile span { font-size: .78rem; color: var(--muted); }
+  .links { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .links a { display: flex; align-items: center; gap: 10px; padding: 13px 14px; border-radius: 16px; background: var(--card); color: inherit; text-decoration: none; font-weight: 700; min-width: 0; }
+  .links a img { width: 34px; height: 34px; border-radius: 10px; flex: none; }
+  .links a span { min-width: 0; } .links a small { display: block; font-weight: 600; color: var(--muted); font-size: .8rem; }
+  .links a:hover { filter: brightness(1.05); }
+  .rek { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .rek div { border-radius: 18px; padding: 14px; background: linear-gradient(135deg, #F2DC94, #D6B04C 55%, #A47A1E); color: #001f3d; min-width: 0; }
+  .rek small { font-weight: 700; font-size: .78rem; opacity: .75; display: block; }
+  .rek b { display: block; font: 800 1.7rem/1.05 var(--disp); margin: 4px 0 2px; white-space: nowrap; }
+  .rek span { font-size: .8rem; font-weight: 600; }
+  .rek div.ures { background: var(--card); color: var(--muted); }
+  .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 14px 8px; }
+  .jel { all: unset; cursor: pointer; text-align: center; font-size: .82rem; font-weight: 700; line-height: 1.2; border-radius: 14px; padding: 6px 2px; }
+  .jel:focus-visible { outline: 2px solid var(--accent); }
+  .jel .hx { width: 72px; height: 82px; margin: 0 auto 6px; position: relative; }
+  .jel .hx svg { width: 100%; height: 100%; }
+  .jel.meg .hx::after { content: ""; position: absolute; inset: 0; clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.7) 50%, transparent 65%); background-size: 250% 100%; animation: sh 3.4s 1s infinite; }
+  @keyframes sh { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+  .jel small { display: block; color: var(--muted); font-weight: 600; font-size: .74rem; margin-top: 2px; }
+  .jel .pb { height: 5px; border-radius: 9px; background: var(--track); margin: 5px 8px 0; overflow: hidden; }
+  .jel .pb i { display: block; height: 100%; background: var(--gold); width: var(--w); border-radius: 9px; }
+  .jel:not(.meg) { color: var(--muted); }
+  #jdlg { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgba(0,12,26,.7); }
+  #jdlg[hidden] { display: none; }
+  #jdlg .bx { position: relative; width: 100%; max-width: 360px; background: #06284d; color: #FFFCF4; border: 1.5px solid rgba(242,220,148,.45); border-radius: 24px; padding: 22px 20px; text-align: center; animation: in .4s cubic-bezier(.2,1.3,.4,1) both; }
+  @keyframes in { from { opacity: 0; transform: translateY(30px) scale(.94); } }
+  #jdlg .hx { width: 120px; height: 136px; margin: 0 auto 10px; } #jdlg .hx svg { width: 100%; height: 100%; }
+  #jdlg h3 { font: 800 1.6rem/1.1 var(--disp); margin: 0 0 6px; } #jdlg p { margin: 0 0 12px; color: #cfe0f1; line-height: 1.45; }
+  #jdlg .pb { height: 10px; border-radius: 9px; background: rgba(255,255,255,.14); overflow: hidden; margin: 8px 0 6px; } #jdlg .pb i { display: block; height: 100%; width: var(--w); background: #D6B04C; }
+  #jdlg .x { position: absolute; top: 6px; right: 10px; background: none; border: 0; color: #99bbdd; font-size: 1.6rem; cursor: pointer; padding: 4px 8px; }
+  #jdlg .ok { color: #7ef0c6; font-weight: 700; }
+  .kc { border-radius: 22px; padding: 18px; color: #FFFCF4; background: radial-gradient(300px 220px at 100% 0, rgba(255,95,174,.5), transparent 70%), radial-gradient(300px 240px at 0 100%, rgba(43,108,176,.6), transparent 70%), #06284d; }
+  .kc .k { font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #ff99cc; }
+  .kc h3 { font: 800 1.7rem/1.05 var(--disp); margin: 4px 0 6px; }
+  .kc p { margin: 0; color: #cfe0f1; line-height: 1.45; font-size: .95rem; }
+  .vsb { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+  .vsb .t { display: flex; justify-content: space-between; font-weight: 700; font-size: .9rem; margin-bottom: 4px; }
+  .vsb .b { height: 38px; border-radius: 12px; background: rgba(255,255,255,.1); overflow: hidden; }
+  .vsb .b i { display: flex; align-items: center; height: 100%; width: var(--w); min-width: max-content; padding: 0 12px; border-radius: 12px; font-style: normal; font-weight: 800; color: #001f3d; white-space: nowrap; transition: width 1.2s cubic-bezier(.2,.8,.2,1); }
+  .vsb .cs i { background: #ff99cc; } .vsb .fa i { background: #8fc8ff; }
+  .kc .ved { margin-top: 14px; font: 800 1.2rem/1.2 var(--disp); }
+  .kc .live { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; font-weight: 800; color: #7ef0c6; margin-left: 8px; letter-spacing: .04em; }
+  .kc .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #7ef0c6; box-shadow: 0 0 0 0 rgba(126,240,198,.7); animation: ping 1.6s infinite; }
+  @keyframes ping { to { box-shadow: 0 0 0 10px rgba(126,240,198,0); } }
+  .card { background: var(--card); border-radius: 18px; padding: 14px 16px; }
+  .card + .card { margin-top: 10px; }
+  .card ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); line-height: 1.5; font-size: .92rem; }
+  .fi { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 16px; background: var(--card); }
+  .fi + .fi { margin-top: 8px; }
+  .av { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: .85rem; color: #001f3d; flex: none; }
+  .fi .tx { flex: 1; min-width: 0; line-height: 1.3; } .fi .tx b { font-weight: 700; } .fi .tx small { display: block; color: var(--muted); font-size: .8rem; }
+  .fi .kd { font: inherit; font-weight: 700; font-size: .88rem; border: 1px solid var(--line); background: transparent; color: inherit; border-radius: 99px; padding: 8px 12px; cursor: pointer; white-space: nowrap; flex: none; }
+  .fi .kd.sent { background: #ff99cc; color: #001f3d; border-color: #ff99cc; cursor: default; }
+  .fi .kd:disabled { opacity: 1; }
+  .fi .kn { font-size: .78rem; color: var(--muted); white-space: nowrap; }
+  .fi.en { outline: 2px solid rgba(255,153,204,.5); }
+  .gs { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+  .gs b { font: 800 2rem/1 var(--disp); color: #ff5fae; white-space: nowrap; }
+  .lock { text-align: center; padding: 40px 18px; }
+  .lock img { width: 110px; height: 110px; border-radius: 28px; }
+  .lock h2 { justify-content: center; font-size: 1.5rem; }
+  .lock p { color: var(--muted); max-width: 420px; margin: 0 auto; line-height: 1.5; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); background: #FFFCF4; color: #001f3d; font-weight: 700; padding: 12px 18px; border-radius: 99px; opacity: 0; transition: .3s; z-index: 1001; pointer-events: none; box-shadow: 0 10px 30px rgba(0,0,0,.25); white-space: nowrap; }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+  [hidden] { display: none !important; }
+  @media (max-width: 520px) { .tiles .tile b { font-size: 1.25rem; } .rek { grid-template-columns: 1fr; } .rek b { font-size: 1.5rem; } .links { grid-template-columns: 1fr; } .hero .n { font-size: 80px; } .mf-lap { padding: 14px 12px; } }
+  @media (max-width: 350px) { .tiles { grid-template-columns: 1fr 1fr; } .tiles .tile:last-child { grid-column: span 2; } .fi .kd { padding: 7px 9px; font-size: .8rem; } .wall { grid-template-columns: repeat(3, 1fr); } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+<nav class="topnav" aria-label="Főmenü"><div class="in"><a class="brand" href="index.html">Csikós BL csapat</a><ul><li><a href="index.html">Kezdőlap</a></li><li><a href="negyedev.html">Negyedéves cél</a></li><li><a href="verseny.html">Versenyek és utazások</a></li><li><a href="elemzo.html">Elemző füzet</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Teljesítmény 🔒</a></li><li><a href="vizsga.html">Vizsga gyakorló</a></li><li><a href="kampanynaptar.html">Kampánynaptár</a></li><li><a href="ppt.html">Tanácsadó PPT</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Vezetőjelölti 🔒</a></li></ul></div></nav>
+<main>
+  <h1>Sorozat és jelvények</h1>
+  <p class="sub">Csak a 100% Leadva és az Elszámolt egységek számítanak.</p>
+  <div id="elo" class="elo" hidden></div>
+  <div id="lock" class="lock" hidden><img src="ikon/jatek-cimer.jpg" alt=""><h2>Hamarosan 🔥</h2><p>A heti sorozat, a jelvények, a heti kihívás és a heti összefoglaló még készülnek. Szólunk, amint élesek!</p></div>
+  <div id="app" hidden>
+    <div class="mf" role="tablist">
+      <button type="button" data-f="en" class="on" role="tab">Én</button><button type="button" data-f="kihivas" role="tab">Heti kihívás</button><button type="button" data-f="gratulaciok" role="tab">Gratulációk</button>
+    </div>
+    <section class="mf-lap" id="en"><div class="st">Betöltés…</div></section>
+    <section class="mf-lap" id="kihivas" hidden></section>
+    <section class="mf-lap" id="gratulaciok" hidden></section>
+  </div>
+</main>
+<div id="jdlg" hidden role="dialog" aria-modal="true"><div class="bx"><button class="x" type="button" aria-label="Bezárás">×</button><div class="hx"></div><h3></h3><p></p><div class="halad"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="jatek.js?v=1"></script>
+<script>
+(function () {
+  var J = window.cskJatek, $ = function (id) { return document.getElementById(id); }, fmt = J.fmt, esc = J.esc;
+  var PAL = ["#8fc8ff", "#F2DC94", "#7ef0c6", "#ffb3d6", "#c7b6ff", "#ffcf9e"];
+  function szin(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return PAL[Math.abs(h) % PAL.length]; }
+  var FLAME = '<svg viewBox="0 0 120 150" aria-hidden="true"><defs><linearGradient id="fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5fae"/><stop offset=".55" stop-color="#ff8a3d"/><stop offset="1" stop-color="#ffd36b"/></linearGradient></defs><path d="M60 6c6 26 34 40 34 78a34 34 0 0 1-68 0c0-18 10-28 16-38 2 12 8 18 14 20-6-22 0-42 4-60z" fill="url(#fl)"/><path d="M60 78c3 12 16 18 16 34a16 16 0 0 1-32 0c0-10 6-14 9-20 1 6 4 8 7 9-2-8-2-16 0-23z" fill="#FFFCF4" opacity=".9"/></svg>';
+  var CSAPAT = { csikos: "Csikós csapat", farkas: "Farkas csapat" }, DEMOQ = "";
+  function toast(m) { var t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("on"); }, 2000); }
+  function datum(iso) { var d = new Date(iso); return d.toLocaleDateString("hu-HU", { month: "short", day: "numeric" }); }
+  function mikor(iso) { var s = (Date.now() - new Date(iso).getTime()) / 1000; if (s < 3600) return Math.max(1, Math.floor(s / 60)) + " perce"; if (s < 86400) return Math.floor(s / 3600) + " órája"; if (s < 7 * 86400) return Math.floor(s / 86400) + " napja"; return datum(iso); }
+  function hetNapok(w) { var y = +w.slice(0, 4), n = +w.slice(6), j4 = Date.UTC(y, 0, 4), h1 = j4 - ((new Date(j4).getUTCDay() + 6) % 7) * 864e5, a = new Date(h1 + (n - 1) * 7 * 864e5), b = new Date(a.getTime() + 6 * 864e5), s = function (d) { return d.toISOString().slice(0, 10); }; return J.napok(s(a), s(b)); }
+  var P = null;
+
+  /* ---------- Én ---------- */
+  function en(p) {
+    var s = p.sorozat || { cur: 0, hist: [] }, h = (s.hist || []).slice(-11).map(function (x) { return x.s; });
+    while (h.length < 11) h.unshift("");
+    var dots = h.map(function (v) { return "<i" + (v === "1" ? ' class="on"' : v === "p" ? ' class="p"' : "") + "></i>"; }).join("") + '<i class="' + (s.eheti ? "on " : "") + 'most"></i>';
+    var st = s.eheti ? "<b>✓ Ezen a héten már megvan.</b> A sorozat a hét végén lép tovább." : s.cur > 0 ? "Ezen a héten még nincs leadás – <b>egy kell</b>, és megy tovább a sorozat." : "Indíts sorozatot: <b>egy leadás a héten</b>, és már 1 hetes vagy.";
+    st += "<br>" + (s.jegy ? "🎟️ Van 1 szabadjegyed erre a negyedévre (ha egy hét kimarad, magától felhasználjuk)." : "🎟️ A negyedéves szabadjegyedet már felhasználtad.");
+    var r = p.rekord || {}, rh = r.het || {}, rm = r.honap || {}, ru = r.uzlet || {};
+    var rek = '<div' + (rh.es ? "" : ' class="ures"') + '><small>Legjobb heted</small><b>' + fmt(rh.es || 0) + ' ES</b><span>' + (rh.w ? hetNapok(rh.w) : "még gyűlik") + "</span></div>" +
+      '<div' + (rm.es ? "" : ' class="ures"') + '><small>Legjobb hónapod</small><b>' + fmt(rm.es || 0) + ' ES</b><span>' + (rm.m ? J.honapNev(rm.m) + (rm.elo ? " (most!)" : "") : "–") + "</span></div>" +
+      '<div' + (ru.es ? "" : ' class="ures"') + '><small>Legnagyobb üzleted</small><b>' + fmt(ru.es || 0) + ' ES</b><span>' + esc(J.KAT[ru.kat] || "–") + (ru.at ? " · " + datum(ru.at) : "") + "</span></div>";
+    var wall = J.JEL_SOR.map(function (id) {
+      var a = (p.jelveny || {})[id], hd = (p.halad || {})[id] || [0, 1], j = J.JEL[id];
+      return '<button type="button" class="jel' + (a ? " meg" : "") + '" data-id="' + id + '"><div class="hx">' + J.jelSvg(id, !a) + "</div>" + esc(j.nev) +
+        (a ? "<small>" + (a.b ? "korábban" : datum(a.at)) + "</small>" : '<div class="pb"><i style="--w:' + Math.round(100 * Math.min(1, hd[0] / hd[1])) + '%"></i></div><small>' + fmt(hd[0]) + "/" + fmt(hd[1]) + (j.u ? " " + j.u : "") + "</small>") + "</button>";
+    }).join("");
+    var db = Object.keys(p.jelveny || {}).length;
+    $("en").innerHTML =
+      '<div class="hero"><div class="k">Heti sorozat · ' + esc(CSAPAT[p.csapat] || "") + '</div><div class="sr">' + FLAME + '<div class="n">' + (s.cur || 0) + '</div><div class="u">hetes<br>sorozat<small>a csúcsod: ' + (s.best || 0) + " hét</small></div></div>" +
+      '<div class="dots">' + dots + '</div><div class="leg"><span>' + (h.length + 1) + ' hete</span><span>ez a hét</span></div><div class="st">' + st + "</div></div>" +
+      '<div class="tiles"><div class="tile"><small>Ezen a héten</small><b>' + fmt((p.eheti || {}).es || 0) + ' ES</b><span>' + ((p.eheti || {}).db || 0) + ' leadás</span></div>' +
+      '<div class="tile"><small>Gratulációk</small><b>' + ((p.kudos || {}).ossz || 0) + ' 🔥</b><span>a héten ' + ((p.kudos || {}).het || 0) + '</span></div>' +
+      '<div class="tile"><small>Negyedév</small><b>' + fmt((p.negyed || {}).es || 0) + ' ES</b><span>' + esc(String((p.negyed || {}).q || "").replace("-", " ")) + "</span></div></div>" +
+      '<div class="links">' + (p.heti ? '<a href="heti.html?w=' + esc(p.heti) + DEMOQ + '"><img src="ikon/jatek-cimer.jpg" alt=""><span>Heti összefoglaló<small>' + hetNapok(p.heti) + " →</small></span></a>" : "") +
+      (p.wrapped ? '<a href="heti.html?q=' + esc(p.wrapped) + DEMOQ + '"><img src="ikon/jatek-cimer.jpg" alt=""><span>Negyedéves Wrapped<small>' + esc(p.wrapped.replace("-", " ")) + " →</small></span></a>" : "") + "</div>" +
+      '<h2 id="rekordok">Egyéni rekordok <small>a saját számaiddal versenyzel</small></h2><div class="rek">' + rek + "</div>" +
+      '<h2 id="jelvenyek">Jelvényfal <small>' + db + " / " + J.JEL_SOR.length + '</small></h2><div class="wall" id="jfal">' + wall + "</div>";
+    $("jfal").querySelectorAll(".jel").forEach(function (b) { b.onclick = function () { reszlet(b.dataset.id); }; });
+  }
+  function reszlet(id) {
+    var a = (P.jelveny || {})[id], hd = (P.halad || {})[id] || [0, 1], j = J.JEL[id], d = $("jdlg");
+    d.querySelector(".hx").innerHTML = J.jelSvg(id, !a); d.querySelector("h3").textContent = j.nev; d.querySelector("p").textContent = j.le;
+    d.querySelector(".halad").innerHTML = a ? '<div class="ok">✓ Megszerezted' + (a.b ? " (még a játék indulása előtt)" : " – " + datum(a.at)) + "</div>"
+      : '<div class="pb"><i style="--w:' + Math.round(100 * Math.min(1, hd[0] / hd[1])) + '%"></i></div><div>' + fmt(hd[0]) + " / " + fmt(hd[1]) + (j.u ? " " + j.u : "") + " · még " + fmt(Math.max(0, hd[1] - hd[0])) + (j.u ? " " + j.u : "") + "</div>";
+    d.hidden = false; d.querySelector(".x").focus();
+  }
+  $("jdlg").addEventListener("click", function (e) { if (e.target === this || e.target.closest(".x")) this.hidden = true; });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") $("jdlg").hidden = true; });
+
+  /* ---------- Heti kihívás ---------- */
+  function kihivas(k) {
+    var el = $("kihivas");
+    if (!k) { el.innerHTML = '<div class="card">Az első heti kihívás hétfőn indul.</div>'; return; }
+    function sav(t, cls, nev, mx) { return '<div class="' + cls + '"><div class="t"><span>' + nev + '</span><span style="opacity:.75">' + t.n + ' fő</span></div><div class="b"><i style="--w:' + Math.max(12, Math.round(100 * t.fo / mx)) + '%">' + fmt(t.fo) + " " + esc(k.egys) + "</i></div></div>"; }
+    var mx = Math.max(k.cs.fo, k.fa.fo, 0.001), ved = k.cs.fo > k.fa.fo ? "csikos" : k.fa.fo > k.cs.fo ? "farkas" : "", en2 = P && P.csapat;
+    var vtx = !ved ? (k.cs.fo === 0 ? "Még senki nem szerzett pontot – a tiéd lehet az első!" : "Fej-fej mellett! 🤝") : ved === en2 ? "Ti vezettek! Tartsátok meg vasárnapig. 🐺" : "A " + CSAPAT[ved] + " vezet – egy leadás, és fordítotok! 💪";
+    var e = k.elozo, el2 = "";
+    if (e) { var m2 = Math.max(e.cs.fo, e.fa.fo, 0.001); el2 = '<h2>Múlt heti eredmény <small>' + esc(e.cim) + "</small></h2>" + '<div class="kc" style="background:#06284d"><div class="vsb" style="margin-top:0">' + sav(e.cs, "cs", "Csikós csapat" + (e.nyertes === "csikos" ? " 🏆" : ""), m2).replace(esc(k.egys), esc(e.egys)) + sav(e.fa, "fa", "Farkas csapat" + (e.nyertes === "farkas" ? " 🏆" : ""), m2).replace(esc(k.egys), esc(e.egys)) + '</div><div class="ved">' + (!e.nyertes ? "Döntetlen lett. 🤝" : e.nyertes === en2 ? "Ti nyertetek! 🐺 Aki leadott, megkapta a Farkasfalka jelvényt." : "A " + CSAPAT[e.nyertes] + " nyert. Visszavágó a héten!") + "</div></div>"; }
+    el.innerHTML = '<div class="kc"><div class="k">Ezen a héten · ' + J.napok(k.tol, k.ig) + '<span class="live">ÉLŐ</span></div><h3>' + esc(k.cim) + "</h3><p>" + esc(k.leiras) + '</p><div class="vsb">' + sav(k.cs, "cs", "Csikós csapat", mx) + sav(k.fa, "fa", "Farkas csapat", mx) + '</div><div class="ved">' + vtx + "</div></div>" + el2 +
+      '<h2>Hogyan működik?</h2><div class="card"><ul><li>Minden hétfőn új kihívás indul, vasárnap éjfélkor zárul.</li><li><b>Fejenként</b> számolunk (az aktív tagokra osztva), így a létszám nem dönt.</li><li>Csak a 100% Leadva / Elszámolt egységek és a valódi leadek számítanak.</li><li>A nyertes csapatból mindenki, aki a héten maga is leadott, megkapja a <b>Farkasfalka</b> jelvényt.</li><li>Az eredményt a hétfői heti összefoglalódban is látod.</li></ul></div>';
+  }
+
+  /* ---------- Gratulációk (leadások) ---------- */
+  function gratulaciok(f) {
+    var el = $("gratulaciok"), L = (f && f.items) || [];
+    var fej = '<div class="gs"><b>' + ((P && P.kudos && P.kudos.het) || 0) + ' 🔥</b><div>gratulációt kaptál ezen a héten.<br><span style="color:var(--muted);font-size:.85rem">Egy koppintás egy leadásra – egyszer adhatod, és ő is látja.</span></div></div>';
+    if (!L.length) { el.innerHTML = fej + '<div class="card">Az elmúlt napokban még nem volt leadás. Légy te az első! 💪</div>'; return; }
+    el.innerHTML = fej + L.map(function (x) {
+      var sajat = P && x.kn === P.kn && x.cs === P.csapat, k = J.kudosKuldve(x.t);
+      return '<div class="fi' + (sajat ? " en" : "") + '"><span class="av" style="background:' + szin(x.kn) + '">' + esc(x.kn.slice(0, 2).toUpperCase()) + '</span><div class="tx"><b>' + (sajat ? "Te" : esc(x.kn)) + "</b> leadott <b>" + fmt(x.es) + " ES</b>-t<small>" + esc(J.KAT[x.kat] || "") + " · " + mikor(x.at) + " · " + esc(CSAPAT[x.cs] || "") + "</small></div>" +
+        (x.k ? '<span class="kn">' + x.k + " 🔥</span>" : "") + (sajat ? "" : '<button type="button" class="kd' + (k ? " sent" : "") + '" data-t="' + esc(x.t) + '" data-kn="' + esc(x.kn) + '"' + (k ? " disabled" : "") + ">" + (k ? "🔥 Elküldve" : "🔥 Gratulálok") + "</button>") + "</div>";
+    }).join("");
+    el.querySelectorAll(".kd").forEach(function (b) {
+      b.onclick = function () {
+        if (b.disabled) return; b.disabled = true;
+        J.kudos(b.dataset.t, "🔥").then(function (r) {
+          if (r === "ok" || r === "mar") { b.classList.add("sent"); b.textContent = "🔥 Elküldve"; toast(r === "ok" ? "Elküldve " + b.dataset.kn + "-nak ✓" : "Már gratuláltál ✓"); }
+          else { b.disabled = false; toast(r === "limit" ? "Mára elég a gratulációból 😊" : "Nem sikerült elküldeni"); }
+        });
+      };
+    });
+  }
+
+  /* ---------- Fülek ---------- */
+  function ful(f, gorget) {
+    var tabs = document.querySelectorAll(".mf button");
+    tabs.forEach(function (b) { var on = b.dataset.f === f; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
+    ["en", "kihivas", "gratulaciok"].forEach(function (k) { $(k).hidden = k !== f; });
+    if (gorget) setTimeout(function () { var t = $(gorget); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); }, 80);
+  }
+  function hash() { var h = location.hash.slice(1); if (h === "kihivas" || h === "gratulaciok") ful(h); else ful("en", h === "jelvenyek" || h === "rekordok" ? h : ""); }
+  document.querySelectorAll(".mf button").forEach(function (b) { b.onclick = function () { history.replaceState(null, "", "#" + b.dataset.f); ful(b.dataset.f); }; });
+  window.addEventListener("hashchange", hash);
+
+  J.ready.then(function (o) {
+    if (!o.lathato) { $("lock").hidden = false; if (!o.user) $("lock").querySelector("p").textContent = "Lépj be a menüsorban a Google-fiókoddal."; return; }
+    if (o.elonezet || o.demo) { $("elo").hidden = false; $("elo").textContent = o.demo ? "Előnézet · kitalált adatok" : "Előnézet · csak te látod – még nincs élesítve"; }
+    if (o.demo) DEMOQ = "&jatek=demo";
+    $("app").hidden = false;
+    J.profil().then(function (p) {
+      P = p;
+      if (!p) { $("en").innerHTML = '<div class="card">Még nincs adatod: a játék a Pipeline-ból számol, az első adatok a következő frissítéskor jönnek (15 percenként).</div>'; }
+      else en(p);
+      hash();
+      J.kihivas().then(kihivas); J.feed().then(gratulaciok);
+    });
+  });
+})();
+</script>
+<script src="anim.js?v=85" defer></script>
+</body>
+</html>

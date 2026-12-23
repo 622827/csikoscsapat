@@ -712,7 +712,13 @@ window.__cskLocked = function (title, why, ev) {
 /* Telefonos értesítések (csengő gomb a menüsorban, csak belépett csapattagoknak) – lásd ertesites.js */
 (function () {
   if (self !== top || document.querySelector('script[src^="ertesites.js"]')) return;
-  var s = document.createElement("script"); s.src = "ertesites.js?v=6"; s.defer = true; document.head.appendChild(s);
+  var s = document.createElement("script"); s.src = "ertesites.js?v=7"; s.defer = true; document.head.appendChild(s);
+})();
+
+/* Játékosítás (sorozat-chip a fejlécben, ünneplő ablak) – lásd jatek.js; NINCS ÉLESÍTVE: a config/jatek.aktiv kapcsoló nélkül csak az admin előnézetében látszik */
+(function () {
+  if (self !== top || document.querySelector('script[src^="jatek.js"]')) return;
+  var s = document.createElement("script"); s.src = "jatek.js?v=1"; s.defer = true; document.head.appendChild(s);
 })();
 
 /* Csontváz (skeleton) a „Betöltés…” feliratok helyén: a felirat láthatatlan, helyette csillogó sávok látszanak, amíg az oldal le nem cseréli a szöveget */
