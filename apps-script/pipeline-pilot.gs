@@ -185,7 +185,7 @@ function ppAcc_(cfg) {
     if (a.tabs.indexOf(t) < 0) a.tabs.push(t); a.sajat.push(t);
   });
   var users = {}, ch = {}, own = {};
-  ppList_("users", ["name", "felettes"]).forEach(function (u) { users[u.id] = u.d; });
+  ppList_("users", ["name", "felettes", "inaktiv"]).forEach(function (u) { users[u.id] = u.d; });
   Object.keys(users).forEach(function (e) { var m = String(users[e].felettes || "").toLowerCase().trim(); if (m && m !== e && users[m]) (ch[m] = ch[m] || []).push(e); });
   Object.keys(acc).forEach(function (e) { own[e] = acc[e].sajat.slice(); });
   Object.keys(ch).forEach(function (e) {
@@ -203,6 +203,18 @@ function ppAcc_(cfg) {
     var e = e0.toLowerCase().trim(), L = cfg.vezetok[e0] || []; if (!e || !L.length || ch[e]) return;
     var a = acc[e] = acc[e] || { tabs: [], sajat: [], vezeto: false, nev: "" };
     a.vezeto = true; L.forEach(function (t) { if (sz[t] && a.tabs.indexOf(t) < 0) a.tabs.push(t); });
+  });
+  Object.keys(users).forEach(function (e) { if (users[e].inaktiv === true && e !== PP_ADMIN) delete acc[e]; });
+  Object.keys(acc).forEach(function (e) {   // lapok gazdája (kie) és a vezető saját ága (fa), mint a struktura.js-ben
+    var a = acc[e]; a.kie = {};
+    a.tabs.forEach(function (t) { var x = sz[t] && String(sz[t].email || "").toLowerCase().trim(); if (x) a.kie[t] = x; });
+    if (!ch[e]) return;
+    a.fa = {}; var q = [e], seen = {};
+    while (q.length) {
+      var u = q.shift(); if (seen[u]) continue; seen[u] = 1;
+      a.fa[u] = { nev: users[u].name || "", felettes: u === e ? "" : String(users[u].felettes || "").toLowerCase().trim() };
+      Array.prototype.push.apply(q, ch[u] || []);
+    }
   });
   var w = [];
   ppList_("pp_acc", ["tabs"]).forEach(function (x) { if (!acc[x.id]) w.push(ppDel_(x.name)); });

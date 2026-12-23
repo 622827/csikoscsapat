@@ -3,7 +3,8 @@
    Eszközök és beállítások: Firestore push/<email> { tokens: {kulcs: {t, ua, at}}, prefs: {téma: false = kikapcsolva}, inbox: [legutóbbi 30], olvasva }.
    ÉLESÍTÉS – egyetlen kapcsoló: Firestore config/push { mindenki: true }. Amíg nincs bekapcsolva (vagy a dokumentum nincs meg),
    CSAK a tulajdonos (HIBA_TO) kap értesítést, és az oldalon is csak neki látszik a csengő.
-   Témák: leadott, rangsor, esemeny, lead_uj, lead_allapot, jutalek, hivas48, utokovetes, feladat, vizsga, verseny.
+   Témák: leadott, rangsor, esemeny, lead_uj, lead_allapot, jutalek, hivas48, utokovetes, feladat, vizsga, verseny, csapat_gond.
+   csapat_gond ("Csapattagjaim problémái"): a gondnál a munkatárs KÖZVETLEN felettese (users/<e-mail>.felettes) is kap értesítést, egy szint.
    Figyelő (pushFigyelo, 5 percenként, 7–22 óra között; éjjel gyűlik, reggel megy):
      - Pipeline: a fő szkript nqRefresh-e írja a személyenkénti állást (Firestore pushallapot/fo) → leadott egység, megelőzés (negyedéves rangsor, mint a negyedev.html).
      - Leadek táblázat (Drive CSV-export) → új lead, állapotváltás, 48 órája nincs felhívva; utókövetés (perf/<FS_ID>/lead_uk) → jutalék jár, reggeli esedékes lista.
@@ -29,14 +30,15 @@ function pushSzabad_(em) { return em === HIBA_TO || pushMindenki_(); }
 
 /* --- Név ↔ e-mail a Felhasználók listából (10 percig tárolva) --- */
 function pushUsers_() {
-  var c = CacheService.getScriptCache(), h = c.get('push_users'); if (h) return JSON.parse(h);
-  var o = { e2n: {}, n2e: {} }, tok = '';
+  var c = CacheService.getScriptCache(), h = c.get('push_users2'); if (h) return JSON.parse(h);
+  var o = { e2n: {}, n2e: {}, f: {}, x: {} }, tok = '';
   do {
     var j = fsReq_(FS_DOC + '/users?pageSize=300' + (tok ? '&pageToken=' + encodeURIComponent(tok) : ''));
-    (j.documents || []).forEach(function (d) { var em = decodeURIComponent(d.name.split('/').pop()).toLowerCase(), nm = d.fields && d.fields.name ? fsDec_(d.fields.name) : ''; o.e2n[em] = nm || em; if (nm) o.n2e[pushNorm_(nm)] = em; });
+    (j.documents || []).forEach(function (d) { var em = decodeURIComponent(d.name.split('/').pop()).toLowerCase(), nm = d.fields && d.fields.name ? fsDec_(d.fields.name) : ''; o.e2n[em] = nm || em; if (nm) o.n2e[pushNorm_(nm)] = em;
+      var fe = d.fields && d.fields.felettes ? String(fsDec_(d.fields.felettes) || '').toLowerCase().trim() : ''; if (fe) o.f[em] = fe; if (d.fields && d.fields.inaktiv && fsDec_(d.fields.inaktiv) === true) o.x[em] = 1; });
     tok = j.nextPageToken || '';
   } while (tok);
-  try { c.put('push_users', JSON.stringify(o), 600); } catch (e) {}
+  try { c.put('push_users2', JSON.stringify(o), 600); } catch (e) {}
   return o;
 }
 // Név → e-mail: pontos egyezés, a specialisták fix címe, különben a leghasonlóbb felhasználó (becenév, elgépelés, sorrend – mint a leadek.gs-ben).
@@ -83,6 +85,24 @@ function pushKeresztnev_(nev, mind) {   // "Gulyás Anna" → "Anna"; ha több a
   var p = String(nev || '').trim().split(/\s+/), k = p[p.length - 1] || String(nev || '');
   if (mind && mind.filter(function (x) { var q = String(x).trim().split(/\s+/); return q[q.length - 1] === k; }).length > 1) return String(nev).trim();
   return k;
+}
+
+/* --- A munkatárs közvetlen felettese (struktúrafa: users.felettes); inaktív vagy a listán nem szereplő felettes = nincs. --- */
+function pushFelettes_(email) {
+  var U = pushUsers_(), em = String(email || '').toLowerCase().trim(), m = (U.f || {})[em] || '';
+  return m && m !== em && U.e2n[m] && !(U.x || {})[m] ? m : '';
+}
+/* Gond egy (vagy több) munkatársnál: mindegyik közvetlen felettese kap egy értesítést a munkatárs nevével. Aki maga is érintett, nem kapja még egyszer. */
+function pushFelettesGond_(tagok, szoveg, link, tag) {
+  var n = 0, erintett = {}, kapta = {};
+  tagok = (tagok || []).map(function (x) { return String(x || '').toLowerCase().trim(); }).filter(Boolean);
+  tagok.forEach(function (e) { erintett[e] = 1; });
+  tagok.forEach(function (e) {
+    var m = pushFelettes_(e); if (!m || erintett[m] || kapta[m]) return; kapta[m] = 1;
+    var nev = pushUsers_().e2n[e] || e;
+    n += pushKuld_([m], 'csapat_gond', '⚠️ Csapattagodnál gond van', nev + ': ' + szoveg, link, tag);
+  });
+  return n;
 }
 
 /* --- Küldés: engedélyezett címzett, téma bekapcsolva → FCM minden eszközre + bejegyzés a csengő listájába (inbox) --- */
@@ -283,8 +303,9 @@ function pushLeadek_(S, ora) {
     var x = L[o.id], spec = pushEmailNevbol_(o.specialista), ado = pushLeadAdo_(o);
     var ugy = pushClip_(o.ugyfel, 40), tip = o.tipus + (o.termek ? ' · ' + o.termek : '');
     var kesz = o.allapot === '100% Leadva' && o.tipus === 'Bankszámla' && pushUkAll_(o, UK[o.id] || {}).kesz;
+    var bukott = o.allapot === '100% Leadva' && o.tipus === 'Bankszámla' && pushUkAll_(o, UK[o.id] || {}).bukott;
     if (!x) {
-      L[o.id] = { a: o.allapot, s: o.specialista, h48: elso ? 1 : 0, k: kesz ? 1 : 0 };
+      L[o.id] = { a: o.allapot, s: o.specialista, h48: elso ? 1 : 0, k: kesz ? 1 : 0, b: bukott ? 1 : 0 };
       if (elso) return;
       if (spec && spec !== ado) n += pushKuld_([spec], 'lead_uj', '📥 Új lead: ' + ugy, pushClip_(o.adoNev, 30) + ' küldte · ' + tip + ' – csörgesd meg minél előbb! 📞', 'leadek.html', 'lead_uj');
       if (HIBA_TO !== spec && HIBA_TO !== ado && HIBA_TO !== String(o.adoEmail).toLowerCase()) n += pushKuld_([HIBA_TO], 'lead_uj', '📥 Új lead: ' + ugy, pushClip_(o.adoNev, 30) + ' → ' + o.specialista + ' · ' + tip, 'leadek.html', 'lead_uj');
@@ -298,11 +319,17 @@ function pushLeadek_(S, ora) {
       x.a = o.allapot;
       var sz = (PUSH_ALLAPOT[o.allapot] || o.allapot).replace('{nap}', o.allapotNap || '').replace('{megj}', pushClip_(o.allapotMegj, 60));
       if (ado && ado !== spec) n += pushKuld_([ado], 'lead_allapot', 'Leadod: ' + ugy, sz + ' · ' + pushKeresztnev_(o.specialista), 'leadek.html', 'lead_allapot');
+      // gond: a specialista és a leadet adó felettese is megtudja
+      if (o.allapot === 'Ügyfél elállt') n += pushFelettesGond_([spec, ado], 'egy leadnél elállt az ügyfél', 'leadek.html', 'gond_elallt_' + o.id);
+      if (o.allapot === 'Segítséget igényel') n += pushFelettesGond_([spec, ado], 'egy lead segítséget igényel', 'leadek.html', 'gond_segit_' + o.id);
     }
+    // gond: a számla feltételei már nem teljesíthetők (elveszett ES). A régi állapotnál (nincs x.b) csak alapállás, nem küld.
+    if (x.b === undefined) x.b = bukott ? 1 : 0;
+    else if (bukott && !x.b) { x.b = 1; n += pushFelettesGond_([spec, ado], 'egy számla feltételei nem teljesültek, elveszett az egység', 'leadek.html#utokovetes', 'gond_es_' + o.id); }
     // 6) 48 órája nincs felhívva (még mindig Hívásra vár)
     if (!x.h48 && o.allapot === 'Hívásra vár') {
       var t0 = null; try { t0 = Utilities.parseDate(String(o.allapotValtas || o.datum).trim(), PUSH_TZ, 'yyyy-MM-dd HH:mm').getTime(); } catch (e) {}
-      if (t0 && most - t0 >= 48 * 3600000) { x.h48 = 1; if (spec) n += pushKuld_([spec], 'hivas48', '⏰ 48 órája vár: ' + ugy, 'Még nincs felhívva (' + pushClip_(o.adoNev, 30) + ' leadje). Csörgesd meg most! 📞', 'leadek.html', 'hivas48'); }
+      if (t0 && most - t0 >= 48 * 3600000) { x.h48 = 1; if (spec) { n += pushKuld_([spec], 'hivas48', '⏰ 48 órája vár: ' + ugy, 'Még nincs felhívva (' + pushClip_(o.adoNev, 30) + ' leadje). Csörgesd meg most! 📞', 'leadek.html', 'hivas48'); n += pushFelettesGond_([spec], '48 órája hívásra vár egy lead', 'leadek.html', 'gond_48_' + o.id); } }
     }
     if (o.allapot !== 'Hívásra vár') x.h48 = 1;
     // 5) jutalék jár: a számla teljesült (az Utókövetés „Teljesítette ✓” állapota)
@@ -320,6 +347,7 @@ function pushLeadek_(S, ora) {
     Object.keys(per).forEach(function (sp) {
       var l = per[sp];
       n += pushKuld_([sp], 'utokovetes', '📞 Utókövetés: ' + l.length + ' ügyfél vár', l.slice(0, 3).join(' · ') + (l.length > 3 ? ' · +' + (l.length - 3) : '') + ' – nézd meg, megjött-e a jóváírás.', 'leadek.html#utokovetes', 'utokovetes');
+      n += pushFelettesGond_([sp], l.length + ' ügyfélnél esedékes az utókövetés', 'leadek.html#utokovetes', 'gond_uk_' + sp);
     });
   }
   return (elso ? 'alapállás, ' : '') + sorok.length + ' lead, üzenet ' + n;

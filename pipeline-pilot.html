@@ -60,6 +60,12 @@
   .st { color:var(--muted); font-size:.88rem; margin:6px 0 10px; min-height:1.2em; }
   .sc0 { background:#d4edbc; color:#11734b; } .sc1 { background:#5a3286; color:#e5cff2; } .sc2 { background:#11734b; color:#d4edbc; } .sc3 { background:#bfe1f6; color:#0a53a8; }
   .sc4 { background:#ffe5a0; color:#473821; } .sc5 { background:#ffcfc9; color:#b10202; } .sc6 { background:var(--track); color:var(--ink); }
+  /* csapatok */
+  #csap { margin-top:10px; padding:4px 14px; } #csap > summary { cursor:pointer; font-weight:800; min-height:44px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; } #csap > summary small { color:var(--muted); font-weight:600; }
+  #csap[open] { padding-bottom:14px; }
+  .cs { overflow-x:auto; } .cs table { font-size:.86rem; } .cs th { position:static; } .cs td, .cs th { white-space:nowrap; } .cs td.n, .cs th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  .cs td.why { white-space:normal; min-width:200px; color:var(--muted); }
+  .cnote { color:var(--muted); font-size:.82rem; line-height:1.45; margin:8px 0; }
   /* táblázat */
   .tw { overflow:auto; border:2px solid var(--line); border-radius:14px; max-height:calc(100dvh - 120px); background:var(--card); -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
   table { border-collapse:separate; border-spacing:0; width:max-content; min-width:100%; font-size:.9rem; }
@@ -139,6 +145,7 @@
       <div class="tile"><div class="k">Sorok</div><div class="v" id="t3">–</div><div class="s" id="t3s"></div></div>
     </div>
     <div class="months" id="mons" aria-label="Kész ES termelési hónaponként"></div>
+    <details class="box" id="csap" hidden><summary>Csapatok teljesítménye <small>a struktúrafa szerint</small></summary><div id="csbody"></div></details>
     <div class="st" id="st">Betöltés…</div>
     <div id="list"></div>
   </div>
@@ -150,7 +157,7 @@
 <dialog id="dHist"><div class="dlg" id="bHist"></div></dialog>
 <dialog id="dCfg" style="width:min(900px, calc(100vw - 20px))"><div class="dlg cfg" id="bCfg"></div></dialog>
 
-<script src="struktura.js?v=1"></script>
+<script src="struktura.js?v=2"></script>
 <script type="module">
   await new Promise(r => { (function w() { if (window.CSK && window.CSK.ready) r(); else setTimeout(w, 80); })(); });
   const C = await window.CSK.ready;
@@ -236,6 +243,7 @@
     }
     if (!ids.length) { msg("info", "<h2>A másolat még üres</h2><p>" + (ADMIN ? "Indíts friss betöltést a Beállításokban." : "Szólj Máténak.") + "</p>"); if (ADMIN) { $("app").hidden = false; $("bcfg").hidden = false; } done(); return; }
     $("app").hidden = false; $("badd").hidden = false; $("bcfg").hidden = !ADMIN;
+    initTeams().catch(() => {});
     const order = ids.sort((a, b) => (TABS[a].rend || 0) - (TABS[b].rend || 0));
     const fp = $("fp"); fp.textContent = "";
     const mine = ADMIN ? order.filter(t => plain(TABS[t].nev) === plain(C.name)) : (ACC.sajat || []);
@@ -305,8 +313,70 @@
     $("mons").innerHTML = ms.map(k => '<span class="' + (k === m ? "cur" : "") + '">' + k + "<b>" + nf.format(t.by[k].lead + t.by[k].el) + " ES</b></span>").join("");
   }
 
+  // ---- csapatok a struktúrafa szerint (a számítás: struktura.js; az éles oldalak számait nem érinti) ----
+  const LIVE_URL = "https://script.google.com/macros/s/AKfycbxQ-h6UZiyIp6StErApri4EaGcIYmYhCKjX5ufz_MnD3MuDqYe1tGlT330PKHjaq5WaoQ/exec";
+  let TEAM = null, LIVE = null;   // TEAM = { users, email(lap) }, LIVE = az élő adat (lezárt hónapok + összevetés)
+  async function initTeams() {
+    let users = {}, mail = {}, szem = null;
+    if (ADMIN) {
+      const [u, c] = await Promise.all([Fs.getDocs(Fs.collection(db, "users")), Fs.getDoc(Fs.doc(db, "pp_cfg", "main"))]);
+      u.docs.forEach(d => { users[d.id] = d.data(); });
+      szem = (c.exists() && c.data().szemelyek) || {};
+      Object.keys(szem).forEach(t => { mail[t] = szem[t].email || ""; });
+    } else {
+      Object.keys((ACC && ACC.fa) || {}).forEach(e => { users[e] = { name: ACC.fa[e].nev, felettes: ACC.fa[e].felettes }; });
+      mail = (ACC && ACC.kie) || {};
+    }
+    if (!Object.keys(K.childMap(users)).length) return;   // nincs beosztott a fában
+    TEAM = { users, mail, szem };
+    $("csap").hidden = false;
+    $("csap").ontoggle = async () => { if (!$("csap").open) return; renderTeams(); if (!LIVE) { LIVE = await fetchLive(); renderTeams(); } };
+  }
+  async function fetchLive() {   // ugyanaz a lekérés, mint a Negyedéves cél oldalé (a portál jelszavával); csak olvasás
+    let tok = ""; try { tok = localStorage.getItem("csk_token") || ""; } catch (e) {}
+    if (!tok) { const m = document.cookie.match(/(?:^|; )csk_token=([^;]*)/); tok = m ? decodeURIComponent(m[1]) : ""; }
+    if (!tok) return { hiba: "nincs" };
+    try {
+      const d = await (await fetch(LIVE_URL + "?t=" + encodeURIComponent(tok) + "&_=" + Date.now())).json();
+      return d && d.people ? d : { hiba: (d && d.error) || "üres" };
+    } catch (e) { return { hiba: String(e.message || e) }; }
+  }
+  const teamPersons = months => K.tabPersons(Object.keys(TABS).map(t => ({ id: t, nev: TABS[t].nev, a1: TABS[t].a1, idx: TABS[t].idx, email: TEAM.mail[t], rows: Object.values(ROWS[t] || {}) })), months, LIVE && LIVE.closed);
+  const tableOf = (head, rows) => "<div class='cs'><table><thead><tr>" + head.map(h => "<th" + (h[1] ? " class='n'" : "") + ">" + esc(h[0]) + "</th>").join("") + "</tr></thead><tbody>" +
+    rows.map(r => "<tr>" + r.map((v, i) => "<td" + (head[i][1] ? " class='n'" : head[i][2] ? " class='why'" : "") + ">" + esc(typeof v === "number" ? nf.format(v) : v) + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>";
+  function renderTeams() {
+    if (!TEAM || !$("csap").open) return;
+    const months = K.quarterOf(CUR), persons = teamPersons(months), L = K.teamTotals(TEAM.users, persons, months), name = e => TEAM.users[e].name || e;
+    const box = $("csbody"), ok = LIVE && !LIVE.hiba;
+    let h = tableOf([["Vezető"], ["Fő", 1], ["Saját " + CUR, 1], ["Csapat " + CUR, 1], ["Saját negyedév", 1], ["Csapat negyedév", 1]],
+      L.map(x => [name(x.email), x.members.length, K.sum(x.own, [CUR]), K.sum(x.team, [CUR]), K.sum(x.own, months), K.sum(x.team, months)]));
+    h += "<p class='cnote'>ES = 100% Leadva + Elszámolt. Csapat = a vezető és az egész alatta lévő ág. Negyedév: " + months[0] + "–" + months[2] + ". " +
+      (ok ? "A nyitott hónapok a másolat soraiból, a lezárt hónapok a befagyasztott „Havi zárás” értékekből jönnek."
+        : !LIVE ? "A lezárt hónapok betöltése folyamatban…" : "A lezárt hónapok befagyasztott értékei nem töltődtek be, ezért a negyedéves szám hiányos lehet." + (LIVE.hiba === "nincs" || LIVE.hiba === "auth" ? " Nyisd meg egyszer a Negyedéves cél oldalt és add meg a jelszót." : "")) + "</p>";
+    if (ADMIN) {
+      const noMail = Object.keys(TABS).filter(t => !TEAM.mail[t] || !TEAM.users[TEAM.mail[t]]).map(t => TABS[t].nev + (TEAM.mail[t] ? " (" + TEAM.mail[t] + " nincs a listán)" : ""));
+      h += "<p class='cnote' id='cs_nomail'><b>Felhasználóhoz nem rendelt lapok:</b> " + esc(noMail.join(", ") || "nincs") + "</p>";
+      h += "<button type='button' id='cs_cmp'" + (ok ? "" : " disabled") + ">Összevetés a mai élő csapatszámokkal</button><div id='cs_out'></div>";
+    }
+    box.innerHTML = h;
+    if ($("cs_cmp")) $("cs_cmp").onclick = renderCompare;
+  }
+  function renderCompare() {
+    const months = K.quarterOf(CUR), P = K.livePersons(LIVE, months, TEAM.szem);
+    const tab = n => Object.keys(TEAM.szem).find(t => plain(TEAM.szem[t].nev) === n);
+    const mail = n => String((tab(n) && TEAM.szem[tab(n)].email) || "").toLowerCase();
+    const C2 = K.compareTeams(TEAM.users, P, months, { csikos: mail("csikos mate") || K.ADMIN, farkas: mail("farkas nikolett") });
+    const nm = { csikos: "Csikós", farkas: "Farkas" };
+    let h = "<h3>Negyedév " + months[0] + "–" + months[2] + ": élő csapatok és a fa szerinti csapatok</h3>" +
+      tableOf([["Csapat"], ["Ma az oldalon", 1], ["Fa szerint", 1], ["Különbség", 1]], C2.map(c => [nm[c.team] + (c.leaderName ? " (" + c.leaderName + ")" : " (vezető nincs a fában)"), c.live, c.tree, Math.round((c.tree - c.live) * 100) / 100]));
+    C2.forEach(c => { h += "<h3>" + nm[c.team] + " csapat eltérései</h3>" + (c.diff.length ? tableOf([["Munkatárs"], ["ES", 1], ["Ok", 0, 1]], c.diff.map(d => [d.name, d.v, d.why])) : "<p class='cnote'>Nincs eltérés.</p>"); });
+    h += "<p class='cnote'>Mindkét oszlop ugyanazokból a személyenkénti élő számokból készül, így csak a csapatbeosztás különbsége látszik. Az éles oldalak számai nem változnak.</p>";
+    $("cs_out").innerHTML = h;
+  }
+
   // ---- megjelenítés ----
   function render() {
+    if ($("csap").open) renderTeams();
     const L = sortRows(filtered());
     renderTotals(L);
     const many = selTabs().length > 1;
@@ -596,10 +666,10 @@
   $("bcfg").onclick = openCfg;
   $("badd").onclick = () => openEdit(null, selTabs()[0]);
   [$("dEdit"), $("dStat"), $("dHist"), $("dCfg")].forEach(d => d.addEventListener("click", e => { if (e.target === d) d.close(); }));
-  window.__pp = { TABS, ROWS, render, curMonth, totals, filtered, selTabs };   // tesztekhez
+  window.__pp = { TABS, ROWS, team: () => TEAM, render, curMonth, totals, filtered, selTabs };   // tesztekhez
 
   load();
 </script>
-<script src="anim.js?v=84"></script>
+<script src="anim.js?v=86"></script>
 </body>
 </html>

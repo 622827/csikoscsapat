@@ -336,7 +336,7 @@ window.__cskLocked = function (title, why, ev) {
       var st=document.createElement("style");st.textContent="html.csk-prelock body > *:not(#csk-lock){visibility:hidden!important}";document.head.appendChild(st);document.documentElement.classList.add("csk-prelock");
     }
   }catch(e){}
-  var s=document.createElement("script");s.type="module";s.src="auth.js?v=16";document.head.appendChild(s);
+  var s=document.createElement("script");s.type="module";s.src="auth.js?v=17";document.head.appendChild(s);
 })();
 
 /* Revamp: anime.js (helyi anime.min.js) – lépcsőzetes beúszás, számlálók, haladássávok + finom vizuális frissítés.
@@ -712,7 +712,7 @@ window.__cskLocked = function (title, why, ev) {
 /* Telefonos értesítések (csengő gomb a menüsorban, csak belépett csapattagoknak) – lásd ertesites.js */
 (function () {
   if (self !== top || document.querySelector('script[src^="ertesites.js"]')) return;
-  var s = document.createElement("script"); s.src = "ertesites.js?v=6"; s.defer = true; document.head.appendChild(s);
+  var s = document.createElement("script"); s.src = "ertesites.js?v=7"; s.defer = true; document.head.appendChild(s);
 })();
 
 /* Csontváz (skeleton) a „Betöltés…” feliratok helyén: a felirat láthatatlan, helyette csillogó sávok látszanak, amíg az oldal le nem cseréli a szöveget */

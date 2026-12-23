@@ -36,7 +36,8 @@ CSK.ready = (async function () {
       if (d && ROLES[d.role]) ents.push({ role: d.role, modul: d.modul, admin: d.admin === true });
       (d && Array.isArray(d.extra) ? d.extra : []).forEach(x => { if (x && ROLES[x.role]) ents.push({ role: x.role, modul: x.modul, admin: x.admin === true }); });
       if (em === ADMIN && !ents.length) ents.push({ role: "bl", modul: 0, admin: true });
-      if (ents.length) {
+      if (d && d.inaktiv === true && em !== ADMIN) { CSK.inactive = em; await Au.signOut(auth); }
+      else if (ents.length) {
         const RANK = ["bl", "gts", "vezetojelolt", "reprezentans", "gyakornok", "asszisztens"], rk = x => { const i = RANK.indexOf(x.role); return i < 0 ? RANK.length : i; };
         ents.sort((a, b) => rk(a) - rk(b));
         const isM = r => r === "vezetojelolt" || r === "reprezentans", ms = [];
@@ -111,6 +112,11 @@ function render() {
         v.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="16" rx="2.5"/><circle cx="12" cy="11" r="4"/><path d="M12 7v1.2M12 13.8V15M8 11h1.2M14.8 11H16"/><path d="M6 19v2M18 19v2"/></svg>';
         li.appendChild(v);
       }
+      if ((CSK.role === "bl" || CSK.role === "gts") && !CSK.isAdmin) {   /* GST-től felfelé: a saját ág kezelése */
+        const t = document.createElement("a"); t.href = "felhasznalok-szerk.html"; t.className = "csk-vault csk-team"; t.title = "Csapatom: munkatársak felvétele és kezelése"; t.setAttribute("aria-label", "Csapatom");
+        t.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14c2.6 0 4.5 1.8 4.5 4.5"/></svg>';
+        li.appendChild(t);
+      }
       li.appendChild(b);
     } else {
       const b = document.createElement("button"); b.type = "button"; b.className = "csk-b"; b.textContent = "Belépés"; b.onclick = () => CSK.signIn().then(() => location.reload()).catch(e => toast("A belépés nem sikerült: " + (e && e.code || e)));
@@ -118,6 +124,7 @@ function render() {
     }
   }
   if (CSK.denied && !document.getElementById("cskf-lock")) regModal();
+  if (CSK.inactive) toast("Ez a fiók (" + CSK.inactive + ") inaktív, ezért nem lehet vele belépni. Szólj a vezetődnek.");
   const old = document.getElementById("csk-lock"); if (old) old.remove();
   const rule = (CSK.access || {})[page];
   if (!allowed(rule, CSK.role)) lock(!CSK.role);

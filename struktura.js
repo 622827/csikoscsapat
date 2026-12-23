@@ -42,7 +42,7 @@
   /* Összehasonlítható "jogosultság-ujjlenyomat": belépés, fő szerep, modulok, admin, asszisztensi jog, oldal-címkék, a Firestore-szabály szerinti admin. */
   function effective(d, email) {
     var ents = entries(d, email), ra = !!d && (d.role === "admin" || d.admin === true) || email === ADMIN;
-    if (!ents.length) return { belep: false, szabalyAdmin: ra };
+    if (!ents.length || (d && d.inaktiv === true && email !== ADMIN)) return { belep: false, szabalyAdmin: ra && !(d && d.inaktiv === true && email !== ADMIN) };
     var ms = [];
     ents.forEach(function (x) { if (isModRole(x.role) && { 1: 1, 2: 1, 3: 1 }[x.modul]) ms.push(+x.modul); });
     var role = ents[0].role, sz = ents.map(function (x) { return x.role; });
@@ -176,6 +176,76 @@
     return { roots: out, orphan: orphan, loop: loop };
   }
 
+  // ---- felettesi lánc ("osok"): a Firestore-szabály ebből dönti el, ki van egy vezető ágában ----
+  /* osok = [felettes, annak felettese, …]. anchor: vezetői nézetben a saját dokumentumunk, a fölötte lévőket nem látjuk, ezért annak a tárolt osok-ja folytatja. */
+  function chain(users, email, anchor) {
+    var out = [], seen = {}, cur = email; seen[email] = 1;
+    for (;;) {
+      if (anchor && cur === anchor) { (users[cur].osok || []).forEach(function (x) { if (!seen[x]) { seen[x] = 1; out.push(x); } }); return out; }
+      var m = mgr(users[cur]); if (!m || !users[m] || seen[m]) return out;
+      seen[m] = 1; out.push(m); cur = m;
+    }
+  }
+  /* A tárolt és a helyes lánc eltérései: [{ e, osok }]; a list sorrendjében (felülről lefelé kell írni). */
+  function osokDiff(users, list, anchor) {
+    var out = [];
+    (list || Object.keys(users)).forEach(function (e) {
+      if (!users[e] || users[e]._virtual || e === anchor) return;
+      var o = chain(users, e, anchor);
+      if (JSON.stringify(o) !== JSON.stringify(users[e].osok || [])) out.push({ e: e, osok: o });
+    });
+    return out;
+  }
+
+  // ---- vezetői jogok (GST-től felfelé): ugyanaz a logika, mint a firestore-szabalyok-felhasznalok.txt-ben ----
+  var RANKS = { ld: 13, rd: 12, bd: 11, bl: 10, gst: 9, vr5: 8, vr4: 7, r5: 6, r4: 5, r3: 4, r2: 3, r1: 2, gyak: 0 };
+  var rankOfPoz = function (k) { return RANKS[k] !== undefined ? RANKS[k] : 1; };   // "" (szint még nincs kiválasztva) = 1
+  function isLeader(d) { return !!d && d.inaktiv !== true && isLeadRole(d.role); }
+  function rankOfDoc(d) {
+    var p = d.poz || "";
+    if (d.role === "bl") return p === "ld" || p === "rd" || p === "bd" ? RANKS[p] : RANKS.bl;
+    if (d.role === "gts") return RANKS.gst;
+    if (isModRole(d.role)) return /^v?r\d$/.test(p) ? rankOfPoz(p) : 1;
+    if (d.role === "gyakornok") return 0;
+    return 99;   // főállású asszisztens, admin, ismeretlen: vezető nem nyúlhat hozzá
+  }
+  function leaderPozok(me) { var r = rankOfDoc(me); return POZ.filter(function (p) { return p.k !== "assz" && rankOfPoz(p.k) < r; }); }
+  /* Mit tehet a "me" vezető a "d" emberrel: null = semmit; { alap: név, felettes; minden: pozíció, címke, modul, inaktiválás is } */
+  function leaderCan(users, meEmail, email) {
+    var me = users[meEmail], d = users[email];
+    if (!isLeader(me) || !d || email === meEmail || email === ADMIN) return null;
+    if (chain(users, email, meEmail).indexOf(meEmail) < 0) return null;
+    if (d.admin === true || d.role === "admin" || rankOfDoc(d) >= rankOfDoc(me)) return null;
+    return { alap: true, minden: !(d.extra && d.extra.length) };
+  }
+  function roleForPoz(k, vj) { return k === "gst" ? "gts" : k === "bl" || k === "bd" || k === "rd" || k === "ld" ? "bl" : k === "gyak" ? "gyakornok" : k === "assz" ? "asszisztens" : vj ? "vezetojelolt" : "reprezentans"; }
+  /* Vezető által mentett módosítás: c = { name, poz, vj, modul, felettes, inaktiv } (csak a változó kulcsok). Admin és Asszisztens jogot nem érint. */
+  function leaderPatch(d, c, email) {
+    var patch = {};
+    if (c.name !== undefined && c.name !== (d.name || "")) patch.name = c.name;
+    if (c.felettes !== undefined && c.felettes !== mgr(d)) patch.felettes = c.felettes;
+    if (c.inaktiv !== undefined && c.inaktiv !== (d.inaktiv === true)) patch.inaktiv = c.inaktiv;
+    var curPoz = pozOf(d, email), k = c.poz !== undefined ? c.poz : curPoz, vj = c.vj !== undefined ? c.vj : d.role === "vezetojelolt";
+    var changed = (c.poz !== undefined && c.poz !== curPoz) || (c.vj !== undefined && c.vj !== (d.role === "vezetojelolt"));
+    if (changed) {
+      var role = roleForPoz(k, vj);
+      if (k !== curPoz) patch.poz = k;
+      if (role !== d.role) { patch.role = role; patch.asszisztens = isLeadRole(role) || (d.asszisztens === true && !isLeadRole(d.role)); if (!isModRole(role)) patch.modul = 0; }
+    }
+    var next = Object.assign({}, d, patch);
+    if (c.modul !== undefined && isModRole(next.role) && +c.modul !== (+d.modul || 0)) { patch.modul = +c.modul; next.modul = +c.modul; }
+    if (Object.keys(patch).length) patch.cimkek = tagsOf(next, email);
+    return patch;
+  }
+  /* Új munkatárs vezetőtől: a teljes dokumentum. */
+  function leaderNew(c) {
+    var k = c.poz || "", role = roleForPoz(k, !!c.vj);
+    var d = { name: c.name || "", role: role, modul: isModRole(role) ? +c.modul || 0 : 0, asszisztens: isLeadRole(role), admin: false, extra: [], felettes: c.felettes, inaktiv: false };
+    if (k) d.poz = k;
+    d.cimkek = tagsOf(d, "");
+    return d;
+  }
+
   // ---- Pipeline pilot hozzáférés ----
   /* cfg = pp_cfg/main. Akinek a fában van beosztottja, a saját lapja(i) mellett a teljes alatta lévő ág lapjait látja (a kézi vezető-lista
      ilyenkor nem számít); akinek a fában nincs beosztottja, annál a kézi lista érvényes. A pipeline-pilot.gs ppAcc_ ugyanezt csinálja. */
@@ -193,9 +263,18 @@
       var e = e0.toLowerCase().trim(), L = cfg.vezetok[e0] || []; if (!e || !L.length || ch[e]) return;
       var a = get(e); a.vezeto = true; L.forEach(function (t) { if (sz[t] && a.tabs.indexOf(t) < 0) a.tabs.push(t); });
     });
+    Object.keys(users || {}).forEach(function (e) { if (users[e].inaktiv === true && e !== ADMIN) delete acc[e]; });
+    // a nem admin vezető a pp_cfg-t és a users listát nem olvashatja: a lapok gazdája (kie) és a saját ága (fa) ide kerül
+    Object.keys(acc).forEach(function (e) {
+      var a = acc[e]; a.kie = {};
+      a.tabs.forEach(function (t) { var x = sz[t] && String(sz[t].email || "").toLowerCase().trim(); if (x) a.kie[t] = x; });
+      if (ch[e]) { a.fa = {}; [e].concat(descendants(users, e, ch)).forEach(function (x) { a.fa[x] = { nev: users[x].name || "", felettes: x === e ? "" : mgr(users[x]) }; }); }
+    });
     return acc;
   }
-  var accKey = function (a) { return JSON.stringify([(a.tabs || []).slice().sort(), (a.sajat || []).slice().sort(), !!a.vezeto, a.nev || ""]); };
+  var sortedKv = function (o, f) { return Object.keys(o || {}).sort().map(function (k) { return [k, f(o[k])]; }); };
+  var accKey = function (a) { return JSON.stringify([(a.tabs || []).slice().sort(), (a.sajat || []).slice().sort(), !!a.vezeto, a.nev || "",
+    sortedKv(a.kie, String), sortedKv(a.fa, function (x) { return [x.nev || "", x.felettes || ""]; })]); };
   /* A pp_acc dokumentumok igazítása a fához (csak az admin tudja írni). Visszaad: hány dokumentum változott. */
   async function syncPilot(db, Fs, users) {
     var c = await Fs.getDoc(Fs.doc(db, "pp_cfg", "main"));
@@ -208,6 +287,89 @@
     return n;
   }
 
-  window.CSKS = { ADMIN: ADMIN, POZ: POZ, BYK: BYK, UNSET: UNSET, TAGS: TAGS, effective: effective, entries: entries, effRole: effRole, pozOf: pozOf, poz: poz, tagsOf: tagsOf, modulOf: modulOf, otherRoles: otherRoles,
-    setPoz: setPoz, setTag: setTag, setModul: setModul, removeRole: removeRole, childMap: childMap, descendants: descendants, canManage: canManage, sorter: sorter, tree: tree, accOf: accOf, syncPilot: syncPilot };
+  // ---- csapatteljesítmény a fa alapján (a pilot használja; az éles oldalak később ugyanerre válthatnak) ----
+  /* Csapat = a vezető maga + az egész alatta lévő ág. Teljesítmény = 100% Leadva + Elszámolt ES termelési hónaponként, mint az oldalon ma.
+     Az inaktív emberek egysége is beleszámít (akinek van egysége, az a negyedévben marad). */
+  var LIVE_CSK = ["csikos mate", "toth oszkar", "szilagyi gyongyi", "gulyas anna"];   // mint a negyedev.html CSK_MEMBERS
+  var plain = function (t) { return String(t == null ? "" : t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); };
+  var num = function (v) { if (typeof v === "number") return v; var s = String(v == null ? "" : v).replace(/[\s\u00a0]/g, "").replace(/(ES|Ft)$/i, "").replace(",", "."); return s && !isNaN(+s) ? +s : 0; };
+  var monthKey = function (v) { var d = String(v == null ? "" : v).replace(/\D/g, ""); return d.length >= 6 ? Number(d.slice(0, 6)) : 0; };
+  var counts = function (s) { var p = plain(s); return (p.indexOf("100") > -1 && p.indexOf("leadva") > -1) || p.indexOf("elszamolt") > -1; };
+  var liveName = function (n) { return /^vas marietta$/.test(plain(n)) ? "vas marcsi" : plain(n); };
+  var round = function (v) { return Math.round(v * 100) / 100; };
+  function quarterOf(ym) { var y = Math.floor(ym / 100), q = Math.floor((ym % 100 - 1) / 3); return [1, 2, 3].map(function (i) { return y * 100 + q * 3 + i; }); }
+  function sum(m, months) { return round(months.reduce(function (n, k) { return n + (m[k] || 0); }, 0)); }
+  /* Egy lap sorai -> { hónap: kész ES } (az archivált sor nem számít) */
+  function rowsByMonth(rows, idx) {
+    var out = {};
+    rows.forEach(function (r) { if (!r || r.arch || !r.c) return; var es = num(r.c[idx.es]), m = monthKey(r.c[idx.ho]); if (es > 0 && m && counts(r.c[idx.fo])) out[m] = round((out[m] || 0) + es); });
+    return out;
+  }
+  function closedMap(closed, months) {   // lezárt ("Havi zárás") hónapok: { hónap: { név: ES } }
+    var out = {};
+    (closed || []).forEach(function (r) { var m = +r.m; if (months.indexOf(m) < 0) return; (out[m] = out[m] || {})[liveName(r.name)] = { name: String(r.name).trim(), v: (+r.lead || 0) + (+r.el || 0) }; });
+    return out;
+  }
+  /* A pilot lapjaiból személyek: tabs = [{ id, nev, a1, email, idx, rows }]; a lezárt hónapokra a befagyasztott érték (ha megadják). */
+  function tabPersons(tabs, months, closed) {
+    var c = closedMap(closed, months);
+    return tabs.map(function (t) {
+      var live = rowsByMonth(t.rows || [], t.idx || {}), m = {}, keys = [liveName(t.nev), liveName(t.a1 || t.nev)];
+      months.forEach(function (k) { if (c[k]) { var x = c[k][keys[0]] || c[k][keys[1]]; if (x) m[k] = x.v; } else if (live[k]) m[k] = live[k]; });
+      return { tab: t.id, name: t.nev, email: String(t.email || "").toLowerCase().trim(), m: m };
+    });
+  }
+  /* Az élő adatból (Apps Script válasz: people[].proc + closed) személyek, ugyanazzal a szabállyal, mint az index.html quarterTeams().
+     szemelyek = pp_cfg/main.szemelyek: ebből jön a név -> e-mail. */
+  function livePersons(d, months, szemelyek) {
+    var c = closedMap(d && d.closed, months), by = {}, mail = {};
+    Object.keys(szemelyek || {}).forEach(function (t) { var s = szemelyek[t]; [s.nev, s.a1].forEach(function (n) { if (n && s.email) mail[liveName(n)] = String(s.email).toLowerCase().trim(); }); });
+    var get = function (k, name) { return by[k] = by[k] || { key: k, name: name, email: mail[k] || "", team: LIVE_CSK.indexOf(k) > -1 ? "csikos" : "farkas", m: {} }; };
+    ((d && d.people) || []).forEach(function (x) {
+      if (!x || !x.name) return; var p = get(liveName(x.name), x.name);
+      months.forEach(function (k) {
+        if (c[k]) return;
+        var r = (x.proc || {})[k]; if (!r) return;
+        Object.keys(r).forEach(function (s) { if (counts(s)) p.m[k] = round((p.m[k] || 0) + (+r[s] || 0)); });
+      });
+    });
+    Object.keys(c).forEach(function (k) { Object.keys(c[k]).forEach(function (key) { get(key, c[k][key].name).m[k] = c[k][key].v; }); });
+    return Object.keys(by).map(function (k) { return by[k]; });
+  }
+  function teamOf(users, email) { return [email].concat(descendants(users, email)); }
+  /* Vezetőnkénti saját és csapat ES. persons = tabPersons/livePersons eredménye. Csak akinek van beosztottja. */
+  function teamTotals(users, persons, months) {
+    var own = {}, ch = childMap(users);
+    persons.forEach(function (p) { if (!p.email) return; var o = own[p.email] = own[p.email] || {}; months.forEach(function (k) { if (p.m[k]) o[k] = round((o[k] || 0) + p.m[k]); }); });
+    return Object.keys(ch).filter(function (e) { return users[e]; }).sort(sorter(users)).map(function (e) {
+      var members = teamOf(users, e), team = {};
+      members.forEach(function (x) { months.forEach(function (k) { if (own[x] && own[x][k]) team[k] = round((team[k] || 0) + own[x][k]); }); });
+      return { email: e, members: members, own: own[e] || {}, team: team };
+    });
+  }
+  /* Élő csapatok (csikos / farkas) kontra a vezetőik fa szerinti csapata, ugyanazokból a személyenkénti számokból.
+     leaders = { csikos: email, farkas: email }. Minden eltérés okkal. */
+  function compareTeams(users, persons, months, leaders) {
+    var who = function (e) { return (users[e] && users[e].name) || e; };
+    var whyOut = function (p, lead) {
+      if (!p.email) return "nincs hozzárendelt e-mail-cím (vagy nincs lapja a másolatban)";
+      if (!users[p.email]) return "az e-mail-címe (" + p.email + ") nincs a Felhasználók listán";
+      var m = mgr(users[p.email]); if (!m) return "nincs felettese megadva";
+      return "a fában nem " + who(lead) + " alatt van (felettese: " + who(m) + ")";
+    };
+    return ["csikos", "farkas"].map(function (t) {
+      var lead = leaders[t] || "", ok = !!lead && !!users[lead], mem = ok ? teamOf(users, lead) : [], live = 0, tree = 0, diff = [];
+      persons.forEach(function (p) {
+        var v = sum(p.m, months), inLive = p.team === t, inTree = !!p.email && mem.indexOf(p.email) > -1;
+        if (inLive) live += v; if (inTree) tree += v;
+        if (!v || inLive === inTree) return;
+        if (inLive) diff.push({ name: p.name, v: -v, why: ok ? whyOut(p, lead) : "a csapatvezető nincs beállítva a fában" });
+        else diff.push({ name: p.name, v: v, why: "ma a " + (p.team === "csikos" ? "Csikós" : "Farkas") + " csapatban számít, a fában " + who(lead) + " ágában van (felettese: " + who(mgr(users[p.email])) + ")" });
+      });
+      return { team: t, leader: lead, leaderName: lead ? who(lead) : "", live: round(live), tree: round(tree), diff: diff.sort(function (a, b) { return Math.abs(b.v) - Math.abs(a.v); }) };
+    });
+  }
+
+  window.CSKS = { quarterOf: quarterOf, sum: sum, rowsByMonth: rowsByMonth, tabPersons: tabPersons, livePersons: livePersons, teamOf: teamOf, teamTotals: teamTotals, compareTeams: compareTeams, ADMIN: ADMIN, POZ: POZ, BYK: BYK, UNSET: UNSET, TAGS: TAGS, effective: effective, entries: entries, effRole: effRole, pozOf: pozOf, poz: poz, tagsOf: tagsOf, modulOf: modulOf, otherRoles: otherRoles,
+    chain: chain, osokDiff: osokDiff, RANKS: RANKS, rankOfPoz: rankOfPoz, rankOfDoc: rankOfDoc, isLeader: isLeader, leaderPozok: leaderPozok, leaderCan: leaderCan, leaderPatch: leaderPatch, leaderNew: leaderNew, roleForPoz: roleForPoz, setPoz: setPoz, setTag: setTag, setModul: setModul, removeRole: removeRole, childMap: childMap, descendants: descendants, canManage: canManage, sorter: sorter, tree: tree, accOf: accOf, syncPilot: syncPilot };
 })();

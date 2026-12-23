@@ -1,0 +1,100 @@
+// ===== FELHASZNÁLÓK: vezetői kezelés (GST-től felfelé) és inaktiválás – felhasznalok-szerk.html =====
+// NINCS ÉLESÍTVE. Élesítés: Firebase-konzol → Firestore → Szabályok; előbb mentsd el az élő szabályokat.
+//   1) Az élő szabályban a  function csk_admin()  és  function csk_member()  függvényt cseréld az A) részre.
+//   2) Az élő szabályban a teljes  match /users/{u} { ... }  blokkot cseréld a B) részre.
+//   Minden más marad (ne a repó "teljes" fájlját illeszd be: abban az Ónodi-azonosító csak helyőrző).
+//
+// Mit enged pluszban a jelenlegihez képest:
+//  - vezető (fő szerepe BL vagy GST, nem inaktív): olvassa azokat, akiknek az "osok" listájában benne van (a saját ága);
+//  - felvehet új embert maga vagy a saját ágában lévő alá, a saját szintje alatti pozícióval; admin / asszisztens jogot nem adhat;
+//  - a saját ágában módosíthat (név, pozíció, Vezetőjelölt, modul, felettes, inaktív), ha az illető alacsonyabb szintű, nem admin,
+//    nem főállású asszisztens és nincs második pozíciója; törölni nem tud;
+//  - az inaktív ember (inaktiv: true) nem számít sem csapattagnak, sem adminnak.
+// A meglévő dokumentumoknál (nincs "inaktiv" mező) a jogosultság nem változik.
+
+// ---------- A) ----------
+    function csk_admin() {
+      return request.auth != null && request.auth.token.email != null && (
+        csk_email() == 'csikos.mate.ovb@gmail.com' ||
+        (exists(/databases/$(database)/documents/users/$(csk_email())) &&
+         get(/databases/$(database)/documents/users/$(csk_email())).data.get('inaktiv', false) != true &&
+         (get(/databases/$(database)/documents/users/$(csk_email())).data.get('role', '') == 'admin' ||
+          get(/databases/$(database)/documents/users/$(csk_email())).data.get('admin', false) == true)));
+    }
+    function csk_member() {
+      return request.auth != null && request.auth.token.email != null &&
+        (csk_admin() || (exists(/databases/$(database)/documents/users/$(csk_email())) &&
+          get(/databases/$(database)/documents/users/$(csk_email())).data.get('inaktiv', false) != true));
+    }
+
+// ---------- B) ----------
+    match /users/{u} {
+      function uf_doc(e) { return get(/databases/$(database)/documents/users/$(e)).data; }
+      function uf_vezeto() {
+        return request.auth != null && request.auth.token.email != null && request.auth.token.email_verified == true
+          && exists(/databases/$(database)/documents/users/$(csk_email()))
+          && uf_doc(csk_email()).get('inaktiv', false) != true
+          && uf_doc(csk_email()).get('role', '') in ['bl', 'gts'];
+      }
+      // szint: LD 13, RD 12, BD 11, BL 10, GST 9, VR5 8, VR4 7, R5 6 … R1 2, R? 1, gyakornok 0; minden más (főállású asszisztens, admin) 99
+      function uf_rank(d) {
+        return d.get('role', '') == 'bl' ? {'ld': 13, 'rd': 12, 'bd': 11}.get(d.get('poz', ''), 10)
+          : (d.get('role', '') == 'gts' ? 9
+          : (d.get('role', '') in ['reprezentans', 'vezetojelolt'] ? {'vr5': 8, 'vr4': 7, 'r5': 6, 'r4': 5, 'r3': 4, 'r2': 3, 'r1': 2}.get(d.get('poz', ''), 1)
+          : (d.get('role', '') == 'gyakornok' ? 0 : 99)));
+      }
+      function uf_pozOk(d) {
+        return (d.role == 'bl' && d.get('poz', '') in ['ld', 'rd', 'bd', 'bl'])
+          || (d.role == 'gts' && d.get('poz', '') == 'gst')
+          || (d.role == 'gyakornok' && d.get('poz', '') == 'gyak')
+          || (d.role in ['reprezentans', 'vezetojelolt'] && d.get('poz', '') in ['', 'r1', 'r2', 'r3', 'r4', 'r5', 'vr4', 'vr5']);
+      }
+      // a felettes a vezető maga vagy az ágában lévő ember, és az "osok" pontosan a felettes lánca
+      function uf_lancOk(d) {
+        return d.felettes is string && d.felettes != u
+          && (d.felettes == csk_email() || csk_email() in uf_doc(d.felettes).get('osok', []))
+          && d.osok == [d.felettes].concat(uf_doc(d.felettes).get('osok', []))
+          && !(u in d.osok) && d.osok.size() <= 20;
+      }
+      function uf_adatOk(d) {
+        return d.get('name', '') is string && d.get('name', '').size() <= 80
+          && d.get('modul', 0) in [0, 1, 2, 3] && d.get('inaktiv', false) is bool
+          && d.get('cimkek', []).hasOnly(['vezetojelolt', 'asszisztens']);
+      }
+      function uf_uj() {
+        return uf_vezeto() && u != 'csikos.mate.ovb@gmail.com' && u != csk_email() && u == u.lower() && u.matches('^[^@ ]+@[^@ ]+[.][a-z]+$')
+          && request.resource.data.keys().hasOnly(['name', 'role', 'modul', 'asszisztens', 'admin', 'extra', 'felettes', 'osok', 'inaktiv', 'poz', 'cimkek'])
+          && request.resource.data.admin == false && request.resource.data.extra.size() == 0 && request.resource.data.inaktiv == false
+          && request.resource.data.asszisztens == (request.resource.data.role in ['bl', 'gts'])
+          && uf_pozOk(request.resource.data) && uf_rank(request.resource.data) < uf_rank(uf_doc(csk_email()))
+          && uf_adatOk(request.resource.data) && uf_lancOk(request.resource.data);
+      }
+      // áthelyezés után a lentebb lévők láncának frissítése: csak az "osok" változhat, és pontos kell legyen
+      function uf_lancFrissites() {
+        return uf_vezeto() && csk_email() in resource.data.osok
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['osok'])
+          && uf_lancOk(request.resource.data);
+      }
+      function uf_modositas() {
+        let k = request.resource.data.diff(resource.data).affectedKeys();
+        let uj = request.resource.data;
+        let regi = resource.data;
+        return uf_vezeto() && csk_email() in regi.osok && u != csk_email() && u != 'csikos.mate.ovb@gmail.com'
+          && regi.get('admin', false) != true && regi.get('role', '') != 'admin' && uf_rank(regi) < uf_rank(uf_doc(csk_email()))
+          && k.hasOnly(['name', 'poz', 'cimkek', 'role', 'modul', 'asszisztens', 'felettes', 'osok', 'inaktiv'])
+          && (regi.get('extra', []).size() == 0 || k.hasOnly(['name', 'felettes', 'osok', 'cimkek']))
+          && (!k.hasAny(['role', 'poz']) || (uf_pozOk(uj) && uf_rank(uj) < uf_rank(uf_doc(csk_email()))))
+          && (k.hasAny(['role'])
+                ? uj.get('asszisztens', false) == (uj.role in ['bl', 'gts'] || (regi.get('asszisztens', false) == true && !(regi.role in ['bl', 'gts'])))
+                : !k.hasAny(['asszisztens']))
+          && (!k.hasAny(['felettes', 'osok']) || uf_lancOk(uj))
+          && uf_adatOk(uj);
+      }
+
+      allow read: if request.auth != null && request.auth.token.email != null && (csk_email() == u || csk_admin()
+        || (uf_vezeto() && csk_email() in resource.data.osok));
+      allow create: if csk_admin() || uf_uj();
+      allow update: if csk_admin() || uf_lancFrissites() || uf_modositas();
+      allow delete: if csk_admin();
+    }
+// ===== a Felhasználók blokk vége =====

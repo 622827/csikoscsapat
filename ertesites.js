@@ -15,7 +15,8 @@
       ["esemeny", "📅", "Események, zárások", "Egy héttel és egy nappal előtte, reggel 9-kor"]]],
     ["Leadek", [["lead_uj", "📥", "Új lead", "Ha leadet kaptál"], ["lead_allapot", "🔄", "Leadod állapota", "Ha változik egy általad adott lead"],
       ["jutalek", "💸", "Jutalék jár", "Ha teljesült egy számla, amit te adtál le"], ["hivas48", "⏰", "48 órás figyelő", "Ha egy új leaded 2 napja nincs felhívva"],
-      ["utokovetes", "📞", "Utókövetés", "Reggel, ha esedékes ellenőrzés vagy hívás"]]],
+      ["utokovetes", "📞", "Utókövetés", "Reggel, ha esedékes ellenőrzés vagy hívás"],
+      ["csapat_gond", "⚠️", "Csapattagjaim problémái", "Ha egy közvetlen beosztottad leadjével gond van"]]],
     ["Egyéb", [["feladat", "✅", "Feladatok", "Ma lejáró vagy lejárt feladataid (reggel)"], ["vizsga", "🎓", "Vizsgaeredmény", "Ha megjelent az eredményed"],
       ["verseny", "🏁", "Verseny", "Ha megelőznek az aktuális versenyben"]]]
   ];
