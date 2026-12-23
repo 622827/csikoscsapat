@@ -1,0 +1,49 @@
+// ===== PIPELINE PILOT (pipeline-pilot.html) – a Pipeline táblázat MÁSOLATA =====
+// Ezt a blokkot az élő szabálykészletbe kell beilleszteni, a  match /databases/{database}/documents { ... }  BELSEJÉBE,
+// a többi match mellé (pl. a "match /users/{u}" elé). A meglévő szabályokon nem változtat; a csk_admin() / csk_email()
+// függvényt használja (az élő szabályban már megvan).
+//
+// Ki mit ér el:
+//  - admin (csk_admin): mindent olvas és ír (minden lap, beállítás, friss betöltés kérése)
+//  - mindenki más: csak azokat a lapokat, amelyek a saját pp_acc/<e-mail> dokumentumának "tabs" listájában vannak
+//    (a saját lapja; a vezetőnél a munkatársaié is). A listát az admin oldal / az Apps Script írja a pp_cfg/main alapján.
+//  - sort törölni senki nem tud (csak archiválni: arch = true); a változástörténet csak bővíthető, a saját nevedben.
+// Az Apps Script (pilotImport) OAuth-tal ír, rá a szabály nem vonatkozik.
+
+    function pp_signed() { return request.auth != null && request.auth.token.email != null && request.auth.token.email_verified == true; }
+    function pp_acc() { return /databases/$(database)/documents/pp_acc/$(csk_email()); }
+    function pp_tab(t) { return csk_admin() || (pp_signed() && exists(pp_acc()) && t in get(pp_acc()).data.tabs); }
+    function pp_row_ok(t, d) {
+      return d.keys().hasOnly(['tab', 'sor', 'rend', 'c', 'arch', 'at', 'ki', 'v', 'uj'])
+        && d.tab == t && d.c is list && d.c.size() <= 40 && d.arch is bool
+        && d.ki == csk_email() && d.at == request.time && d.v is int;
+    }
+
+    match /pp_acc/{e} {
+      allow get: if pp_signed() && csk_email() == e;
+      allow read, write: if csk_admin();
+    }
+    match /pp_cfg/{d} {
+      allow read, write: if csk_admin();
+    }
+    match /pipeline_pilot/{t} {
+      allow get: if pp_tab(t);
+      allow list, write: if csk_admin();
+      match /sorok/{r} {
+        allow read: if pp_tab(t);
+        allow create: if pp_tab(t) && pp_row_ok(t, request.resource.data) && request.resource.data.v == 1;
+        allow update: if pp_tab(t) && pp_row_ok(t, request.resource.data)
+          && request.resource.data.tab == resource.data.tab && request.resource.data.v == resource.data.v + 1;
+        allow delete: if csk_admin();
+      }
+      match /tortenet/{h} {
+        allow read: if pp_tab(t);
+        allow create: if pp_tab(t)
+          && request.resource.data.keys().hasOnly(['at', 'ki', 'nev', 'sor', 'tipus', 'oszl', 'fej', 'regi', 'uj', 'ugyfel', 'vissza'])
+          && request.resource.data.ki == csk_email() && request.resource.data.at == request.time
+          && request.resource.data.sor is string && request.resource.data.tipus is string;
+        allow update: if false;
+        allow delete: if csk_admin();
+      }
+    }
+// ===== a Pipeline pilot blokk vége =====

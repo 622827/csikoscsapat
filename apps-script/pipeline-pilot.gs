@@ -265,7 +265,7 @@ function pilotImport(ki) {
   });
   log.push("Lapok: " + lapok.length + ", kihagyva (nem pipeline-lap): " + (kihagyva.join(", ") || "–") + ", e-mail nélkül: " + (nincs.join(", ") || "–") + ", hozzáférés: " + Object.keys(acc).length + " fő, " + Math.round((Date.now() - t0) / 1000) + " mp");
   var st = ppGet_("pp_cfg/import") || {};
-  ppCommit_([ppSet_("pp_cfg/import", { kert: st.kert || null, kertKi: st.kertKi || "", kesz: new Date(), keszKi: ki || "kézi futtatás", allapot: ok ? "kesz" : "elteres", ok: ok, ell: ell, nincs: nincs, log: log.join("\n") })]);
+  ppCommit_([ppSet_("pp_cfg/import", { kert: st.kert ? new Date(st.kert) : null, kertKi: st.kertKi || "", kesz: new Date(), keszKi: ki || "kézi futtatás", allapot: ok ? "kesz" : "elteres", ok: ok, ell: ell, nincs: nincs, log: log.join("\n") })]);
   Logger.log(log.join("\n"));
   return { ok: ok, log: log };
 }
@@ -276,6 +276,7 @@ function pilotImportFigyelo() {
   var kert = new Date(st.kert).getTime(), kesz = st.kesz ? new Date(st.kesz).getTime() : 0;
   if (!(kert > kesz)) return;
   if (st.allapot === "fut" && st.indult && Date.now() - new Date(st.indult).getTime() < 20 * 60000) return;
+  st.kert = new Date(st.kert); if (st.kesz) st.kesz = new Date(st.kesz); delete st.indult;
   st.allapot = "fut"; st.indult = new Date();
   ppCommit_([ppSet_("pp_cfg/import", st)]);
   try { pilotImport(st.kertKi || "oldal"); }
