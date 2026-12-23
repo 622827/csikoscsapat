@@ -82,7 +82,47 @@
   textarea { width:100%; }
   dialog { border:2px solid var(--line); border-radius:18px; padding:18px; background:var(--bg); color:var(--ink); width:min(520px, calc(100vw - 20px)); max-height:calc(100dvh - 20px); overflow:auto; }
   dialog::backdrop { background:rgba(0,15,30,.6); }
+  .tabs { display:inline-flex; gap:4px; padding:4px; margin:0 0 10px; background:var(--track); border-radius:999px; }
+  .tabs button { border:0; min-height:36px; padding:6px 18px; }
+  .tabs button[aria-selected="true"] { background:var(--accent); color:var(--on-accent); }
+  .cols.chart { grid-template-columns:minmax(0,1fr); position:relative; }
+  .cols.chart #panel { position:absolute; top:0; right:0; width:min(420px,100%); max-height:var(--ch,640px); overflow:auto; z-index:20; display:none; box-shadow:0 10px 40px rgba(0,15,40,.35); }
+  .cols.chart #panel.open { display:block; }
+  .cols.chart #px { display:inline-block; }
+  #chartbox { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; align-items:start; min-width:0; }
+  #chartbox.side { grid-template-columns:minmax(0,1fr) 240px; }
+  #vp { position:relative; overflow:hidden; height:640px; padding:0; cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none; }
+  #vp.drag { cursor:grabbing; }
+  #world { position:absolute; left:0; top:0; transform-origin:0 0; }
+  #lines { position:absolute; left:0; top:0; overflow:visible; pointer-events:none; }
+  #lines path { fill:none; stroke:var(--bd); stroke-width:2; }
+  .box { position:absolute; width:196px; height:68px; }
+  .box > button.nc { width:100%; height:100%; display:flex; gap:7px; align-items:center; text-align:left; padding:5px 7px; line-height:1.2; border-radius:14px; border:2px solid var(--line); background:var(--bg); font-weight:400; overflow:hidden; cursor:pointer; }
+  .box > button.nc:hover { border-color:var(--bd); }
+  .box > button.nc[aria-current="true"] { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent); }
+  .box.noman > button.nc { border-style:dashed; border-color:var(--lk); }
+  .box.dim { opacity:.45; } .box.off b { text-decoration:line-through; } .box.off > button.nc { opacity:.6; }
+  .box > button.nc.drop { border-color:var(--any); box-shadow:0 0 0 4px var(--any); }
+  .box .av { width:30px; height:30px; font-size:.72rem; }
+  .box .tx { min-width:0; flex:1; display:grid; gap:2px; }
+  .box.tagged b { -webkit-line-clamp:1; }
+  .box b { font-size:.9rem; line-height:1.15; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
+  .box .bs { display:flex; flex-wrap:wrap; gap:2px; }
+  .box .bdg { min-width:28px; font-size:.66rem; padding:0 5px; }
+  .box .tag { font-size:.62rem; padding:0 5px; }
+  button.fold { position:absolute; right:8px; bottom:-10px; min-height:22px; height:22px; min-width:36px; line-height:1; padding:0 8px; font-size:.75rem; background:var(--card); z-index:2; }
+  .zoom { position:absolute; right:10px; bottom:10px; display:flex; gap:6px; z-index:5; }
+  .zoom button { width:44px; height:44px; padding:0; background:var(--bg); font-size:1.15rem; }
+  #loose { max-height:var(--ch,640px); overflow:auto; }
+  #loose h3 { margin-top:0; }
+  #loose ul { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+  #loose li button { width:100%; display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; text-align:left; border-radius:11px; background:var(--bg); font-weight:600; }
+  #loose li button[aria-current="true"] { border-color:var(--accent); box-shadow:inset 3px 0 0 var(--accent); }
+  #loose details { margin-top:10px; opacity:.65; } #loose summary { cursor:pointer; color:var(--muted); font-weight:700; min-height:36px; }
   @media (max-width: 860px) {
+    #chartbox.side { grid-template-columns:minmax(0,1fr); }
+    #loose { max-height:none; }
+    .cols.chart #panel { position:fixed; inset:0; width:auto; max-height:none; box-shadow:none; z-index:70; }
     body { padding:12px 10px 40px; }
     .cols { grid-template-columns:minmax(0,1fr); }
     #panel { position:fixed; inset:0; z-index:70; border:0; border-radius:0; overflow:auto; padding:16px 14px 90px; display:none; }
@@ -112,8 +152,16 @@
       <label class="chk"><input type="checkbox" id="fi">Inaktívak is</label>
       <span style="display:flex;gap:6px"><button type="button" id="topen">Mind kinyit</button><button type="button" id="tclose">Becsuk</button></span>
     </div>
-    <div class="cols">
-      <div class="c"><ul class="tree" id="tree"></ul></div>
+    <div class="tabs" role="tablist" aria-label="Nézet"><button type="button" role="tab" id="vl" aria-selected="true">Lista</button><button type="button" role="tab" id="vc" aria-selected="false">Struktúrafa</button></div>
+    <div class="cols" id="cols">
+      <div class="c" id="listbox"><ul class="tree" id="tree"></ul></div>
+      <div id="chartbox" hidden>
+        <div class="c" id="vp" aria-label="Struktúrafa rajz">
+          <div id="world"><svg id="lines" width="1" height="1" aria-hidden="true"></svg><div id="nodes"></div></div>
+          <div class="zoom"><button type="button" id="zin" aria-label="Nagyítás">+</button><button type="button" id="zout" aria-label="Kicsinyítés">−</button><button type="button" id="zfit" aria-label="Teljes fa a képernyőn" title="Teljes fa">⤢</button></div>
+        </div>
+        <aside class="c" id="loose" aria-label="Felettes nélküliek" hidden></aside>
+      </div>
       <aside class="c" id="panel" aria-label="Munkatárs adatlapja"></aside>
     </div>
     <div class="st" id="us" role="status"></div>
@@ -127,7 +175,7 @@
   </div>
 </main>
 <dialog id="dNew" aria-labelledby="nh"><form id="fNew" novalidate></form></dialog>
-<script src="struktura.js?v=2"></script>
+<script src="struktura.js?v=3"></script>
 <script type="module">
   await new Promise(r => { (function w() { if (window.CSK && window.CSK.ready) r(); else setTimeout(w, 100); })(); });
   const C = await window.CSK.ready;
@@ -154,8 +202,11 @@
     const plain = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     const low = s => String(s || "").toLowerCase().trim();
     const denied = e => e && (e.code === "permission-denied" || /permission|insufficient/i.test(e.message || ""));
-    let U = {}, SEL = null, DIRTY = false, RULES_OK = true;
-    const OPEN = {};
+    let U = {}, SEL = null, DIRTY = false, RULES_OK = true, VIEW = "lista", NEEDFIT = true, DRAG = null;
+    try { if (localStorage.getItem("csk_struktura_nezet") === "rajz") VIEW = "rajz"; } catch (e) {}
+    const OPEN = {}, COPEN = {};
+    const SHORT = { vezetojelolt: "Vez.jelölt", asszisztens: "Assz.", admin: "Admin", hitelspec: "Hitelspec.", szamlaspec: "Számlaspec." };
+    const initials = e => nameOf(e).split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
     const nameOf = e => (U[e] && U[e].name) || e;
     const off = e => U[e].inaktiv === true;
     const can = e => ADMIN_MODE ? { alap: true, minden: true } : RULES_OK ? K.leaderCan(U, ME, e) : null;
@@ -220,13 +271,167 @@
       };
       T.roots.filter(any).forEach(n => root.appendChild(node(n, 0)));
       if (!root.children.length) root.appendChild(el("li", "empty", "Nincs a szűrésnek megfelelő ember."));
+      renderChart();
+    }
+
+    // ---- struktúrafa (rajz) ----
+    const BW = 196, BH = 68, GX = 14, GY = 36, SG = 12, IND = 20;
+    const V = { x: 0, y: 0, k: 1, w: 1, h: 1, rx: 0, mode: 0 };
+    let POS = {};
+    const noMgr = e => { const m = low(U[e].felettes); return e !== ADMIN && e !== ME && (!m || !U[m] || m === e); };
+    const paint = () => { $("world").style.transform = "translate(" + V.x + "px," + V.y + "px) scale(" + V.k + ")"; };
+    function zoomAt(k, px, py) { k = Math.max(.15, Math.min(2, k)); V.x = px - (px - V.x) * k / V.k; V.y = py - (py - V.y) * k / V.k; V.k = k; paint(); }
+    const zoomMid = f => { const v = $("vp"); zoomAt(V.k * f, v.clientWidth / 2, v.clientHeight / 2); };
+    /* all = a teljes fa férjen ki; különben olvasható méretnél nem kisebb, és a csúcs legyen középen */
+    function fit(all) {
+      const v = $("vp"), vw = v.clientWidth, vh = v.clientHeight; if (!vw) return;
+      const whole = Math.min(1, (vw - 28) / V.w, (vh - 70) / V.h), k = all ? whole : Math.max(whole, vw < 600 ? .55 : .45);
+      V.k = k; V.x = V.w * k <= vw ? (vw - V.w * k) / 2 : vw / 2 - V.rx * k; V.y = 14; paint(); NEEDFIT = false;
+    }
+    function sizeChart() {
+      let h = 640;
+      try {
+        if (self !== top) h = parent.innerHeight - 170;   // beágyazva a keret a tartalomhoz nyúlik, ezért a külső ablakhoz mérünk
+        else h = innerHeight - ($("vp").getBoundingClientRect().top + scrollY) - 24;
+      } catch (e) {}
+      h = Math.round(Math.max(420, Math.min(900, h)));
+      $("vp").style.height = h + "px"; $("cols").style.setProperty("--ch", h + "px");
+    }
+    function renderChart() {
+      if (VIEW !== "rajz" || !Object.keys(U).length) return;
+      renderLoose(); sizeChart();
+      const T = K.tree(U), f = filtering(), many = Object.keys(U).length > 60, narrow = $("vp").clientWidth < 600;
+      const any = n => match(n.email) || n.kids.some(any);
+      const build = (n, depth) => {
+        const all = n.kids.filter(any), open = f ? all.length > 0 : (n.email in COPEN ? COPEN[n.email] : !many || depth < 2);
+        return { e: n.email, total: n.total, has: all.length > 0, open: open, depth: depth, kids: open ? all.map(k => build(k, depth + 1)) : [] };
+      };
+      // felettes és csapat nélkül: nem a rajzon, hanem a „Nincs felettes” oszlopban van
+      const roots = T.roots.filter(n => any(n) && !(noMgr(n.email) && !n.kids.length)).map(n => build(n, 0));
+      /* Elrendezés: mindig fentről lefelé; ha így túl kicsi lenne, az egy felettes alatti levelek, végül a 2. szinttől az ágak egymás alá kerülnek.
+         0: 3+ levél egymás alá · 1: 2+ levél · 2: a csúcs alatt minden egymás alatt (behúzva) */
+      const vertical = (n, m) => { const leaves = n.kids.every(k => !k.kids.length); return n.kids.length > 0 && ((m === 2 && n.depth >= 1) || (leaves && n.kids.length >= (m || narrow ? 2 : 3))); };
+      const measure = (n, m) => {
+        n.kids.forEach(k => measure(k, m));
+        n.vert = vertical(n, m);
+        if (n.vert) { n.w = Math.max(BW, IND + Math.max(...n.kids.map(k => k.w))); n.h = BH + n.kids.reduce((s, k) => s + SG + k.h, 0); return; }
+        n.span = n.kids.reduce((s, k) => s + k.w, 0) + GX * Math.max(0, n.kids.length - 1);
+        n.w = Math.max(BW, n.span); n.h = BH + (n.kids.length ? GY + Math.max(...n.kids.map(k => k.h)) : 0);
+      };
+      const all = m => { roots.forEach(n => measure(n, m)); const w = roots.reduce((s, n) => s + n.w + 32, -32), h = Math.max(0, ...roots.map(n => n.h)) + 14; return Math.min(1, ($("vp").clientWidth - 28) / w, ($("vp").clientHeight - 70) / h); };
+      if (NEEDFIT) {   // az elrendezés a következő igazításig marad (ág becsukásakor ne ugorjon szét)
+        let best = 0; V.mode = 0;
+        for (let m = 0; m < 3; m++) { const k = all(m); if (k > best * 1.08) { best = k; V.mode = m; } if (k >= .8) break; }
+      }
+      roots.forEach(n => measure(n, V.mode));
+      POS = {}; let paths = "", maxX = 1, maxY = 1;
+      const nodes = $("nodes"); nodes.textContent = "";
+      const place = (n, left, y) => {
+        const x = n.vert ? left : left + (n.w - BW) / 2;
+        POS[n.e] = { x: x, y: y }; maxX = Math.max(maxX, x + BW); maxY = Math.max(maxY, y + BH + 14); nodes.appendChild(box(n, x, y));
+        if (!n.kids.length) return;
+        if (n.vert) {
+          let ky = y + BH + SG;
+          n.kids.forEach(k => { const tx = x + IND / 2, kx = x + IND + (k.vert ? 0 : (k.w - BW) / 2); paths += "M" + tx + " " + (y + BH) + "V" + (ky + BH / 2) + "H" + kx; place(k, x + IND, ky); ky += k.h + SG; });
+          return;
+        }
+        const px = x + BW / 2, bus = y + BH + GY / 2 + 4, cy = y + BH + GY;
+        let l = left + (n.w - n.span) / 2;
+        n.kids.forEach(k => { const kx = l + (k.vert ? BW : k.w) / 2; paths += "M" + px + " " + (y + BH) + "V" + bus + "H" + kx + "V" + cy; place(k, l, cy); l += k.w + GX; });
+      };
+      let left = 0; roots.forEach(n => { place(n, left, 0); left += n.w + 32; });
+      V.w = maxX; V.h = maxY; V.rx = roots.length ? POS[roots[0].e].x + BW / 2 : 0;
+      $("lines").innerHTML = paths ? '<path d="' + paths + '"/>' : "";
+      if (!roots.length) { const p = el("div", "empty", "Nincs a szűrésnek megfelelő ember a fában."); p.style.width = "320px"; nodes.appendChild(p); V.w = 320; V.h = 60; V.rx = 160; }
+      if (NEEDFIT) fit(false); else paint();
+    }
+    function box(n, x, y) {
+      const e = n.e, d = U[e], tags = K.tagsOf(d, e), w = el("div", "box" + (off(e) ? " off" : "") + (tags.length ? " tagged" : "") + (filtering() && !match(e) ? " dim" : "") + (ADMIN_MODE && noMgr(e) ? " noman" : ""));
+      w.dataset.e = e; w.style.left = x + "px"; w.style.top = y + "px";
+      const b = btn("", "nc", () => select(e)), tx = el("span", "tx"), bs = el("span", "bs");
+      b.setAttribute("aria-current", SEL === e ? "true" : "false");
+      b.title = [nameOf(e), K.poz(d, e).nev].concat(tags.map(t => K.TAGS[t]), ADMIN_MODE && noMgr(e) ? ["nincs felettese"] : []).join(" · ");
+      bs.appendChild(badge(e)); tags.forEach(t => bs.appendChild(el("span", "tag", SHORT[t]))); if (off(e)) bs.appendChild(el("span", "tag off", "inaktív"));
+      tx.append(el("b", "", nameOf(e)), bs); b.append(el("span", "av", initials(e)), tx); w.appendChild(b);
+      b.ondragover = ev => { if (DRAG && !off(e) && K.canManage(U, DRAG, e)) { ev.preventDefault(); b.classList.add("drop"); } };
+      b.ondragleave = () => b.classList.remove("drop");
+      b.ondrop = ev => {
+        ev.preventDefault(); b.classList.remove("drop"); const who = DRAG; DRAG = null;
+        if (who && K.canManage(U, who, e) && confirm(nameOf(who) + " felettese legyen: " + nameOf(e) + "?")) apply(who, { felettes: e }, "Felettes beállítva");
+      };
+      if (n.has) {
+        const t = btn(n.open ? "▾" : "▸ " + n.total, "fold", () => {
+          const was = POS[e], sx = V.x + was.x * V.k, sy = V.y + was.y * V.k; COPEN[e] = !n.open; renderChart();
+          if (POS[e]) { V.x = sx - POS[e].x * V.k; V.y = sy - POS[e].y * V.k; paint(); }
+        });
+        t.setAttribute("aria-expanded", n.open ? "true" : "false"); t.setAttribute("aria-label", (n.open ? "Becsuk: " : "Kinyit: ") + nameOf(e)); w.appendChild(t);
+      }
+      return w;
+    }
+    function renderLoose() {
+      const box = $("loose"); box.textContent = ""; box.hidden = !ADMIN_MODE; $("chartbox").classList.toggle("side", ADMIN_MODE);
+      if (!ADMIN_MODE) return;
+      const all = Object.keys(U).filter(noMgr).sort(K.sorter(U)), act = all.filter(e => !off(e)), inact = all.filter(off);
+      const list = L => {
+        const ul = el("ul");
+        L.filter(e => !filtering() || match(e) || (off(e) && !$("fi").checked)).forEach(e => {
+          const li = el("li"), b = btn("", "", () => select(e)); li.dataset.e = e; b.setAttribute("aria-current", SEL === e ? "true" : "false"); b.title = e;
+          b.append(badge(e), el("span", "", nameOf(e))); K.tagsOf(U[e], e).forEach(t => b.appendChild(el("span", "tag", SHORT[t])));
+          if (low(U[e].felettes) && low(U[e].felettes) !== e) b.appendChild(el("span", "cnt err", "⚠ a felettese nincs a listán"));
+          const n = K.descendants(U, e).length; if (n) b.appendChild(el("span", "cnt", "+" + n + " fő alatta"));
+          b.draggable = !off(e); b.ondragstart = ev => { DRAG = e; ev.dataTransfer.setData("text/plain", e); }; b.ondragend = () => { DRAG = null; };
+          li.appendChild(b); ul.appendChild(li);
+        });
+        return ul;
+      };
+      box.appendChild(el("h3", "", "Nincs felettes (" + act.length + ")"));
+      box.appendChild(el("p", "hint", act.length ? "Koppints a névre, és állítsd be a felettesét, vagy húzd rá egy dobozra a fában." : "Mindenkinek van felettese."));
+      box.appendChild(list(act));
+      if (inact.length) { const d = el("details"); d.append(el("summary", "", "Inaktív (" + inact.length + ")"), list(inact)); box.appendChild(d); }
+    }
+    function setView(v) {
+      VIEW = v; try { localStorage.setItem("csk_struktura_nezet", v); } catch (e) {}
+      const c = v === "rajz";
+      $("vl").setAttribute("aria-selected", !c); $("vc").setAttribute("aria-selected", c);
+      $("listbox").hidden = c; $("chartbox").hidden = !c; $("cols").classList.toggle("chart", c);
+      NEEDFIT = true; renderChart();
+    }
+    function initChart() {
+      const v = $("vp"), pts = new Map(); let moved = false, dist = 0;
+      const local = ev => { const r = v.getBoundingClientRect(); return { x: ev.clientX - r.left - v.clientLeft, y: ev.clientY - r.top - v.clientTop }; };
+      v.addEventListener("pointerdown", ev => { if (ev.button || ev.target.closest(".zoom")) return; if (!pts.size) moved = false; pts.set(ev.pointerId, local(ev)); dist = 0; });
+      const move = ev => {
+        const was = pts.get(ev.pointerId); if (!was) return;
+        const now = local(ev);
+        if (!moved && Math.hypot(now.x - was.x, now.y - was.y) < 6 && pts.size < 2) return;
+        if (!moved) { moved = true; v.classList.add("drag"); }
+        pts.set(ev.pointerId, now);
+        if (pts.size === 1) { V.x += now.x - was.x; V.y += now.y - was.y; paint(); return; }
+        const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+        V.x += (now.x - was.x) / 2; V.y += (now.y - was.y) / 2;
+        if (dist) zoomAt(V.k * d / dist, (a.x + b.x) / 2, (a.y + b.y) / 2); else paint();
+        dist = d;
+      };
+      const up = ev => { pts.delete(ev.pointerId); dist = 0; if (!pts.size) v.classList.remove("drag"); };
+      addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+      v.addEventListener("click", ev => { if (moved && !ev.target.closest(".zoom")) { ev.stopPropagation(); ev.preventDefault(); } moved = false; }, true);   // húzás vége ne kattintson
+      v.addEventListener("wheel", ev => { ev.preventDefault(); const p = local(ev); zoomAt(V.k * Math.exp(-ev.deltaY * (ev.ctrlKey ? .01 : .0015)), p.x, p.y); }, { passive: false });
+      v.addEventListener("scroll", () => { v.scrollLeft = 0; v.scrollTop = 0; });   // billentyűs fókusz ne csússzon el a rajz alatt
+      v.addEventListener("focusin", ev => {
+        if (!ev.target.matches(":focus-visible")) return;
+        const r = ev.target.getBoundingClientRect(), o = v.getBoundingClientRect();
+        if (r.left < o.left || r.right > o.right || r.top < o.top || r.bottom > o.bottom) { V.x += o.left + o.width / 2 - r.left - r.width / 2; V.y += o.top + o.height / 2 - r.top - r.height / 2; paint(); }
+      });
+      $("zin").onclick = () => zoomMid(1.25); $("zout").onclick = () => zoomMid(.8); $("zfit").onclick = () => fit(true);
+      $("vl").onclick = () => setView("lista"); $("vc").onclick = () => setView("rajz");
+      let w = innerWidth; addEventListener("resize", () => { if (innerWidth !== w) { w = innerWidth; NEEDFIT = true; renderChart(); } });
     }
     function renderStats() {
       const ids = Object.keys(U), act = ids.filter(e => !off(e)), no = act.filter(e => !K.poz(U[e], e).k).length, st = $("stats"); st.textContent = "";
       st.appendChild(el("span", "", act.length + " aktív"));
       if (ids.length > act.length) st.appendChild(el("span", "", (ids.length - act.length) + " inaktív"));
-      if (no) st.appendChild(btn(no + " fő: válassz szintet", "w", () => { $("fp").value = $("fp").value === "-" ? "" : "-"; renderTree(); }));
-      if (ADMIN_MODE) st.appendChild(el("span", "", act.filter(e => !U[e].felettes).length + " felettes nélkül"));
+      if (no) st.appendChild(btn(no + " fő: válassz szintet", "w", () => { $("fp").value = $("fp").value === "-" ? "" : "-"; NEEDFIT = true; renderTree(); }));
+      if (ADMIN_MODE) st.appendChild(el("span", "", act.filter(noMgr).length + " felettes nélkül"));
     }
     function renderAll() {
       renderStats(); renderTree(); renderPanel();
@@ -238,8 +443,11 @@
     function select(e) {
       if (DIRTY && e !== SEL && !confirm("A nem mentett módosítás elvész. Folytatod?")) return;
       DIRTY = false; SEL = e;
-      K.chain(U, e, ADMIN_MODE ? null : ME).forEach(a => { OPEN[a] = true; });   // a hozzá vezető ág kinyílik
+      K.chain(U, e, ADMIN_MODE ? null : ME).forEach(a => { OPEN[a] = true; COPEN[a] = true; });   // a hozzá vezető ág kinyílik
       renderTree(); renderPanel(); $("panel").classList.add("open");
+      if (VIEW === "rajz" && POS[e] && innerWidth > 860) {   // a kijelölt doboz ne kerüljön az adatlap alá
+        const over = V.x + (POS[e].x + BW) * V.k - ($("vp").clientWidth - $("panel").offsetWidth - 16); if (over > 0) { V.x -= over; paint(); }
+      }
     }
     function closePanel() { if (DIRTY && !confirm("A nem mentett módosítás elvész. Bezárod?")) return; DIRTY = false; SEL = null; $("panel").classList.remove("open"); renderTree(); renderPanel(); }
 
@@ -266,12 +474,12 @@
       const e = SEL, d = U[e], rights = can(e), pz = K.poz(d, e), tags = K.tagsOf(d, e);
       const head = el("div", "ph"), who = el("div"), h = el("h2", "", nameOf(e)); h.id = "pname";
       who.append(h, el("div", "em", e), el("div", "em", pz.nev + (off(e) ? " · inaktív" : "")));
-      head.append(el("div", "av", nameOf(e).split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase()), who);
+      head.append(el("div", "av", initials(e)), who);
       const x = btn("Bezárás", "", closePanel); x.id = "px"; head.appendChild(x); p.appendChild(head);
       if (!rights) p.appendChild(el("div", "ro", e === ME ? "A saját adatlapodat csak az admin módosíthatja." : "Ezt az adatlapot csak az admin módosíthatja."));
-      else if (!rights.minden) p.appendChild(el("div", "ro", "Második (régi) pozíciója is van: a pozícióját, a címkéit és az állapotát csak az admin módosíthatja."));
+      else if (!rights.minden) p.appendChild(el("div", "ro", "Második (régi) pozíciója is van: a pozícióját, az állapotát és a Vezetőjelölt címkét csak az admin módosíthatja."));
       const full = !!(rights && rights.minden);
-      const draft = { name: d.name || "", poz: pz.k, vj: tags.indexOf("vezetojelolt") > -1, asszisztens: tags.indexOf("asszisztens") > -1, admin: tags.indexOf("admin") > -1, modul: K.modulOf(Object.assign({}, d, { inaktiv: false }), e), felettes: low(d.felettes) };
+      const draft = { name: d.name || "", poz: pz.k, vj: tags.indexOf("vezetojelolt") > -1, hitelspec: tags.indexOf("hitelspec") > -1, szamlaspec: tags.indexOf("szamlaspec") > -1, asszisztens: tags.indexOf("asszisztens") > -1, admin: tags.indexOf("admin") > -1, modul: K.modulOf(Object.assign({}, d, { inaktiv: false }), e), felettes: low(d.felettes) };
       const start = JSON.stringify(draft), save = btn("Mentés", "pri"), undo = btn("Elvetés", "", renderPanel); save.id = "psave";
       const chg = () => { DIRTY = JSON.stringify(draft) !== start; save.disabled = !DIRTY; undo.hidden = !DIRTY; };
 
@@ -284,11 +492,12 @@
       const ms = modSelect(draft.modul); ms.id = "pm"; ms.disabled = !full; ms.onchange = () => { draft.modul = +ms.value; chg(); };
       function drawTags() {
         tagBox.textContent = "";
-        const L = [], st = { vezetojelolt: draft.vj, asszisztens: draft.asszisztens, admin: draft.admin };
+        const L = [], st = { vezetojelolt: draft.vj, asszisztens: draft.asszisztens, admin: draft.admin, hitelspec: draft.hitelspec, szamlaspec: draft.szamlaspec };
         if (isR(draft.poz) || draft.vj) L.push(["vezetojelolt", !full]);
         if (draft.poz !== "assz") L.push(["asszisztens", !ADMIN_MODE]);
         L.push(["admin", !ADMIN_MODE || e === ADMIN]);
-        const c = chips("Címkék", L, st, () => { draft.vj = !!st.vezetojelolt; draft.asszisztens = !!st.asszisztens; draft.admin = !!st.admin; chg(); });
+        K.SPEC.forEach(t => L.push([t, !rights]));   // tiszta megnevezés: a vezető is állíthatja a saját ágában
+        const c = chips("Címkék", L, st, () => { draft.vj = !!st.vezetojelolt; draft.asszisztens = !!st.asszisztens; draft.admin = !!st.admin; K.SPEC.forEach(t => { draft[t] = !!st[t]; }); chg(); });
         if (/^(ld|rd|bd|bl|gst)$/.test(draft.poz)) c.appendChild(el("div", "hint", "Az asszisztensi jogosultság ezen a szinten automatikus."));
         tagBox.appendChild(c);
       }
@@ -345,6 +554,7 @@
       if (draft.asszisztens !== was.asszisztens && has("asszisztens") !== draft.asszisztens) put(K.setTag(cur, "asszisztens", draft.asszisztens, e));
       if (draft.admin !== was.admin && has("admin") !== draft.admin) put(K.setTag(cur, "admin", draft.admin, e));
       if (draft.modul !== was.modul) put(K.setModul(cur, draft.modul, e));
+      K.SPEC.forEach(t => { if (draft[t] !== was[t]) put(K.setTag(cur, t, draft[t], e)); });
       if (draft.name !== was.name) put({ name: draft.name });
       if (draft.felettes !== was.felettes) put({ felettes: draft.felettes });
       return patch;
@@ -352,7 +562,7 @@
     async function saveDraft(e, draft, was) {
       let patch;
       if (ADMIN_MODE) patch = adminPatch(e, draft, was);
-      else { const c = {}; ["name", "poz", "vj", "modul", "felettes"].forEach(k => { if (draft[k] !== was[k]) c[k] = draft[k]; }); patch = K.leaderPatch(U[e], c, e); }
+      else { const c = {}; ["name", "poz", "vj", "modul", "felettes"].concat(K.SPEC).forEach(k => { if (draft[k] !== was[k]) c[k] = draft[k]; }); patch = K.leaderPatch(U[e], c, e); }
       await apply(e, patch, "Felhasználó módosítva");
     }
     /* Egy ember módosítása; felettescserénél előbb friss adattal ellenőrzünk, és az egész ág láncát átírjuk. */
@@ -384,6 +594,7 @@
       if (isR(c.poz) && c.modul) put(K.setModul(d, c.modul, em));
       if (c.asszisztens) put(K.setTag(d, "asszisztens", true, em));
       if (c.admin) put(K.setTag(d, "admin", true, em));
+      K.SPEC.forEach(t => { if (c[t]) put(K.setTag(d, t, true, em)); });
       d.felettes = c.felettes || "";
       return d;
     }
@@ -402,12 +613,13 @@
       if (ADMIN_MODE) opt(ps, "", "R – szintet később"); else opt(ps, "", "Válaszd ki…").disabled = true;
       (ADMIN_MODE ? K.POZ : K.leaderPozok(U[ME])).forEach(q => opt(ps, q.k, q.nev, q.leiras));
       ps.value = pre.poz || ""; f.appendChild(fld("Pozíció", ps, desc));
-      const st = { vezetojelolt: !!pre.vj, asszisztens: false, admin: false }, tagBox = el("div"), modBox = el("div"), ms = modSelect(0); ms.id = "nmod";
+      const st = { vezetojelolt: !!pre.vj, asszisztens: false, admin: false, hitelspec: false, szamlaspec: false }, tagBox = el("div"), modBox = el("div"), ms = modSelect(0); ms.id = "nmod";
       const draw = () => {
         const r = isR(ps.value); desc.textContent = (K.BYK[ps.value] || { leiras: "" }).leiras;
         if (!r) st.vezetojelolt = false;
         const L = []; if (r) L.push(["vezetojelolt"]); if (ADMIN_MODE) { if (ps.value !== "assz") L.push(["asszisztens"]); L.push(["admin"]); }
-        tagBox.textContent = ""; if (L.length) tagBox.appendChild(chips("Címkék", L, st, () => {}));
+        K.SPEC.forEach(t => L.push([t]));
+        tagBox.textContent = ""; tagBox.appendChild(chips("Címkék", L, st, () => {}));
         modBox.textContent = ""; if (r) modBox.appendChild(fld("Modul (reprezentánstól)", ms)); else ms.value = "0";
       };
       ps.onchange = draw; draw(); f.append(tagBox, modBox);
@@ -422,7 +634,7 @@
         if (!ADMIN_MODE && !ps.value) { er.textContent = "Válaszd ki a pozícióját."; ps.focus(); return; }
         ok.disabled = true;
         try {
-          if (!(await addEntry(mail, { name: nm.value.trim(), poz: ps.value, vj: st.vezetojelolt, asszisztens: st.asszisztens, admin: st.admin, modul: +ms.value, felettes: fs.value }))) { er.textContent = "Ez a cím már a listán van" + (ADMIN_MODE ? ": az adatlapján módosíthatod." : "."); ok.disabled = false; return; }
+          if (!(await addEntry(mail, { name: nm.value.trim(), poz: ps.value, vj: st.vezetojelolt, asszisztens: st.asszisztens, admin: st.admin, modul: +ms.value, felettes: fs.value, hitelspec: st.hitelspec, szamlaspec: st.szamlaspec }))) { er.textContent = "Ez a cím már a listán van" + (ADMIN_MODE ? ": az adatlapján módosíthatod." : "."); ok.disabled = false; return; }
           $("dNew").close(); DIRTY = false; renderStats(); select(mail); say("Felvéve: " + nm.value.trim() + "."); syncPilot();
         } catch (x) { er.textContent = denied(x) ? "Nem sikerült: vagy nincs jogosultságod, vagy ez a cím már szerepel a listán (másik vezető ágában). Ilyenkor szólj Máténak." : "Hiba: " + x.message; ok.disabled = false; }
       };
@@ -433,8 +645,9 @@
     // ---- szűrők ----
     opt($("fp"), "", "Minden pozíció"); K.POZ.forEach(q => opt($("fp"), q.k, q.nev)); opt($("fp"), "-", "Válassz szintet (R?)");
     opt($("ft"), "", "Minden címke"); Object.keys(K.TAGS).forEach(t => opt($("ft"), t, K.TAGS[t]));
-    ["q", "fp", "ft", "fi"].forEach(id => { $(id).oninput = renderTree; });
-    const setAll = v => { Object.keys(U).forEach(e => { OPEN[e] = v; }); renderTree(); };
+    ["q", "fp", "ft", "fi"].forEach(id => { $(id).oninput = () => { NEEDFIT = true; renderTree(); }; });
+    const setAll = v => { Object.keys(U).forEach(e => { OPEN[e] = v; COPEN[e] = v; }); NEEDFIT = true; renderTree(); };
+    initChart(); setView(VIEW);
     $("topen").onclick = () => setAll(true); $("tclose").onclick = () => setAll(false);
 
     // ---- admin: jogosultság-ellenőrzés, tömeges felvétel ----
@@ -479,7 +692,7 @@
       }
     } catch (e) {}
   }
-  if (self !== top) { document.documentElement.classList.add("emb"); const s = () => { try { parent.postMessage({ embh: document.documentElement.scrollHeight }, location.origin); } catch (e) {} }; new ResizeObserver(s).observe(document.documentElement); setInterval(s, 1200); }
+  if (self !== top) { document.documentElement.classList.add("emb"); const s = () => { try { parent.postMessage({ embh: Math.ceil(document.body.getBoundingClientRect().height) }, location.origin); } catch (e) {} }; new ResizeObserver(s).observe(document.body); setInterval(s, 1200); }
 </script>
 <script src="anim.js?v=86" defer></script>
 </body>

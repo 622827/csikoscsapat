@@ -9,6 +9,7 @@
 //  - felvehet új embert maga vagy a saját ágában lévő alá, a saját szintje alatti pozícióval; admin / asszisztens jogot nem adhat;
 //  - a saját ágában módosíthat (név, pozíció, Vezetőjelölt, modul, felettes, inaktív), ha az illető alacsonyabb szintű, nem admin,
 //    nem főállású asszisztens és nincs második pozíciója; törölni nem tud;
+//  - a Hitelspecialista / Számlaspecialista címkét (hitelspec, szamlaspec: nem ad jogosultságot) a saját ágában be- és kikapcsolhatja;
 //  - az inaktív ember (inaktiv: true) nem számít sem csapattagnak, sem adminnak.
 // A meglévő dokumentumoknál (nincs "inaktiv" mező) a jogosultság nem változik.
 
@@ -59,7 +60,7 @@
       function uf_adatOk(d) {
         return d.get('name', '') is string && d.get('name', '').size() <= 80
           && d.get('modul', 0) in [0, 1, 2, 3] && d.get('inaktiv', false) is bool
-          && d.get('cimkek', []).hasOnly(['vezetojelolt', 'asszisztens']);
+          && d.get('cimkek', []).hasOnly(['vezetojelolt', 'asszisztens', 'hitelspec', 'szamlaspec']);
       }
       function uf_uj() {
         return uf_vezeto() && u != 'csikos.mate.ovb@gmail.com' && u != csk_email() && u == u.lower() && u.matches('^[^@ ]+@[^@ ]+[.][a-z]+$')

@@ -28,7 +28,8 @@
   ];
   var BYK = {}; POZ.forEach(function (p, i) { p.i = i; BYK[p.k] = p; });
   var UNSET = { k: "", r: "R?", nev: "Válassz szintet", leiras: "Még nincs kiválasztva az R szint (R1–R5).", i: POZ.length - 2.5 };
-  var TAGS = { vezetojelolt: "Vezetőjelölt", asszisztens: "Asszisztens", admin: "Admin" };
+  var TAGS = { vezetojelolt: "Vezetőjelölt", asszisztens: "Asszisztens", admin: "Admin", hitelspec: "Hitelspecialista", szamlaspec: "Számlaspecialista" };
+  var SPEC = ["hitelspec", "szamlaspec"];   // tiszta megnevezés: nem ad jogosultságot, csak a "cimkek" tömbben él
 
   // ---- a jogosultság, ahogy az auth.js számolja ----
   function entries(d, email) {
@@ -69,14 +70,15 @@
   }
   function poz(d, email) { return BYK[pozOf(d, email)] || UNSET; }
   function hasAss(d) { return (Array.isArray(d && d.extra) ? d.extra : []).some(function (x) { return x && x.role === "asszisztens"; }); }
-  /* A címkék a jogosultságot adó mezőkből következnek (a "cimkek" tömb ezek tükre). */
+  var specOf = function (d) { return SPEC.filter(function (t) { return !!d && Array.isArray(d.cimkek) && d.cimkek.indexOf(t) > -1; }); };
+  /* A jogosultsági címkék a jogosultságot adó mezőkből következnek (a "cimkek" tömb ezek tükre); a specialista címkék csak a "cimkek"-ben vannak. */
   function tagsOf(d, email) {
     var ents = entries(d, email), eff = ents.length ? ents[0].role : "", out = [];
     var has = function (r) { return ents.some(function (x) { return x.role === r; }); };
     if (has("vezetojelolt")) out.push("vezetojelolt");
     if (eff !== "asszisztens" && (has("asszisztens") || (!!(d && d.asszisztens) && !isLeadRole(eff)))) out.push("asszisztens");
     if (email === ADMIN || (d && d.admin === true) || ents.some(function (x) { return x.admin; })) out.push("admin");
-    return out;
+    return out.concat(specOf(d));
   }
   function modulOf(d, email) { var e = effective(d, email); return e.belep ? e.modul : 0; }
   /* A fő és a vezetőjelölt címkén, asszisztensen kívüli további (régi, kétpozíciós) bejegyzések */
@@ -105,6 +107,7 @@
     return finish(d, { poz: k, role: target, modul: isModRole(target) ? modul : 0, asszisztens: isLeadRole(target), admin: anyAdmin, extra: extra }, email);
   }
   function setTag(d, tag, on, email) {
+    if (SPEC.indexOf(tag) > -1) return { cimkek: tagsOf(Object.assign({}, d, { cimkek: SPEC.filter(function (t) { return t === tag ? !!on : specOf(d).indexOf(t) > -1; }) }), email) };
     var extra = (Array.isArray(d.extra) ? d.extra : []).map(copy), eff = effRole(d, email), patch = {};
     if (tag === "admin") {
       patch.admin = !!on;
@@ -219,7 +222,7 @@
     return { alap: true, minden: !(d.extra && d.extra.length) };
   }
   function roleForPoz(k, vj) { return k === "gst" ? "gts" : k === "bl" || k === "bd" || k === "rd" || k === "ld" ? "bl" : k === "gyak" ? "gyakornok" : k === "assz" ? "asszisztens" : vj ? "vezetojelolt" : "reprezentans"; }
-  /* Vezető által mentett módosítás: c = { name, poz, vj, modul, felettes, inaktiv } (csak a változó kulcsok). Admin és Asszisztens jogot nem érint. */
+  /* Vezető által mentett módosítás: c = { name, poz, vj, modul, felettes, inaktiv, hitelspec, szamlaspec } (csak a változó kulcsok). Admin és Asszisztens jogot nem érint. */
   function leaderPatch(d, c, email) {
     var patch = {};
     if (c.name !== undefined && c.name !== (d.name || "")) patch.name = c.name;
@@ -234,7 +237,9 @@
     }
     var next = Object.assign({}, d, patch);
     if (c.modul !== undefined && isModRole(next.role) && +c.modul !== (+d.modul || 0)) { patch.modul = +c.modul; next.modul = +c.modul; }
-    if (Object.keys(patch).length) patch.cimkek = tagsOf(next, email);
+    var had = specOf(d), spec = SPEC.filter(function (t) { return c[t] !== undefined ? !!c[t] : had.indexOf(t) > -1; });
+    next.cimkek = spec;
+    if (Object.keys(patch).length || spec.join() !== had.join()) patch.cimkek = tagsOf(next, email);
     return patch;
   }
   /* Új munkatárs vezetőtől: a teljes dokumentum. */
@@ -242,6 +247,7 @@
     var k = c.poz || "", role = roleForPoz(k, !!c.vj);
     var d = { name: c.name || "", role: role, modul: isModRole(role) ? +c.modul || 0 : 0, asszisztens: isLeadRole(role), admin: false, extra: [], felettes: c.felettes, inaktiv: false };
     if (k) d.poz = k;
+    d.cimkek = SPEC.filter(function (t) { return !!c[t]; });
     d.cimkek = tagsOf(d, "");
     return d;
   }
@@ -370,6 +376,6 @@
     });
   }
 
-  window.CSKS = { quarterOf: quarterOf, sum: sum, rowsByMonth: rowsByMonth, tabPersons: tabPersons, livePersons: livePersons, teamOf: teamOf, teamTotals: teamTotals, compareTeams: compareTeams, ADMIN: ADMIN, POZ: POZ, BYK: BYK, UNSET: UNSET, TAGS: TAGS, effective: effective, entries: entries, effRole: effRole, pozOf: pozOf, poz: poz, tagsOf: tagsOf, modulOf: modulOf, otherRoles: otherRoles,
+  window.CSKS = { quarterOf: quarterOf, sum: sum, rowsByMonth: rowsByMonth, tabPersons: tabPersons, livePersons: livePersons, teamOf: teamOf, teamTotals: teamTotals, compareTeams: compareTeams, ADMIN: ADMIN, POZ: POZ, BYK: BYK, UNSET: UNSET, TAGS: TAGS, SPEC: SPEC, effective: effective, entries: entries, effRole: effRole, pozOf: pozOf, poz: poz, tagsOf: tagsOf, modulOf: modulOf, otherRoles: otherRoles,
     chain: chain, osokDiff: osokDiff, RANKS: RANKS, rankOfPoz: rankOfPoz, rankOfDoc: rankOfDoc, isLeader: isLeader, leaderPozok: leaderPozok, leaderCan: leaderCan, leaderPatch: leaderPatch, leaderNew: leaderNew, roleForPoz: roleForPoz, setPoz: setPoz, setTag: setTag, setModul: setModul, removeRole: removeRole, childMap: childMap, descendants: descendants, canManage: canManage, sorter: sorter, tree: tree, accOf: accOf, syncPilot: syncPilot };
 })();
