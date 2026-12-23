@@ -33,7 +33,7 @@
   button.pri { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
   button.warn { background:var(--hot); color:#fff; border-color:var(--hot); }
   button:disabled { opacity:.55; cursor:default; }
-  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .card:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
   .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
   .bar .grow { flex:1 1 220px; min-width:0; }
   .flt { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; margin-top:8px; }
@@ -58,35 +58,22 @@
   .months span b { margin-left:4px; }
   .months span.cur { background:var(--accent); color:var(--on-accent); }
   .st { color:var(--muted); font-size:.88rem; margin:6px 0 10px; min-height:1.2em; }
-  /* kártyák */
-  .cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:10px; }
-  .card { background:var(--card); border:2px solid var(--line); border-radius:16px; padding:12px 14px; display:grid; gap:8px; min-width:0; }
-  .card.arch { opacity:.6; border-style:dashed; }
-  .card .t1 { display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
-  .card .nm { font-weight:800; font-size:1.05rem; overflow-wrap:anywhere; }
-  .card .who { font-size:.78rem; color:var(--muted); font-weight:700; }
-  .card .es { flex:none; font-weight:800; font-variant-numeric:tabular-nums; background:var(--bg); border-radius:999px; padding:3px 10px; font-size:.95rem; }
-  .card .pr { color:var(--muted); font-size:.92rem; overflow-wrap:anywhere; }
-  .card .meta { display:flex; flex-wrap:wrap; gap:6px; font-size:.8rem; color:var(--muted); }
-  .card .meta span { background:var(--bg); border-radius:8px; padding:2px 8px; overflow-wrap:anywhere; }
-  .card .act { display:flex; gap:6px; flex-wrap:wrap; }
-  .card .act button { min-height:40px; padding:8px 12px; font-size:.88rem; }
-  .stb { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; text-align:left; border-radius:12px; border:0; padding:10px 12px; min-height:48px; font-size:1rem; }
-  .stb::after { content:"▾"; opacity:.7; }
   .sc0 { background:#d4edbc; color:#11734b; } .sc1 { background:#5a3286; color:#e5cff2; } .sc2 { background:#11734b; color:#d4edbc; } .sc3 { background:#bfe1f6; color:#0a53a8; }
   .sc4 { background:#ffe5a0; color:#473821; } .sc5 { background:#ffcfc9; color:#b10202; } .sc6 { background:var(--track); color:var(--ink); }
   /* táblázat */
-  .tw { overflow:auto; border:2px solid var(--line); border-radius:14px; max-height:72vh; background:var(--card); }
+  .tw { overflow:auto; border:2px solid var(--line); border-radius:14px; max-height:calc(100dvh - 120px); background:var(--card); -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
   table { border-collapse:separate; border-spacing:0; width:max-content; min-width:100%; font-size:.9rem; }
   th, td { padding:7px 9px; border-bottom:1px solid var(--track); text-align:left; vertical-align:middle; white-space:nowrap; max-width:280px; overflow:hidden; text-overflow:ellipsis; }
   th { position:sticky; top:0; z-index:2; background:var(--card); color:var(--muted); font-size:.72rem; letter-spacing:.06em; text-transform:uppercase; }
   th small { display:block; font-size:.62rem; letter-spacing:0; text-transform:none; opacity:.8; }
-  td.ac { max-width:none; overflow:visible; }
+  td.ac { max-width:none; overflow:visible; padding:2px 6px; } td.ac .ab { min-width:44px; min-height:40px; font-size:1.1rem; line-height:1; padding:4px 10px; }
+  tbody td[data-i] { cursor:pointer; } td.who { color:var(--muted); font-size:.82rem; }
+  tr.arch td.ac, tr.arch td.ac * { text-decoration:none; opacity:1; }
   td.n { text-align:right; font-variant-numeric:tabular-nums; }
   td.k, th.k { color:var(--muted); font-style:italic; }
   tr.arch td { opacity:.5; text-decoration:line-through; }
   tbody tr:hover td { background:rgba(127,127,127,.08); }
-  td select { min-height:34px; padding:4px 8px; font-size:.86rem; max-width:220px; }
+  td select { min-height:40px; padding:4px 8px; font-size:.86rem; max-width:220px; }
   td .ab { min-height:32px; padding:4px 10px; font-size:.8rem; }
   td.sticky, th.sticky { position:sticky; left:0; background:var(--card); z-index:1; } th.sticky { z-index:3; }
   /* ablak */
@@ -115,8 +102,8 @@
   .fab { position:fixed; right:calc(max(16px, env(safe-area-inset-right)) + 60px); bottom:max(16px, env(safe-area-inset-bottom)); z-index:50; box-shadow:var(--sh); font-size:1rem; padding:14px 20px; }
   .empty { color:var(--muted); padding:20px 4px; text-align:center; }
   [hidden] { display:none !important; }
-  @media (max-width: 760px) { .flt { grid-template-columns:1fr 1fr; } .tot { gap:6px; margin:10px 0; } .tile { padding:8px 10px; border-radius:12px; } .tile .v { font-size:1.45rem; } .tile .k { font-size:.62rem; letter-spacing:.04em; } .tile .s { font-size:.72rem; } .tot .tile:not(:first-child) .s { display:none; } .lead { font-size:.85rem; } }
-  @media (max-width: 380px) { body { padding:12px 10px 90px; } .flt select { font-size:.88rem; padding:8px; } .box { padding:12px; } .cards { grid-template-columns:1fr; } .seg button { padding:8px 10px; } }
+  @media (max-width: 760px) { table { font-size:.84rem; } th, td { padding:5px 7px; max-width:170px; } td.sticky, th.sticky { max-width:118px; box-shadow:2px 0 0 var(--line); } th { font-size:.64rem; } td select { max-width:160px; font-size:.8rem; } .tw { border-width:1px; border-radius:10px; } .flt { grid-template-columns:1fr 1fr; } .tot { gap:6px; margin:10px 0; } .tile { padding:8px 10px; border-radius:12px; } .tile .v { font-size:1.45rem; } .tile .k { font-size:.62rem; letter-spacing:.04em; } .tile .s { font-size:.72rem; } .tot .tile:not(:first-child) .s { display:none; } .lead { font-size:.85rem; } }
+  @media (max-width: 380px) { body { padding:12px 10px 90px; } .flt select { font-size:.88rem; padding:8px; } .box { padding:12px; } .seg button { padding:8px 10px; } }
 </style>
 </head>
 <body>
@@ -128,8 +115,7 @@
   <div id="app" hidden>
     <div class="box">
       <div class="bar">
-        <select id="fp" aria-label="Kinek a lapja" class="grow" style="flex-basis:140px"></select>
-        <div class="seg" role="group" aria-label="Nézet"><button type="button" id="vc" aria-pressed="true">Kártyák</button><button type="button" id="vt" aria-pressed="false">Táblázat</button></div>
+        <select id="fp" aria-label="Kinek a lapja" class="grow"></select>
       </div>
       <div class="bar" style="margin-top:8px"><input id="q" type="search" class="grow" placeholder="Keresés: ügyfél, termék, megjegyzés…" aria-label="Keresés" autocomplete="off"></div>
       <details id="fdet">
@@ -225,7 +211,6 @@
   const TABS = {};   // id -> lap adatai
   const ROWS = {};   // id -> { sorid -> sor }
   let ACC = null, CUR = curMonth();
-  const VIEW = { mode: innerWidth >= 900 ? "t" : "c" };
 
   async function load() {
     let ids = [];
@@ -326,29 +311,7 @@
     $("st").textContent = L.length ? L.length + " sor" + (many ? " · " + selTabs().length + " lap" : "") : "";
     const box = $("list"); box.textContent = "";
     if (!L.length) { box.innerHTML = '<div class="empty">Nincs a szűrésnek megfelelő sor.</div>'; return; }
-    if (VIEW.mode === "c") renderCards(box, L, many); else renderTable(box, L, many);
-  }
-  function renderCards(box, L, many) {
-    const w = document.createElement("div"); w.className = "cards";
-    L.slice(0, 600).forEach(r => {
-      const T = TABS[r.tab], c = r.c || [], s = String(cell(r, "fo") || "");
-      const d = document.createElement("article"); d.className = "card" + (r.arch ? " arch" : ""); d.dataset.id = r.id;
-      const extra = [];
-      (T.fej || []).forEach((h, i) => { if ([T.idx.ugyfel, T.idx.termek, T.idx.es, T.idx.fo, T.idx.ho].indexOf(i) > -1) return; const v = fmtCell(T, i, c[i]); if (v) extra.push('<span title="' + esc(h) + '">' + esc(h.length > 14 ? h.slice(0, 13) + "…" : h) + ": " + esc(v) + "</span>"); });
-      d.innerHTML = '<div class="t1"><div><div class="nm"></div>' + (many ? '<div class="who"></div>' : "") + '</div><div class="es"></div></div>' +
-        '<div class="pr"></div><button type="button" class="stb ' + stClass(s) + '"' + (r.arch ? " disabled" : "") + ' aria-label="Folyamat módosítása"></button>' +
-        '<div class="meta"><span>Hónap: <b class="ho"></b></span>' + extra.slice(0, 6).join("") + (r.arch ? "<span>Archivált</span>" : "") + "</div>" +
-        '<div class="act"><button type="button" data-a="e"' + (r.arch ? " disabled" : "") + '>Szerkesztés</button><button type="button" data-a="h">Történet</button><button type="button" data-a="' + (r.arch ? "r" : "x") + '">' + (r.arch ? "Visszaállítás" : "Archiválás") + "</button></div>";
-      d.querySelector(".nm").textContent = cell(r, "ugyfel") || "(nincs ügyfélnév)";
-      if (many) d.querySelector(".who").textContent = T.nev;
-      d.querySelector(".es").textContent = fmtCell(T, T.idx.es, c[T.idx.es]) || "0 ES";
-      d.querySelector(".pr").textContent = cell(r, "termek") || "";
-      d.querySelector(".stb").textContent = s || "Nincs folyamat";
-      d.querySelector(".ho").textContent = cell(r, "ho") || "–";
-      w.appendChild(d);
-    });
-    box.appendChild(w);
-    if (L.length > 600) box.insertAdjacentHTML("beforeend", '<div class="empty">Az első 600 sor látszik – szűkíts a keresésen.</div>');
+    renderTable(box, L, many);
   }
   function renderTable(box, L, many) {
     // oszlopok: egy lapnál a lap saját oszlopai; több lapnál a közös mezők + lapnév
@@ -362,9 +325,9 @@
       tb.appendChild(body);
     } else {
       const K = ["ugyfel", "termek", "es", "fo", "ho"], N = { ugyfel: "Ügyfél", termek: "Termék", es: "ES", fo: "Folyamat", ho: "Hónap" };
-      tb.innerHTML = "<thead><tr><th class='sticky'>Munkatárs</th>" + K.map(k => "<th>" + N[k] + "</th>").join("") + "<th></th></tr></thead>";
+      tb.innerHTML = "<thead><tr>" + K.map((k, n) => "<th" + (n === 0 ? " class='sticky'" : "") + ">" + N[k] + "</th>" + (n === 0 ? "<th>Munkatárs</th>" : "")).join("") + "<th></th></tr></thead>";
       const body = document.createElement("tbody");
-      L.slice(0, 1500).forEach(r => { const T = TABS[r.tab]; const tr = rowTr(r, T, K.map(k => T.idx[k])); const td = document.createElement("td"); td.className = "sticky"; td.textContent = T.nev; tr.insertBefore(td, tr.firstChild); tr.children[1].classList.remove("sticky"); body.appendChild(tr); });
+      L.slice(0, 1500).forEach(r => { const T = TABS[r.tab]; const tr = rowTr(r, T, K.map(k => T.idx[k])); const td = document.createElement("td"); td.className = "who"; td.textContent = T.nev; tr.insertBefore(td, tr.children[1]); body.appendChild(tr); });
       tb.appendChild(body);
     }
     tw.appendChild(tb); box.appendChild(tw);
@@ -374,7 +337,7 @@
     const tr = document.createElement("tr"); tr.dataset.id = r.id; if (r.arch) tr.className = "arch";
     cols.forEach((i, n) => {
       const td = document.createElement("td"), v = (r.c || [])[i];
-      if (n === 0) td.classList.add("sticky");
+      td.dataset.i = i; if (n === 0) td.classList.add("sticky");
       if ((T.kep || [])[i]) td.classList.add("k");
       if (i === T.idx.fo && !r.arch) {
         const sel = document.createElement("select"); sel.dataset.f = "fo"; sel.setAttribute("aria-label", "Folyamat");
@@ -386,7 +349,7 @@
       tr.appendChild(td);
     });
     const td = document.createElement("td"); td.className = "ac";
-    td.innerHTML = (r.arch ? "" : '<button type="button" class="ab" data-a="e">Szerkesztés</button> ') + '<button type="button" class="ab" data-a="h">Történet</button> <button type="button" class="ab" data-a="' + (r.arch ? "r" : "x") + '">' + (r.arch ? "Visszaállítás" : "Archiválás") + "</button>";
+    td.innerHTML = '<button type="button" class="ab" data-a="m" aria-label="Műveletek">⋯</button>';
     tr.appendChild(td);
     return tr;
   }
@@ -424,23 +387,9 @@
     } catch (e) { toast("Nem sikerült: " + (e.message || e)); }
   }
 
-  // ---- folyamat egy koppintással ----
-  function openStatus(r) {
-    const T = TABS[r.tab], i = T.idx.fo, cur = String((r.c || [])[i] || ""), opts = ((T.opc || {})[i] || []).slice();
-    if (cur && opts.indexOf(cur) < 0) opts.unshift(cur);
-    const b = $("bStat");
-    b.innerHTML = '<h2></h2><p class="sub"></p><div class="opts"></div><div class="dact"><button type="button" data-x>Mégse</button></div>';
-    b.querySelector("h2").textContent = cell(r, "ugyfel") || "Folyamat";
-    b.querySelector(".sub").textContent = [cell(r, "termek"), fmtCell(T, T.idx.es, (r.c || [])[T.idx.es]), TABS[r.tab].nev].filter(Boolean).join(" · ");
-    const o = b.querySelector(".opts");
-    opts.forEach(x => { const bt = document.createElement("button"); bt.type = "button"; bt.className = stClass(x); bt.textContent = x; if (x === cur) bt.setAttribute("aria-current", "true");
-      bt.onclick = async () => { $("dStat").close(); if (x !== cur) await setFields(r, { [i]: x }); }; o.appendChild(bt); });
-    b.querySelector("[data-x]").onclick = () => $("dStat").close();
-    $("dStat").showModal();
-  }
 
   // ---- szerkesztés / új sor ----
-  function openEdit(r, tabForNew) {
+  function openEdit(r, tabForNew, focusI) {
     const isNew = !r, t = isNew ? tabForNew : r.tab, T = TABS[t], c = isNew ? [] : (r.c || []);
     const f = $("fEdit"); f.innerHTML = "";
     f.insertAdjacentHTML("beforeend", "<h2>" + (isNew ? "Új sor" : "Sor szerkesztése") + '</h2><p class="sub">' + esc(T.nev) + (isNew ? "" : " · " + (r.sor ? "táblázat " + r.sor + ". sora" : "a pilotban felvett sor")) + "</p>");
@@ -499,7 +448,7 @@
       }
     };
     $("dEdit").showModal();
-    setTimeout(() => { const x = f.querySelector("input:not([disabled]),select:not([disabled])"); if (x && isNew) x.focus(); }, 30);
+    setTimeout(() => { const x = focusI != null ? $("e_" + focusI) : isNew ? f.querySelector("input:not([disabled]),select:not([disabled])") : null; if (x && !x.disabled) { x.focus(); if (x.select && x.type === "text") x.select(); } else if (x) x.scrollIntoView({ block: "center" }); }, 30);
   }
 
   // ---- változástörténet ----
@@ -610,22 +559,33 @@
   const findRow = id => { for (const t in ROWS) if (ROWS[t][id]) return ROWS[t][id]; return null; };
   $("list").addEventListener("click", e => {
     const host = e.target.closest("[data-id]"); if (!host) return; const r = findRow(host.dataset.id); if (!r) return;
-    if (e.target.closest(".stb")) return openStatus(r);
-    const a = e.target.closest("[data-a]"); if (!a) return;
-    const k = a.dataset.a;
-    if (k === "e") openEdit(r); else if (k === "h") openHist(r);
-    else if (k === "x") { if (confirm("Archiválod ezt a sort? Nem törlődik, bármikor visszaállítható, de a számokba nem számít bele.")) setArch(r, true); }
-    else if (k === "r") setArch(r, false);
+    if (e.target.closest("select")) return;
+    const a = e.target.closest("[data-a]");
+    if (a) return rowMenu(r);
+    const td = e.target.closest("td[data-i]");
+    if (td && !r.arch) openEdit(r, null, +td.dataset.i);
+    else if (td) rowMenu(r);
   });
+  function rowMenu(r) {
+    const b = $("bStat"), T = TABS[r.tab];
+    b.innerHTML = '<h2></h2><p class="sub"></p><div class="opts"></div><div class="dact"><button type="button" data-x>Mégse</button></div>';
+    b.querySelector("h2").textContent = cell(r, "ugyfel") || "(nincs ügyfélnév)";
+    b.querySelector(".sub").textContent = [cell(r, "termek"), fmtCell(T, T.idx.es, (r.c || [])[T.idx.es]), T.nev, r.arch ? "archivált" : ""].filter(Boolean).join(" · ");
+    const o = b.querySelector(".opts");
+    const add = (t, f) => { const x = document.createElement("button"); x.type = "button"; x.className = "sc6"; x.textContent = t; x.onclick = () => { $("dStat").close(); f(); }; o.appendChild(x); };
+    if (!r.arch) add("Szerkesztés", () => openEdit(r));
+    add("Változástörténet", () => openHist(r));
+    if (r.arch) add("Visszaállítás", () => setArch(r, false));
+    else add("Archiválás", () => { if (confirm("Archiválod ezt a sort? Nem törlődik, bármikor visszaállítható, de a számokba nem számít bele.")) setArch(r, true); });
+    b.querySelector("[data-x]").onclick = () => $("dStat").close();
+    $("dStat").showModal();
+  }
   $("list").addEventListener("change", e => {
     const s = e.target.closest("select[data-f='fo']"); if (!s) return; const r = findRow(s.closest("[data-id]").dataset.id); if (!r) return;
     setFields(r, { [TABS[r.tab].idx.fo]: s.value });
   });
   ["q", "fs", "fm", "fr", "fa", "so"].forEach(id => $(id).addEventListener("input", render));
   $("fp").addEventListener("change", () => { fillFilters(); render(); });
-  const setView = m => { VIEW.mode = m; $("vc").setAttribute("aria-pressed", m === "c"); $("vt").setAttribute("aria-pressed", m === "t"); render(); };
-  $("vc").onclick = () => setView("c"); $("vt").onclick = () => setView("t");
-  $("vc").setAttribute("aria-pressed", VIEW.mode === "c"); $("vt").setAttribute("aria-pressed", VIEW.mode === "t");
   $("fdet").open = innerWidth >= 760;
   $("bh").onclick = () => openHist(null);
   $("bcfg").onclick = openCfg;
