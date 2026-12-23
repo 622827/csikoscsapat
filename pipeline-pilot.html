@@ -10,161 +10,264 @@
      Amit itt módosítanak, az a valódi táblázatot és az oldal számait (negyedéves, főoldal, verseny, értesítések) nem érinti.
      Másolat: apps-script/pipeline-pilot.gs (pilotImport), szabály: firestore-szabalyok-pipeline-pilot.txt -->
 <style>
-  :root { --bg:#ffffff; --ink:#003366; --muted:#336699; --accent:#003366; --on-accent:#ffffff; --track:#e5e5e5; --card:#f0f3f7; --line:#c3cadb; --inp:#ffffff; --bd:#9aa3b8;
-          --ok:#0c7a4a; --okb:#dff3ea; --warn:#8a5a00; --warnb:#fff1cc; --hot:#b0144f; --hotb:#ffe3f0; --sh:0 10px 30px -14px rgba(0,30,60,.35); }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#001f3d; --ink:#ffffff; --muted:#99bbdd; --accent:#ff99cc; --on-accent:#001f3d; --track:#00305a; --card:#003366; --line:#2b5686; --inp:#00284d; --bd:#4a76a8;
-          --ok:#7fe0b0; --okb:#0b3b2b; --warn:#ffd27a; --warnb:#3b2e08; --hot:#ff99cc; --hotb:#4a1030; --sh:0 10px 30px -14px rgba(0,0,0,.7); } }
-  :root[data-theme="dark"] { --bg:#001f3d; --ink:#ffffff; --muted:#99bbdd; --accent:#ff99cc; --on-accent:#001f3d; --track:#00305a; --card:#003366; --line:#2b5686; --inp:#00284d; --bd:#4a76a8;
-          --ok:#7fe0b0; --okb:#0b3b2b; --warn:#ffd27a; --warnb:#3b2e08; --hot:#ff99cc; --hotb:#4a1030; --sh:0 10px 30px -14px rgba(0,0,0,.7); }
+  /* ===== Privátbanki megjelenés (2026-12): éjkék, elefántcsont, egyetlen arany; számok és nevek: Cormorant Garamond, felület: Instrument Sans (mindkettő helyben: fonts/) ===== */
+  @font-face { font-family:"Cormorant Garamond"; font-style:normal; font-weight:300 700; font-display:swap; src:url(fonts/cormorant-garamond-latin-ext-wght-normal.woff2) format("woff2"); unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113; }
+  @font-face { font-family:"Cormorant Garamond"; font-style:normal; font-weight:300 700; font-display:swap; src:url(fonts/cormorant-garamond-latin-wght-normal.woff2) format("woff2"); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face { font-family:"Cormorant Garamond"; font-style:italic; font-weight:300 700; font-display:swap; src:url(fonts/cormorant-garamond-latin-ext-wght-italic.woff2) format("woff2"); unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113; }
+  @font-face { font-family:"Cormorant Garamond"; font-style:italic; font-weight:300 700; font-display:swap; src:url(fonts/cormorant-garamond-latin-wght-italic.woff2) format("woff2"); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face { font-family:"Instrument Sans"; font-style:normal; font-weight:400 700; font-display:swap; src:url(fonts/instrument-sans-latin-ext-wght-normal.woff2) format("woff2"); unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113; }
+  @font-face { font-family:"Instrument Sans"; font-style:normal; font-weight:400 700; font-display:swap; src:url(fonts/instrument-sans-latin-wght-normal.woff2) format("woff2"); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+
+  :root { --bg:#fbf8f1; --sheet:#fffefa; --ink:#0b2340; --muted:#566178; --gold:#b8923a; --goldt:#7a5a12; --line:#e0d8c6; --track:#e4dcc9; --bd:#978d75; --inp:#fffefa;
+          --hot:#8e2b25; --hotb:#f6e6e1; --ok:#2b6650; --accent:#0b2340; --on-accent:#f8efd4; --card:#fffefa; --plate:#0b2340; --onplate:#f8efd4; --plq:#0b2340; --wash:rgba(184,146,58,.09);
+          --serif:"Cormorant Garamond","Iowan Old Style","Palatino Linotype",Georgia,serif; --sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --ease:cubic-bezier(.22,1,.36,1); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#001f3d; --sheet:#062a4e; --ink:#f4eedf; --muted:#a3b5cd; --gold:#d6b04c; --goldt:#e3c67c; --line:#1b3d63; --track:#1d426b; --bd:#5d7ea5; --inp:#03264a;
+          --hot:#f2a79b; --hotb:#3a1a22; --ok:#93d2b7; --accent:#d6b04c; --on-accent:#001f3d; --card:#062a4e; --plate:#d6b04c; --onplate:#001f3d; --plq:#072c52; --wash:rgba(214,176,76,.08); } }
+  :root[data-theme="dark"] { --bg:#001f3d; --sheet:#062a4e; --ink:#f4eedf; --muted:#a3b5cd; --gold:#d6b04c; --goldt:#e3c67c; --line:#1b3d63; --track:#1d426b; --bd:#5d7ea5; --inp:#03264a;
+          --hot:#f2a79b; --hotb:#3a1a22; --ok:#93d2b7; --accent:#d6b04c; --on-accent:#001f3d; --card:#062a4e; --plate:#d6b04c; --onplate:#001f3d; --plq:#072c52; --wash:rgba(214,176,76,.08); }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif; padding:20px 16px 90px; }
-  main { max-width:1280px; margin:0 auto; }
-  h1 { font-size:clamp(1.5rem,5vw,2.2rem); letter-spacing:-.02em; margin:8px 0 4px; display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
-  .pill { display:inline-flex; align-items:center; gap:6px; font-size:.72rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; padding:4px 10px; border-radius:999px; background:var(--warnb); color:var(--warn); }
-  .lead { color:var(--muted); margin:0 0 14px; font-size:.95rem; line-height:1.45; }
-  .box { background:var(--card); border:2px solid var(--line); border-radius:16px; padding:16px; margin:0 0 14px; }
-  .msg { border-radius:14px; padding:16px; margin:0 0 14px; line-height:1.5; }
-  .msg.err { background:var(--hotb); color:var(--hot); border:2px solid currentColor; } .msg.info { background:var(--card); border:2px solid var(--line); }
-  .msg h2 { margin:0 0 6px; font-size:1.15rem; } .msg p { margin:0 0 8px; } .msg ol { margin:6px 0 0 18px; padding:0; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans); font-size:16px; line-height:1.45; padding:22px 18px 104px; }
+  main { max-width:1120px; margin:0 auto; }
+  .num { font-family:var(--serif); font-weight:600; font-variant-numeric:lining-nums tabular-nums; letter-spacing:.01em; }
+  h1 { font-family:var(--serif); font-weight:600; font-size:clamp(2.3rem,8vw,3.4rem); line-height:1; letter-spacing:-.005em; margin:6px 0 0; padding-bottom:14px; display:flex; align-items:baseline; justify-content:space-between; gap:14px; border-bottom:2px solid var(--ink); position:relative; }
+  h1::after { content:""; position:absolute; left:0; right:0; bottom:-6px; height:1px; background:var(--gold); }
+  .pmark { font-family:var(--sans); font-size:.68rem; font-weight:600; letter-spacing:.16em; text-transform:uppercase; color:var(--goldt); white-space:nowrap; }
+  .lead { color:var(--muted); margin:20px 0 6px; font-size:.86rem; line-height:1.55; max-width:68ch; }
+  .box { border-top:1px solid var(--line); padding:16px 0; margin:0; }
+  .msg { padding:18px 20px; margin:22px 0 14px; line-height:1.55; background:var(--sheet); border:1px solid var(--line); border-left:3px solid var(--gold); }
+  .msg.err { background:var(--hotb); color:var(--ink); border-color:transparent; border-left:3px solid var(--hot); }
+  .msg h2 { margin:0 0 6px; font-family:var(--serif); font-weight:600; font-size:1.5rem; line-height:1.15; } .msg p { margin:0 0 10px; } .msg ol { margin:6px 0 0 18px; padding:0; }
   input, select, button, textarea { font:inherit; color:var(--ink); }
-  input, select, textarea { padding:10px 12px; border-radius:10px; border:1px solid var(--bd); background:var(--inp); min-height:44px; }
+  input, select, textarea { padding:10px 12px; border-radius:2px; border:1px solid var(--bd); background:var(--inp); min-height:46px; }
+  input::placeholder { color:var(--muted); opacity:1; }
+  select { -webkit-appearance:none; appearance:none; padding-right:34px; text-overflow:ellipsis; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a8842f' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; }
   textarea { min-height:70px; resize:vertical; width:100%; }
-  button { cursor:pointer; font-weight:700; border-radius:999px; padding:10px 16px; min-height:44px; border:1px solid var(--bd); background:transparent; }
-  button.pri { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
-  button.warn { background:var(--hot); color:#fff; border-color:var(--hot); }
-  button:disabled { opacity:.55; cursor:default; }
-  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
-  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  input[type=checkbox] { accent-color:var(--accent); }
+  button { cursor:pointer; font-weight:600; font-size:.92rem; letter-spacing:.01em; border-radius:2px; padding:10px 18px; min-height:46px; border:1px solid var(--bd); background:transparent; }
+  button.pri { background:var(--plate); color:var(--onplate); border-color:var(--plate); }
+  button.warn { background:var(--hot); color:var(--bg); border-color:var(--hot); }
+  button:disabled { opacity:.5; cursor:default; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible, .dfc.ed:focus-visible { outline:2px solid var(--goldt); outline-offset:2px; }
+  .bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
   .bar .grow { flex:1 1 220px; min-width:0; }
-  .flt { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; margin-top:8px; }
+  [hidden] { display:none !important; }
+
+  /* nézetek: szöveges fülek arany aláhúzással */
+  .views { display:flex; gap:26px; margin:6px 0 0; padding-top:6px; border-bottom:1px solid var(--line); overflow-x:auto; scrollbar-width:none; }
+  .views button, .qf button, .seg button { border:0; border-radius:0; background:none; padding:0; min-height:48px; position:relative; color:var(--muted); font-weight:500; font-size:1rem; white-space:nowrap; flex:none; }
+  .views button::after, .qf button::after, .seg button::after { content:""; position:absolute; left:0; right:0; bottom:0; height:2px; background:var(--gold); transform:scaleX(0); transform-origin:left; transition:transform .28s var(--ease); }
+  .views button[aria-pressed="true"], .qf button[aria-pressed="true"], .seg button[aria-pressed="true"] { color:var(--ink); font-weight:600; }
+  .views button[aria-pressed="true"]::after, .qf button[aria-pressed="true"]::after, .seg button[aria-pressed="true"]::after { transform:none; }
+  .cnt { font-family:var(--serif); font-weight:700; font-variant-numeric:lining-nums; font-size:1.02em; margin-left:7px; color:var(--hot); }
+  .cnt.z { color:var(--muted); font-weight:500; }
+  .qf, .seg { display:flex; gap:24px; flex-wrap:wrap; }
+  .qf { margin-top:4px; } .qf button, .seg button { font-size:.95rem; min-height:46px; }
+
+  /* vezérlők */
+  .ctl { padding:22px 0 6px; }
+  .ctl .two { display:grid; grid-template-columns:minmax(0,300px) minmax(0,1fr); gap:10px; }
+  .ctl .two > * { width:100%; min-width:0; }
+  .flt { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px; margin-top:6px; }
   .flt select { width:100%; min-width:0; }
-  .seg { display:inline-flex; border:1px solid var(--bd); border-radius:999px; overflow:hidden; }
-  .seg button { border:0; border-radius:0; min-height:40px; padding:8px 14px; }
-  .seg button[aria-pressed="true"] { background:var(--accent); color:var(--on-accent); }
-  details#fdet { margin-top:6px; } details#fdet > summary { cursor:pointer; font-weight:700; color:var(--muted); min-height:40px; display:flex; align-items:center; gap:8px; list-style:none; }
-  details#fdet > summary::before { content:"▸"; transition:transform .2s; } details#fdet[open] > summary::before { transform:rotate(90deg); }
-  details#fdet > summary::-webkit-details-marker { display:none; }
-  #fcnt:not(:empty) { background:var(--accent); color:var(--on-accent); border-radius:999px; padding:1px 9px; font-size:.78rem; }
-  .chk { display:inline-flex; align-items:center; gap:8px; font-size:.92rem; color:var(--muted); min-height:44px; }
+  details#fdet > summary, #csap > summary { cursor:pointer; color:var(--muted); font-size:.9rem; font-weight:500; min-height:46px; display:flex; align-items:center; gap:10px; list-style:none; }
+  details#fdet > summary::-webkit-details-marker, #csap > summary::-webkit-details-marker { display:none; }
+  details#fdet > summary::before, #csap > summary::before { content:""; width:7px; height:7px; border-right:1.5px solid var(--gold); border-bottom:1.5px solid var(--gold); transform:rotate(-45deg); transition:transform .2s var(--ease); margin:0 3px; }
+  details#fdet[open] > summary::before, #csap[open] > summary::before { transform:rotate(45deg); }
+  #fcnt:not(:empty) { font-family:var(--serif); font-weight:700; color:var(--goldt); font-size:1.05rem; }
+  .chk { display:inline-flex; align-items:center; gap:10px; font-size:.92rem; color:var(--muted); min-height:46px; }
   .chk input { min-height:0; width:20px; height:20px; }
-  /* összesítő */
-  .tot { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; margin:12px 0 14px; }
-  .tile { background:var(--card); border:2px solid var(--line); border-radius:14px; padding:12px 14px; }
-  .tile .k { font-size:.72rem; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); }
-  .tile .v { font-size:clamp(1.6rem,6vw,2.3rem); font-weight:800; font-variant-numeric:tabular-nums; line-height:1.1; margin-top:2px; }
-  .tile .s { font-size:.82rem; color:var(--muted); margin-top:2px; }
-  .months { display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; scrollbar-width:thin; }
-  .months span { flex:none; font-size:.8rem; padding:4px 10px; border-radius:999px; background:var(--track); font-variant-numeric:tabular-nums; white-space:nowrap; }
-  .months span b { margin-left:4px; }
-  .months span.cur { background:var(--accent); color:var(--on-accent); }
-  .st { color:var(--muted); font-size:.88rem; margin:6px 0 10px; min-height:1.2em; }
-  .sc0 { background:#d4edbc; color:#11734b; } .sc1 { background:#5a3286; color:#e5cff2; } .sc2 { background:#11734b; color:#d4edbc; } .sc3 { background:#bfe1f6; color:#0a53a8; }
-  .sc4 { background:#ffe5a0; color:#473821; } .sc5 { background:#ffcfc9; color:#b10202; } .sc6 { background:var(--track); color:var(--ink); }
+
+  /* összesítő: kivonat-fejléc, kártyák nélkül */
+  .tot { display:grid; grid-template-columns:1.25fr 1fr 1fr; margin:18px 0 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .fig { padding:18px 22px 16px; border-left:1px solid var(--line); min-width:0; }
+  .fig:first-child { padding-left:0; border-left:0; }
+  .fig .k { font-size:.68rem; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  .fig .v { font-family:var(--serif); font-weight:600; font-variant-numeric:lining-nums tabular-nums; font-size:clamp(2.1rem,7.4vw,3.5rem); line-height:1; margin-top:8px; }
+  .fig:first-child .v { color:var(--goldt); }
+  .fig .s { font-size:.8rem; color:var(--muted); margin-top:8px; }
+  .months { display:flex; gap:26px; overflow-x:auto; padding:12px 0 10px; scrollbar-width:none; border-bottom:1px solid var(--line); }
+  .months span { flex:none; font-size:.8rem; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; padding-bottom:3px; border-bottom:1px solid transparent; }
+  .months span b { margin-left:8px; font-family:var(--serif); font-weight:600; font-size:1.12rem; color:var(--ink); font-variant-numeric:lining-nums tabular-nums; }
+  .months span.cur { border-bottom-color:var(--gold); color:var(--ink); }
+  .stl { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:8px 0 0; min-height:46px; }
+  .st { color:var(--muted); font-size:.84rem; }
+  .lay { display:none; gap:18px; } .lay button { font-size:.84rem; min-height:44px; }
+
   /* csapatok */
-  #csap { margin-top:10px; padding:4px 14px; } #csap > summary { cursor:pointer; font-weight:800; min-height:44px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; } #csap > summary small { color:var(--muted); font-weight:600; }
-  #csap[open] { padding-bottom:14px; }
-  .cs { overflow-x:auto; } .cs table { font-size:.86rem; } .cs th { position:static; } .cs td, .cs th { white-space:nowrap; } .cs td.n, .cs th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  #csap { margin:0; padding:0; border-bottom:1px solid var(--line); border-top:0; } #csap > summary { color:var(--ink); font-family:var(--serif); font-weight:600; font-size:1.2rem; flex-wrap:wrap; min-height:52px; } #csap > summary small { color:var(--muted); font-family:var(--sans); font-weight:400; font-size:.8rem; }
+  #csap[open] { padding-bottom:18px; }
+  #csap h3 { font-family:var(--serif); font-weight:600; font-size:1.2rem; margin:20px 0 6px; }
+  .cs { overflow-x:auto; } .cs table { font-size:.88rem; } .cs th { position:static; } .cs td, .cs th { white-space:nowrap; } .cs td.n, .cs th.n { text-align:right; } .cs td.n { font-family:var(--serif); font-weight:600; font-size:1.08rem; font-variant-numeric:lining-nums tabular-nums; }
   .cs td.why { white-space:normal; min-width:200px; color:var(--muted); }
-  .cnote { color:var(--muted); font-size:.82rem; line-height:1.45; margin:8px 0; }
-  /* táblázat */
-  .tw { overflow:auto; border:2px solid var(--line); border-radius:14px; max-height:calc(100dvh - 120px); background:var(--card); -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
+  .cnote { color:var(--muted); font-size:.82rem; line-height:1.55; margin:10px 0; max-width:78ch; }
+
+  /* főkönyv (táblázat) */
+  .tw { overflow:auto; max-height:calc(100dvh - 120px); border-top:2px solid var(--ink); -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
   table { border-collapse:separate; border-spacing:0; width:max-content; min-width:100%; font-size:.9rem; }
-  th, td { padding:7px 9px; border-bottom:1px solid var(--track); text-align:left; vertical-align:middle; white-space:nowrap; max-width:280px; overflow:hidden; text-overflow:ellipsis; }
-  th { position:sticky; top:0; z-index:2; background:var(--card); color:var(--muted); font-size:.72rem; letter-spacing:.06em; text-transform:uppercase; }
-  th small { display:block; font-size:.62rem; letter-spacing:0; text-transform:none; opacity:.8; }
-  td.ac { max-width:none; overflow:visible; padding:2px 6px; } td.ac .ab { min-width:44px; min-height:40px; font-size:1.1rem; line-height:1; padding:4px 10px; }
-  tbody td[data-i] { cursor:pointer; } td.who { color:var(--muted); font-size:.82rem; }
-  tr.arch td.ac, tr.arch td.ac * { text-decoration:none; opacity:1; }
+  th, td { padding:10px 14px 10px 0; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle; white-space:nowrap; max-width:280px; overflow:hidden; text-overflow:ellipsis; }
+  th { position:sticky; top:0; z-index:2; background:var(--bg); color:var(--muted); font-size:.66rem; font-weight:600; letter-spacing:.14em; text-transform:uppercase; padding-top:12px; padding-bottom:10px; border-bottom:1px solid var(--gold); }
+  th small { display:block; font-size:.62rem; font-weight:400; letter-spacing:.02em; text-transform:none; opacity:.85; margin-top:2px; }
+  td.c-ugyfel { font-family:var(--serif); font-weight:600; font-size:1.16rem; letter-spacing:.005em; }
+  td.c-es, th.c-es { text-align:right; } td.c-es .num { font-size:1.2rem; } td.c-es small { font-size:.68rem; letter-spacing:.08em; color:var(--muted); margin-left:4px; }
+  td.c-ho { font-variant-numeric:tabular-nums; color:var(--muted); }
+  td.ac { max-width:none; overflow:visible; padding:0; text-align:right; } .ab { border:0; min-width:44px; min-height:44px; padding:0; color:var(--muted); position:relative; }
+  .ab::before { content:""; position:absolute; left:50%; top:50%; width:3px; height:3px; margin:-1.5px 0 0 -1.5px; border-radius:50%; background:currentColor; box-shadow:-7px 0 0 currentColor, 7px 0 0 currentColor; }
+  .ab:hover { color:var(--ink); }
+  tbody td[data-i] { cursor:pointer; } td.who { color:var(--muted); font-size:.84rem; }
   td.n { text-align:right; font-variant-numeric:tabular-nums; }
   td.k, th.k { color:var(--muted); font-style:italic; }
   tr.arch td { opacity:.5; text-decoration:line-through; }
-  tbody tr:hover td { background:rgba(127,127,127,.08); }
-  td select { min-height:40px; padding:4px 8px; font-size:.86rem; max-width:220px; }
-  td .ab { min-height:32px; padding:4px 10px; font-size:.8rem; }
-  td.sticky, th.sticky { position:sticky; left:0; background:var(--card); z-index:1; } th.sticky { z-index:3; }
-  /* ablak */
-  dialog { border:2px solid var(--line); border-radius:18px; padding:0; background:var(--bg); color:var(--ink); width:min(560px, calc(100vw - 20px)); max-height:calc(100dvh - 20px); box-shadow:var(--sh); }
-  dialog::backdrop { background:rgba(0,15,30,.6); }
-  .dlg { padding:18px; overflow:auto; max-height:calc(100dvh - 24px); }
-  .dlg h2 { margin:0 0 4px; font-size:1.25rem; } .dlg .sub { color:var(--muted); font-size:.88rem; margin:0 0 12px; }
-  .fld { display:grid; gap:4px; margin:0 0 10px; } .fld label { font-weight:700; font-size:.88rem; } .fld .hint { font-size:.76rem; color:var(--muted); }
+  tr.arch td.ac, tr.arch td.ac * { text-decoration:none; opacity:1; }
+  tbody tr:hover td { background-color:var(--wash); }
+  td.sticky, th.sticky { position:sticky; left:0; background:var(--bg); z-index:1; padding-left:2px; } th.sticky { z-index:3; }
+  tbody tr:hover td.sticky { background:linear-gradient(var(--wash), var(--wash)), var(--bg); }
+  tr.stuck td.sticky { box-shadow:inset 2px 0 0 var(--gold); padding-left:12px; }
+  .em { filter:grayscale(1); opacity:.72; font-size:.84em; margin-left:.25em; }
+  td.why { white-space:normal; min-width:160px; max-width:260px; color:var(--muted); font-size:.84rem; }
+
+  /* folyamat: felirat + hat osztás (EL, TA, ügyintézés / SZE, szerződés kész, leadva, elszámolt); koppintás = következő, hosszan nyomva = lista */
+  .stc { border:0; border-radius:2px; background:none; min-height:46px; padding:6px 10px 6px 0; display:inline-grid; gap:6px; justify-items:start; text-align:left; white-space:nowrap; font-size:.86rem; font-weight:600; -webkit-user-select:none; user-select:none; touch-action:manipulation; }
+  .sl { display:block; } .stc.none .sl { color:var(--muted); font-weight:400; font-style:italic; }
+  .tk { display:flex; gap:3px; } .tk i { display:block; width:13px; height:3px; background:var(--track); transition:background-color .25s ease; }
+  .tk i.on { background:var(--gold); } .tk i.nx { background:var(--gold); opacity:.38; }
+  .stc:hover .tk i.nx, .stc:focus-visible .tk i.nx { opacity:.8; }
+  .done > .sl, .stc.done .sl { color:var(--ok); } .lost > .sl, .stc.lost .sl { color:var(--hot); } .lost .tk i { background:var(--track); }
+  .stc:active .sl { opacity:.6; }
+
+  /* következő lépés */
+  td.nx { max-width:240px; cursor:pointer; }
+  td.nx .nl { display:block; overflow:hidden; text-overflow:ellipsis; }
+  td.nx .nd { font-size:.76rem; font-weight:600; color:var(--muted); letter-spacing:.02em; }
+  td.nx.late .nd, td.nx.late .nl { color:var(--hot); } td.nx.today .nd { color:var(--goldt); }
+  td.nx .add { color:var(--muted); font-size:.82rem; border-bottom:1px dotted currentColor; } tr:hover td.nx .add { color:var(--ink); }
+  .mk { display:inline-block; font-size:.66rem; font-weight:600; letter-spacing:.1em; text-transform:uppercase; margin:4px 10px 0 0; white-space:nowrap; }
+  .mk.stk { color:var(--goldt); } .mk.stk::before { content:""; display:inline-block; width:2px; height:8px; margin-right:7px; box-shadow:4px 0 0 currentColor; background:currentColor; }
+  .mk.sp { color:var(--muted); border:1px solid var(--gold); padding:1px 6px 0; }
+  #vSp.one .mk.sp { display:none; }
+
+  /* ablakok */
+  dialog { border:0; border-top:3px solid var(--gold); border-radius:2px; padding:0; background:var(--bg); color:var(--ink); width:min(560px, calc(100vw - 20px)); max-height:calc(100dvh - 20px); box-shadow:0 30px 80px -30px rgba(0,10,25,.7), 0 0 0 1px var(--line); }
+  dialog::backdrop { background:rgba(0,14,30,.66); }
+  .dlg { padding:24px 22px 20px; overflow:auto; max-height:calc(100dvh - 24px); }
+  .dlg h2 { margin:0 0 4px; font-family:var(--serif); font-weight:600; font-size:1.75rem; line-height:1.1; } .dlg .sub { color:var(--muted); font-size:.86rem; margin:0 0 16px; line-height:1.5; }
+  .dlg h3, .dlg .box > b { font-family:var(--serif); font-weight:600; font-size:1.25rem; }
+  .fld { display:grid; gap:6px; margin:0 0 14px; } .fld label { font-weight:600; font-size:.74rem; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); } .fld .hint { font-size:.78rem; color:var(--muted); }
   .fld input, .fld select { width:100%; }
   .fld.k input { opacity:.7; }
-  .dact { display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; margin-top:14px; position:sticky; bottom:-18px; background:var(--bg); padding:10px 0 4px; }
-  .opts { display:grid; gap:8px; }
-  .opts button { border-radius:12px; text-align:left; min-height:52px; font-size:1.02rem; border:0; }
-  .opts button[aria-current="true"] { outline:3px solid var(--ink); outline-offset:2px; }
-  .hist { list-style:none; margin:0; padding:0; }
-  .hist li { border-bottom:1px solid var(--track); padding:9px 2px; display:grid; gap:3px; font-size:.9rem; }
-  .hist .w { color:var(--muted); font-size:.78rem; }
-  .hist .d { overflow-wrap:anywhere; } .hist .d s { opacity:.7; }
-  .hist button { justify-self:start; min-height:34px; padding:4px 12px; font-size:.82rem; }
-  .cfg table { width:100%; } .cfg td input { width:100%; min-width:200px; min-height:38px; } .cfg td { white-space:normal; }
-  .ldr { border:1px solid var(--line); border-radius:12px; padding:10px; margin:8px 0; }
-  .ldr .tabs { display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:6px; }
-  .ldr .tabs label { display:inline-flex; align-items:center; gap:6px; font-size:.88rem; min-height:32px; }
-  .toast { position:fixed; left:50%; bottom:calc(max(16px, env(safe-area-inset-bottom)) + 66px); transform:translateX(-50%); width:max-content; max-width:min(92vw, 620px) !important; flex-wrap:wrap; background:var(--ink); color:var(--bg); padding:12px 16px; border-radius:12px; font-weight:700; z-index:100; max-width:92vw; box-shadow:var(--sh); display:flex; gap:12px; align-items:center; }
-  .toast button { color:var(--bg); border-color:currentColor; min-height:34px; padding:4px 12px; }
-  .fab { position:fixed; right:calc(max(16px, env(safe-area-inset-right)) + 60px); bottom:max(16px, env(safe-area-inset-bottom)); z-index:50; box-shadow:var(--sh); font-size:1rem; padding:14px 20px; }
-  .empty { color:var(--muted); padding:20px 4px; text-align:center; }
-  [hidden] { display:none !important; }
-  /* nézetek, gyorsszűrők */
-  .views { display:flex; gap:6px; margin:0 0 12px; overflow-x:auto; scrollbar-width:none; }
-  .views button { flex:none; min-height:42px; padding:8px 16px; border-radius:999px; }
-  .views button[aria-pressed="true"] { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
-  .views .cnt, .qf .cnt { display:inline-block; min-width:20px; margin-left:6px; padding:0 6px; border-radius:999px; background:var(--hot); color:#fff; font-size:.75rem; line-height:20px; text-align:center; }
-  .qf { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
-  .qf button { min-height:38px; padding:6px 12px; font-size:.88rem; font-weight:700; }
-  .qf button[aria-pressed="true"] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
-  .qf .cnt.z { background:var(--track); color:var(--muted); }
-  /* státusz-chip: koppintás = következő, hosszan nyomva = lista */
-  .stc { border:0; border-radius:999px; min-height:34px; padding:4px 10px 4px 12px; font-size:.84rem; font-weight:700; white-space:nowrap; display:inline-flex; align-items:center; gap:6px; -webkit-user-select:none; user-select:none; touch-action:manipulation; }
-  .stc::after { content:"›"; opacity:.55; font-size:1.05rem; line-height:1; }
-  .stc.end::after { content:""; }
-  .stc:active { transform:scale(.96); }
-  /* következő lépés */
-  td.nx { max-width:230px; cursor:pointer; }
-  td.nx .nl { display:block; overflow:hidden; text-overflow:ellipsis; }
-  td.nx .nd { font-size:.76rem; font-weight:700; color:var(--muted); }
-  td.nx.late .nd, td.nx.late .nl { color:var(--hot); } td.nx.today .nd { color:var(--ok); }
-  td.nx .add { color:var(--muted); font-size:.8rem; opacity:.45; } tr:hover td.nx .add { opacity:.9; }
-  .mk { display:inline-block; font-size:.68rem; font-weight:800; letter-spacing:.02em; border-radius:6px; padding:1px 6px; margin:2px 4px 0 0; white-space:nowrap; }
-  .mk.stk { background:var(--warnb); color:var(--warn); } .mk.sp { background:var(--okb); color:var(--ok); }
-  tr.stuck td.sticky { box-shadow:inset 4px 0 0 #e0a100; }
-  @media (max-width: 760px) { tr.stuck td.sticky { box-shadow:inset 4px 0 0 #e0a100, 2px 0 0 var(--line); } td.nx { max-width:150px; } }
-  /* dicsőségfal */
-  .dfh { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:0 0 6px; } .dfh h2 { margin:0; font-size:1.4rem; } .dfh select { min-height:40px; }
-  .motm { display:flex; align-items:center; gap:12px; padding:14px 16px; border-radius:16px; margin:0 0 16px; background:linear-gradient(135deg, #ffe08a, #ffc94d); color:#3d2a00; box-shadow:var(--sh); }
-  .motm .tr { font-size:2rem; line-height:1; } .motm small { display:block; font-size:.72rem; font-weight:800; letter-spacing:.07em; text-transform:uppercase; opacity:.8; } .motm b { font-size:1.2rem; }
-  .motm .big { margin-left:auto; font-size:1.6rem; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; } .motm .big small { font-size:.8rem; }
-  .dfs { font-size:.78rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:18px 0 8px; }
-  .dfl { display:grid; gap:10px; grid-template-columns:repeat(auto-fill, minmax(330px, 1fr)); }
-  .dfc { background:var(--card); border:2px solid var(--line); border-radius:16px; padding:12px 14px; display:grid; gap:8px; }
-  .dfc.team { margin-left:calc(var(--d) * 14px); border-left-width:6px; border-left-color:var(--accent); }
-  .dfc.ed { cursor:pointer; } .dfc.ed:hover { border-color:var(--bd); } .dfc.ed:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
-  .dft { display:flex; align-items:baseline; justify-content:space-between; gap:10px; } .dft .dn { min-width:0; display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; }
-  .dft b { font-size:1.05rem; } .dft small { color:var(--muted); font-size:.78rem; } .rk { color:var(--muted); font-weight:800; font-variant-numeric:tabular-nums; } .md { font-size:1.25rem; }
-  .dft .big { font-size:1.5rem; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; } .dft .big small { font-size:.75rem; color:var(--muted); }
-  .kp { font-size:.84rem; color:var(--muted); } .kp b { color:var(--ink); font-variant-numeric:tabular-nums; }
-  .bw .bt { display:flex; justify-content:space-between; gap:8px; font-size:.8rem; margin-bottom:3px; } .bw .bl { font-weight:700; } .bw .bv { color:var(--muted); } .bw .bv b { color:var(--hot); }
-  .bw.ok .bv { color:var(--ok); font-weight:800; }
-  .bw.none { display:flex; justify-content:space-between; font-size:.8rem; color:var(--muted); border:1px dashed var(--line); border-radius:10px; padding:6px 10px; } .bw.none .bl { font-weight:700; } .bw.none u { color:var(--accent); font-weight:700; }
-  .bar2 { height:12px; border-radius:999px; background:var(--track); overflow:hidden; display:flex; }
-  .bar2 i { display:block; height:100%; background:var(--accent); border-radius:999px 0 0 999px; } .bar2 s { display:block; height:100%; background:var(--accent); opacity:.28; text-decoration:none; }
-  .bw.c .bar2 i, .bw.c .bar2 s { background:#d99a00; } .bw.ok .bar2 i { background:var(--ok); }
-  @media (max-width: 760px) { .dfl { grid-template-columns:1fr; } .dfc.team { margin-left:calc(var(--d) * 8px); } .dft .big { font-size:1.3rem; } .motm .big { font-size:1.3rem; } }
-  #vSp.one .mk.sp { display:none; }
-  td.why { white-space:normal; min-width:160px; max-width:260px; color:var(--muted); font-size:.84rem; }
-  .presets { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; margin:8px 0; }
-  .presets button { border-radius:12px; min-height:50px; }
-  .presets button.on { outline:3px solid var(--accent); outline-offset:1px; }
-  @media (max-width: 760px) { table { font-size:.84rem; } th, td { padding:5px 7px; max-width:170px; } td.sticky, th.sticky { max-width:118px; box-shadow:2px 0 0 var(--line); } th { font-size:.64rem; } td select { max-width:160px; font-size:.8rem; } .tw { border-width:1px; border-radius:10px; } .flt { grid-template-columns:1fr 1fr; } .tot { gap:6px; margin:10px 0; } .tile { padding:8px 10px; border-radius:12px; } .tile .v { font-size:1.45rem; } .tile .k { font-size:.62rem; letter-spacing:.04em; } .tile .s { font-size:.72rem; } .tot .tile:not(:first-child) .s { display:none; } .lead { font-size:.85rem; } }
-  @media (max-width: 380px) { body { padding:12px 10px 90px; } .flt select { font-size:.88rem; padding:8px; } .box { padding:12px; } .seg button { padding:8px 10px; } }
+  .dact { display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; margin-top:16px; position:sticky; bottom:-20px; background:var(--bg); padding:12px 0 6px; }
+  .opts { display:grid; border-top:1px solid var(--line); }
+  .opts button { border:0; border-bottom:1px solid var(--line); border-radius:0; text-align:left; min-height:54px; font-size:1rem; font-weight:500; padding:8px 8px 8px 14px; display:flex; align-items:center; justify-content:space-between; gap:14px; position:relative; }
+  .opts button:hover { background:var(--wash); }
+  .opts button[aria-current="true"] { font-weight:700; background:var(--wash); } .opts button[aria-current="true"]::before { content:""; position:absolute; left:0; top:8px; bottom:8px; width:3px; background:var(--gold); }
+  .hist { list-style:none; margin:0; padding:0; border-top:1px solid var(--line); }
+  .hist li { border-bottom:1px solid var(--line); padding:12px 0; display:grid; gap:4px; font-size:.9rem; }
+  .hist .w { color:var(--muted); font-size:.76rem; letter-spacing:.02em; }
+  .hist .d { overflow-wrap:anywhere; } .hist .d s { opacity:.65; }
+  .hist button { justify-self:start; min-height:44px; padding:4px 14px; font-size:.82rem; margin-top:4px; }
+  .cfg table { width:100%; } .cfg th { position:static; } .cfg td input { width:100%; min-width:200px; min-height:44px; } .cfg td { white-space:normal; }
+  .cfg summary { cursor:pointer; min-height:44px; display:flex; align-items:center; color:var(--muted); font-size:.88rem; }
+  .ldr { border-left:1px solid var(--gold); padding:4px 0 4px 14px; margin:12px 0; }
+  .ldr .tabs { display:flex; flex-wrap:wrap; gap:4px 16px; margin-top:6px; }
+  .ldr .tabs label { display:inline-flex; align-items:center; gap:8px; font-size:.88rem; min-height:44px; }
+  .presets { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; margin:10px 0; }
+  .presets button { min-height:52px; font-size:1rem; }
+  .presets button.on { border-color:var(--gold); box-shadow:inset 0 0 0 1px var(--gold); }
+  .toast { position:fixed; left:50%; bottom:calc(max(16px, env(safe-area-inset-bottom)) + 70px); transform:translateX(-50%); width:max-content; max-width:min(92vw, 620px); flex-wrap:wrap; background:#0b2340; color:#f8efd4; border:1px solid #d6b04c; padding:12px 18px; border-radius:2px; font-weight:500; font-size:.92rem; z-index:100; box-shadow:0 18px 40px -18px rgba(0,10,25,.7); display:flex; gap:14px; align-items:center; }
+  .toast button { color:#e3c67c; border:0; border-bottom:1px solid currentColor; border-radius:0; min-height:44px; padding:0 2px; }
+  .fab { position:fixed; right:calc(max(16px, env(safe-area-inset-right)) + 60px); bottom:max(16px, env(safe-area-inset-bottom)); z-index:50; min-height:52px; padding:12px 22px; font-size:.95rem; letter-spacing:.04em; background:#0b2340 !important; color:#f8efd4 !important; border:1px solid #d6b04c !important; box-shadow:inset 0 0 0 3px #0b2340, inset 0 0 0 4px rgba(214,176,76,.55), 0 14px 30px -14px rgba(0,10,25,.75); }
+  .empty { color:var(--muted); padding:36px 4px; font-family:var(--serif); font-style:italic; font-size:1.2rem; border-bottom:1px solid var(--line); }
+
+  /* ===== Dicsőségfal ===== */
+  .dfh { display:flex; align-items:flex-end; justify-content:space-between; gap:12px 20px; flex-wrap:wrap; margin:26px 0 0; }
+  .dfh h2 { margin:0; font-family:var(--serif); font-weight:600; font-size:clamp(1.9rem,6.4vw,2.6rem); line-height:1; }
+  .dfh select { min-height:46px; }
+  .dfh + .lead { margin:12px 0 0; } #vSp .lead { margin-bottom:22px; } #vSp .dfh { align-items:center; }
+  .motm { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:6px 18px; padding:26px 28px; margin:26px 0 8px; background:var(--plq); color:#f8efd4; position:relative; border:1px solid #d6b04c; }
+  .motm::before { content:""; position:absolute; inset:5px; border:1px solid rgba(214,176,76,.45); pointer-events:none; }
+  .motm .seal { width:64px; height:64px; border-radius:50%; display:block; box-shadow:0 0 0 1px #d6b04c, 0 0 0 4px var(--plq), 0 0 0 5px rgba(214,176,76,.45); }
+  .motm .mt { min-width:0; display:grid; gap:6px; }
+  .motm small { font-size:.66rem; font-weight:600; letter-spacing:.2em; text-transform:uppercase; color:#e3c67c; }
+  .motm small i { font-family:var(--serif); font-size:1rem; font-weight:500; letter-spacing:0; text-transform:none; color:#c9d4e3; margin-left:6px; }
+  .motm b { font-family:var(--serif); font-weight:600; font-size:clamp(1.5rem,5.4vw,2.2rem); line-height:1.05; letter-spacing:.07em; text-transform:uppercase; overflow-wrap:anywhere; }
+  .motm .big { font-family:var(--serif); font-weight:600; font-variant-numeric:lining-nums tabular-nums; font-size:clamp(2.6rem,9vw,4rem); line-height:.9; white-space:nowrap; color:#e9cd85; }
+  .motm .big small { font-family:var(--sans); font-size:.7rem; letter-spacing:.16em; margin-left:6px; color:#c9d4e3; }
+  .dfs { font-family:var(--serif); font-weight:600; font-size:1.45rem; margin:34px 0 0; padding-bottom:10px; display:flex; align-items:center; gap:16px; border-bottom:1px solid var(--gold); }
+  .dfl { display:block; }
+  .dfc { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:14px; align-items:baseline; padding:20px 0 20px calc(var(--d,0) * 18px); border-bottom:1px solid var(--line); position:relative; }
+  .dfc.hasrk { grid-template-columns:2.6rem minmax(0,1fr) auto; }
+  .dfc.ed { cursor:pointer; } .dfc.ed:hover { background:var(--wash); }
+  .rk { font-family:var(--serif); font-weight:600; font-size:1.2rem; color:var(--muted); font-variant-numeric:lining-nums; white-space:nowrap; }
+  .dfc.top .rk { color:var(--goldt); }
+  .dn { min-width:0; display:flex; align-items:baseline; gap:4px 10px; flex-wrap:wrap; }
+  .dn b { font-family:var(--serif); font-weight:600; font-size:1.42rem; line-height:1.1; letter-spacing:.005em; }
+  .dn small { color:var(--muted); font-size:.78rem; } .dn small.me { font-family:var(--serif); font-style:italic; font-size:1rem; color:var(--goldt); }
+  .dfc .big { font-family:var(--serif); font-weight:600; font-variant-numeric:lining-nums tabular-nums; font-size:1.9rem; line-height:1; white-space:nowrap; text-align:right; }
+  .dfc .big small { font-family:var(--sans); font-size:.64rem; font-weight:600; letter-spacing:.14em; color:var(--muted); margin-left:5px; }
+  .kp { grid-column:1 / -1; font-size:.82rem; color:var(--muted); margin-top:4px; } .hasrk .kp, .hasrk .bw { grid-column:2 / -1; }
+  .kp b { font-family:var(--serif); font-weight:600; font-size:1.08rem; color:var(--ink); font-variant-numeric:lining-nums tabular-nums; }
+  .bw { grid-column:1 / -1; margin-top:14px; min-width:0; }
+  .bw .bt { display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:.8rem; }
+  .bw .bl { font-size:.68rem; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); white-space:nowrap; }
+  .bw .bl b { font-family:var(--serif); font-size:1.15rem; font-weight:600; letter-spacing:0; color:var(--ink); margin-left:6px; font-variant-numeric:lining-nums tabular-nums; }
+  .bw .bv { color:var(--hot); text-align:right; } .bw .bv b { font-family:var(--serif); font-size:1.15rem; font-weight:700; font-variant-numeric:lining-nums tabular-nums; margin-left:3px; }
+  .bw.ok .bv { color:var(--ok); font-weight:600; }
+  .bw.none .bv { color:var(--muted); } .bw.none u { color:var(--goldt); font-weight:600; text-decoration:none; border-bottom:1px solid currentColor; }
+  .bar2 { height:11px; margin-top:5px; position:relative; display:flex; align-items:center; background:linear-gradient(var(--track), var(--track)) left center / 100% 1px no-repeat; }
+  .bar2::after { content:""; position:absolute; right:0; top:1px; bottom:1px; width:1px; background:var(--muted); }
+  .bar2 i { display:block; height:3px; background:var(--gold); transform-origin:left center; }
+  .bar2 s { display:block; height:3px; text-decoration:none; background:repeating-linear-gradient(90deg, var(--gold) 0 2px, transparent 2px 5px); opacity:.75; }
+  .bw.ok .bar2::after { width:7px; height:7px; top:2px; bottom:auto; right:-1px; background:var(--gold); transform:rotate(45deg); }
+  .bw.ok .bar2 { margin-right:3px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .go .bar2 i { animation:pp-grow .95s var(--ease) both; } .go .bar2 s { animation:pp-fade .5s ease .7s both; }
+  }
+  @keyframes pp-grow { from { transform:scaleX(0); } } @keyframes pp-fade { from { opacity:0; } }
+  @media (prefers-reduced-motion: reduce) { .views button::after, .qf button::after, .seg button::after, .tk i { transition:none; } }
+
+  @media (min-width: 900px) {
+    body { padding:34px 32px 110px; }
+    .dfc, .dfc.hasrk { grid-template-columns:3.2rem minmax(300px,1.25fr) minmax(0,1fr) minmax(0,1fr) 8.5rem; column-gap:30px; align-items:center; padding-top:22px; padding-bottom:22px; }
+    .dfc .rk { grid-column:1; grid-row:1 / span 2; font-size:1.45rem; }
+    .dfc .dn { grid-column:2; grid-row:1; align-self:end; } .dfc .kp, .hasrk .kp { grid-column:2; grid-row:2; align-self:start; }
+    .dfc .bw, .hasrk .bw { margin-top:0; grid-row:1 / span 2; } .dfc .bw.v { grid-column:3; } .dfc .bw.c { grid-column:4; }
+    .dfc .big { grid-column:5; grid-row:1 / span 2; font-size:2.3rem; }
+    .dfc, .dfc.hasrk { padding-left:0; } .dfc .dn, .dfc .kp { margin-left:calc(var(--d,0) * 26px); }
+    .dn b { font-size:1.7rem; } .dfc .big { font-size:2.7rem; } .dfc .rk { font-size:1.6rem; } .kp { font-size:.86rem; } .dfs { font-size:1.7rem; margin-top:44px; }
+    .motm { padding:38px 48px; gap:6px 30px; margin-top:32px; } .motm .seal { width:88px; height:88px; } .motm b { font-size:2.5rem; } .motm .big { font-size:4.6rem; }
+  }
+  @media (max-width: 760px) {
+    table { font-size:.86rem; } th, td { max-width:180px; } td.sticky, th.sticky { max-width:130px; box-shadow:1px 0 0 var(--line); } td.nx { max-width:160px; }
+    tr.stuck td.sticky { box-shadow:inset 2px 0 0 var(--gold), 1px 0 0 var(--line); }
+    .ctl .two { grid-template-columns:1fr; } .flt { grid-template-columns:1fr 1fr; }
+    .tot { grid-template-columns:1.3fr 1fr .8fr; } .fig { padding:14px 12px 12px; } .fig .k { font-size:.6rem; letter-spacing:.1em; } .fig .s { font-size:.72rem; } .tot .fig:not(:first-child) .s { display:none; }
+    .lay { display:flex; } .views { gap:22px; }
+    .motm { grid-template-columns:auto minmax(0,1fr); padding:24px 22px; } .motm .big { grid-column:1 / -1; justify-self:end; margin-top:2px; } .motm .seal { width:52px; height:52px; }
+    /* Kivonat: telefonon a sor egy tétel (ügyfél + ES, termék + hónap, folyamat, következő lépés); a „Táblázat” az összes oszlopot mutatja */
+    .tw.led { overflow:visible; max-height:none; }
+    .tw.led table, .tw.led tbody { display:block; width:100%; min-width:0; }
+    .tw.led thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+    .tw.led tr { display:grid; grid-template-columns:minmax(0,1fr) auto 44px; column-gap:10px; align-items:baseline; padding:16px 0 4px; border-bottom:1px solid var(--line); }
+    .tw.led td { display:none; padding:0; border:0; max-width:none; overflow:visible; white-space:normal; background:none !important; box-shadow:none !important; position:static; }
+    .tw.led tr.stuck { border-left:2px solid var(--gold); padding-left:12px; }
+    .tw.led td.c-ugyfel { display:block; grid-column:1; grid-row:1; font-size:1.3rem; line-height:1.15; overflow-wrap:anywhere; }
+    .tw.led td.c-es { display:block; grid-column:2 / -1; grid-row:1; } .tw.led td.c-es .num { font-size:1.5rem; line-height:1; }
+    .tw.led td.c-termek { display:block; grid-column:1; grid-row:2; color:var(--muted); font-size:.86rem; margin-top:3px; }
+    .tw.led td.c-ho { display:block; grid-column:2 / -1; grid-row:2; text-align:right; font-size:.78rem; }
+    .tw.led td.who { display:block; grid-column:1; grid-row:3; font-size:.78rem; margin-top:2px; } .tw.led td.who.kinek { grid-column:2 / -1; text-align:right; } .tw.led td.who.ts { display:none; }
+    .tw.led td.c-fo { display:block; grid-column:1; grid-row:4; margin-top:6px; }
+    .tw.led td.ac { display:block; grid-column:3; grid-row:4; align-self:center; margin-right:-14px; }
+    .tw.led td.nx.e { grid-column:2; grid-row:4; align-self:center; border-top:0; margin:6px 0 0; padding:0; min-height:44px; display:flex; align-items:center; }
+    .tw.led td.nx { display:block; grid-column:1 / -1; grid-row:5; min-height:40px; padding-top:9px; border-top:1px dotted var(--line); margin-top:4px; }
+    .tw.led td.nx .nl { display:inline; margin-right:10px; } .tw.led td.nx .nd { margin-right:14px; } .tw.led td.nx .mk { margin-top:0; } .tw.led tr.stuck td.sticky { padding-left:0; }
+    .tw.led td.why:not(:empty) { display:block; grid-column:1 / -1; grid-row:6; min-width:0; max-width:none; font-family:var(--serif); font-style:italic; font-size:1.02rem; padding-bottom:6px; }
+    .tw.led tr.arch td { text-decoration:none; } .tw.led tr.arch td.c-ugyfel { text-decoration:line-through; }
+  }
+  @media (max-width: 380px) { body { padding:14px 14px 104px; } .flt select { font-size:.88rem; } .views { gap:18px; } .qf, .seg { gap:18px; } .motm { padding:22px 18px; gap:6px 14px; } .dfc.hasrk { grid-template-columns:2.2rem minmax(0,1fr) auto; } .dn b { font-size:1.3rem; } }
 </style>
 </head>
 <body>
 <main data-nz="-">
-  <h1>Pipeline <span class="pill">Pilot · másolat</span></h1>
+  <h1>Pipeline <span class="pmark">Pilot, másolat</span></h1>
   <p class="lead" id="lead">A Pipeline táblázat másolata. Amit itt módosítasz, az a valódi táblázatot és az oldal számait (negyedéves, főoldal, verseny, értesítések) nem érinti.</p>
   <div id="msg"></div>
 
@@ -177,11 +280,11 @@
     <section id="vDf" hidden></section>
     <section id="vSp" hidden></section>
     <section id="vUgy">
-    <div class="box">
-      <div class="bar">
-        <select id="fp" aria-label="Kinek a lapja" class="grow"></select>
+    <div class="ctl">
+      <div class="two">
+        <select id="fp" aria-label="Kinek a lapja"></select>
+        <input id="q" type="search" placeholder="Keresés: ügyfél, termék, megjegyzés…" aria-label="Keresés" autocomplete="off">
       </div>
-      <div class="bar" style="margin-top:8px"><input id="q" type="search" class="grow" placeholder="Keresés: ügyfél, termék, megjegyzés…" aria-label="Keresés" autocomplete="off"></div>
       <div class="qf" id="qf" role="group" aria-label="Gyorsszűrő">
         <button type="button" data-q="" aria-pressed="true">Mind</button>
         <button type="button" data-q="ma" aria-pressed="false">Ma teendő<span class="cnt" id="qma"></span></button>
@@ -195,7 +298,7 @@
           <select id="fr" aria-label="Termék"></select>
           <select id="so" aria-label="Sorrend"><option value="d">Legújabb elöl</option><option value="a">Táblázat sorrendje</option><option value="es">Legtöbb ES elöl</option></select>
         </div>
-        <div class="bar" style="margin-top:4px; justify-content:space-between">
+        <div class="bar" style="margin-top:6px; justify-content:space-between">
           <label class="chk"><input type="checkbox" id="fa"> Archivált sorok is</label>
           <span class="bar"><button type="button" id="bh">Változástörténet</button><button type="button" id="bcfg" hidden>Beállítások (admin)</button></span>
         </div>
@@ -203,13 +306,14 @@
     </div>
 
     <div class="tot" aria-live="polite">
-      <div class="tile"><div class="k" id="t1k">Kész ES</div><div class="v" id="t1">–</div><div class="s" id="t1s"></div></div>
-      <div class="tile"><div class="k">Kilátás</div><div class="v" id="t2">–</div><div class="s">igény, ügyintézés, szerződés kész</div></div>
-      <div class="tile"><div class="k">Sorok</div><div class="v" id="t3">–</div><div class="s" id="t3s"></div></div>
+      <div class="fig"><div class="k" id="t1k">Kész ES</div><div class="v" id="t1">–</div><div class="s" id="t1s"></div></div>
+      <div class="fig"><div class="k">Kilátás</div><div class="v" id="t2">–</div><div class="s">igény, ügyintézés, szerződés kész</div></div>
+      <div class="fig"><div class="k">Sorok</div><div class="v" id="t3">–</div><div class="s" id="t3s"></div></div>
     </div>
     <div class="months" id="mons" aria-label="Kész ES termelési hónaponként"></div>
-    <details class="box" id="csap" hidden><summary>Csapatok teljesítménye <small>a struktúrafa szerint</small></summary><div id="csbody"></div></details>
-    <div class="st" id="st">Betöltés…</div>
+    <details id="csap" hidden><summary>Csapatok teljesítménye <small>a struktúrafa szerint</small></summary><div id="csbody"></div></details>
+    <div class="stl"><div class="st" id="st">Betöltés…</div>
+      <div class="seg lay" id="lay" role="group" aria-label="Elrendezés"><button type="button" data-l="k" aria-pressed="true">Kivonat</button><button type="button" data-l="t" aria-pressed="false">Táblázat</button></div></div>
     <div id="list"></div>
     </section>
   </div>
@@ -258,12 +362,6 @@
   const isDone = s => { const p = plain(s); return (p.indexOf("100") > -1 && p.indexOf("leadva") > -1) || p.indexOf("elszamolt") > -1; };
   const isLead = s => { const p = plain(s); return p.indexOf("100") > -1 && p.indexOf("leadva") > -1; };
   const isLost = s => { const p = plain(s); return p.indexOf("elallt") > -1 || s.indexOf("❌") > -1 || p.indexOf("lemondt") > -1; };
-  function stClass(s) {
-    const p = plain(s); if (!p) return "sc6";
-    if (isLead(s)) return "sc0"; if (p.indexOf("elszamolt") > -1) return "sc1"; if (p.indexOf("szerzod") > -1 || p.indexOf("befizet") > -1) return "sc2";
-    if (p.indexOf("ugyintez") > -1) return "sc3"; if (p.indexOf("ta igeny") > -1 || p.indexOf("sz igeny") > -1 || p.indexOf("sze igeny") > -1) return "sc4";
-    if (isLost(s) || p.indexOf("el igeny") > -1) return "sc5"; return "sc6";
-  }
   function fmtCell(T, i, v) {
     if (v === true) return "✓"; if (v === false || v == null || v === "") return "";
     const f = (T.fmt || [])[i] || "";
@@ -314,6 +412,22 @@
   const isOpen = r => { const s = String(cell(r, "fo") || ""); return !r.arch && !!s.trim() && !isDone(s) && !isLost(s); };
   const stuckDays = r => { if (!isOpen(r)) return 0; const t = msOf(r.stAt) || msOf(r.at); if (!t) return 0; const d = Math.floor((Date.now() - t) / 864e5); return d >= BERAGADT_NAP ? d : 0; };
   const isTodo = r => !r.arch && !!r.kd && dayDiff(r.kd) <= 0;
+  const emo = t => esc(t).replace(/(?:\p{Extended_Pictographic}|\uFE0F|\u200D|[\u{1F3FB}-\u{1F3FF}])+/gu, m => "<span class='em'>" + m + "</span>");   // az emoji az adat része (a tárolt szöveg nem változik), csak halkabban rajzoljuk
+  const stStage = s => { const r = stRank(s); return r === null || r < 0 ? 0 : r >= 5 ? 6 : r >= 4 ? 5 : r >= 3 ? 4 : r >= 1.5 ? 3 : r >= 1 ? 2 : 1; };   // hat osztás: EL, TA, SZE / ügyintézés, szerződés kész, leadva, elszámolt
+  const stKind = s => !String(s || "").trim() ? "none" : isLost(String(s)) ? "lost" : isDone(String(s)) ? "done" : "";
+  function stHtml(v, next) {   // felirat + hat osztás; next = a koppintásra következő lépcső halványan
+    const s = String(v || ""), n = stStage(s), nx = next ? stStage(next) : 0;
+    let t = ""; for (let i = 1; i <= 6; i++) t += "<i class='" + (i <= n ? "on" : i === nx ? "nx" : "") + "'></i>";
+    return "<span class='sl'>" + (s ? emo(s) : "– státusz") + "</span><span class='tk' aria-hidden='true'>" + t + "</span>";
+  }
+  const roman = n => { let r = ""; [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]].forEach(([v, c]) => { while (n >= v) { r += c; n -= v; } }); return r; };
+  const calm = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  function tick(el, to) {   // a szám egyszer, betöltéskor felpörög (csak a szöveg változik)
+    if (calm || !(to > 0) || el._t) { el.textContent = nf.format(to); return; }
+    el._t = 1; const t0 = performance.now(), D = 900;
+    (function f(t) { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 4); el.textContent = nf.format(k < 1 ? Math.round(to * e) : to); if (k < 1 && el._t === 1) requestAnimationFrame(f); else el._t = 2; })(t0);
+  }
+  const setNum = (el, to) => { if (el._t === 1) el._t = 2; if (el._t) el.textContent = nf.format(to); else tick(el, to); };
   const SPECN = { hitelspec: "Hitelspecialista", szamlaspec: "Számlaspecialista" }, SPECK = { hitelspec: "Hitel", szamlaspec: "Számla" };
 
   // ---- adatok ----
@@ -353,6 +467,7 @@
     $("app").hidden = false; $("badd").hidden = false; $("bcfg").hidden = !ADMIN;
     initTeams().catch(() => {});
     initSpec(ids).catch(() => {});
+    ids.forEach(t => { ROWS[t] = {}; });   // a nézetváltó ebből tudja, hogy van lap (különben az „Új ügy” gomb rejtve maradna)
     let v0 = "ugy"; try { v0 = localStorage.getItem("pp_nezet") || "ugy"; } catch (e) {}
     setView(v0 === "sp" && $("views").querySelector("[data-v=sp]").hidden ? "ugy" : v0);
     const order = ids.sort((a, b) => (TABS[a].rend || 0) - (TABS[b].rend || 0));
@@ -394,7 +509,8 @@
     return L0.filter(r => (fa || !r.arch) && (!QF || (QF === "ma" ? isTodo(r) : stuckDays(r) > 0)) && (!fs || String(cell(r, "fo") || "").trim() === fs) && (!fm || String(monthKey(cell(r, "ho"))) === fm) && (!fr || String(cell(r, "termek") || "").trim() === fr)
       && (!q || plain((r.c || []).map(x => typeof x === "boolean" ? "" : x).join(" ") + " " + (TABS[r.tab] || {}).nev).indexOf(q) > -1));
   }
-  let QF = "";   // gyorsszűrő: "" | "ma" | "ber"
+  let QF = "";
+  let LAY = "k"; try { LAY = localStorage.getItem("pp_elrendezes") === "t" ? "t" : "k"; } catch (e) {}   // telefonon: k = kivonat (tételek), t = teljes táblázat   // gyorsszűrő: "" | "ma" | "ber"
   function sortRows(L) {
     const so = $("so").value, k = r => (r.rend == null ? 0 : r.rend);
     if (QF === "ma") return L.sort((a, b) => String(a.kd).localeCompare(String(b.kd)));
@@ -421,13 +537,13 @@
     const t = totals(L), fm = $("fm").value, m = fm ? +fm : CUR, b = t.by[m] || { lead: 0, el: 0 };
     const nar = innerWidth < 500;
     $("t1k").textContent = (nar ? "Kész · " : "Kész ES · ") + m + (m === CUR && !nar ? " (aktuális)" : "");
-    $("t1").textContent = nf.format(b.lead + b.el);
+    setNum($("t1"), b.lead + b.el);
     $("t1s").textContent = (nar ? "Leadva " : "100% Leadva ") + nf.format(b.lead) + (nar ? " + Elsz. " : " + Elszámolt ") + nf.format(b.el);
-    $("t2").textContent = nf.format(t.outl);
+    setNum($("t2"), t.outl);
     const act = L.filter(r => !r.arch).length;
-    $("t3").textContent = nf.format(act); $("t3s").textContent = L.length - act ? "+ " + (L.length - act) + " archivált" : "aktív sor";
+    setNum($("t3"), act); $("t3s").textContent = L.length - act ? "+ " + (L.length - act) + " archivált" : "aktív sor";
     const ms = Object.keys(t.by).map(Number).sort((a, b) => b - a).slice(0, 8);
-    $("mons").innerHTML = ms.map(k => '<span class="' + (k === m ? "cur" : "") + '">' + k + "<b>" + nf.format(t.by[k].lead + t.by[k].el) + " ES</b></span>").join("");
+    $("mons").innerHTML = ms.map(k => '<span class="' + (k === m ? "cur" : "") + '">' + k + "<b>" + nf.format(t.by[k].lead + t.by[k].el) + "</b></span>").join("");
   }
 
   // ---- csapatok a struktúrafa szerint (a számítás: struktura.js; az éles oldalak számait nem érinti) ----
@@ -511,7 +627,7 @@
   }
   function renderTable(box, L, many) {
     // oszlopok: egy lapnál a lap saját oszlopai; több lapnál a közös mezők + lapnév
-    const tw = document.createElement("div"); tw.className = "tw";
+    const tw = document.createElement("div"); tw.className = "tw" + (LAY === "k" ? " led" : "");
     const tb = document.createElement("table");
     if (!many) {
       const T = TABS[selTabs()[0]];
@@ -521,7 +637,7 @@
       tb.appendChild(body);
     } else {
       const K = ["ugyfel", "termek", "es", "fo", "ho"], N = { ugyfel: "Ügyfél", termek: "Termék", es: "ES", fo: "Folyamat", ho: "Hónap" };
-      tb.innerHTML = "<thead><tr>" + K.map((k, n) => "<th" + (n === 0 ? " class='sticky'" : "") + ">" + N[k] + "</th>" + (n === 0 ? "<th>Következő lépés</th><th>Munkatárs</th>" : "")).join("") + "<th></th></tr></thead>";
+      tb.innerHTML = "<thead><tr>" + K.map((k, n) => "<th" + (n === 0 ? " class='sticky'" : "") + ">" + N[k] + "</th>" + (n === 0 ? "<th>Következő lépés</th><th>Munkatárs</th>" : "")).join("").replace("<th>ES</th>", "<th class='c-es'>ES</th>") + "<th></th></tr></thead>";
       const body = document.createElement("tbody");
       L.slice(0, 1500).forEach(r => { const T = TABS[r.tab]; const tr = rowTr(r, T, K.map(k => T.idx[k])); const td = document.createElement("td"); td.className = "who"; td.textContent = T.nev; tr.insertBefore(td, tr.children[2]); body.appendChild(tr); });
       tb.appendChild(body);
@@ -535,9 +651,9 @@
     if (n !== null && n < 0) td.classList.add("late"); else if (n === 0) td.classList.add("today");
     let h = "";
     if (r.kl || r.kd) h += "<span class='nl'>" + esc(r.kl || "(lépés)") + "</span>" + (r.kd ? "<span class='nd'>" + esc(fmtDay(r.kd)) + "</span>" : "");
-    else if (!r.arch && !sd && !r.spec) h += "<span class='add'>+ lépés</span>";
-    if (sd) h += "<span class='mk stk' title='A státusz " + sd + " napja nem változott'>⏸ " + sd + " napja áll</span>";
-    if (r.spec) h += "<span class='mk sp' title='" + esc(SPECN[r.spec] + (r.specMegj ? ": " + r.specMegj : "")) + "'>🤝 " + SPECK[r.spec] + "</span>";
+    else if (!r.arch && !sd && !r.spec) { h += "<span class='add'>+ lépés</span>"; td.classList.add("e"); }
+    if (sd) h += "<span class='mk stk' title='A státusz " + sd + " napja nem változott'>" + sd + " napja áll</span>";
+    if (r.spec) h += "<span class='mk sp' title='" + esc(SPECN[r.spec] + (r.specMegj ? ": " + r.specMegj : "")) + "'>" + SPECK[r.spec] + "spec.</span>";
     td.innerHTML = h; return td;
   }
   function rowTr(r, T, cols) {
@@ -545,19 +661,22 @@
     cols.forEach((i, n) => {
       const td = document.createElement("td"), v = (r.c || [])[i];
       td.dataset.i = i; if (n === 0) td.classList.add("sticky");
+      const ck = Object.keys(T.idx).find(k => T.idx[k] === i); if (ck) td.classList.add("c-" + ck);
       if ((T.kep || [])[i]) td.classList.add("k");
       if (i === T.idx.fo && !r.arch) {
         const b = document.createElement("button"); b.type = "button"; b.dataset.st = "1";
-        b.className = "stc " + stClass(String(v || "")) + (stNext(T, v) ? "" : " end");
-        b.textContent = v ? String(v) : "– státusz";
+        b.className = "stc " + stKind(v) + (stNext(T, v) ? "" : " end");
+        b.innerHTML = stHtml(v, stNext(T, v)); b.setAttribute("aria-label", "Folyamat: " + (v ? String(v) : "nincs megadva"));
         b.title = stNext(T, v) ? "Koppintás: " + stNext(T, v) + " · hosszan nyomva: lista" : "Hosszan nyomva vagy koppintva: lista";
         td.appendChild(b);
-      } else { td.textContent = fmtCell(T, i, v); if (typeof v === "number") td.classList.add("n"); }
+      } else if (i === T.idx.es && typeof v === "number") td.innerHTML = "<span class='num'>" + nf.format(v) + "</span><small>ES</small>";
+      else if ((T.tip || [])[i] === "lista" && typeof v === "string") td.innerHTML = emo(v);
+      else { td.textContent = fmtCell(T, i, v); if (typeof v === "number") td.classList.add("n"); }
       tr.appendChild(td);
       if (n === 0) tr.appendChild(nxTd(r));
     });
     const td = document.createElement("td"); td.className = "ac";
-    td.innerHTML = '<button type="button" class="ab" data-a="m" aria-label="Műveletek">⋯</button>';
+    td.innerHTML = '<button type="button" class="ab" data-a="m" aria-label="Műveletek"></button>';
     tr.appendChild(td);
     return tr;
   }
@@ -612,23 +731,23 @@
     return { persons: persons.sort((a, b) => b.telj - a.telj || b.kil - a.kil || a.name.localeCompare(b.name, "hu")), teams };
   }
   function barHtml(kind, label, target, telj, kil, editable) {
-    if (target == null || !(target > 0)) return "<div class='bw " + kind + " none'><span class='bl'>" + label + "</span><span class='bv'>" + (editable ? "<u>Megadom</u>" : "nincs megadva") + "</span></div>";
+    if (target == null || !(target > 0)) return "<div class='bw " + kind + " none'><div class='bt'><span class='bl'>" + label + "</span><span class='bv'>" + (editable ? "<u>Megadom</u>" : "nincs megadva") + "</span></div></div>";
     const p = Math.min(100, telj / target * 100), q = Math.min(100 - p, kil / target * 100), miss = Math.round((target - telj) * 100) / 100;
-    return "<div class='bw " + kind + (miss <= 0 ? " ok" : "") + "'><div class='bt'><span class='bl'>" + label + " " + nf.format(target) + "</span><span class='bv'>" +
-      (miss > 0 ? "hiányzik <b>" + nf.format(miss) + "</b>" : "✓ megvan" + (miss < 0 ? " (+" + nf.format(-miss) + ")" : "")) + "</span></div>" +
+    return "<div class='bw " + kind + (miss <= 0 ? " ok" : "") + "'><div class='bt'><span class='bl'>" + label + "<b>" + nf.format(target) + "</b></span><span class='bv'>" +
+      (miss > 0 ? "hiányzik <b>" + nf.format(miss) + "</b>" : "megvan" + (miss < 0 ? " <b>+" + nf.format(-miss) + "</b>" : "")) + "</span></div>" +
       "<div class='bar2' role='img' aria-label='" + label + ": " + Math.round(telj / target * 100) + "%'><i style='width:" + p.toFixed(1) + "%'></i><s style='width:" + q.toFixed(1) + "%'></s></div></div>";
   }
   function cardHtml(o, team, rank) {
-    const ed = team ? canCel(o.email) : (canVall(o.email) || canCel(o.email));
-    const medal = !team && rank >= 0 && rank < 3 && o.telj > 0 ? ["🥇", "🥈", "🥉"][rank] : "";
-    return "<div class='dfc" + (team ? " team" : "") + (ed ? " ed" : "") + "' style='--d:" + (o.depth || 0) + "'" + (ed ? " role='button' tabindex='0'" : "") + " data-df='" + esc(team ? "t:" + o.email : o.key) + "'>" +
-      "<div class='dft'><span class='dn'>" + (medal ? "<span class='md'>" + medal + "</span>" : !team && rank >= 0 ? "<span class='rk'>" + (rank + 1) + ".</span>" : "") + "<b>" + esc(team ? o.name + " csapata" : o.name) + "</b>" + (team ? "<small>" + o.n + " fő</small>" : o.email === ME ? "<small>te</small>" : "") + "</span>" +
-      "<span class='big'>" + nf.format(o.telj) + "<small> ES</small></span></div>" +
-      "<div class='kp'>Kilátás <b>" + nf.format(o.kil) + "</b> ES" + (o.vall != null ? " · Vállalás <b>" + nf.format(o.vall) + "</b>" : "") + (o.cel != null ? " · Cél <b>" + nf.format(o.cel) + "</b>" + (team && o.celSum ? " <small>(egyéni célok összege)</small>" : "") : "") + "</div>" +
-      barHtml("v", team ? "Vállalás (összeg)" : "Vállalás", o.vall, o.telj, o.kil, !team && canVall(o.email)) +
-      barHtml("c", team ? "Csapatcél" : "Cél", o.cel, o.telj, o.kil, team ? canCel(o.email) : canCel(o.email)) + "</div>";
+    const ed = team ? canCel(o.email) : (canVall(o.email) || canCel(o.email)), rk = !team && rank >= 0;
+    return "<div class='dfc" + (team ? " team" : "") + (ed ? " ed" : "") + (rk ? " hasrk" : "") + (rk && rank < 3 && o.telj > 0 ? " top" : "") + "' style='--d:" + (o.depth || 0) + "'" + (ed ? " role='button' tabindex='0'" : "") + " data-df='" + esc(team ? "t:" + o.email : o.key) + "'>" +
+      (rk ? "<span class='rk' aria-label='" + (rank + 1) + ". hely'>" + roman(rank + 1) + ".</span>" : "") +
+      "<span class='dn'><b>" + esc(team ? o.name + " csapata" : o.name) + "</b>" + (team ? "<small>" + o.n + " fő</small>" : o.email === ME ? "<small class='me'>te</small>" : "") + "</span>" +
+      "<span class='big'>" + nf.format(o.telj) + "<small>ES</small></span>" +
+      "<div class='kp'>Kilátás <b>" + nf.format(o.kil) + "</b> ES" + (team && o.celSum ? " <small>(a cél az egyéni célok összege)</small>" : "") + "</div>" +
+      barHtml("v", team ? "Vállalások" : "Vállalás", o.vall, o.telj, o.kil, !team && canVall(o.email)) +
+      barHtml("c", team ? "Csapatcél" : "Cél", o.cel, o.telj, o.kil, canCel(o.email)) + "</div>";
   }
-  let DFD = null;
+  let DFD = null, DFGO = false;
   async function renderDf() {
     const box = $("vDf");
     if (!PEOPLE) { box.innerHTML = "<div class='empty'>Betöltés…</div>"; return; }
@@ -638,12 +757,13 @@
     const D = DFD = dfData(), top = D.persons.length > 1 ? honapMunkatarsa(D.persons) : null;
     const mo = [-2, -1, 0, 1].map(n => addMonth(CUR, n));
     let h = "<div class='dfh'><h2>Dicsőségfal</h2><select id='dfm' aria-label='Termelési hónap'>" + mo.map(m => "<option value='" + m + "'" + (m === DFM ? " selected" : "") + ">" + moName(m) + (m === CUR ? " (aktuális)" : "") + "</option>").join("") + "</select></div>";
-    h += "<p class='lead' style='margin:-4px 0 12px'>Teljesítmény = 100% Leadva + Elszámolt ebben a termelési hónapban. Kilátás = a hónap még nyitott ügyei. A sávban a halvány rész a kilátás.</p>";
-    if (top) h += "<div class='motm'><span class='tr'>🏆</span><span><small>A hónap munkatársa" + (DFM === CUR ? " – eddig" : "") + "</small><b>" + esc(top.name) + "</b></span><span class='big'>" + nf.format(top.telj) + "<small> ES</small></span></div>";
+    h += "<p class='lead'>Teljesítmény = 100% Leadva + Elszámolt ebben a termelési hónapban. Kilátás = a hónap még nyitott ügyei. A vonalon a tömör arany a teljesítmény, a pontozott a kilátás.</p>";
+    if (top) h += "<div class='motm'><img class='seal' src='ikon/app-192.png?v=2' alt='' width='84' height='84'><span class='mt'><small>A hónap munkatársa" + (DFM === CUR ? "<i>eddig</i>" : "") + "</small><b>" + esc(top.name) + "</b></span><span class='big'><span id='motmn'>" + nf.format(top.telj) + "</span><small>ES</small></span></div>";
     if (D.teams.length) h += "<h3 class='dfs'>Csapatok</h3><div class='dfl'>" + D.teams.map(t => cardHtml(t, true)).join("") + "</div>";
     h += "<h3 class='dfs'>" + (D.persons.length > 1 ? "Egyéni rangsor" : "Az én hónapom") + "</h3><div class='dfl'>" + D.persons.map((p, i) => cardHtml(p, false, D.persons.length > 1 ? i : -1)).join("") + "</div>";
     if ([...emails].some(e => (CEL[DFM + "|" + e] || {})._hiba)) h += "<p class='cnote'>A vállalások és célok egy része nem töltődött be (a szabály még nincs élesítve?).</p>";
-    box.innerHTML = h;
+    if (!DFGO && !calm) { DFGO = true; box.classList.add("go"); setTimeout(() => box.classList.remove("go"), 1700); const n0 = top ? top.telj : 0; box.innerHTML = h; if ($("motmn")) { $("motmn").textContent = "0"; tick($("motmn"), n0); } }
+    else box.innerHTML = h;
     $("dfm").onchange = () => { DFM = +$("dfm").value; renderDf(); };
   }
   function openCel(key) {
@@ -725,21 +845,21 @@
     const box = $("vSp"), all = spRows(), L = (SPALL ? all : all.filter(spOpen)).sort((a, b) => (a.kd ? 0 : 1) - (b.kd ? 0 : 1) || String(a.kd || "").localeCompare(String(b.kd || "")) || msOf(b.at) - msOf(a.at));
     box.classList.toggle("one", SPT.length === 1);
     const lbl = SPT.length > 1 ? "Specialista ügyletek" : SPECN[SPT[0]] + " ügyletek";
-    box.innerHTML = "<div class='dfh'><h2>" + lbl + "</h2><div class='seg' id='spseg'><button type='button' data-a='0' aria-pressed='" + !SPALL + "'>Nyitott (" + all.filter(spOpen).length + ")</button><button type='button' data-a='1' aria-pressed='" + SPALL + "'>Mind (" + all.length + ")</button></div></div>" +
-      "<p class='lead' style='margin:4px 0 12px'>Azok az ügyek, ahol a tanácsadó specialistát kért. Koppints a státuszra a léptetéshez, a következő lépésre a teendő beállításához.</p>";
+    box.innerHTML = "<div class='dfh'><h2>" + lbl + "</h2><div class='seg' id='spseg' role='group' aria-label='Melyik ügyek'><button type='button' data-a='0' aria-pressed='" + !SPALL + "'>Nyitott (" + all.filter(spOpen).length + ")</button><button type='button' data-a='1' aria-pressed='" + SPALL + "'>Mind (" + all.length + ")</button></div></div>" +
+      "<p class='lead'>Azok az ügyek, ahol a tanácsadó specialistát kért. Koppints a státuszra a léptetéshez, a következő lépésre a teendő beállításához.</p>";
     if (!L.length) { box.insertAdjacentHTML("beforeend", "<div class='empty'>Most nincs " + (SPALL ? "" : "nyitott ") + "megjelölt ügy.</div>"); }
     else {
-      const tw = document.createElement("div"); tw.className = "tw"; const tb = document.createElement("table");
+      const tw = document.createElement("div"); tw.className = "tw" + (LAY === "k" ? " led" : ""); const tb = document.createElement("table");
       const both = SPT.length > 1;
-      tb.innerHTML = "<thead><tr><th class='sticky'>Ügyfél</th><th>Következő lépés</th><th>Tanácsadó</th>" + (both ? "<th>Kinek</th>" : "") + "<th>Termék</th><th>ES</th><th>Folyamat</th><th>Közreműködés</th><th>Hónap</th><th>Utolsó változás</th><th></th></tr></thead>";
+      tb.innerHTML = "<thead><tr><th class='sticky'>Ügyfél</th><th>Következő lépés</th><th>Tanácsadó</th>" + (both ? "<th>Kinek</th>" : "") + "<th>Termék</th><th class='c-es'>ES</th><th>Folyamat</th><th>Közreműködés</th><th>Hónap</th><th>Utolsó változás</th><th></th></tr></thead>";
       const body = document.createElement("tbody");
       L.forEach(r => {
         const T = TABS[r.tab], tr = rowTr(r, T, [T.idx.ugyfel, T.idx.termek, T.idx.es, T.idx.fo, T.idx.ho]);
         const mk = (cls, t) => { const td = document.createElement("td"); td.className = cls; td.textContent = t; return td; };
         tr.insertBefore(mk("who", T.nev), tr.children[2]);
-        if (both) tr.insertBefore(mk("who", SPECN[r.spec]), tr.children[3]);
+        if (both) tr.insertBefore(mk("who kinek", SPECN[r.spec]), tr.children[3]);
         tr.insertBefore(mk("why", r.specMegj || ""), tr.children[both ? 7 : 6]);
-        tr.insertBefore(mk("who", fmtTs(r.at)), tr.lastChild);
+        tr.insertBefore(mk("who ts", fmtTs(r.at)), tr.lastChild);
         body.appendChild(tr);
       });
       tb.appendChild(body); tw.appendChild(tb); box.appendChild(tw);
@@ -976,7 +1096,7 @@
     b.querySelector(".sub").textContent = (cell(r, "ugyfel") || "") + " · " + T.nev;
     const o = b.querySelector(".opts");
     stOpts(T, v).slice().sort((a, x) => (stRank(a) === null ? 9 : stRank(a)) - (stRank(x) === null ? 9 : stRank(x))).forEach(opt => {
-      const x = document.createElement("button"); x.type = "button"; x.className = stClass(opt); x.textContent = opt; if (opt === v) x.setAttribute("aria-current", "true");
+      const x = document.createElement("button"); x.type = "button"; x.className = stKind(opt); x.innerHTML = stHtml(opt); if (opt === v) x.setAttribute("aria-current", "true");
       x.onclick = () => { $("dStat").close(); if (opt !== v) setFields(r, { [T.idx.fo]: opt }, false, (v ? v + " → " : "") + opt); };
       o.appendChild(x);
     });
@@ -1043,8 +1163,8 @@
     b.querySelector(".sub").textContent = (cell(r, "ugyfel") || "") + " · a megjelölt ügyet a specialista is látja, és állíthatja a státuszát és a következő lépést.";
     let cur = r.spec || "";
     const o = b.querySelector(".opts");
-    [["hitelspec", "🤝 Hitelspecialista"], ["szamlaspec", "🤝 Számlaspecialista"], ["", "Nem kell"]].forEach(([k, t]) => {
-      const x = document.createElement("button"); x.type = "button"; x.className = "sc6"; x.textContent = t; x.dataset.k = k;
+    [["hitelspec", "Hitelspecialista"], ["szamlaspec", "Számlaspecialista"], ["", "Nem kell"]].forEach(([k, t]) => {
+      const x = document.createElement("button"); x.type = "button"; x.textContent = t; x.dataset.k = k;
       if (k === cur) x.setAttribute("aria-current", "true");
       x.onclick = () => { cur = k; o.querySelectorAll("button").forEach(y => y.toggleAttribute("aria-current", y === x)); if (x.getAttribute("aria-current") !== null) x.setAttribute("aria-current", "true"); };
       o.appendChild(x);
@@ -1102,7 +1222,7 @@
     b.querySelector("h2").textContent = cell(r, "ugyfel") || "(nincs ügyfélnév)";
     b.querySelector(".sub").textContent = [cell(r, "termek"), fmtCell(T, T.idx.es, (r.c || [])[T.idx.es]), T.nev, r.arch ? "archivált" : ""].filter(Boolean).join(" · ");
     const o = b.querySelector(".opts");
-    const add = (t, f) => { const x = document.createElement("button"); x.type = "button"; x.className = "sc6"; x.textContent = t; x.onclick = () => { $("dStat").close(); f(); }; o.appendChild(x); };
+    const add = (t, f) => { const x = document.createElement("button"); x.type = "button"; x.textContent = t; x.onclick = () => { $("dStat").close(); f(); }; o.appendChild(x); };
     const mine = mineRow(r);
     if (!r.arch) add("Következő lépés", () => openStep(r));
     if (!r.arch) add("Folyamat választása", () => openStatus(r));
@@ -1116,7 +1236,9 @@
   }
   ["q", "fs", "fm", "fr", "fa", "so"].forEach(id => $(id).addEventListener("input", render));
   $("fp").addEventListener("change", () => { fillFilters(); render(); });
-  $("fdet").open = innerWidth >= 760;
+  const layDraw = () => $("lay").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.l === LAY)));
+  $("lay").addEventListener("click", e => { const b = e.target.closest("[data-l]"); if (!b) return; LAY = b.dataset.l; try { localStorage.setItem("pp_elrendezes", LAY); } catch (x) {} layDraw(); render(); });
+  layDraw();
   $("bh").onclick = () => openHist(null);
   $("bcfg").onclick = openCfg;
   $("badd").onclick = () => openQuick(selTabs()[0]);
