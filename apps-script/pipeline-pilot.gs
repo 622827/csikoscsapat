@@ -185,7 +185,7 @@ function ppAcc_(cfg) {
     if (a.tabs.indexOf(t) < 0) a.tabs.push(t); a.sajat.push(t);
   });
   var users = {}, ch = {}, own = {};
-  ppList_("users", ["name", "felettes", "inaktiv"]).forEach(function (u) { users[u.id] = u.d; });
+  ppList_("users", ["name", "felettes", "inaktiv", "cimkek"]).forEach(function (u) { users[u.id] = u.d; });
   Object.keys(users).forEach(function (e) { var m = String(users[e].felettes || "").toLowerCase().trim(); if (m && m !== e && users[m]) (ch[m] = ch[m] || []).push(e); });
   Object.keys(acc).forEach(function (e) { own[e] = acc[e].sajat.slice(); });
   Object.keys(ch).forEach(function (e) {
@@ -203,6 +203,12 @@ function ppAcc_(cfg) {
     var e = e0.toLowerCase().trim(), L = cfg.vezetok[e0] || []; if (!e || !L.length || ch[e]) return;
     var a = acc[e] = acc[e] || { tabs: [], sajat: [], vezeto: false, nev: "" };
     a.vezeto = true; L.forEach(function (t) { if (sz[t] && a.tabs.indexOf(t) < 0) a.tabs.push(t); });
+  });
+  var allTabs = {}; Object.keys(sz).forEach(function (t) { allTabs[t] = String(sz[t].nev || t); });   // specialisták: a lapok neve (a sorokat a szabály szűri)
+  Object.keys(users).forEach(function (e) {
+    var c = users[e].cimkek || [], sp = ["hitelspec", "szamlaspec"].filter(function (x) { return c.indexOf(x) > -1; });
+    if (!sp.length || !Object.keys(allTabs).length) return;
+    var a = acc[e] = acc[e] || { tabs: [], sajat: [], vezeto: false, nev: users[e].name || "" }; a.spec = allTabs; a.specT = sp;
   });
   Object.keys(users).forEach(function (e) { if (users[e].inaktiv === true && e !== PP_ADMIN) delete acc[e]; });
   Object.keys(acc).forEach(function (e) {   // lapok gazdája (kie) és a vezető saját ága (fa), mint a struktura.js-ben

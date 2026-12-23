@@ -269,6 +269,12 @@
       var e = e0.toLowerCase().trim(), L = cfg.vezetok[e0] || []; if (!e || !L.length || ch[e]) return;
       var a = get(e); a.vezeto = true; L.forEach(function (t) { if (sz[t] && a.tabs.indexOf(t) < 0) a.tabs.push(t); });
     });
+    // specialisták (Hitel-/Számlaspecialista címke): a lapok nevét kapják, hogy a nekik jelölt sorokat lekérdezhessék (a sorokat a szabály szűri)
+    var allTabs = {}; Object.keys(sz).forEach(function (t) { allTabs[t] = String(sz[t].nev || t); });
+    Object.keys(users || {}).forEach(function (e) {
+      var sp = specOf(users[e]); if (!sp.length || !Object.keys(allTabs).length) return;
+      var a = get(e, users[e].name); a.spec = allTabs; a.specT = sp;
+    });
     Object.keys(users || {}).forEach(function (e) { if (users[e].inaktiv === true && e !== ADMIN) delete acc[e]; });
     // a nem admin vezető a pp_cfg-t és a users listát nem olvashatja: a lapok gazdája (kie) és a saját ága (fa) ide kerül
     Object.keys(acc).forEach(function (e) {
@@ -280,7 +286,7 @@
   }
   var sortedKv = function (o, f) { return Object.keys(o || {}).sort().map(function (k) { return [k, f(o[k])]; }); };
   var accKey = function (a) { return JSON.stringify([(a.tabs || []).slice().sort(), (a.sajat || []).slice().sort(), !!a.vezeto, a.nev || "",
-    sortedKv(a.kie, String), sortedKv(a.fa, function (x) { return [x.nev || "", x.felettes || ""]; })]); };
+    sortedKv(a.kie, String), sortedKv(a.fa, function (x) { return [x.nev || "", x.felettes || ""]; }), sortedKv(a.spec, String), (a.specT || []).slice().sort()]); };
   /* A pp_acc dokumentumok igazítása a fához (csak az admin tudja írni). Visszaad: hány dokumentum változott. */
   async function syncPilot(db, Fs, users) {
     var c = await Fs.getDoc(Fs.doc(db, "pp_cfg", "main"));

@@ -8,16 +8,48 @@
 //  - mindenki más: csak azokat a lapokat, amelyek a saját pp_acc/<e-mail> dokumentumának "tabs" listájában vannak
 //    (a saját lapja; a vezetőnél a munkatársaié is). A listát az admin oldal / az Apps Script írja a pp_cfg/main alapján.
 //  - sort törölni senki nem tud (csak archiválni: arch = true); a változástörténet csak bővíthető, a saját nevedben.
+//  - specialista (users.cimkek: hitelspec / szamlaspec): a neki jelölt sorokat (spec mező) bármelyik lapon olvassa, és csak a
+//    státuszt (a FOLYAMAT cellát) és a következő lépést írhatja; a lap fejlécét (oszlopnevek) olvashatja.
+//  - pp_cel/<e-mail>/ho/<ÉÉÉÉHH>: vállalás (vall) = a munkatárs maga írja; cél (cel) és csapatcél (csapatCel) = a fában fölötte
+//    lévő bármelyik vezető (a saját pp_acc "fa" mezője alapján) vagy az admin. Olvasni: a munkatárs, a fölötte lévők, az admin.
 // Az Apps Script (pilotImport) OAuth-tal ír, rá a szabály nem vonatkozik.
 
     function pp_signed() { return request.auth != null && request.auth.token.email != null && request.auth.token.email_verified == true; }
     function pp_acc() { return /databases/$(database)/documents/pp_acc/$(csk_email()); }
     function pp_tab(t) { return csk_admin() || (pp_signed() && exists(pp_acc()) && t in get(pp_acc()).data.tabs); }
     function pp_row_ok(t, d) {
-      return d.keys().hasOnly(['tab', 'sor', 'rend', 'c', 'arch', 'at', 'ki', 'v', 'uj'])
+      return d.keys().hasOnly(['tab', 'sor', 'rend', 'c', 'arch', 'at', 'ki', 'v', 'uj', 'kl', 'kd', 'spec', 'specMegj', 'stAt'])
         && d.tab == t && d.c is list && d.c.size() <= 40 && d.arch is bool
-        && d.ki == csk_email() && d.at == request.time && d.v is int;
+        && d.ki == csk_email() && d.at == request.time && d.v is int
+        && (!('kl' in d) || (d.kl is string && d.kl.size() <= 200))
+        && (!('kd' in d) || (d.kd is string && d.kd.size() <= 10))
+        && (!('spec' in d) || d.spec in ['', 'hitelspec', 'szamlaspec'])
+        && (!('specMegj' in d) || (d.specMegj is string && d.specMegj.size() <= 300))
+        && (!('stAt' in d) || d.stAt is timestamp);
     }
+    function pp_tags() { return pp_signed() && exists(/databases/$(database)/documents/users/$(csk_email()))
+      ? get(/databases/$(database)/documents/users/$(csk_email())).data.get('cimkek', []) : []; }
+    function pp_specuser() { return pp_tags().hasAny(['hitelspec', 'szamlaspec']); }
+    function pp_spec(d) { return d.get('spec', '') in ['hitelspec', 'szamlaspec'] && d.get('spec', '') in pp_tags(); }
+    // specialista módosítása: csak a FOLYAMAT cella (a lap idx.fo oszlopa), a következő lépés és a státuszváltás ideje
+    function pp_spec_only(t) {
+      let i = get(/databases/$(database)/documents/pipeline_pilot/$(t)).data.idx.fo;
+      let a = request.resource.data;
+      let b = resource.data;
+      return a.diff(b).affectedKeys().hasOnly(['c', 'kl', 'kd', 'stAt', 'at', 'ki', 'v'])
+        && a.c.size() == b.c.size() && a.c[0:i] == b.c[0:i] && a.c[i + 1:a.c.size()] == b.c[i + 1:b.c.size()];
+    }
+    function pp_fa() { return pp_signed() && exists(pp_acc()) ? get(pp_acc()).data.get('fa', {}) : {}; }
+    function pp_chg() { return resource == null ? request.resource.data.keys() : request.resource.data.diff(resource.data).affectedKeys(); }
+    function pp_num(d, k) { return !(k in d) || d[k] == null || ((d[k] is int || d[k] is float) && d[k] >= 0 && d[k] < 1000000); }
+    function pp_cel_ok(d, e, ym) {
+      return d.keys().hasOnly(['email', 'ym', 'vall', 'vallAt', 'vallKi', 'cel', 'celAt', 'celKi', 'csapatCel', 'csAt', 'csKi'])
+        && d.email == e && d.ym == ym && pp_num(d, 'vall') && pp_num(d, 'cel') && pp_num(d, 'csapatCel');
+    }
+    function pp_cel_self(e) { return pp_signed() && e == csk_email() && pp_chg().hasOnly(['email', 'ym', 'vall', 'vallAt', 'vallKi'])
+      && request.resource.data.get('vallKi', '') == csk_email(); }
+    function pp_cel_mgr(e) { return pp_signed() && e != csk_email() && e in pp_fa()
+      && pp_chg().hasOnly(['email', 'ym', 'cel', 'celAt', 'celKi', 'csapatCel', 'csAt', 'csKi']); }
 
     match /pp_acc/{e} {
       allow get: if pp_signed() && csk_email() == e;
@@ -26,19 +58,27 @@
     match /pp_cfg/{d} {
       allow read, write: if csk_admin();
     }
+    match /pp_cel/{e}/ho/{ym} {
+      allow get: if csk_admin() || (pp_signed() && (e == csk_email() || e in pp_fa()));
+      allow list: if csk_admin();
+      allow create, update: if ym.matches('^[0-9]{6}$') && pp_cel_ok(request.resource.data, e, ym)
+        && (csk_admin() || pp_cel_self(e) || pp_cel_mgr(e));
+      allow delete: if csk_admin();
+    }
     match /pipeline_pilot/{t} {
-      allow get: if pp_tab(t);
+      allow get: if pp_tab(t) || pp_specuser();
       allow list, write: if csk_admin();
       match /sorok/{r} {
-        allow read: if pp_tab(t);
+        allow read: if pp_tab(t) || pp_spec(resource.data);
         allow create: if pp_tab(t) && pp_row_ok(t, request.resource.data) && request.resource.data.v == 1;
-        allow update: if pp_tab(t) && pp_row_ok(t, request.resource.data)
-          && request.resource.data.tab == resource.data.tab && request.resource.data.v == resource.data.v + 1;
+        allow update: if pp_row_ok(t, request.resource.data)
+          && request.resource.data.tab == resource.data.tab && request.resource.data.v == resource.data.v + 1
+          && (pp_tab(t) || (pp_spec(resource.data) && pp_spec(request.resource.data) && pp_spec_only(t)));
         allow delete: if csk_admin();
       }
       match /tortenet/{h} {
         allow read: if pp_tab(t);
-        allow create: if pp_tab(t)
+        allow create: if (pp_tab(t) || pp_spec(get(/databases/$(database)/documents/pipeline_pilot/$(t)/sorok/$(request.resource.data.sor)).data))
           && request.resource.data.keys().hasOnly(['at', 'ki', 'nev', 'sor', 'tipus', 'oszl', 'fej', 'regi', 'uj', 'ugyfel', 'vissza'])
           && request.resource.data.ki == csk_email() && request.resource.data.at == request.time
           && request.resource.data.sor is string && request.resource.data.tipus is string;
