@@ -1,0 +1,40 @@
+// ===== JÁTÉKOSÍTÁS – Firestore-szabály kiegészítés (NINCS KÖZZÉTÉVE) =====
+// Élesítéskor ezt a blokkot a firestore-szabalyok-teljes.txt  match /databases/{database}/documents { ... }  részébe kell beilleszteni
+// (pl. a  match /push/{e}  blokk elé), és a Firebase konzolon (Firestore → Szabályok) közzétenni. A meglévő szabályokat nem módosítja,
+// csak új gyűjteményeket nyit meg. A csk_email(), csk_admin(), csk_member() függvények a teljes szabálykészletben már megvannak.
+//
+// Írni ezekbe a gyűjteményekbe csak az Apps Script motor tud (OAuth – rá a szabály nem vonatkozik); a kliens egyetlen írása a gratuláció.
+// A jatekallapot/ (a motor belső állapota) és a pushallapot/jatek_sorok (a fő szkript exportja) szándékosan NINCS megnyitva: a kliens nem éri el.
+
+    // A kapcsoló: config/jatek { aktiv } – a config már nyilvánosan olvasható; amíg aktiv != true, csak az admin (előnézet) olvashatja a játékadatokat.
+    function jt_on() {
+      return get(/databases/$(database)/documents/config/jatek).data.get('aktiv', false) == true;
+    }
+
+    // Saját játékprofil, heti összefoglaló, negyedéves Wrapped: csak a saját (és az admin).
+    match /jatek/{e} {
+      allow read: if csk_admin() || (csk_member() && csk_email() == e && jt_on());
+      match /{sub}/{id} {
+        allow read: if csk_admin() || (csk_member() && csk_email() == e && jt_on());
+      }
+    }
+
+    // Közös: a heti kihívás állása és a leadások listája (keresztnév + ES + termékkör) – minden csapattag olvashatja.
+    match /jatek_kozos/{d} {
+      allow read: if csk_admin() || (csk_member() && jt_on());
+    }
+
+    // Gratuláció: egy ember egy leadásra egyszer (a dokumentum azonosítója: <cél>__<saját e-mail>), csak a saját nevében,
+    // csak létrehozni lehet (módosítani, törölni nem); a napi korlátot és az önmagának adott gratulációt a motor szűri.
+    match /jatek_kudos/{id} {
+      allow create: if csk_member() && (jt_on() || csk_admin())
+        && request.resource.data.keys().hasOnly(['t', 'ki', 'r', 'at'])
+        && request.resource.data.ki == csk_email()
+        && request.resource.data.t is string && request.resource.data.t.size() >= 3 && request.resource.data.t.size() <= 60
+        && request.resource.data.t.matches('^[es]_[A-Za-z0-9_-]+$')
+        && id == request.resource.data.t + '__' + csk_email()
+        && request.resource.data.r in ['🔥', '👏', '🐺']
+        && request.resource.data.at == request.time;
+      allow read: if csk_admin() || (csk_member() && resource.data.ki == csk_email());
+    }
+// ===== a játékosítás blokk vége =====
