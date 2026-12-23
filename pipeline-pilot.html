@@ -108,6 +108,33 @@
   .fab { position:fixed; right:calc(max(16px, env(safe-area-inset-right)) + 60px); bottom:max(16px, env(safe-area-inset-bottom)); z-index:50; box-shadow:var(--sh); font-size:1rem; padding:14px 20px; }
   .empty { color:var(--muted); padding:20px 4px; text-align:center; }
   [hidden] { display:none !important; }
+  /* nézetek, gyorsszűrők */
+  .views { display:flex; gap:6px; margin:0 0 12px; overflow-x:auto; scrollbar-width:none; }
+  .views button { flex:none; min-height:42px; padding:8px 16px; border-radius:999px; }
+  .views button[aria-pressed="true"] { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
+  .views .cnt, .qf .cnt { display:inline-block; min-width:20px; margin-left:6px; padding:0 6px; border-radius:999px; background:var(--hot); color:#fff; font-size:.75rem; line-height:20px; text-align:center; }
+  .qf { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .qf button { min-height:38px; padding:6px 12px; font-size:.88rem; font-weight:700; }
+  .qf button[aria-pressed="true"] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  .qf .cnt.z { background:var(--track); color:var(--muted); }
+  /* státusz-chip: koppintás = következő, hosszan nyomva = lista */
+  .stc { border:0; border-radius:999px; min-height:34px; padding:4px 10px 4px 12px; font-size:.84rem; font-weight:700; white-space:nowrap; display:inline-flex; align-items:center; gap:6px; -webkit-user-select:none; user-select:none; touch-action:manipulation; }
+  .stc::after { content:"›"; opacity:.55; font-size:1.05rem; line-height:1; }
+  .stc.end::after { content:""; }
+  .stc:active { transform:scale(.96); }
+  /* következő lépés */
+  td.nx { max-width:230px; cursor:pointer; }
+  td.nx .nl { display:block; overflow:hidden; text-overflow:ellipsis; }
+  td.nx .nd { font-size:.76rem; font-weight:700; color:var(--muted); }
+  td.nx.late .nd, td.nx.late .nl { color:var(--hot); } td.nx.today .nd { color:var(--ok); }
+  td.nx .add { color:var(--muted); font-size:.8rem; opacity:.45; } tr:hover td.nx .add { opacity:.9; }
+  .mk { display:inline-block; font-size:.68rem; font-weight:800; letter-spacing:.02em; border-radius:6px; padding:1px 6px; margin:2px 4px 0 0; white-space:nowrap; }
+  .mk.stk { background:var(--warnb); color:var(--warn); } .mk.sp { background:var(--okb); color:var(--ok); }
+  tr.stuck td.sticky { box-shadow:inset 4px 0 0 #e0a100; }
+  @media (max-width: 760px) { tr.stuck td.sticky { box-shadow:inset 4px 0 0 #e0a100, 2px 0 0 var(--line); } td.nx { max-width:150px; } }
+  .presets { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; margin:8px 0; }
+  .presets button { border-radius:12px; min-height:50px; }
+  .presets button.on { outline:3px solid var(--accent); outline-offset:1px; }
   @media (max-width: 760px) { table { font-size:.84rem; } th, td { padding:5px 7px; max-width:170px; } td.sticky, th.sticky { max-width:118px; box-shadow:2px 0 0 var(--line); } th { font-size:.64rem; } td select { max-width:160px; font-size:.8rem; } .tw { border-width:1px; border-radius:10px; } .flt { grid-template-columns:1fr 1fr; } .tot { gap:6px; margin:10px 0; } .tile { padding:8px 10px; border-radius:12px; } .tile .v { font-size:1.45rem; } .tile .k { font-size:.62rem; letter-spacing:.04em; } .tile .s { font-size:.72rem; } .tot .tile:not(:first-child) .s { display:none; } .lead { font-size:.85rem; } }
   @media (max-width: 380px) { body { padding:12px 10px 90px; } .flt select { font-size:.88rem; padding:8px; } .box { padding:12px; } .seg button { padding:8px 10px; } }
 </style>
@@ -119,11 +146,24 @@
   <div id="msg"></div>
 
   <div id="app" hidden>
+    <nav class="views" id="views" aria-label="Nézet">
+      <button type="button" data-v="ugy" aria-pressed="true">Ügyek</button>
+      <button type="button" data-v="df" aria-pressed="false">Dicsőségfal</button>
+      <button type="button" data-v="sp" aria-pressed="false" hidden>Specialista<span class="cnt" id="spcnt" hidden></span></button>
+    </nav>
+    <section id="vDf" hidden></section>
+    <section id="vSp" hidden></section>
+    <section id="vUgy">
     <div class="box">
       <div class="bar">
         <select id="fp" aria-label="Kinek a lapja" class="grow"></select>
       </div>
       <div class="bar" style="margin-top:8px"><input id="q" type="search" class="grow" placeholder="Keresés: ügyfél, termék, megjegyzés…" aria-label="Keresés" autocomplete="off"></div>
+      <div class="qf" id="qf" role="group" aria-label="Gyorsszűrő">
+        <button type="button" data-q="" aria-pressed="true">Mind</button>
+        <button type="button" data-q="ma" aria-pressed="false">Ma teendő<span class="cnt" id="qma"></span></button>
+        <button type="button" data-q="ber" aria-pressed="false">Beragadt<span class="cnt" id="qber"></span></button>
+      </div>
       <details id="fdet">
         <summary>Szűrők és sorrend <span id="fcnt"></span></summary>
         <div class="flt">
@@ -148,9 +188,10 @@
     <details class="box" id="csap" hidden><summary>Csapatok teljesítménye <small>a struktúrafa szerint</small></summary><div id="csbody"></div></details>
     <div class="st" id="st">Betöltés…</div>
     <div id="list"></div>
+    </section>
   </div>
 </main>
-<button type="button" class="pri fab" id="badd" hidden>+ Új sor</button>
+<button type="button" class="pri fab" id="badd" hidden>+ Új ügy</button>
 
 <dialog id="dEdit"><form class="dlg" method="dialog" id="fEdit" novalidate></form></dialog>
 <dialog id="dStat"><div class="dlg" id="bStat"></div></dialog>
@@ -207,17 +248,55 @@
     return String(v);
   }
   const fmtTs = x => { const d = x && x.toDate ? x.toDate() : x ? new Date(x) : null; return d && !isNaN(d) ? d.toLocaleString("hu-HU", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }) : "–"; };
-  function toast(t, undo) {
+  function toast(t, undo, more) {   // more = [felirat, függvény]: második gomb (pl. „Másik…”)
     const o = document.querySelector(".toast"); if (o) o.remove();
     const d = document.createElement("div"); d.className = "toast"; d.setAttribute("role", "status");
     const s = document.createElement("span"); s.textContent = t; d.appendChild(s);
     if (undo) { const b = document.createElement("button"); b.type = "button"; b.textContent = "Visszavonás"; b.onclick = () => { d.remove(); undo(); }; d.appendChild(b); }
+    if (more) { const b = document.createElement("button"); b.type = "button"; b.textContent = more[0]; b.onclick = () => { d.remove(); more[1](); }; d.appendChild(b); }
     document.body.appendChild(d); setTimeout(() => d.remove(), undo ? 8000 : 4000);
   }
+
+  // ---- beállítható számok és horgok (egy helyen) ----
+  const BERAGADT_NAP = 14;   // ennyi nap változatlan státusz után „beragadt” egy kilátásban lévő ügy
+  const ES_ALAP = {};        // termék -> alapértelmezett ES az új sornál; amíg nincs megbízható alapérték, üres (nem találunk ki számot)
+  /* Jutalék: KÉSŐBB az admin „jutaléktábla” alapján számolódik (még nincs kész). Addig null, és sehol nem jelenik meg. Ne írj ide kitalált kulcsot. */
+  function jutalekOf(row, person) { return null; }
+  /* Hónapzárás: az élő oldalakon a „Havi zárás” lap (apps-script/havi-zaras.gs) zárja a hónapot; a pilotban még nincs automatikus zárás. Itt nem számolunk. */
+  function honapZaras(ym) { return null; }
+
+  // ---- dátumok (helyi idő, ÉÉÉÉ-HH-NN) ----
+  const ymd = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const today = () => ymd(new Date());
+  const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
+  const nextMonday = () => { const d = new Date(), w = d.getDay(); d.setDate(d.getDate() + ((8 - w) % 7 || 7)); return ymd(d); };
+  const dayDiff = k => { const [y, m, d] = String(k).split("-").map(Number); const a = new Date(y, m - 1, d), b = new Date(); b.setHours(0, 0, 0, 0); return Math.round((a - b) / 864e5); };
+  const fmtDay = k => { const n = dayDiff(k); if (n === 0) return "ma"; if (n === 1) return "holnap"; if (n === -1) return "tegnap"; if (n < 0) return -n + " napja"; const [y, m, d] = String(k).split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("hu-HU", { month: "short", day: "numeric", weekday: n < 7 ? "short" : undefined }); };
+  const msOf = x => x && x.toMillis ? x.toMillis() : x && x.seconds ? x.seconds * 1000 : x ? +new Date(x) || 0 : 0;
+
+  // ---- státusz-sorrend: a koppintás a következőre lép (a pontos szövegek a lap legördülő listájából jönnek) ----
+  function stRank(s) {
+    const p = plain(s); if (!p) return -1;
+    if (p.indexOf("elszamolt") > -1) return 5; if (p.indexOf("100") > -1 && p.indexOf("leadva") > -1) return 4;
+    if (p.indexOf("szerzod") > -1 || p.indexOf("befizet") > -1) return 3; if (p.indexOf("ugyintez") > -1) return 2;
+    if (p.indexOf("sze igeny") > -1 || p.indexOf("sz igeny") > -1) return 1.5; if (p.indexOf("ta igeny") > -1) return 1; if (p.indexOf("el igeny") > -1) return 0;
+    return null;   // ismeretlen vagy elállt: nem része a léptetésnek (a listából választható)
+  }
+  const stOpts = (T, v) => { const o = ((T.opc || {})[T.idx.fo] || []).slice(); if (v && o.indexOf(String(v)) < 0) o.unshift(String(v)); return o; };
+  function stNext(T, v) {
+    const r = stRank(v); if (r === null) return null;
+    const L = stOpts(T, v).filter(o => stRank(o) !== null && stRank(o) > r).sort((a, b) => stRank(a) - stRank(b));
+    return L[0] || null;
+  }
+  const isOpen = r => { const s = String(cell(r, "fo") || ""); return !r.arch && !!s.trim() && !isDone(s) && !isLost(s); };
+  const stuckDays = r => { if (!isOpen(r)) return 0; const t = msOf(r.stAt) || msOf(r.at); if (!t) return 0; const d = Math.floor((Date.now() - t) / 864e5); return d >= BERAGADT_NAP ? d : 0; };
+  const isTodo = r => !r.arch && !!r.kd && dayDiff(r.kd) <= 0;
+  const SPECN = { hitelspec: "Hitelspecialista", szamlaspec: "Számlaspecialista" }, SPECK = { hitelspec: "Hitel", szamlaspec: "Számla" };
 
   // ---- adatok ----
   const TABS = {};   // id -> lap adatai
   const ROWS = {};   // id -> { sorid -> sor }
+  const SROWS = {};  // specialistaként látott sorok más lapjairól: id -> { sorid -> sor }
   let ACC = null, CUR = curMonth();
 
   async function load() {
@@ -277,11 +356,17 @@
   function filtered() {
     $("fcnt").textContent = String(["fs", "fm", "fr"].filter(id => $(id).value).length + ($("fa").checked ? 1 : 0) || "");
     const q = plain($("q").value), fs = $("fs").value, fm = $("fm").value, fr = $("fr").value, fa = $("fa").checked;
-    return allRows().filter(r => (fa || !r.arch) && (!fs || String(cell(r, "fo") || "").trim() === fs) && (!fm || String(monthKey(cell(r, "ho"))) === fm) && (!fr || String(cell(r, "termek") || "").trim() === fr)
+    const L0 = allRows();
+    $("qma").textContent = L0.filter(isTodo).length; $("qber").textContent = L0.filter(r => stuckDays(r)).length;
+    $("qma").classList.toggle("z", !+$("qma").textContent); $("qber").classList.toggle("z", !+$("qber").textContent);
+    return L0.filter(r => (fa || !r.arch) && (!QF || (QF === "ma" ? isTodo(r) : stuckDays(r) > 0)) && (!fs || String(cell(r, "fo") || "").trim() === fs) && (!fm || String(monthKey(cell(r, "ho"))) === fm) && (!fr || String(cell(r, "termek") || "").trim() === fr)
       && (!q || plain((r.c || []).map(x => typeof x === "boolean" ? "" : x).join(" ") + " " + (TABS[r.tab] || {}).nev).indexOf(q) > -1));
   }
+  let QF = "";   // gyorsszűrő: "" | "ma" | "ber"
   function sortRows(L) {
     const so = $("so").value, k = r => (r.rend == null ? 0 : r.rend);
+    if (QF === "ma") return L.sort((a, b) => String(a.kd).localeCompare(String(b.kd)));
+    if (QF === "ber") return L.sort((a, b) => stuckDays(b) - stuckDays(a));
     if (so === "a") return L.sort((a, b) => ((TABS[a.tab].rend || 0) - (TABS[b.tab].rend || 0)) || (k(a) - k(b)));
     if (so === "es") return L.sort((a, b) => (num(cell(b, "es")) || 0) - (num(cell(a, "es")) || 0));
     return L.sort((a, b) => (b.uj ? 1 : 0) - (a.uj ? 1 : 0) || (monthKey(cell(b, "ho")) || 0) - (monthKey(cell(a, "ho")) || 0) || k(b) - k(a));
@@ -391,34 +476,46 @@
     const tb = document.createElement("table");
     if (!many) {
       const T = TABS[selTabs()[0]];
-      tb.innerHTML = "<thead><tr>" + T.fej.map((h, i) => '<th class="' + (i === 0 ? "sticky " : "") + ((T.kep || [])[i] ? "k" : "") + '">' + esc(h) + "<small>" + colL(i) + ((T.kep || [])[i] ? " · képlet" : "") + "</small></th>").join("") + "<th></th></tr></thead>";
+      tb.innerHTML = "<thead><tr>" + T.fej.map((h, i) => '<th class="' + (i === 0 ? "sticky " : "") + ((T.kep || [])[i] ? "k" : "") + '">' + esc(h) + "<small>" + colL(i) + ((T.kep || [])[i] ? " · képlet" : "") + "</small></th>" + (i === 0 ? "<th>Következő lépés<small>pilot</small></th>" : "")).join("") + "<th></th></tr></thead>";
       const body = document.createElement("tbody");
       L.slice(0, 1500).forEach(r => body.appendChild(rowTr(r, T, T.fej.map((_, i) => i))));
       tb.appendChild(body);
     } else {
       const K = ["ugyfel", "termek", "es", "fo", "ho"], N = { ugyfel: "Ügyfél", termek: "Termék", es: "ES", fo: "Folyamat", ho: "Hónap" };
-      tb.innerHTML = "<thead><tr>" + K.map((k, n) => "<th" + (n === 0 ? " class='sticky'" : "") + ">" + N[k] + "</th>" + (n === 0 ? "<th>Munkatárs</th>" : "")).join("") + "<th></th></tr></thead>";
+      tb.innerHTML = "<thead><tr>" + K.map((k, n) => "<th" + (n === 0 ? " class='sticky'" : "") + ">" + N[k] + "</th>" + (n === 0 ? "<th>Következő lépés</th><th>Munkatárs</th>" : "")).join("") + "<th></th></tr></thead>";
       const body = document.createElement("tbody");
-      L.slice(0, 1500).forEach(r => { const T = TABS[r.tab]; const tr = rowTr(r, T, K.map(k => T.idx[k])); const td = document.createElement("td"); td.className = "who"; td.textContent = T.nev; tr.insertBefore(td, tr.children[1]); body.appendChild(tr); });
+      L.slice(0, 1500).forEach(r => { const T = TABS[r.tab]; const tr = rowTr(r, T, K.map(k => T.idx[k])); const td = document.createElement("td"); td.className = "who"; td.textContent = T.nev; tr.insertBefore(td, tr.children[2]); body.appendChild(tr); });
       tb.appendChild(body);
     }
     tw.appendChild(tb); box.appendChild(tw);
   }
   const colL = i => { let s = ""; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  function nxTd(r) {   // a „Következő lépés” cella: szöveg + nap; jelzések: beragadt, specialista
+    const td = document.createElement("td"); td.className = "nx"; td.dataset.nx = "1";
+    const n = r.kd ? dayDiff(r.kd) : null, sd = stuckDays(r);
+    if (n !== null && n < 0) td.classList.add("late"); else if (n === 0) td.classList.add("today");
+    let h = "";
+    if (r.kl || r.kd) h += "<span class='nl'>" + esc(r.kl || "(lépés)") + "</span>" + (r.kd ? "<span class='nd'>" + esc(fmtDay(r.kd)) + "</span>" : "");
+    else if (!r.arch && !sd && !r.spec) h += "<span class='add'>+ lépés</span>";
+    if (sd) h += "<span class='mk stk' title='A státusz " + sd + " napja nem változott'>⏸ " + sd + " napja áll</span>";
+    if (r.spec) h += "<span class='mk sp' title='" + esc(SPECN[r.spec] + (r.specMegj ? ": " + r.specMegj : "")) + "'>🤝 " + SPECK[r.spec] + "</span>";
+    td.innerHTML = h; return td;
+  }
   function rowTr(r, T, cols) {
-    const tr = document.createElement("tr"); tr.dataset.id = r.id; if (r.arch) tr.className = "arch";
+    const tr = document.createElement("tr"); tr.dataset.id = r.id; tr.dataset.tab = r.tab; if (r.arch) tr.className = "arch"; else if (stuckDays(r)) tr.className = "stuck";
     cols.forEach((i, n) => {
       const td = document.createElement("td"), v = (r.c || [])[i];
       td.dataset.i = i; if (n === 0) td.classList.add("sticky");
       if ((T.kep || [])[i]) td.classList.add("k");
       if (i === T.idx.fo && !r.arch) {
-        const sel = document.createElement("select"); sel.dataset.f = "fo"; sel.setAttribute("aria-label", "Folyamat");
-        const opts = ((T.opc || {})[i] || []).slice(); if (v && opts.indexOf(String(v)) < 0) opts.unshift(String(v));
-        if (!v) sel.add(new Option("–", ""));
-        opts.forEach(o => sel.add(new Option(o, o))); sel.value = v == null ? "" : String(v); sel.className = stClass(String(v || ""));
-        td.appendChild(sel);
+        const b = document.createElement("button"); b.type = "button"; b.dataset.st = "1";
+        b.className = "stc " + stClass(String(v || "")) + (stNext(T, v) ? "" : " end");
+        b.textContent = v ? String(v) : "– státusz";
+        b.title = stNext(T, v) ? "Koppintás: " + stNext(T, v) + " · hosszan nyomva: lista" : "Hosszan nyomva vagy koppintva: lista";
+        td.appendChild(b);
       } else { td.textContent = fmtCell(T, i, v); if (typeof v === "number") td.classList.add("n"); }
       tr.appendChild(td);
+      if (n === 0) tr.appendChild(nxTd(r));
     });
     const td = document.createElement("td"); td.className = "ac";
     td.innerHTML = '<button type="button" class="ab" data-a="m" aria-label="Műveletek">⋯</button>';
@@ -433,6 +530,7 @@
     await Fs.runTransaction(db, async tx => {
       const s = await tx.get(ref); if (!s.exists()) throw new Error("A sor már nem létezik.");
       const cur = s.data(), nx = { tab: cur.tab, sor: cur.sor == null ? null : cur.sor, rend: cur.rend == null ? 0 : cur.rend, c: (cur.c || []).slice(), arch: !!cur.arch, uj: !!cur.uj, v: (cur.v || 1) + 1 };
+      ["kl", "kd", "spec", "specMegj", "stAt"].forEach(k => { if (cur[k] != null) nx[k] = cur[k]; });
       const hs = mut(nx, cur) || [];
       nx.at = Fs.serverTimestamp(); nx.ki = ME;
       tx.set(ref, nx);
@@ -440,15 +538,23 @@
     });
   }
   const same = (a, b) => (a == null || a === "" ? "" : a) === (b == null || b === "" ? "" : b);
-  async function setFields(r, changes, quiet) {   // changes: { idx: új érték }
+  async function setFields(r, changes, quiet, label, more) {   // changes: { idx: új érték }
     const T = TABS[r.tab], prevVals = {};
     try {
       await saveRow(r, nx => {
         const hs = [];
-        Object.keys(changes).forEach(k => { const i = +k, old = nx.c[i] === undefined ? "" : nx.c[i], val = changes[k]; if (same(old, val)) return; prevVals[i] = old; while (nx.c.length <= i) nx.c.push(""); nx.c[i] = val; hs.push({ tipus: "mezo", oszl: i, fej: T.fej[i] || colL(i), regi: old, uj: val }); });
+        Object.keys(changes).forEach(k => { const i = +k, old = nx.c[i] === undefined ? "" : nx.c[i], val = changes[k]; if (same(old, val)) return; prevVals[i] = old; while (nx.c.length <= i) nx.c.push(""); nx.c[i] = val; hs.push({ tipus: "mezo", oszl: i, fej: T.fej[i] || colL(i), regi: old, uj: val }); if (i === T.idx.fo) nx.stAt = Fs.serverTimestamp(); });
         return hs;
       });
-      if (!quiet && Object.keys(prevVals).length) toast(Object.keys(prevVals).length === 1 ? (T.fej[Object.keys(prevVals)[0]] + " mentve") : "Mentve", () => setFields(Object.assign({}, r), prevVals, true).then(() => toast("Visszavonva")));
+      if (!quiet && Object.keys(prevVals).length) toast(label || (Object.keys(prevVals).length === 1 ? (T.fej[Object.keys(prevVals)[0]] + " mentve") : "Mentve"), () => setFields(Object.assign({}, r), prevVals, true).then(() => toast("Visszavonva")), more);
+      return true;
+    } catch (e) { toast(denied(e) ? "Nincs jogosultságod ehhez a sorhoz (vagy a szabály még nincs élesítve)." : "Nem sikerült menteni: " + (e.message || e)); return false; }
+  }
+  async function setExtra(r, patch, hist, msgOk) {   // patch: { kl, kd, spec, specMegj } – a sor saját (nem táblázati) mezői
+    const prev = {};
+    try {
+      await saveRow(r, (nx, cur) => { Object.keys(patch).forEach(k => { prev[k] = cur[k] == null ? "" : cur[k]; if (patch[k] === "" || patch[k] == null) delete nx[k]; else nx[k] = patch[k]; }); return hist ? [hist] : []; });
+      if (msgOk) toast(msgOk, () => setExtra(r, prev, null).then(() => toast("Visszavonva")));
       return true;
     } catch (e) { toast(denied(e) ? "Nincs jogosultságod ehhez a sorhoz (vagy a szabály még nincs élesítve)." : "Nem sikerült menteni: " + (e.message || e)); return false; }
   }
@@ -542,7 +648,7 @@
       li.innerHTML = "<div class='w'></div><div class='d'></div>";
       li.querySelector(".w").textContent = fmtTs(h.at) + " · " + (h.nev || h.ki) + (r ? "" : " · " + (TABS[h.tab] || {}).nev);
       const d = li.querySelector(".d");
-      if (h.tipus === "mezo" || h.tipus === "visszavon") {
+      if (h.tipus === "mezo" || h.tipus === "visszavon" || h.tipus === "lepes" || h.tipus === "spec") {
         d.innerHTML = (h.tipus === "visszavon" ? "↩︎ " : "") + "<b></b>" + (r ? "" : " <i></i>") + ": <s></s> → <span></span>";
         d.querySelector("b").textContent = h.fej || "mező"; if (!r) d.querySelector("i").textContent = "(" + (h.ugyfel || "") + ")";
         d.querySelector("s").textContent = hv(h.regi); d.querySelector("span").textContent = hv(h.uj);
@@ -631,16 +737,141 @@
     };
   }
   // ---- események ----
-  const findRow = id => { for (const t in ROWS) if (ROWS[t][id]) return ROWS[t][id]; return null; };
-  $("list").addEventListener("click", e => {
-    const host = e.target.closest("[data-id]"); if (!host) return; const r = findRow(host.dataset.id); if (!r) return;
-    if (e.target.closest("select")) return;
+  const findRow = (id, tab) => { if (tab) return (ROWS[tab] || {})[id] || (SROWS[tab] || {})[id] || null; for (const t in ROWS) if (ROWS[t][id]) return ROWS[t][id]; return null; };   // a sorazonosító lapon belül egyedi (r00003 több lapon is van)
+  const mineRow = r => !!(ROWS[r.tab] && ROWS[r.tab][r.id]);   // a saját/csapat lapjáról (teljes jog); különben csak specialistaként látjuk
+  // státusz: koppintás = következő lépcső, hosszan nyomva = teljes lista
+  let lpT = 0, lpFired = false;
+  function stTap(r) {
+    const T = TABS[r.tab], v = cell(r, "fo"), nx = stNext(T, v);
+    if (!nx) return openStatus(r);
+    setFields(r, { [T.idx.fo]: nx }, false, (v ? v + " → " : "") + nx, ["Másik…", () => openStatus(findRow(r.id, r.tab) || r)]);
+  }
+  function openStatus(r) {
+    const b = $("bStat"), T = TABS[r.tab], v = String(cell(r, "fo") || "");
+    b.innerHTML = '<h2>Folyamat</h2><p class="sub"></p><div class="opts"></div><div class="dact"><button type="button" data-x>Mégse</button></div>';
+    b.querySelector(".sub").textContent = (cell(r, "ugyfel") || "") + " · " + T.nev;
+    const o = b.querySelector(".opts");
+    stOpts(T, v).slice().sort((a, x) => (stRank(a) === null ? 9 : stRank(a)) - (stRank(x) === null ? 9 : stRank(x))).forEach(opt => {
+      const x = document.createElement("button"); x.type = "button"; x.className = stClass(opt); x.textContent = opt; if (opt === v) x.setAttribute("aria-current", "true");
+      x.onclick = () => { $("dStat").close(); if (opt !== v) setFields(r, { [T.idx.fo]: opt }, false, (v ? v + " → " : "") + opt); };
+      o.appendChild(x);
+    });
+    b.querySelector("[data-x]").onclick = () => $("dStat").close();
+    $("dStat").showModal();
+  }
+  function listClick(e) {
+    const host = e.target.closest("[data-id]"); if (!host) return; const r = findRow(host.dataset.id, host.dataset.tab); if (!r) return;
+    if (e.target.closest("[data-st]")) { if (lpFired) { lpFired = false; return; } return stTap(r); }
+    if (e.target.closest("[data-nx]")) return r.arch ? rowMenu(r) : openStep(r);
     const a = e.target.closest("[data-a]");
     if (a) return rowMenu(r);
     const td = e.target.closest("td[data-i]");
-    if (td && !r.arch) openEdit(r, null, +td.dataset.i);
+    if (td && !r.arch && mineRow(r)) openEdit(r, null, +td.dataset.i);
     else if (td) rowMenu(r);
+  }
+  function listPress(e) {
+    const b = e.target.closest("[data-st]"); if (!b) return;
+    lpFired = false; clearTimeout(lpT);
+    lpT = setTimeout(() => { lpFired = true; const host = b.closest("[data-id]"), r = host && findRow(host.dataset.id, host.dataset.tab); if (r) { try { navigator.vibrate && navigator.vibrate(15); } catch (x) {} openStatus(r); } }, 500);
+  }
+  const lpCancel = () => clearTimeout(lpT);
+  ["list", "vSp"].forEach(id => {
+    const el = $(id);
+    el.addEventListener("click", listClick);
+    el.addEventListener("pointerdown", listPress);
+    ["pointerup", "pointerleave", "pointercancel", "scroll"].forEach(ev => el.addEventListener(ev, lpCancel, true));
+    el.addEventListener("contextmenu", e => { if (e.target.closest("[data-st]")) e.preventDefault(); });
   });
+
+  // ---- következő lépés: egy koppintás a gyorsgombokon ----
+  function openStep(r) {
+    const b = $("bStat");
+    b.innerHTML = '<h2>Következő lépés</h2><p class="sub"></p><div class="fld"><label for="s_t">Mi a teendő?</label><input id="s_t" type="text" maxlength="120" autocomplete="off" placeholder="pl. visszahívni, ajánlatot küldeni"></div>' +
+      '<div class="presets" role="group" aria-label="Mikor"></div><div class="fld" id="s_df" hidden><label for="s_d">Dátum</label><input id="s_d" type="date"></div>' +
+      '<div class="dact"><button type="button" id="s_clr">Kész / törlés</button><button type="button" data-x>Mégse</button><button type="button" class="pri" id="s_ok">Mentés</button></div>';
+    b.querySelector(".sub").textContent = (cell(r, "ugyfel") || "") + " · " + TABS[r.tab].nev + (r.kd ? " · most: " + fmtDay(r.kd) : "");
+    $("s_t").value = r.kl || ""; $("s_d").value = r.kd || "";
+    const save = async kd => {
+      const kl = $("s_t").value.trim().slice(0, 120);
+      if (!kd && !kl) return;
+      $("dStat").close();
+      await setExtra(r, { kl, kd: kd || "" }, { tipus: "lepes", fej: "Következő lépés", regi: [r.kl, r.kd].filter(Boolean).join(" · "), uj: [kl, kd].filter(Boolean).join(" · ") }, "Következő lépés: " + (kd ? fmtDay(kd) : kl));
+    };
+    const P = [["Ma", today()], ["Holnap", addDays(1)], ["+3 nap", addDays(3)], ["Jövő hét", nextMonday()]];
+    P.forEach(([t, d]) => { const x = document.createElement("button"); x.type = "button"; x.textContent = t; if (r.kd === d) x.className = "on"; x.onclick = () => save(d); b.querySelector(".presets").appendChild(x); });
+    const xd = document.createElement("button"); xd.type = "button"; xd.textContent = "Dátum…"; xd.style.gridColumn = "1 / -1";
+    xd.onclick = () => { $("s_df").hidden = false; $("s_d").focus(); try { $("s_d").showPicker(); } catch (e) {} };
+    b.querySelector(".presets").appendChild(xd);
+    $("s_ok").onclick = () => save($("s_d").value || r.kd || today());
+    $("s_t").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("s_ok").click(); } };
+    $("s_clr").hidden = !(r.kl || r.kd);
+    $("s_clr").onclick = async () => { $("dStat").close(); await setExtra(r, { kl: "", kd: "" }, { tipus: "lepes", fej: "Következő lépés", regi: [r.kl, r.kd].filter(Boolean).join(" · "), uj: "" }, "Lépés törölve"); };
+    b.querySelector("[data-x]").onclick = () => $("dStat").close();
+    $("dStat").showModal();
+    setTimeout(() => { if (!r.kl) $("s_t").focus(); }, 30);
+  }
+
+  // ---- specialista kell ----
+  function openSpec(r) {
+    const b = $("bStat");
+    b.innerHTML = '<h2>Specialista kell?</h2><p class="sub"></p><div class="opts"></div><div class="fld" style="margin-top:12px"><label for="sp_m">Közreműködés (nem kötelező)</label><input id="sp_m" type="text" maxlength="300" placeholder="pl. jövedelemigazolás kell, bankválasztás"></div>' +
+      '<div class="dact"><button type="button" data-x>Mégse</button><button type="button" class="pri" id="sp_ok">Mentés</button></div>';
+    b.querySelector(".sub").textContent = (cell(r, "ugyfel") || "") + " · a megjelölt ügyet a specialista is látja, és állíthatja a státuszát és a következő lépést.";
+    let cur = r.spec || "";
+    const o = b.querySelector(".opts");
+    [["hitelspec", "🤝 Hitelspecialista"], ["szamlaspec", "🤝 Számlaspecialista"], ["", "Nem kell"]].forEach(([k, t]) => {
+      const x = document.createElement("button"); x.type = "button"; x.className = "sc6"; x.textContent = t; x.dataset.k = k;
+      if (k === cur) x.setAttribute("aria-current", "true");
+      x.onclick = () => { cur = k; o.querySelectorAll("button").forEach(y => y.toggleAttribute("aria-current", y === x)); if (x.getAttribute("aria-current") !== null) x.setAttribute("aria-current", "true"); };
+      o.appendChild(x);
+    });
+    $("sp_m").value = r.specMegj || "";
+    $("sp_ok").onclick = async () => {
+      const m = cur ? $("sp_m").value.trim().slice(0, 300) : "";
+      $("dStat").close();
+      if (cur === (r.spec || "") && m === (r.specMegj || "")) return;
+      await setExtra(r, { spec: cur, specMegj: m }, { tipus: "spec", fej: "Specialista", regi: r.spec ? SPECN[r.spec] : "", uj: cur ? SPECN[cur] + (m ? ": " + m : "") : "" }, cur ? SPECN[cur] + " megjelölve" : "Specialista jelölés levéve");
+    };
+    b.querySelector("[data-x]").onclick = () => $("dStat").close();
+    $("dStat").showModal();
+  }
+
+  // ---- gyors új sor: 3 mező ----
+  function openQuick(t) {
+    const T = TABS[t], f = $("fEdit"); f.innerHTML = "";
+    f.insertAdjacentHTML("beforeend", "<h2>Új ügy</h2><p class='sub'>Ügyfél, termék, ES – a hónap " + CUR + ", a többi mező később is kitölthető.</p>");
+    if (selTabs().length > 1) {
+      const fl = document.createElement("div"); fl.className = "fld"; fl.innerHTML = '<label for="q_tab">Kinek a lapjára</label>';
+      const s = document.createElement("select"); s.id = "q_tab"; selTabs().forEach(x => s.add(new Option(TABS[x].nev, x))); s.value = t; s.onchange = () => openQuick(s.value);
+      fl.appendChild(s); f.appendChild(fl);
+    }
+    f.insertAdjacentHTML("beforeend", '<div class="fld"><label for="q_u">Ügyfél</label><input id="q_u" type="text" autocomplete="off"></div>' +
+      '<div class="fld"><label for="q_p">Termék</label><select id="q_p"></select></div>' +
+      '<div class="fld"><label for="q_e">ES</label><input id="q_e" type="text" inputmode="decimal" autocomplete="off"></div>' +
+      '<p class="sub" id="q_err" role="alert" style="color:var(--hot)"></p><div class="dact"><button type="button" id="q_more">Több mező…</button><button type="button" data-x>Mégse</button><button type="submit" class="pri">Felvétel</button></div>');
+    const ps = $("q_p"); ps.add(new Option("–", "")); ((T.opc || {})[T.idx.termek] || []).forEach(o => ps.add(new Option(o, o)));
+    ps.onchange = () => { if (ES_ALAP[ps.value] != null && !$("q_e").value) $("q_e").value = String(ES_ALAP[ps.value]).replace(".", ","); };
+    f.querySelector("[data-x]").onclick = () => $("dEdit").close();
+    $("q_more").onclick = () => openEdit(null, t);
+    f.onsubmit = async ev => {
+      ev.preventDefault();
+      const u = $("q_u").value.trim(), er = $("q_err"), ev0 = $("q_e").value.trim(), es = ev0 === "" ? "" : num(ev0);
+      if (!u) { er.textContent = "Add meg az ügyfél nevét."; $("q_u").focus(); return; }
+      if (ev0 !== "" && isNaN(es)) { er.textContent = "Az ES szám legyen."; $("q_e").focus(); return; }
+      const arr = T.fej.map((_, i) => ((T.tip || [])[i] === "bool" ? false : ""));
+      arr[T.idx.ugyfel] = u; if (T.idx.termek >= 0) arr[T.idx.termek] = ps.value; if (T.idx.es >= 0) arr[T.idx.es] = es; if (T.idx.ho >= 0) arr[T.idx.ho] = CUR;
+      const btn = f.querySelector("button[type=submit]"); btn.disabled = true;
+      try {
+        const maxR = Math.max(0, ...Object.values(ROWS[t] || {}).map(x => x.rend || 0));
+        const id = "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), bt = Fs.writeBatch(db);
+        bt.set(Fs.doc(db, "pipeline_pilot", t, "sorok", id), { tab: t, sor: null, rend: maxR + 1, c: arr, arch: false, uj: true, v: 1, at: Fs.serverTimestamp(), ki: ME });
+        bt.set(Fs.doc(Fs.collection(db, "pipeline_pilot", t, "tortenet")), { at: Fs.serverTimestamp(), ki: ME, nev: nev(), sor: id, tipus: "uj", ugyfel: u.slice(0, 120) });
+        await bt.commit();
+        $("dEdit").close(); toast("Új ügy felvéve – koppints a státuszára a léptetéshez");
+      } catch (e) { btn.disabled = false; er.textContent = denied(e) ? "Nincs jogosultságod (vagy a szabály még nincs élesítve)." : "Nem sikerült: " + (e.message || e); }
+    };
+    $("dEdit").showModal(); setTimeout(() => $("q_u").focus(), 30);
+  }
   function rowMenu(r) {
     const b = $("bStat"), T = TABS[r.tab];
     b.innerHTML = '<h2></h2><p class="sub"></p><div class="opts"></div><div class="dact"><button type="button" data-x>Mégse</button></div>';
@@ -648,23 +879,24 @@
     b.querySelector(".sub").textContent = [cell(r, "termek"), fmtCell(T, T.idx.es, (r.c || [])[T.idx.es]), T.nev, r.arch ? "archivált" : ""].filter(Boolean).join(" · ");
     const o = b.querySelector(".opts");
     const add = (t, f) => { const x = document.createElement("button"); x.type = "button"; x.className = "sc6"; x.textContent = t; x.onclick = () => { $("dStat").close(); f(); }; o.appendChild(x); };
-    if (!r.arch) add("Szerkesztés", () => openEdit(r));
-    add("Változástörténet", () => openHist(r));
-    if (r.arch) add("Visszaállítás", () => setArch(r, false));
-    else add("Archiválás", () => { if (confirm("Archiválod ezt a sort? Nem törlődik, bármikor visszaállítható, de a számokba nem számít bele.")) setArch(r, true); });
+    const mine = mineRow(r);
+    if (!r.arch) add("Következő lépés", () => openStep(r));
+    if (!r.arch) add("Folyamat választása", () => openStatus(r));
+    if (!r.arch && mine) add(r.spec ? "Specialista: " + SPECN[r.spec] + " (módosítás)" : "Specialista kell…", () => openSpec(r));
+    if (!r.arch && mine) add("Szerkesztés", () => openEdit(r));
+    if (mine) add("Változástörténet", () => openHist(r));
+    if (mine && r.arch) add("Visszaállítás", () => setArch(r, false));
+    else if (mine) add("Archiválás", () => { if (confirm("Archiválod ezt a sort? Nem törlődik, bármikor visszaállítható, de a számokba nem számít bele.")) setArch(r, true); });
     b.querySelector("[data-x]").onclick = () => $("dStat").close();
     $("dStat").showModal();
   }
-  $("list").addEventListener("change", e => {
-    const s = e.target.closest("select[data-f='fo']"); if (!s) return; const r = findRow(s.closest("[data-id]").dataset.id); if (!r) return;
-    setFields(r, { [TABS[r.tab].idx.fo]: s.value });
-  });
   ["q", "fs", "fm", "fr", "fa", "so"].forEach(id => $(id).addEventListener("input", render));
   $("fp").addEventListener("change", () => { fillFilters(); render(); });
   $("fdet").open = innerWidth >= 760;
   $("bh").onclick = () => openHist(null);
   $("bcfg").onclick = openCfg;
-  $("badd").onclick = () => openEdit(null, selTabs()[0]);
+  $("badd").onclick = () => openQuick(selTabs()[0]);
+  $("qf").addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (!b) return; QF = b.dataset.q; $("qf").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); render(); });
   [$("dEdit"), $("dStat"), $("dHist"), $("dCfg")].forEach(d => d.addEventListener("click", e => { if (e.target === d) d.close(); }));
   window.__pp = { TABS, ROWS, team: () => TEAM, render, curMonth, totals, filtered, selTabs };   // tesztekhez
 
