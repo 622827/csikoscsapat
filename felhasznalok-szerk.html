@@ -52,8 +52,17 @@
   .row b { overflow-wrap:anywhere; }
   .row.dim { opacity:.55; } .row.off b { text-decoration:line-through; opacity:.6; }
   .bdg { display:inline-block; min-width:38px; text-align:center; font-size:.72rem; font-weight:800; border-radius:7px; padding:2px 7px; background:var(--accent); color:var(--on-accent); }
-  .bdg.lead { background:var(--any); color:var(--bg); } .bdg.unset { background:var(--lkb); color:var(--lk); }
-  .tag { font-size:.7rem; font-weight:700; border-radius:999px; padding:2px 8px; background:var(--rolb); color:var(--rol); }
+  /* rangok: tömör jelvény, szintenként saját szín (igazgatók arany, BL kék, GST türkiz, VR lila, R5→R1 zöldből sárgába, R0 szürke, asszisztens rózsaszín); világos és sötét módban ugyanaz, a felirat mindig sötét */
+  .bdg[data-k] { background:var(--k); color:#0a1f38; box-shadow:inset 0 0 0 1px rgba(10,31,56,.16); }
+  .bdg[data-k="ld"] { --k:#ffd54a; } .bdg[data-k="rd"] { --k:#ffbb3d; } .bdg[data-k="bd"] { --k:#ff9f45; } .bdg[data-k="bl"] { --k:#7db0ff; } .bdg[data-k="gst"] { --k:#45d0e0; }
+  .bdg[data-k="vr5"] { --k:#b48cff; } .bdg[data-k="vr4"] { --k:#cdb0ff; } .bdg[data-k="r5"] { --k:#35c987; } .bdg[data-k="r4"] { --k:#62d99c; } .bdg[data-k="r3"] { --k:#93e29a; } .bdg[data-k="r2"] { --k:#c3e87f; } .bdg[data-k="r1"] { --k:#ebee8c; }
+  .bdg[data-k="gyak"] { --k:#c6d1de; } .bdg[data-k="assz"] { --k:#ff9ecb; }
+  .bdg.unset { background:var(--lkb); color:var(--lk); box-shadow:inset 0 0 0 1px currentColor; }
+  /* címkék: halvány folt, színes szegély és pötty (a rang tömör, a címke nem) */
+  [data-t="admin"], [data-tag="admin"] { --t:#ff5f6d; } [data-t="asszisztens"], [data-tag="asszisztens"] { --t:#ff8cc3; } [data-t="vezetojelolt"], [data-tag="vezetojelolt"] { --t:#ffad1f; }
+  [data-t="hitelspec"], [data-tag="hitelspec"] { --t:#1fbf8f; } [data-t="szamlaspec"], [data-tag="szamlaspec"] { --t:#3f9bff; }
+  .tag { display:inline-flex; align-items:center; gap:5px; font-size:.7rem; font-weight:700; border-radius:999px; padding:2px 9px 2px 7px; color:var(--ink); background:color-mix(in srgb, var(--t, var(--muted)) 20%, transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--t, var(--muted)) 75%, transparent); }
+  .tag[data-t]::before { content:""; flex:none; width:6px; height:6px; border-radius:50%; background:var(--t); }
   .tag.off { background:var(--track); color:var(--muted); }
   .cnt { font-size:.76rem; color:var(--muted); margin-left:auto; white-space:nowrap; } .cnt.err { color:var(--hot); margin-left:0; white-space:normal; }
   .empty { color:var(--muted); padding:16px 4px; text-align:center; }
@@ -69,7 +78,7 @@
   select.unset { border:2px solid var(--lk); background-color:var(--lkb); color:var(--lk); font-weight:700; }
   .chips { display:flex; flex-wrap:wrap; gap:6px; }
   button.chip { font-size:.82rem; min-height:36px; padding:6px 13px; border:1px dashed var(--bd); color:var(--muted); }
-  button.chip[aria-pressed="true"] { border:1px solid var(--rol); background:var(--rolb); color:var(--rol); }
+  button.chip[aria-pressed="true"] { border:1px solid var(--t, var(--rol)); background:color-mix(in srgb, var(--t, var(--rol)) 24%, transparent); color:var(--ink); }
   button.chip[aria-pressed="true"]::before { content:"✓ "; }
   .acts { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
   .acts.foot { border-top:1px solid var(--track); padding-top:14px; justify-content:space-between; }
@@ -109,7 +118,7 @@
   .box b { font-size:.9rem; line-height:1.15; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
   .box .bs { display:flex; flex-wrap:wrap; gap:2px; }
   .box .bdg { min-width:28px; font-size:.66rem; padding:0 5px; }
-  .box .tag { font-size:.62rem; padding:0 5px; }
+  .box .tag { font-size:.62rem; padding:0 6px 0 5px; gap:3px; } .box .tag[data-t]::before { width:5px; height:5px; }
   button.fold { position:absolute; right:8px; bottom:-10px; min-height:22px; height:22px; min-width:36px; line-height:1; padding:0 8px; font-size:.75rem; background:var(--card); z-index:2; }
   .zoom { position:absolute; right:10px; bottom:10px; display:flex; gap:6px; z-index:5; }
   .zoom button { width:44px; height:44px; padding:0; background:var(--bg); font-size:1.15rem; }
@@ -248,7 +257,8 @@
       const q = plain($("q").value).trim(), fp = $("fp").value, ft = $("ft").value;
       return (!q || hay(e).indexOf(q) > -1) && (!fp || (K.pozOf(U[e], e) || "-") === fp) && (!ft || K.tagsOf(U[e], e).indexOf(ft) > -1) && ($("fi").checked || !off(e));
     }
-    const badge = e => { const p = K.poz(U[e], e), b = el("span", "bdg" + (!p.k ? " unset" : /^(ld|rd|bd|bl|gst|vr4|vr5)$/.test(p.k) ? " lead" : ""), p.r); b.title = p.nev + " – " + p.leiras; return b; };
+    const tagEl = (t, txt) => { const b = el("span", "tag", txt); b.dataset.t = t; return b; };
+    const badge = e => { const p = K.poz(U[e], e), b = el("span", "bdg" + (p.k ? "" : " unset"), p.r); if (p.k) b.dataset.k = p.k; b.title = p.nev + " – " + p.leiras; return b; };
     function renderTree() {
       const T = K.tree(U), root = $("tree"), f = filtering(); root.textContent = "";
       const any = n => match(n.email) || n.kids.some(any);
@@ -260,7 +270,7 @@
         else nd.appendChild(el("span", "tgs"));
         const row = btn("", "row" + (off(e) ? " off" : "") + (f && !match(e) ? " dim" : ""), () => select(e)); row.setAttribute("aria-current", SEL === e ? "true" : "false"); row.title = e;
         row.append(badge(e), el("b", "", nameOf(e)));
-        K.tagsOf(U[e], e).forEach(t => row.appendChild(el("span", "tag", K.TAGS[t])));
+        K.tagsOf(U[e], e).forEach(t => row.appendChild(tagEl(t, K.TAGS[t])));
         if (off(e)) row.appendChild(el("span", "tag off", "inaktív"));
         if (T.orphan[e] && ADMIN_MODE) row.appendChild(el("span", "cnt err", "⚠ a felettese nincs a listán"));
         if (T.loop[e]) row.appendChild(el("span", "cnt err", "⚠ körbeérő lánc"));
@@ -351,7 +361,7 @@
       const b = btn("", "nc", () => select(e)), tx = el("span", "tx"), bs = el("span", "bs");
       b.setAttribute("aria-current", SEL === e ? "true" : "false");
       b.title = [nameOf(e), K.poz(d, e).nev].concat(tags.map(t => K.TAGS[t]), ADMIN_MODE && noMgr(e) ? ["nincs felettese"] : []).join(" · ");
-      bs.appendChild(badge(e)); tags.forEach(t => bs.appendChild(el("span", "tag", SHORT[t]))); if (off(e)) bs.appendChild(el("span", "tag off", "inaktív"));
+      bs.appendChild(badge(e)); tags.forEach(t => bs.appendChild(tagEl(t, SHORT[t]))); if (off(e)) bs.appendChild(el("span", "tag off", "inaktív"));
       tx.append(el("b", "", nameOf(e)), bs); b.append(el("span", "av", initials(e)), tx); w.appendChild(b);
       b.ondragover = ev => { if (DRAG && !off(e) && K.canManage(U, DRAG, e)) { ev.preventDefault(); b.classList.add("drop"); } };
       b.ondragleave = () => b.classList.remove("drop");
@@ -376,7 +386,7 @@
         const ul = el("ul");
         L.filter(e => !filtering() || match(e) || (off(e) && !$("fi").checked)).forEach(e => {
           const li = el("li"), b = btn("", "", () => select(e)); li.dataset.e = e; b.setAttribute("aria-current", SEL === e ? "true" : "false"); b.title = e;
-          b.append(badge(e), el("span", "", nameOf(e))); K.tagsOf(U[e], e).forEach(t => b.appendChild(el("span", "tag", SHORT[t])));
+          b.append(badge(e), el("span", "", nameOf(e))); K.tagsOf(U[e], e).forEach(t => b.appendChild(tagEl(t, SHORT[t])));
           if (low(U[e].felettes) && low(U[e].felettes) !== e) b.appendChild(el("span", "cnt err", "⚠ a felettese nincs a listán"));
           const n = K.descendants(U, e).length; if (n) b.appendChild(el("span", "cnt", "+" + n + " fő alatta"));
           b.draggable = !off(e); b.ondragstart = ev => { DRAG = e; ev.dataTransfer.setData("text/plain", e); }; b.ondragend = () => { DRAG = null; };
