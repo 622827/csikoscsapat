@@ -127,7 +127,7 @@ export default function createApp(X) {
     B("ma", td.length, td.some(r => X.dayDiff(r.kd) < 0) ? "hot" : ""); B("ugy", L.filter(X.isOpen).length);
     let me = -1; if (!S.spOnly && X.PEOPLE) { const P = X.dfData(CUR).persons; if (P.length > 1) me = P.findIndex(p => p.email === X.ME && p.telj > 0); }
     B("df", me < 0 ? "" : X.roman(me + 1), "ro");
-    B("sp", $("spcnt").hidden ? "" : $("spcnt").textContent);
+    B("sp", $("spcnt").hidden ? "" : $("spcnt").textContent, "hot");   // esedékes utókövetés (a lead rendszer jelzi, miután betöltött)
     ["ma", "ugy", "df"].forEach(t => { T.querySelector("[data-t=" + t + "]").hidden = S.spOnly; }); $("a-add").hidden = S.spOnly;
     T.querySelector("[data-t=sp]").hidden = !spOn(); T.hidden = S.spOnly; document.body.classList.toggle("a-notab", S.spOnly);
     T.querySelectorAll("[data-t]").forEach(b => { if (b.dataset.t === S.tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
@@ -437,7 +437,7 @@ export default function createApp(X) {
   });
 
   // ================= KÖZÖS =================
-  /* A 2. csomag ide teszi a saját Dicsőségfal és Specialista képernyőjét; most a gépi nézet (vDf, vSp) látszik a vázban, azt a pipeline-pilot.html rajzolja. */
+  /* A 2. csomag ide teszi a saját Dicsőségfal és Specialista képernyőjét; most a gépi nézet (vDf) látszik a vázban; a vSp a beágyazott lead rendszer (leadek.html?pipeline=1). Mindkettőt a pipeline-pilot.html kezeli. */
   const SCR = { ma, ugy: () => { if (!S.tbl) ugy(); }, df: () => {}, sp: () => {} };
   let busy = false;
   function render() { if (!app.on || busy) return; busy = true; try { top(); SCR[S.tab](); badges(); } finally { busy = false; } }
@@ -452,12 +452,12 @@ export default function createApp(X) {
     app.on = on; document.body.classList.toggle("a-on", on);
     if (on) {
       if (!el.isConnected) document.body.appendChild(el);
-      q$("a-msg").appendChild($("msg")); q$("a-tbl").appendChild($("vUgy")); q$("a-df").appendChild($("vDf")); q$("a-sp").appendChild($("vSp")); DLG.forEach(x => el.appendChild(x));
+      q$("a-msg").appendChild($("msg")); q$("a-tbl").appendChild($("vUgy")); q$("a-df").appendChild($("vDf")); X.spKoltoz(q$("a-sp")); DLG.forEach(x => el.appendChild(x));
       S.spOnly = !Object.keys(X.ROWS).length; vv();
       if (X.LOADED || S.spOnly) go(S.spOnly ? "sp" : X.VIEW === "df" || X.VIEW === "sp" ? X.VIEW : S.tab === "ma" ? "ma" : "ugy");
       if (d) show(d);
     } else {
-      M.insertBefore($("msg"), $("app")); ["vDf", "vSp", "vUgy"].forEach(i => $("app").appendChild($(i))); DLG.forEach(x => document.body.appendChild(x)); q$("a-top").inert = q$("a-scr").inert = false; q$("a-veil").classList.remove("on");
+      M.insertBefore($("msg"), $("app")); $("app").appendChild($("vDf")); X.spKoltoz($("app")); $("app").appendChild($("vUgy")); DLG.forEach(x => document.body.appendChild(x)); q$("a-top").inert = q$("a-scr").inert = false; q$("a-veil").classList.remove("on");
       X.setView(S.tab === "df" || S.tab === "sp" ? S.tab : "ugy"); X.render(); if (d) d.showModal();
     }
   }

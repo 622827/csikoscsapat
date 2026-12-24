@@ -44,7 +44,7 @@
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans); font-size:16px; font-weight:500; line-height:1.45; padding:22px 18px 104px; }
   main { max-width:1120px; margin:0 auto; }
-  @media (min-width:1300px) { main.w { max-width:min(1560px, calc(100vw - 190px)); } }   /* Ügyek, Specialista: gépen szélesebb főkönyv */
+  @media (min-width:1300px) { main.w { max-width:min(1560px, calc(100vw - 190px)); } }   /* Ügyek, Specialista: gépen szélesebb főkönyv (a leadek-pipeline.css main szabálya ugyanez) */
   .num { font-family:var(--serif); font-weight:700; font-variant-numeric:lining-nums tabular-nums; letter-spacing:.01em; }
   h1 { font-family:var(--serif); font-weight:650; font-size:clamp(2.3rem,8vw,3.4rem); line-height:1; letter-spacing:-.005em; margin:6px 0 0; padding-bottom:14px; display:flex; align-items:baseline; justify-content:space-between; gap:14px; border-bottom:2px solid var(--ink); position:relative; }
   h1::after { content:""; position:absolute; left:0; right:0; bottom:-6px; height:1px; background:var(--gold); }
@@ -172,7 +172,6 @@
   .mk { display:inline-block; font-size:.66rem; font-weight:650; letter-spacing:.1em; text-transform:uppercase; margin:4px 10px 0 0; white-space:nowrap; }
   .mk.stk { color:var(--goldt); } .mk.stk::before { content:""; display:inline-block; width:2px; height:8px; margin-right:7px; box-shadow:4px 0 0 currentColor; background:currentColor; }
   .mk.sp { color:var(--muted); border:1px solid var(--gold); padding:1px 6px 0; }
-  #vSp.one .mk.sp { display:none; }
 
   /* ablakok */
   dialog { border:0; border-top:3px solid var(--gold); border-radius:2px; padding:0; background:var(--bg); color:var(--ink); width:min(560px, calc(100vw - 20px)); max-height:calc(100dvh - 20px); box-shadow:0 30px 80px -30px rgba(0,10,25,.7), 0 0 0 1px var(--line); }
@@ -204,13 +203,21 @@
   .toast { position:fixed; left:50%; bottom:calc(max(16px, env(safe-area-inset-bottom)) + 70px); transform:translateX(-50%); width:max-content; max-width:min(92vw, 620px); flex-wrap:wrap; background:#0b2340; color:#f8efd4; border:1px solid #d6b04c; padding:12px 18px; border-radius:2px; font-weight:600; font-size:.92rem; z-index:100; box-shadow:0 18px 40px -18px rgba(0,10,25,.7); display:flex; gap:14px; align-items:center; }
   .toast button { color:#e3c67c; border:0; border-bottom:1px solid currentColor; border-radius:0; min-height:44px; padding:0 2px; }
   .fab { position:fixed; right:calc(max(16px, env(safe-area-inset-right)) + 60px); bottom:max(16px, env(safe-area-inset-bottom)); z-index:50; min-height:52px; padding:12px 22px; font-size:.95rem; letter-spacing:.04em; background:#0b2340 !important; color:#f8efd4 !important; border:1px solid #d6b04c !important; box-shadow:inset 0 0 0 3px #0b2340, inset 0 0 0 4px rgba(214,176,76,.55), 0 14px 30px -14px rgba(0,10,25,.75); }
+  /* ===== Specialista fül = a lead rendszer (leadek.html?pipeline=1) beágyazva: a fejléc alatti teljes helyet kitölti és belül görög ===== */
+  #vSp { position:relative; } .ldf { display:block; border:0; width:100%; height:calc(100dvh - 190px); background:var(--bg); opacity:0; transition:opacity .28s ease; } .ldf.be { opacity:1; }
+  .ldt { position:absolute; left:0; right:0; top:26px; margin:0; } .ldf.be ~ .ldt { display:none; }
+  html:has(> body.ldon:not(.a-on)) { overflow:hidden; }
+  body.ldon:not(.a-on) { height:100dvh; overflow:hidden; display:flex; flex-direction:column; padding-bottom:0; padding-right:calc(18px + var(--sbw, 0px)); }
+  body.ldon:not(.a-on) > main { flex:1; min-height:0; width:100%; display:flex; flex-direction:column; } body.ldon:not(.a-on) #app { flex:1; min-height:0; display:flex; flex-direction:column; } body.ldon:not(.a-on) #vSp { flex:1; min-height:0; } body.ldon:not(.a-on) .views { flex:none; }
+  body.ldon:not(.a-on) .ldf { position:absolute; top:0; left:calc(50% - (100vw - var(--sbw, 0px)) / 2); width:100vw; height:100%; }   /* az ablak teljes szélessége: a belső görgetősáv ott van, ahol az oldalé lenne */
+  @media (min-width: 900px) { body.ldon:not(.a-on) { padding-right:calc(32px + var(--sbw, 0px)); } }
   .empty { font-weight:600; color:var(--muted); padding:36px 4px; font-family:var(--serif); font-style:italic; font-size:1.2rem; border-bottom:1px solid var(--line); }
 
   /* ===== Dicsőségfal ===== */
   .dfh { display:flex; align-items:flex-end; justify-content:space-between; gap:12px 20px; flex-wrap:wrap; margin:26px 0 0; }
   .dfh h2 { margin:0; font-family:var(--serif); font-weight:650; font-size:clamp(1.9rem,6.4vw,2.6rem); line-height:1; }
   .dfh select { min-height:46px; }
-  .dfh + .lead { margin:12px 0 0; } #vSp .lead { margin-bottom:22px; } #vSp .dfh { align-items:center; }
+  .dfh + .lead { margin:12px 0 0; }
   .motm { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:6px 18px; padding:26px 28px; margin:26px 0 8px; background:var(--plq); color:#f8efd4; position:relative; border:1px solid #d6b04c; }
   .motm::before { content:""; position:absolute; inset:5px; border:1px solid rgba(214,176,76,.45); pointer-events:none; }
   .motm .seal { width:64px; height:64px; border-radius:50%; display:block; box-shadow:0 0 0 1px #d6b04c, 0 0 0 4px var(--plq), 0 0 0 5px rgba(214,176,76,.45); }
@@ -271,47 +278,27 @@
     .tot { grid-template-columns:1.3fr 1fr .8fr; } .fig { padding:14px 12px 12px; } .fig .k { font-size:.6rem; letter-spacing:.1em; } .fig .s { font-size:.72rem; } .tot .fig:not(:first-child) .s { display:none; }
     .views { gap:22px; }
     .motm { grid-template-columns:auto minmax(0,1fr); padding:24px 22px; } .motm .big { grid-column:1 / -1; justify-self:end; margin-top:2px; } .motm .seal { width:52px; height:52px; }
-    /* Kivonat: telefonon a Specialista nézetben a sor egy tétel (ügyfél + ES, termék + hónap, folyamat, következő lépés) */
-    .tw.led { overflow:visible; max-height:none; }
-    .tw.led table, .tw.led tbody { display:block; width:100%; min-width:0; }
-    .tw.led thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-    .tw.led tr { display:grid; grid-template-columns:minmax(0,1fr) auto 44px; column-gap:10px; align-items:baseline; padding:16px 0 4px; border-bottom:1px solid var(--line); }
-    .tw.led td { display:none; padding:0; border:0; max-width:none; overflow:visible; white-space:normal; background:none !important; box-shadow:none !important; position:static; }
-    .tw.led tbody tr { margin-inline:-18px; padding-inline:18px; background:var(--row, var(--bg)); }
-    .tw.led tr.stuck { border-left:2px solid var(--gold); padding-left:16px; }
-    .tw.led td.c-ugyfel { display:block; grid-column:1; grid-row:1; font-size:1.3rem; line-height:1.15; overflow-wrap:anywhere; }
-    .tw.led td.c-es { display:block; grid-column:2 / -1; grid-row:1; } .tw.led td.c-es .num { font-size:1.5rem; line-height:1; }
-    .tw.led td.c-termek { display:block; grid-column:1; grid-row:2; color:var(--muted); font-size:.86rem; margin-top:3px; }
-    .tw.led td.c-ho { display:block; grid-column:2 / -1; grid-row:2; text-align:right; font-size:.78rem; }
-    .tw.led td.who { display:block; grid-column:1; grid-row:3; font-size:.78rem; margin-top:2px; } .tw.led td.who.kinek { grid-column:2 / -1; text-align:right; } .tw.led td.who.ts { display:none; }
-    .tw.led td.c-fo { display:block; grid-column:1; grid-row:4; margin-top:6px; }
-    .tw.led td.ac { display:block; grid-column:3; grid-row:4; align-self:center; margin-right:-14px; }
-    .tw.led td.nx.e { grid-column:2; grid-row:4; align-self:center; border-top:0; margin:6px 0 0; padding:0; min-height:44px; display:flex; align-items:center; }
-    .tw.led td.nx { display:block; grid-column:1 / -1; grid-row:5; min-height:40px; padding-top:9px; border-top:1px dotted var(--line); margin-top:4px; }
-    .tw.led td.nx .nl { display:inline; margin-right:10px; } .tw.led td.nx .nd { margin-right:14px; } .tw.led td.nx .mk { margin-top:0; } .tw.led tr.stuck td.sticky { padding-left:0; }
-    .tw.led td.why:not(:empty) { display:block; grid-column:1 / -1; grid-row:6; min-width:0; max-width:none; font-family:var(--serif); font-style:italic; font-weight:600; font-size:1.02rem; padding-bottom:6px; }
-    .tw.led tr.arch td { text-decoration:none; } .tw.led tr.arch td.c-ugyfel { text-decoration:line-through; }
   }
-  @media (max-width: 380px) { body { padding:14px 14px 104px; } .tw.led tbody tr { margin-inline:-14px; padding-inline:14px; } .tw.led tr.stuck { padding-left:12px; } .flt select { font-size:.88rem; } .views { gap:18px; } .qf, .seg { gap:18px; } .motm { padding:22px 18px; gap:6px 14px; } .dfc.hasrk { grid-template-columns:2.2rem minmax(0,1fr) auto; } .dn b { font-size:1.3rem; } }
+  @media (max-width: 380px) { body { padding:14px 14px 104px; } .flt select { font-size:.88rem; } .views { gap:18px; } .qf, .seg { gap:18px; } .motm { padding:22px 18px; gap:6px 14px; } .dfc.hasrk { grid-template-columns:2.2rem minmax(0,1fr) auto; } .dn b { font-size:1.3rem; } }
 </style>
-<link rel="stylesheet" href="pipeline-app.css?v=5" media="(max-width: 760px)">
-<link rel="modulepreload" href="pipeline-app.js?v=5" media="(max-width: 760px)">
+<link rel="stylesheet" href="pipeline-app.css?v=6" media="(max-width: 760px)">
+<link rel="modulepreload" href="pipeline-app.js?v=6" media="(max-width: 760px)">
 </head>
 <body>
 <main data-nz="-">
   <h1>Pipeline <span class="pmark">Pilot, másolat</span></h1>
-  <p class="lead" id="lead">A Pipeline táblázat másolata. Amit itt módosítasz, az a valódi táblázatot és az oldal számait (negyedéves, főoldal, verseny, értesítések) nem érinti.</p>
   <div id="msg"></div>
 
   <div id="app" hidden>
     <nav class="views" id="views" aria-label="Nézet">
       <button type="button" data-v="ugy" aria-pressed="true">Ügyek</button>
       <button type="button" data-v="df" aria-pressed="false">Dicsőségfal</button>
-      <button type="button" data-v="sp" aria-pressed="false" hidden>Specialista<span class="cnt" id="spcnt" hidden></span></button>
+      <button type="button" data-v="sp" aria-pressed="false">Specialista<span class="cnt" id="spcnt" hidden></span></button>
     </nav>
     <section id="vDf" hidden></section>
     <section id="vSp" hidden></section>
     <section id="vUgy">
+    <p class="lead" id="lead">A Pipeline táblázat másolata. Amit itt módosítasz, az a valódi táblázatot és az oldal számait (negyedéves, főoldal, verseny, értesítések) nem érinti.</p>
     <div class="ctl">
       <div class="two">
         <select id="fp" aria-label="Kinek a lapja"></select>
@@ -406,7 +393,7 @@
     const s = document.createElement("span"); if (t && t.html) s.innerHTML = t.html; else s.textContent = t; d.appendChild(s);
     if (undo) { const b = document.createElement("button"); b.type = "button"; b.textContent = "Visszavonás"; b.onclick = () => { d.remove(); undo(); }; d.appendChild(b); }
     if (more) { const b = document.createElement("button"); b.type = "button"; b.textContent = more[0]; b.onclick = () => { d.remove(); more[1](); }; d.appendChild(b); }
-    document.body.appendChild(d); setTimeout(() => d.remove(), undo ? 8000 : 4000);
+    document.body.appendChild(d); setTimeout(() => d.remove(), undo || more ? 8000 : 4000);
   }
 
   // ---- telefonos alkalmazás-nézet (≤760 px): pipeline-app.js + pipeline-app.css. Ha nem töltődik be, a gépi nézet marad. ----
@@ -414,7 +401,7 @@
   const APPMQ = window.matchMedia("(max-width: 760px)"), appOn = () => !!(APP && APP.on);
   async function syncApp() {
     if (!APPREADY) return;
-    if (APPMQ.matches && !APP) { try { APP = (await import("./pipeline-app.js?v=5")).default(X); } catch (e) { console.warn("pipeline-app", e); return; } }
+    if (APPMQ.matches && !APP) { try { APP = (await import("./pipeline-app.js?v=6")).default(X); } catch (e) { console.warn("pipeline-app", e); return; } }
     if (APP && APP.on !== APPMQ.matches) APP.toggle(APPMQ.matches);
   }
   APPMQ.addEventListener("change", syncApp);
@@ -488,7 +475,6 @@
   // ---- adatok ----
   const TABS = {};   // id -> lap adatai
   const ROWS = {};   // id -> { sorid -> sor }
-  const SROWS = {};  // specialistaként látott sorok más lapjairól: id -> { sorid -> sor }
   let ACC = null, CUR = curMonth();
 
   async function load() {
@@ -512,20 +498,19 @@
       if (denied(e)) msg("err", RULES_MSG); else msg("err", "<h2>Nem sikerült betölteni</h2><p>" + esc(e.message || e) + "</p>");
       done(); return;
     }
-    if (!ids.length && ACC && (ACC.specT || []).length) {   // csak specialista: nincs saját lap, csak a neki jelölt ügyek
-      $("app").hidden = false; $("vUgy").hidden = true; $("lead").hidden = true;
+    if (!ids.length && ACC && (ACC.specT || []).length) {   // csak specialista: nincs saját lap, a lead rendszert kapja
+      $("app").hidden = false; $("vUgy").hidden = true;
       $("views").querySelector("[data-v=ugy]").hidden = true; $("views").querySelector("[data-v=df]").hidden = true;
       APPREADY = true; await syncApp();
-      initSpec().then(() => { setView("sp"); if (appOn()) APP.start("sp"); }).catch(e => msg("err", denied(e) ? RULES_MSG : esc(e.message || e)));
+      if (appOn()) APP.start("sp"); else setView("sp");
       done(); return;
     }
     if (!ids.length) { msg("info", "<h2>A másolat még üres</h2><p>" + (ADMIN ? "Indíts friss betöltést a Beállításokban." : "Szólj Máténak.") + "</p>"); if (ADMIN) { $("app").hidden = false; $("bcfg").hidden = false; } done(); return; }
     $("app").hidden = false; $("badd").hidden = false; $("bcfg").hidden = !ADMIN;
     initTeams().catch(() => {});
-    initSpec(ids).then(() => { if (appOn()) APP.badges(); }).catch(() => {});
     ids.forEach(t => { ROWS[t] = {}; });   // a nézetváltó ebből tudja, hogy van lap (különben az „Új ügy” gomb rejtve maradna)
     let v0 = "ugy"; try { v0 = localStorage.getItem("pp_nezet") || "ugy"; } catch (e) {}
-    setView(v0 === "sp" && $("views").querySelector("[data-v=sp]").hidden ? "ugy" : v0);
+    setView(v0);
     const order = ids.sort((a, b) => (TABS[a].rend || 0) - (TABS[b].rend || 0));
     const fp = $("fp"); fp.textContent = "";
     const mine = ADMIN ? order.filter(t => plain(TABS[t].nev) === plain(C.name)) : (ACC.sajat || []);
@@ -604,17 +589,13 @@
   const thSort = (k, cim, cur, cls, desc) => { const on = cur === k + ":1" ? "ascending" : cur === k + ":-1" ? "descending" : ""; return "<th" + (cls ? " class='" + cls + "'" : "") + (on ? " aria-sort='" + on + "'" : "") + "><button type='button' class='sb' data-sk='" + esc(k).replace(/'/g, "&#39;") + "'" + (desc || DESC1[k] ? " data-desc='1'" : "") + " title='Rendezés: növekvő, csökkenő, alap'><span>" + cim + "</span><i></i></button></th>"; };
   function headSort(e) {
     const b = e.target.closest(".sb"); if (!b) return false;
-    const sp = !!b.closest("#vSp"), so = $("so"), k = b.dataset.sk, n = nextSort(sp ? SPSO : so.value, k, b.dataset.desc), tw = b.closest(".tw"), x = tw.scrollLeft;
-    if (sp) { SPSO = n; renderSp(); }
-    else {
-      const v = n || "d"; if (![...so.options].some(o => o.value === v)) so.add(new Option(b.querySelector("span").firstChild.textContent + (v.slice(-3) === ":-1" ? ": csökkenő" : ": növekvő"), v));
-      so.value = v; render();
-    }
-    const box = $(sp ? "vSp" : "list"), t2 = box.querySelector(".tw"), b2 = [...box.querySelectorAll(".sb")].find(q => q.dataset.sk === k);
+    const so = $("so"), k = b.dataset.sk, n = nextSort(so.value, k, b.dataset.desc), tw = b.closest(".tw"), x = tw.scrollLeft;
+    const v = n || "d"; if (![...so.options].some(o => o.value === v)) so.add(new Option(b.querySelector("span").firstChild.textContent + (v.slice(-3) === ":-1" ? ": csökkenő" : ": növekvő"), v));
+    so.value = v; render();
+    const box = $("list"), t2 = box.querySelector(".tw"), b2 = [...box.querySelectorAll(".sb")].find(q => q.dataset.sk === k);
     if (t2) t2.scrollLeft = x; if (b2) b2.focus({ preventScroll: true });
     return true;
   }
-  let SPSO = "";
   function sortRows(L) {
     const so = $("so").value, k = r => (r.rend == null ? 0 : r.rend);
     if (so.indexOf(":") > 0) return colSort(L, so);   // oszlop szerinti sorrend: a gyorsszűrőnél is ez az erősebb
@@ -734,7 +715,6 @@
   // ---- megjelenítés ----
   function render() {
     if (VIEW === "df") renderDf();
-    if (VIEW === "sp") renderSp(); else if (SPT.length) updSpCnt();
     if ($("csap").open) renderTeams();
     if (appOn()) { APP.render(); if (!APP.table) return; }
     const L = sortRows(filtered());
@@ -927,67 +907,56 @@
     $("views").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
     $("vUgy").hidden = v !== "ugy"; $("vDf").hidden = v !== "df"; $("vSp").hidden = v !== "sp";
     $("badd").hidden = v !== "ugy" || !Object.keys(ROWS).length;
-    $("lead").hidden = v !== "ugy"; document.querySelector("main").classList.toggle("w", v !== "df");
+    document.body.classList.toggle("ldon", v === "sp"); document.querySelector("main").classList.toggle("w", v !== "df");
     try { localStorage.setItem("pp_nezet", v); } catch (e) {}
-    if (v === "df") renderDf(); if (v === "sp") renderSp();
+    if (v === "df") renderDf(); if (v === "sp") { if (!appOn()) window.scrollTo(0, 0); leadNyit(); }
   }
   $("views").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b && !b.hidden) setView(b.dataset.v); });
-  // ================= SPECIALISTA ÜGYLETEK =================
-  // A sorra tett „Specialista kell” jelölés (spec: hitelspec / szamlaspec) alapján. A specialista (users.cimkek) a neki jelölt sorokat minden lapról látja,
-  // és a státuszt + a következő lépést állíthatja (a szabály mást nem enged). Az admin minden jelölt sort lát.
-  let SPT = [], SPALL = false;
-  async function initSpec() {
-    SPT = ADMIN ? ["hitelspec", "szamlaspec"] : ((ACC && ACC.specT) || []).filter(t => SPECN[t]);
-    if (!SPT.length) return;
-    $("views").querySelector("[data-v=sp]").hidden = false;
-    if (ADMIN) { updSpCnt(); return; }
-    const tabs = Object.keys((ACC && ACC.spec) || {}).filter(t => !(ACC.tabs || []).includes(t));
-    await Promise.all(tabs.map(async t => {
-      if (!TABS[t]) { const d = await Fs.getDoc(Fs.doc(db, "pipeline_pilot", t)); if (!d.exists()) return; TABS[t] = Object.assign({ id: t }, d.data()); }
-      const part = {};
-      SPT.forEach(tag => {
-        Fs.onSnapshot(Fs.query(Fs.collection(db, "pipeline_pilot", t, "sorok"), Fs.where("spec", "==", tag)), s => {
-          part[tag] = {}; s.docs.forEach(d => { part[tag][d.id] = Object.assign({ id: d.id }, d.data()); });
-          SROWS[t] = Object.assign({}, ...Object.values(part)); updSpCnt(); if (VIEW === "sp") renderSp();
-        }, e => { if (VIEW === "sp") $("vSp").innerHTML = "<div class='msg err'>" + (denied(e) ? RULES_MSG : esc(e.message || e)) + "</div>"; });
-      });
-    }));
+  // ================= SPECIALISTA = A LEAD RENDSZER (leadek.html beágyazva) =================
+  /* Egy kódbázis: a leadek.html fut itt is, a ?pipeline=1 jelzőtől kap más stílust (leadek-pipeline.css). Az első megnyitáskor töltődik be, fülváltáskor él tovább.
+     „Specialista kell” egy ügyön: a lead űrlapja nyílik meg az ügy adataival; csak a felhasználó „Lead leadása” gombja után kap a sor `spec` jelölést. */
+  let LF = null, LBE = 0, LSOR = null, LVISSZA = null;   // LBE: 0 = töltődik, 1 = kész, -1 = nincs jogosultság; LSOR: a betöltésre váró űrlapadat
+  const LFUG = {};   // jel -> { tab, id, spec }: leadre váró ügyek
+  { const d = document.createElement("div"); d.style.cssText = "position:absolute;visibility:hidden;width:60px;height:60px;overflow:scroll"; document.body.appendChild(d); document.documentElement.style.setProperty("--sbw", d.offsetWidth - d.clientWidth + "px"); d.remove(); }
+  const leadW = () => { try { return LF && LF.contentWindow && LF.contentWindow.CSKLead || null; } catch (e) { return null; } };
+  function leadNyit() {
+    if (LF) return;
+    LF = document.createElement("iframe"); LF.className = "ldf"; LF.title = "Lead rendszer"; LF.src = "leadek.html?pipeline=1&c=1";
+    $("vSp").textContent = ""; $("vSp").appendChild(LF); $("vSp").insertAdjacentHTML("beforeend", "<p class='ldt'>Betöltés…</p>");
+    setTimeout(() => LF.classList.add("be"), 25000);   // ha a jelzés elmaradna, akkor is látszódjon, ami van
   }
-  function spRows() {
-    const out = [], seen = {};
-    const take = r => { const k = r.tab + "/" + r.id; if (seen[k] || !r.spec || SPT.indexOf(r.spec) < 0) return; seen[k] = 1; out.push(r); };
-    Object.keys(ROWS).forEach(t => Object.values(ROWS[t]).forEach(take));
-    Object.keys(SROWS).forEach(t => Object.values(SROWS[t]).forEach(take));
-    return out.filter(r => !r.arch);
+  function leadKuld() { const w = leadW(), a = LSOR; if (!a || !LBE) return; LSOR = null; if (LBE > 0 && w) w.uj(a); else { delete LFUG[a.jel]; toast("Ezzel a fiókkal nem adható le lead, az ügy nem változott."); } }
+  function leadIndit(r, spec) {
+    const cl = k => { const T = TABS[r.tab], i = T.fej.findIndex(h => k.test(plain(h))), v = i < 0 ? "" : (r.c || [])[i]; return v == null || typeof v === "boolean" ? "" : String(v).trim(); };
+    const tm = String(cell(r, "termek") || "").replace(/(?:\p{Extended_Pictographic}|\uFE0F|\u200D)+/gu, "").trim(), p = plain(tm), hitel = spec === "hitelspec";
+    const tipus = hitel ? "" : /szamla ?nyit|bankszamla|^szamla/.test(p) ? "Bankszámla" : /ertekpapir|tbsz/.test(p) ? "Értékpapírszámla" : "";   // a lead rendszerben csak ez a két típus van; amit nem tudunk, üresen marad
+    const mail = ((PEOPLE || {}).mail || {})[r.tab] || "", ado = mail === ME ? "" : ((((PEOPLE || {}).users || {})[mail] || {}).name || TABS[r.tab].nev);
+    const jel = "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    LFUG[jel] = { tab: r.tab, id: r.id, spec };
+    LSOR = { jel, ugyfel: String(cell(r, "ugyfel") || "").trim(), ado, tipus, telefon: cl(/^tel(efon|\b)/),
+      leiras: [hitel ? "Hitelspecialista kell" + (tm ? ": " + tm : "") : tipus || !tm ? "" : "Termék: " + tm, cl(/^megjegyz/), r.specMegj || ""].filter(Boolean).join("\n"),
+      jegyzet: "Az ügy adataival kitöltve. Nézd át, egészítsd ki, és add le: addig semmi nem megy el." + (hitel ? " Hitel típus a lead rendszerben még nincs, ezért a leírásban szerepel." : "") };
+    if (appOn()) APP.go("sp"); else setView("sp");
+    leadKuld();
   }
-  const spOpen = r => { const st = String(cell(r, "fo") || ""); return !isDone(st) && !isLost(st); };
-  function updSpCnt() { const n = spRows().filter(r => spOpen(r) && (!r.kd || dayDiff(r.kd) <= 0)).length; const el = $("spcnt"); el.textContent = n; el.hidden = !n; if (appOn()) APP.badges(); }
-  function renderSp() {
-    updSpCnt();
-    const box = $("vSp"), all = spRows(), L = (SPALL ? all : all.filter(spOpen)).sort((a, b) => (a.kd ? 0 : 1) - (b.kd ? 0 : 1) || String(a.kd || "").localeCompare(String(b.kd || "")) || msOf(b.at) - msOf(a.at));
-    if (SPSO) colSort(L, SPSO);
-    box.classList.toggle("one", SPT.length === 1);
-    const lbl = SPT.length > 1 ? "Specialista ügyletek" : SPECN[SPT[0]] + " ügyletek";
-    box.innerHTML = "<div class='dfh'><h2>" + lbl + "</h2><div class='seg' id='spseg' role='group' aria-label='Melyik ügyek'><button type='button' data-a='0' aria-pressed='" + !SPALL + "'>Nyitott (" + all.filter(spOpen).length + ")</button><button type='button' data-a='1' aria-pressed='" + SPALL + "'>Mind (" + all.length + ")</button></div></div>" +
-      "<p class='lead'>Azok az ügyek, ahol a tanácsadó specialistát kért. Koppints a státuszra a léptetéshez, a következő lépésre a teendő beállításához.</p>";
-    if (!L.length) { box.insertAdjacentHTML("beforeend", "<div class='empty'>Most nincs " + (SPALL ? "" : "nyitott ") + "megjelölt ügy.</div>"); }
-    else {
-      const tw = document.createElement("div"); tw.className = "tw led"; const tb = document.createElement("table");
-      const both = SPT.length > 1;
-      tb.innerHTML = "<thead><tr>" + [["ugyfel", "Ügyfél", "sticky"], ["nx", "Következő lépés"], ["nev", "Tanácsadó"]].concat(both ? [["spec", "Kinek"]] : [], [["termek", "Termék"], ["es", "ES", "c-es"], ["fo", "Folyamat"], ["megj", "Közreműködés"], ["ho", "Hónap"], ["at", "Utolsó változás"]]).map(h => thSort(h[0], h[1], SPSO, h[2])).join("") + "<th></th></tr></thead>";
-      const body = document.createElement("tbody");
-      L.forEach(r => {
-        const T = TABS[r.tab], tr = rowTr(r, T, [T.idx.ugyfel, T.idx.termek, T.idx.es, T.idx.fo, T.idx.ho]);
-        const mk = (cls, t) => { const td = document.createElement("td"); td.className = cls; td.textContent = t; return td; };
-        tr.insertBefore(mk("who", T.nev), tr.children[2]);
-        if (both) tr.insertBefore(mk("who kinek", SPECN[r.spec]), tr.children[3]);
-        tr.insertBefore(mk("why", r.specMegj || ""), tr.children[both ? 7 : 6]);
-        tr.insertBefore(mk("who ts", fmtTs(r.at)), tr.lastChild);
-        body.appendChild(tr);
-      });
-      tb.appendChild(body); tw.appendChild(tb); box.appendChild(tw);
+  const ugyhoz = p => { const r = findRow(p.id, p.tab); if (appOn()) { if (r) APP.focusRow(r); else APP.go("ugy"); } else setView("ugy"); };
+  window.addEventListener("message", async e => {
+    if (e.origin !== location.origin || !LF || e.source !== LF.contentWindow || !e.data || !e.data.cskLead) return;
+    const m = e.data, p = m.jel && LFUG[m.jel];
+    if (m.cskLead === "be") { LBE = m.ok ? 1 : -1; LF.classList.add("be"); if (LVISSZA && LBE > 0) leadW().vissza(LVISSZA); LVISSZA = null; leadKuld(); }
+    else if (m.cskLead === "esedekes") { const n = Math.max(0, +m.n || 0), el = $("spcnt"); el.textContent = n; el.hidden = !n; el.title = "Esedékes utókövetés"; if (appOn()) APP.badges(); }
+    else if (m.cskLead === "megse" && p) { delete LFUG[m.jel]; if (!m.csere) ugyhoz(p); }
+    else if (m.cskLead === "kesz" && p) {
+      delete LFUG[m.jel]; const r = findRow(p.id, p.tab);
+      const ok = r && await setExtra(r, { spec: p.spec }, { tipus: "spec", fej: "Specialista", regi: r.spec ? SPECN[r.spec] : "", uj: SPECN[p.spec] + " (lead leadva)" });
+      toast(ok ? "Lead leadva, az ügyön jelölve" : "A lead elment, de az ügyet nem sikerült megjelölni.", null, ["Vissza az ügyhöz", () => ugyhoz(p)]);
     }
-    box.querySelectorAll("#spseg button").forEach(b => b.onclick = () => { SPALL = b.dataset.a === "1"; renderSp(); });
+  });
+  /* A telefonos és a gépi váz közti költözés: ahol a böngésző tudja (moveBefore), az iframe él tovább; máshol újratöltődik, és a félkész űrlapot visszakapja. */
+  function spKoltoz(host) {
+    const v = $("vSp"); if (LF && host.moveBefore) try { host.moveBefore(v, null); return; } catch (e) {}
+    if (LF) { const w = leadW(); if (LBE > 0 && w) LVISSZA = w.allapot(); LBE = 0; LF.classList.remove("be"); }
+    host.appendChild(v);
   }
 
   // ---- mentés (tranzakció: sor + történet) ----
@@ -1207,8 +1176,8 @@
     };
   }
   // ---- események ----
-  const findRow = (id, tab) => { if (tab) return (ROWS[tab] || {})[id] || (SROWS[tab] || {})[id] || null; for (const t in ROWS) if (ROWS[t][id]) return ROWS[t][id]; return null; };   // a sorazonosító lapon belül egyedi (r00003 több lapon is van)
-  const mineRow = r => !!(ROWS[r.tab] && ROWS[r.tab][r.id]);   // a saját/csapat lapjáról (teljes jog); különben csak specialistaként látjuk
+  const findRow = (id, tab) => { if (tab) return (ROWS[tab] || {})[id] || null; for (const t in ROWS) if (ROWS[t][id]) return ROWS[t][id]; return null; };   // a sorazonosító lapon belül egyedi (r00003 több lapon is van)
+  const mineRow = r => !!(ROWS[r.tab] && ROWS[r.tab][r.id]);   // a saját/csapat lapjáról (teljes jog)
   // státusz: koppintás = következő lépcső, hosszan nyomva = teljes lista
   let lpT = 0, lpFired = false;
   function stTap(r) {
@@ -1246,13 +1215,11 @@
     lpT = setTimeout(() => { lpFired = true; const host = b.closest("[data-id]"), r = host && findRow(host.dataset.id, host.dataset.tab); if (r) { try { navigator.vibrate && navigator.vibrate(15); } catch (x) {} openStatus(r); } }, 500);
   }
   const lpCancel = () => clearTimeout(lpT);
-  ["list", "vSp"].forEach(id => {
-    const el = $(id);
+  { const el = $("list");
     el.addEventListener("click", listClick);
     el.addEventListener("pointerdown", listPress);
     ["pointerup", "pointerleave", "pointercancel", "scroll"].forEach(ev => el.addEventListener(ev, lpCancel, true));
-    el.addEventListener("contextmenu", e => { if (e.target.closest("[data-st]")) e.preventDefault(); });
-  });
+    el.addEventListener("contextmenu", e => { if (e.target.closest("[data-st]")) e.preventDefault(); }); }
 
   // ---- következő lépés: egy koppintás a gyorsgombokon ----
   const stepTx = (kl, kd) => [kl, kd].filter(Boolean).join(" · ");
@@ -1288,24 +1255,14 @@
   // ---- specialista kell ----
   function openSpec(r) {
     const b = $("bStat");
-    b.innerHTML = '<h2>Specialista kell?</h2><p class="sub"></p><div class="opts"></div><div class="fld" style="margin-top:12px"><label for="sp_m">Közreműködés (nem kötelező)</label><input id="sp_m" type="text" maxlength="300" placeholder="pl. jövedelemigazolás kell, bankválasztás"></div>' +
-      '<div class="dact"><button type="button" data-x>Mégse</button><button type="button" class="pri" id="sp_ok">Mentés</button></div>';
-    b.querySelector(".sub").textContent = (cell(r, "ugyfel") || "") + " · a megjelölt ügyet a specialista is látja, és állíthatja a státuszát és a következő lépést.";
-    let cur = r.spec || "";
-    const o = b.querySelector(".opts");
-    [["hitelspec", "Hitelspecialista"], ["szamlaspec", "Számlaspecialista"], ["", "Nem kell"]].forEach(([k, t]) => {
+    b.innerHTML = '<h2>Specialista kell?</h2><p class="sub"></p><div class="opts"></div><div class="dact"><button type="button" data-x>Mégse</button></div>';
+    b.querySelector(".sub").textContent = (cell(r, "ugyfel") || "") + " · új lead nyílik az ügy adataival, és csak akkor megy el, ha leadod.";
+    [["hitelspec", "Hitelspecialista"], ["szamlaspec", "Számlaspecialista"]].concat(r.spec ? [["", "Nem kell"]] : []).forEach(([k, t]) => {
       const x = document.createElement("button"); x.type = "button"; x.textContent = t; x.dataset.k = k;
-      if (k === cur) x.setAttribute("aria-current", "true");
-      x.onclick = () => { cur = k; o.querySelectorAll("button").forEach(y => y.toggleAttribute("aria-current", y === x)); if (x.getAttribute("aria-current") !== null) x.setAttribute("aria-current", "true"); };
-      o.appendChild(x);
+      if (k && k === r.spec) x.setAttribute("aria-current", "true");
+      x.onclick = () => { $("dStat").close(); if (k) leadIndit(r, k); else setExtra(r, { spec: "", specMegj: "" }, { tipus: "spec", fej: "Specialista", regi: SPECN[r.spec], uj: "" }, "Specialista jelölés levéve"); };
+      b.querySelector(".opts").appendChild(x);
     });
-    $("sp_m").value = r.specMegj || "";
-    $("sp_ok").onclick = async () => {
-      const m = cur ? $("sp_m").value.trim().slice(0, 300) : "";
-      $("dStat").close();
-      if (cur === (r.spec || "") && m === (r.specMegj || "")) return;
-      await setExtra(r, { spec: cur, specMegj: m }, { tipus: "spec", fej: "Specialista", regi: r.spec ? SPECN[r.spec] : "", uj: cur ? SPECN[cur] + (m ? ": " + m : "") : "" }, cur ? SPECN[cur] + " megjelölve" : "Specialista jelölés levéve");
-    };
     b.querySelector("[data-x]").onclick = () => $("dStat").close();
     openDlg($("dStat"));
   }
@@ -1385,7 +1342,7 @@
   [$("dEdit"), $("dStat"), $("dHist"), $("dCfg")].forEach(d => d.addEventListener("click", e => { if (e.target === d) d.close(); }));
   /* A telefonos nézet (pipeline-app.js) ezen át éri el az oldalt: minden mentés, jogosultság és szabály itt marad, az app csak rajzol és hív. */
   const X = { $, esc, plain, nf, num, C, K, ME, ADMIN, TABS, ROWS, CUR, emo, roman, HU_HO, moName, addMonth, monthKey, monthSwitch, today, addDays, nextMonday, dayDiff, fmtDay, cell, stRank, stNext, stOpts, isOpen, isDone, isLost, isLead, stuckDays, isTodo, stKey, prodHtml, SPECN,
-    selTabs, allRows, filtered, sortRows, totals, findRow, render, toast, setFields, saveStep, clearStep, openStatus, openStep, openHist, openCfg, openQuick, rowMenu, dfData, loadCel, setView, renderDf, setQF,
+    selTabs, allRows, filtered, sortRows, totals, findRow, render, toast, setFields, saveStep, clearStep, openStatus, openStep, openHist, openCfg, openQuick, rowMenu, dfData, loadCel, setView, renderDf, setQF, spKoltoz,
     get QF() { return QF; }, get LOADED() { return LOADED; }, get VIEW() { return VIEW; }, get ACC() { return ACC; }, get PEOPLE() { return PEOPLE; }, get DFM() { return DFM; }, set DFM(v) { DFM = v; } };
   window.__pp = { app: () => APP, TABS, ROWS, team: () => TEAM, render, curMonth, totals, filtered, selTabs };   // tesztekhez
 
