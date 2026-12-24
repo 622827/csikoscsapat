@@ -198,6 +198,12 @@
   .huzas.tyukh #bKosar { box-shadow: 0 3px 0 rgba(67, 41, 28, .5); opacity: .55; } .huzas.tyukh #bKosar .ca { visibility: visible; } .huzas.tyukh #bKosar .cb { visibility: hidden; }
   .kis2 { flex-wrap: wrap; gap: 0 5px; line-height: 1.1; } .fG .kis2:nth-child(3):not(:last-child) { grid-column: auto; }
   @media (max-width: 699px) { .low .cn { gap: 2px; } .low .cn b { font-size: 11px; letter-spacing: -.02em; } .low #bKosar { font-size: 12.5px; padding: 0 1px; } }
+
+  /* --- hazavitt pénz, otthoni tojásár --- */
+  #erPenz { position: relative; margin-top: 9px; padding: 8px 10px; background: #fff0b8; border: 2px solid rgba(67, 41, 28, .4); border-radius: 15px; } #erPenz b { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 7px; font-size: 19px; font-weight: 800; } #erPenz small { display: block; margin-top: 2px; font-size: 13.5px; color: var(--halv); }
+  .folyo { position: absolute; top: 8px; pointer-events: none; opacity: 0; animation: foly .75s ease-in both; } .folyo svg { width: 26px; height: 26px; } @keyframes foly { 0% { opacity: 0; transform: translateY(-120px) rotate(-120deg); } 20% { opacity: 1; } 85% { opacity: 1; transform: translateY(6px) rotate(0); } 100% { opacity: 0; transform: translateY(10px) scale(.6); } }
+  .cb small { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 4px; margin-top: 2px; font-size: 13px; font-weight: 700; line-height: 1.1; } .cb small .erme { width: 15px; height: 15px; } .low .cb small { font-size: 11.5px; margin-top: 1px; } .low .cb small .erme { width: 13px; height: 13px; } .low .cb small .pz { gap: 1px; }
+  @media (prefers-reduced-motion: reduce) { .folyo { display: none; } }
 </style>
 </head>
 <body>
@@ -307,7 +313,7 @@
 
 <section class="ablak" tabindex="-1" id="eredmeny" role="dialog" aria-modal="true" aria-label="Eredmény" inert><div class="lap doboz">
   <h2 id="erCim"></h2><div id="erCsillag"></div><p id="erSzov"></p>
-  <div class="haza"><canvas id="erTyuk" aria-hidden="true"></canvas><p id="erHaza"></p></div><dl id="erAdat"></dl>
+  <div class="haza"><canvas id="erTyuk" aria-hidden="true"></canvas><p id="erHaza"></p></div><div id="erPenz" role="group"></div><dl id="erAdat"></dl>
   <div class="oszlop"><button type="button" class="gomb fo" id="bTovabb"></button><div class="ketto"><button type="button" class="gomb" id="bUjra">Újra</button><button type="button" class="gomb" id="bMenuEr">Következő pálya</button></div></div>
 </div></section>
 
@@ -321,7 +327,7 @@
   
 </div></div></section>
 
-<section class="ablak pan" tabindex="-1" id="szerepek" role="dialog" aria-modal="true" aria-label="Ki mit csinál?" inert><div class="lap doboz"><div class="fej"><h2>Ki mit csinál?</h2><button type="button" class="bez" id="szBe" aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#43291c" stroke-width="4" stroke-linecap="round"/></svg></button></div><div class="gorg"><p class="zMeg">A pályákon mindig új csapattal kezdesz, a saját csirkéid a farmon dolgoznak: a legjobb tojóid a közös fészekbe tojnak.</p><div class="mitT"><h3 class="csop">Mit kezdj a tojással?</h3><p><b>Koppints rá:</b> a kotlós odamegy, és kikelti. Ha mind foglalt, a tojás megvárja. Újabb koppintás: mégsem.</p><p><b>Húzd a Boltra:</b> eladod. Pár másodpercig visszavonhatod.</p><p><b>Húzd a Kosárra:</b> hazaviszed, és a farmon keltheted ki vagy fejlesztheted.</p><p>Ha máshol engeded el, a tojás visszagurul a helyére.</p><p><b>Felnőtt, egészséges tyúkot</b> is húzhatsz a Boltra, a farmon pedig a Tenyésztőben adhatod el. A kedves szomszédhoz költözik.</p></div><p class="zMeg">A tojás színe elárulja, ki kel ki belőle. Minél magasabb a szint, annál többet tud.</p><div id="szerL"></div></div></div></section>
+<section class="ablak pan" tabindex="-1" id="szerepek" role="dialog" aria-modal="true" aria-label="Ki mit csinál?" inert><div class="lap doboz"><div class="fej"><h2>Ki mit csinál?</h2><button type="button" class="bez" id="szBe" aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#43291c" stroke-width="4" stroke-linecap="round"/></svg></button></div><div class="gorg"><p class="zMeg">A pályákon mindig új csapattal kezdesz, a saját csirkéid a farmon dolgoznak: a legjobb tojóid a közös fészekbe tojnak.</p><p class="zMeg"><b>Pénz:</b> ami a pálya végén nálad marad, azt mind hazaviszed. A pályán vett dolgok csak ott segítenek. Félbehagyott pályáról nem jön haza pénz, a kosárba tett tojás viszont igen.</p><div class="mitT"><h3 class="csop">Mit kezdj a tojással?</h3><p><b>Koppints rá:</b> a kotlós odamegy, és kikelti. Ha mind foglalt, a tojás megvárja. Újabb koppintás: mégsem.</p><p><b>Húzd a Boltra:</b> eladod. Pár másodpercig visszavonhatod.</p><p><b>Húzd a Kosárra:</b> hazaviszed, és a farmon keltheted ki, fejlesztheted vagy a piacon eladhatod. Otthon kétszer annyit ér.</p><p>Ha máshol engeded el, a tojás visszagurul a helyére.</p><p><b>Felnőtt, egészséges tyúkot</b> is húzhatsz a Boltra, a farmon pedig a Tenyésztőben adhatod el. A kedves szomszédhoz költözik.</p></div><p class="zMeg">A tojás színe elárulja, ki kel ki belőle. Minél magasabb a szint, annál többet tud.</p><div id="szerL"></div></div></div></section>
 
 <section class="ablak pan" tabindex="-1" id="csillag" role="dialog" aria-modal="true" aria-label="Vörös drágakő" inert><div class="lap doboz"><div class="fej"><h2>Kiből legyen drágakő?</h2><button type="button" class="bez" id="csilBe" aria-label="Most senkiből"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#43291c" stroke-width="4" stroke-linecap="round"/></svg></button></div><div class="gorg"><p class="szov" id="csilSz"></p><div id="csilL"></div></div></div></section>
 
@@ -452,13 +458,15 @@ var HASZON = {
   varazs: { ko: [40, 70, 130, 280, 600] },
   csillag: { szorzo: [1, 1.5, 2, 3, 5] }
 }, VOROS = 4;   /* vörös drágakő = a kincses tyúk kövének értéke × VOROS × szorzo */
-var TOJASAR = { szint: [12, 20, 40, 90, 200], szerep: { tojo: 1, kotlos: 1.6, kakas: 2, varazs: 2.5, csillag: 4 } };
+/* A tojás ára egy helyen él: a piaci ár. A pályán, játék közben ennek csak a palya-szorosa jár érte (tojArPalya). */
+var TOJASAR = { palya: 0.5, szint: [24, 40, 80, 180, 400], szerep: { tojo: 1, kotlos: 1.6, kakas: 2, varazs: 2.5, csillag: 4 } };
 /* Felnőtt, egészséges tyúk ára szint és szerep szerint. Mindig több, mint a tojásáé, de a boltban vett csibe árát soha nem éri el (tojó csibe 35, kotlós csibe 45). */
 var TYUKAR = { szint: [30, 60, 140, 350, 900], szerep: { tojo: 1, kotlos: 1.3, kakas: 1.5, varazs: 1.8, csillag: 2.2 }, kendos: 300 };
 var HEJ = { tojo: ["#fffaf0", "#e4cfae"], kotlos: ["#c3a3e4", "#9474b8"], kakas: ["#4b4654", "#27242e"], varazs: ["#5b9be0", "#3a6fb0"], csillag: ["#e0525a", "#a82f3c"] };
 var SZEREPEK = Object.keys(ROLES), FAJOK = [];
 SZEREPEK.forEach(function (r) { ROLES[r].sor.forEach(function (b, i) { var p = BREEDS[b]; p.szerep = r; p.szint = i + 1; for (var k in HASZON[r]) p[k] = HASZON[r][k][i]; p.tojas = Math.round(TOJASAR.szint[i] * TOJASAR.szerep[r]); p.ar = Math.round(TYUKAR.szint[i] * TYUKAR.szerep[r]); if (r === "kotlos") p.kap = 1; p.heja = HEJ[r][0]; p.hejaA = HEJ[r][1]; if (!p.minta && r !== "tojo") p.minta = r; if (r === "kakas") p.kakas = true; FAJOK.push(b); }); });
 BREEDS.kendos.szerep = "kendos"; BREEDS.kendos.szint = 1; BREEDS.kendos.ar = TYUKAR.kendos; FAJOK.push("kendos");
+function tojArPalya(b) { return Math.round(BREEDS[b].tojas * TOJASAR.palya); }
 function szerepe(b) { return BREEDS[b].szerep; }
 function kovetkezo(b) { var p = BREEDS[b]; return p.kulon ? null : ROLES[p.szerep].sor[p.szint] || null; }
 function szintNev(b) { var p = BREEDS[b]; return p.kulon ? "különleges" : p.szint === 1 ? "alap" : p.szint - 1 + ". szint"; }
@@ -544,13 +552,13 @@ var FARM = {
   ontoz: 0.25,                       /* egy öntözés a hátralévő idő ennyied részét spórolja meg, vetésenként egyszer */
   recept: { buza: 2, kukorica: 1 },  /* ebből lesz 1 csirkeeledel */
   indul: { buza: 4, kukorica: 2 }, ajandek: 3,   /* kezdő vetőmag; ajándék marék, ha mindenből kifogytál */
-  jutalom: { 1: [30, 45, 60], 2: [40, 60, 80] }, /* pálya végén az erszénybe, csillagonként */
   viszMax: 3
 };
 var MALOM = { ido: 30, sor: 10 };   /* egy adag csirkeeledel őrlése mp-ben; ennyi adag állhat sorban */
-/* Otthoni munka a farmon, szintenként (alap, 1.–4.). helyek: ennyi állat dolgozik egyszerre, a legjobbak. tojo: mp egy tojásig; kakas: ennyivel gyorsabb a tojás;
-   koIdo: mp egy kék kőig (az értéke a HASZON táblából); szin: színes tojás esélye; feszek, kovek: ennyi fér el; csillag: pihenő mp két vörös kő között */
-var HAZI = { helyek: { tojo: 3, varazs: 1 }, tojo: [360, 330, 300, 270, 240], kakas: [0.05, 0.1, 0.15, 0.25, 0.4], koIdo: 900, kendos: 0.1, szin: { kotlos: 0.1, kakas: 0.04, varazs: 0.07, csillag: 0.03 }, feszek: 12, kovek: 3, csillag: 600 };
+/* A tulajdonos szabálya: otthon a csirkék sem pénzt, sem drágakövet nem adnak maguktól, csak tojást.
+   Otthoni munka a farmon, szintenként (alap, 1.–4.). helyek: ennyi állat dolgozik egyszerre, a legjobbak. tojo: mp egy tojásig; kakas: ennyivel gyorsabb a tojás;
+   szin: színes tojás esélye; feszek: ennyi fér el; csillag: pihenő mp két vörös kő között */
+var HAZI = { helyek: { tojo: 3 }, tojo: [360, 330, 300, 270, 240], kakas: [0.05, 0.1, 0.15, 0.25, 0.4], kendos: 0.1, szin: { kotlos: 0.1, kakas: 0.04, varazs: 0.07, csillag: 0.03 }, feszek: 12, csillag: 600 };
 /* A kosár mérete: ennyi tojást hozhatsz haza egy pályáról. A bővítés mindig sikerül. */
 var KOSAR = [
   { db: 5, ar: 0, nev: "Fonott kosár" }, { db: 7, ar: 150, nev: "Kékszalagos kosár" }, { db: 10, ar: 400, nev: "Kockás abroszos kosár" },
@@ -609,13 +617,13 @@ function alapMentes() {
   return { v: SAVE_V, palya: {}, opt: { hang: true, zene: true, tempo: "normal" }, kalapok: {}, kalapBe: "", tanult: {},
     keszlet: { tyuk: { feher: 3, kot1: 1 }, tojas: {}, buza: 0, kukorica: 0, vetomag: { buza: FARM.indul.buza, kukorica: FARM.indul.kukorica }, eledel: 4, erme: 0 }, felfedezett: { feher: 1, kot1: 1 }, latott: {}, olak: [], tojolak: [], helyV: 2, kelo: [], udvar: { van: {}, be: {} }, valaszt: 0, kinalat: [], stat: { palya: 0, kelt: 0, ido: 0 }, farm: ujFarm() };
 }
-function ujFarm() { var a = []; while (a.length < FARM.alapAgy) a.push(null); return { v: 1, agy: a, kosar: 0, visz: 0, mag: "buza", arat: 0, kevert: 0, munka: { t: [0, 0, 0], ko: 0, feszek: {}, kovek: [], csil: 0 }, malom: { sor: 0, hatra: 0, kesz: 0 } }; }
+function ujFarm() { var a = []; while (a.length < FARM.alapAgy) a.push(null); return { v: 1, agy: a, kosar: 0, visz: 0, mag: "buza", arat: 0, kevert: 0, munka: { t: [0, 0, 0], feszek: {}, csil: 0 }, malom: { sor: 0, hatra: 0, kesz: 0 } }; }
 function farmTiszta(o) {
   var f = ujFarm(); if (o.v !== 1) return f; var l = Array.isArray(o.agy) ? o.agy.slice(0, FARM.alapAgy + FARM.agyAr.length) : []; while (l.length < FARM.alapAgy) l.push(null);
   f.agy = l.map(function (q) { if (!q || typeof q !== "object" || (q.n !== "buza" && q.n !== "kukorica")) return null; var os = NOVENY[q.n].ido; return { n: q.n, hatra: clamp(isFinite(+q.hatra) ? +q.hatra : 0, 0, os), viz: q.viz ? 1 : 0 }; });
   f.kosar = egesz(o.kosar, KOSAR.length - 1); f.visz = egesz(o.visz, FARM.viszMax); if (o.mag === "kukorica") f.mag = "kukorica"; f.arat = egesz(o.arat, 1e6); f.kevert = egesz(o.kevert, 1e6);
-  var m = obj(o.munka), sz = function (v, x) { return clamp(isFinite(+v) ? +v : 0, 0, x); }, db = 0, fe = obj(m.feszek), ml = obj(o.malom); f.munka.t = [0, 1, 2].map(function (i) { return sz(Array.isArray(m.t) ? m.t[i] : 0, HAZI.tojo[0]); }); f.munka.ko = sz(m.ko, HAZI.koIdo); f.munka.csil = sz(m.csil, HAZI.csillag);
-  FAJOK.forEach(function (b) { var n = Math.min(egesz(fe[b]), HAZI.feszek - db); if (n > 0 && !BREEDS[b].kulon) { f.munka.feszek[b] = n; db += n; } }); (Array.isArray(m.kovek) ? m.kovek : []).slice(0, HAZI.kovek).forEach(function (k) { if (HASZON.varazs.ko.indexOf(k) >= 0) f.munka.kovek.push(k); });
+  var m = obj(o.munka), sz = function (v, x) { return clamp(isFinite(+v) ? +v : 0, 0, x); }, db = 0, fe = obj(m.feszek), ml = obj(o.malom); f.munka.t = [0, 1, 2].map(function (i) { return sz(Array.isArray(m.t) ? m.t[i] : 0, HAZI.tojo[0]); }); f.munka.csil = sz(m.csil, HAZI.csillag);
+  FAJOK.forEach(function (b) { var n = Math.min(egesz(fe[b]), HAZI.feszek - db); if (n > 0 && !BREEDS[b].kulon) { f.munka.feszek[b] = n; db += n; } });
   f.malom.sor = egesz(ml.sor, MALOM.sor); f.malom.kesz = egesz(ml.kesz, 99999); f.malom.hatra = f.malom.sor ? sz(ml.hatra, MALOM.ido) || MALOM.ido : 0; return f;
 }
 /* Régen négy hely volt; a negyedik megszűnt. Ami épp benne volt: ha kész, az eredménye jár, különben minden visszajön; az ára (6 arany) is. */
@@ -646,6 +654,8 @@ function tisztit(o) {   /* tetszőleges bemenetből érvényes v2 mentés, vagy 
   UDVAR.forEach(function (d) { if (uv[d.id]) { a.udvar.van[d.id] = 1; if (ub[d.hely] === d.id) a.udvar.be[d.hely] = d.id; } });
   a.valaszt = egesz(o.valaszt, 99); a.kinalat = (Array.isArray(o.kinalat) ? o.kinalat : []).filter(function (i) { return UDVAR.some(function (d) { return d.id === i && !a.udvar.van[i]; }); }).slice(0, 3);
   a.stat.palya = egesz(obj(o.stat).palya); a.stat.kelt = egesz(obj(o.stat).kelt); a.stat.ido = egesz(obj(o.stat).ido, 1e9); a.farm = farmTiszta(obj(o.farm));
+  /* a régi, otthon termett és még be nem gyűjtött kék kövek ára egyszer jóváírva; új már nem terem */
+  var kk = obj(obj(o.farm).munka).kovek, kb = 1 + BONUSZ.ko * ROLES.varazs.sor.filter(function (b) { return a.felfedezett[b] || a.latott[b]; }).length; if (Array.isArray(kk)) kk.slice(0, 3).forEach(function (k) { if (HASZON.varazs.ko.indexOf(k) >= 0) a.keszlet.erme += Math.round(k * kb); });
   if (obj(o.farm).v !== 1) { a.keszlet.vetomag.buza += FARM.indul.buza; a.keszlet.vetomag.kukorica += FARM.indul.kukorica; }   /* a farm előtti mentés ágyást és kezdő vetőmagot kap */
   return a;
 }
@@ -1475,9 +1485,9 @@ function farmRajz(dt) {
   if (kov >= 0) { p = agyPx(kov); k = Math.min((p.w - 8) / 124, (p.h - 6) / 40); g.save(); g.setLineDash([7, 6]); g.strokeStyle = "rgba(67,41,28,.6)"; g.lineWidth = 2.2; g.beginPath(); kerekt(g, p.x - 58 * k, p.y - 36 * k, 116 * k, 35 * k, 9); g.stroke(); g.restore(); arTabla(g, p.x, p.y - 18 * k, FARM.agyAr[kov - FARM.alapAgy], clamp(p.w / 92, 0.78, 1.15)); }
   /* tyúkok, kosár mélység szerint */
   var R = []; G.nyaj.forEach(function (m) { R.push([m.y, 0, m]); }); R.sort(function (x, y) { return x[0] - y[0]; }); R.forEach(function (m) { RAJZ[0](g, m[2]); }); for (i = 0; i < G.nyaj.length; i++) ragyog(g, G.nyaj[i]);
-  /* közös fészek: ide tojnak az otthoni tojók, és itt vár a kék kő is */
+  /* közös fészek: ide tojnak az otthoni tojók */
   o = F.feszek; var fk = SAVE.farm.munka, fl = []; for (var fb in fk.feszek) for (i = 0; i < fk.feszek[fb]; i++) fl.push(fb); arnyek(g, o.x, o.y + 3, 74 * o.u); g.save(); g.translate(o.x, o.y); g.scale(o.u, o.u); put(g, rFeszek(0));
-  var elol = fl.slice(0, 5), hatul = fl.slice(5, 9); [[hatul, -17], [elol, -3]].forEach(function (s) { s[0].forEach(function (b, k) { g.save(); g.translate((k - (s[0].length - 1) / 2) * 21, s[1]); g.scale(0.84, 0.84); put(g, rTojas(b, 0)); g.restore(); }); }); put(g, rFeszek(1)); fk.kovek.forEach(function (v, k) { g.save(); g.translate(44 - k * 25, 6); g.scale(0.72, 0.72); put(g, rKo("kek")); g.restore(); }); g.restore(); if (fl.length || fk.kovek.length) for (i = 0; i < 2; i++) csillam(g, o.x + (i ? 30 : -34) * o.u, o.y - (34 + i * 8) * o.u, 8 * Math.abs(Math.sin(ido0 * 2 + i * 2)));
+  var elol = fl.slice(0, 5), hatul = fl.slice(5, 9); [[hatul, -17], [elol, -3]].forEach(function (s) { s[0].forEach(function (b, k) { g.save(); g.translate((k - (s[0].length - 1) / 2) * 21, s[1]); g.scale(0.84, 0.84); put(g, rTojas(b, 0)); g.restore(); }); }); put(g, rFeszek(1)); g.restore(); if (fl.length) for (i = 0; i < 2; i++) csillam(g, o.x + (i ? 30 : -34) * o.u, o.y - (34 + i * 8) * o.u, 8 * Math.abs(Math.sin(ido0 * 2 + i * 2)));
   if (SAVE.farm.malom.kesz) { var zs = H.malom, zu = clamp(zs.u * 0.75, 0.42, 1); g.save(); g.translate(zs.x + 46 * zs.u, zs.y + 4); g.scale(zu, zu); rajzZsak(g); g.restore(); }
   o = F.kosar; arnyek(g, o.x, o.y + 2, 34 * o.u); g.save(); g.translate(o.x, o.y); g.scale(o.u, o.u); put(g, rKosar(1, SAVE.farm.kosar)); g.restore();
   reszecskek(g, dt); mutato(g); feliratok(g, dt);
@@ -1508,7 +1518,7 @@ function ujJatszma(lev, tempo, demo) {
   if (lev.esemeny) { G.esem = pick(lev.esemeny.lista); G.esemT = rnd(lev.esemeny.mikor[0], lev.esemeny.mikor[1]); }
 }
 function demoFaj(i) {   /* a farmon a dolgozók sétálnak; az ötödik egy csibe */
-  var d = dolgozok(), l = [d.tojo[0], d.varazs[0], d.kakas, d.tojo[1], d.kendos ? "kendos" : null, d.tojo[2]].filter(Boolean); return i === 4 ? "feher" : l[i > 4 ? i - 1 : i] || legjobbak("csillag", 1)[0] || legjobbak("kotlos", 1)[0] || "feher";
+  var d = dolgozok(), l = [d.tojo[0], legjobbak("varazs", 1)[0], d.kakas, d.tojo[1], d.kendos ? "kendos" : null, d.tojo[2]].filter(Boolean); return i === 4 ? "feher" : l[i > 4 ? i - 1 : i] || legjobbak("csillag", 1)[0] || legjobbak("kotlos", 1)[0] || "feher";
 }
 function fialDb() { return G.nyaj.reduce(function (n, h) { return n + h.fial.length; }, 0); }
 function nyajTeteje() { return G.nyaj.length + G.tavol.length + fialDb(); }
@@ -1589,7 +1599,7 @@ function tojasKosarba(o) {   /* tartós készletbe kerül, azonnal mentve; pénz
   lemond(o); G.tojasok.splice(i, 1); G.kosarDb++; tojKap(o.b, 1); hang("tojas"); tanult("t_kosar"); tanult("sz_" + szerepe(o.b)); return true;
 }
 function tojasBoltba(o, auto) {
-  var i = G.tojasok.indexOf(o); if (i < 0 || o.ul) return 0; lemond(o); G.tojasok.splice(i, 1); var tort = G.tort, ar = penzKap(BREEDS[o.b].tojas, G.bon.tojas), p; G.stat.tojas++;
+  var i = G.tojasok.indexOf(o); if (i < 0 || o.ul) return 0; lemond(o); G.tojasok.splice(i, 1); var tort = G.tort, ar = penzKap(tojArPalya(o.b), G.bon.tojas), p; G.stat.tojas++;
   if (auto) { p = fpos(TALPOS); resz({ k: "tojrep", hova: TALPOS, x: sx(o), y: sy(o), x0: sx(o), y0: sy(o), t: 0, el: 0.6, b: o.b }); kiir(p.x, p.y - 54 * L.S, ar, "#fffdf4", 1); hang("ermeHalk"); return ar; }
   G.eladva.push({ o: o, ar: ar, tort: tort, t: o.b === "feher" ? K.VISSZA_T : K.VISSZA_T2 }); p = celKozep("bBolt"); kiir(p.x, p.y - 26, ar, "#fffdf4", 1); szikra(p.x, p.y - 6, 9, "#fff0c0"); hang("elad"); tanult("t_elad"); tanult("sz_" + szerepe(o.b)); return ar;
 }
@@ -2060,11 +2070,11 @@ function hianyzo() { return UDVAR.filter(function (d) { return !SAVE.udvar.van[d
 function kinalat() { var h = hianyzo().map(function (d) { return d.id; }); SAVE.kinalat = SAVE.kinalat.filter(function (i) { return h.indexOf(i) >= 0; }); while (SAVE.kinalat.length < Math.min(3, h.length)) { var u = pick(h.filter(function (i) { return SAVE.kinalat.indexOf(i) < 0; })); SAVE.kinalat.push(u); } return SAVE.kinalat; }
 function udvarKap(id) { var d = UDVAR.filter(function (q) { return q.id === id; })[0]; if (!d || SAVE.valaszt < 1 || SAVE.udvar.van[id] || kinalat().indexOf(id) < 0) return false; SAVE.udvar.van[id] = 1; SAVE.udvar.be[d.hely] = id; SAVE.valaszt--; SAVE.kinalat = []; if (SAVE.valaszt && !hianyzo().length) { SAVE.keszlet.eledel += SAVE.valaszt * TENY.tele; SAVE.valaszt = 0; } ment(); BG.dirty = FB.dirty = true; return true; }
 function udvarBe(hely, id) { if (id && !SAVE.udvar.van[id]) return; if (id) SAVE.udvar.be[hely] = id; else delete SAVE.udvar.be[hely]; ment(); BG.dirty = FB.dirty = true; }
-/* pálya végi jutalom: hazaköltöző csirkék, csirkeeledel, egy udvardísz-választás */
+/* pálya végén: ami pénz a pálya erszényében maradt, egy az egyben hazajön (külön pénzjutalom nincs); mellé hazaköltöző csirkék, csirkeeledel, egy udvardísz-választás */
 function jutalom(s) {   /* szerepenként felváltva költöznek, így a felnevelt ritkaságok is hazajutnak */
   var n = G.lev.haza[s - 1], db = {}, uj = [], cs = {}; G.nyaj.forEach(function (q) { if (q.g >= 1) { var r = szerepe(q.b); (cs[r] = cs[r] || []).push(q.b); } }); for (var sr in cs) cs[sr].sort(function (a, b) { return BREEDS[a].szint - BREEDS[b].szint; });   /* a legszebbek költöznek haza */
   for (var kor = 0; n > 0; kor++) { var volt = false; SZEREPEK.concat(["kendos"]).forEach(function (r) { if (n > 0 && cs[r] && cs[r].length && (r === "tojo" || !kor)) { var b = cs[r].pop(); db[b] = (db[b] || 0) + 1; n--; volt = true; } }); if (!volt) { db.feher = (db.feher || 0) + n; n = 0; } }
-  Object.keys(db).forEach(function (b) { if (kap(b, db[b])) uj.push(b); }); var tak = TENY.jutEledel[s - 1], er = FARM.jutalom[G.lev.id][s - 1]; SAVE.keszlet.erme += er; if (hianyzo().length > SAVE.valaszt) SAVE.valaszt++; else tak += TENY.tele; SAVE.keszlet.eledel += tak; SAVE.stat.palya++; return { db: db, tak: tak, erme: er, uj: uj, toj: G.kosarDb };
+  Object.keys(db).forEach(function (b) { if (kap(b, db[b])) uj.push(b); }); var tak = TENY.jutEledel[s - 1], er = Math.max(0, Math.round(G.penz)); SAVE.keszlet.erme += er; if (hianyzo().length > SAVE.valaszt) SAVE.valaszt++; else tak += TENY.tele; SAVE.keszlet.eledel += tak; SAVE.stat.palya++; return { db: db, tak: tak, erme: er, uj: uj, toj: G.kosarDb };
 }
 
 /* ===================== A FARM SZABÁLYAI (rajz nélkül) =====================
@@ -2084,18 +2094,17 @@ function szomszedMag() { var s = SAVE.keszlet; if (s.vetomag.buza || s.vetomag.k
    Csak nyitott, látható játéknál telik (pályán is). Szerepenként csak néhány munkahely van, mindig a legmagasabb szintű állatok dolgoznak.
    Teendő nincs, büntetés nincs: ha tele a fészek, a tojók megvárják. */
 function legjobbak(r, n) { var l = []; ROLES[r].sor.slice().reverse().forEach(function (b) { for (var i = allom(b); i > 0 && l.length < n; i--) l.push(b); }); return l; }
-function dolgozok() { return { tojo: legjobbak("tojo", HAZI.helyek.tojo), kakas: legjobbak("kakas", 1)[0] || null, varazs: legjobbak("varazs", HAZI.helyek.varazs), kendos: allom("kendos") > 0 }; }
+function dolgozok() { return { tojo: legjobbak("tojo", HAZI.helyek.tojo), kakas: legjobbak("kakas", 1)[0] || null, kendos: allom("kendos") > 0 }; }
 function haziTempo(d) { return (1 + (d.kakas ? HAZI.kakas[BREEDS[d.kakas].szint - 1] : 0)) * (d.kendos ? 1 + HAZI.kendos : 1); }
 function feszekDb() { var f = SAVE.farm.munka.feszek, n = 0; for (var b in f) n += f[b]; return n; }
 function haziTojas(b) { var x = Math.random(), sz = "tojo"; for (var k in HAZI.szin) { x -= HAZI.szin[k]; if (x < 0) { sz = k; break; } } return ROLES[sz].sor[tojasSzint(BREEDS[b].jobb)]; }
 function dolgoz(dt) {   /* igaz, ha valami készül (sűrűbb mentés) */
   var m = SAVE.farm.munka, d = dolgozok(), g = haziTempo(d), van = false; if (m.csil > 0) { m.csil = Math.max(0, m.csil - dt); van = true; }
   d.tojo.forEach(function (b, i) { var t = HAZI.tojo[BREEDS[b].szint - 1]; if (feszekDb() >= HAZI.feszek) { m.t[i] = Math.min(m.t[i], t); return; } van = true; m.t[i] += dt * g; while (m.t[i] >= t && feszekDb() < HAZI.feszek) { m.t[i] -= t; var uj = haziTojas(b); m.feszek[uj] = (m.feszek[uj] || 0) + 1; mentT = 99; } m.t[i] = Math.min(m.t[i], t); });
-  d.varazs.forEach(function (b) { if (m.kovek.length >= HAZI.kovek) return; van = true; m.ko += dt * (d.kendos ? 1 + HAZI.kendos : 1); if (m.ko >= HAZI.koIdo) { m.ko = 0; m.kovek.push(BREEDS[b].ko); mentT = 99; } });
   return orolIdo(dt) || van;
 }
 function kovTojas() { var m = SAVE.farm.munka, d = dolgozok(), g = haziTempo(d); return d.tojo.reduce(function (l, b, i) { return Math.min(l, (HAZI.tojo[BREEDS[b].szint - 1] - m.t[i]) / g); }, 1e9); }
-function begyujt() { var m = SAVE.farm.munka, r = { toj: feszekDb(), penz: 0 }; if (!r.toj && !m.kovek.length) return null; for (var b in m.feszek) tojKap(b, m.feszek[b]); m.kovek.forEach(function (k) { r.penz += Math.round(k * (1 + bonusz().ko)); }); SAVE.keszlet.erme += r.penz; m.feszek = {}; m.kovek = []; ment(); return r; }
+function begyujt() { var m = SAVE.farm.munka, n = feszekDb(); if (!n) return 0; for (var b in m.feszek) tojKap(b, m.feszek[b]); m.feszek = {}; ment(); return n; }
 /* csillagos tyúk otthon: csak a játékos kérésére, megerősítéssel */
 function haziVoros(cs, v) { return Math.round(BREEDS[v].ko * VOROS * BREEDS[cs].szorzo * (1 + bonusz().ko)); }
 function haziAtvaltoztat(cs, v) { if (allom(cs) < 1 || szerepe(cs) !== "csillag" || allom(v) < 1 || szerepe(v) !== "varazs" || SAVE.farm.munka.csil > 0) return 0; var e = haziVoros(cs, v); levesz("tyuk", v, 1); SAVE.keszlet.erme += e; SAVE.farm.munka.csil = HAZI.csillag; ment(); return e; }
@@ -2105,7 +2114,7 @@ function otthonSz(b) {   /* mit csinál a farmon ezen a szinten */
     case "tojo": return "Otthon " + percSz(HAZI.tojo[i]) + " tojik" + (p.jobb.length ? ", jobb tojás esélye " + p.jobb.reduce(function (a, c) { return a + c; }, 0) + "%" : "");
     case "kotlos": return "Otthon egy alap tojást " + kelIdeje("feher", b) + " mp alatt kelt ki";
     case "kakas": return "Otthon mellette " + Math.round(HAZI.kakas[i] * 100) + "%-kal gyorsabban tojnak";
-    case "varazs": return "Otthon " + percSz(HAZI.koIdo) + " egy " + penzSz(p.ko) + " értékű követ ad";
+    case "varazs": return "Otthon csak pihen, pénzt nem ad. Eladhatod, vagy egy csillagos tyúk vörös követ csinál belőle, legalább " + penzSz(p.ko * VOROS) + " értékben";
     case "csillag": return "Kérésedre egy kincses tyúkból vörös követ csinál" + (p.szorzo > 1 ? ", " + String(p.szorzo).replace(".", ",") + "-szeres értékkel" : "");
   } return "A teájától otthon mindenki " + Math.round(HAZI.kendos * 100) + "%-kal gyorsabban dolgozik";
 }
@@ -2366,7 +2375,7 @@ function tyukKerdez(b) {   /* magasabb szintűnél másodszor is rákérdez */
   var m = tyukOtthonNem(b), p = BREEDS[b]; if (m) { txt("tUz", m); return hang("nem"); } var el = function () { var ar = tyukElad(b); if (!ar) return; hang("kot"); hang("elad"); demoRegi = true; txt("tUz", "Vidáman integetett, és a kedves szomszédhoz költözött. " + penzSz(ar) + " került az erszényedbe."); tenyRajz(); }, nagy = p.szint > 2 || p.kulon;
   kerdez("Eladod?", "Egy " + p.nev.toLowerCase() + " (" + szintNev(b) + ") a kedves szomszédhoz költözik, és " + penzSz(p.ar) + " kerül az erszényedbe. Marad még " + (allom(b) - 1) + ".", "Eladom", nagy ? function () { kerdez("Biztosan eladod?", "Ő igazi ritkaság! Sok-sok csirkéből lesz egy ilyen, és nem jön vissza.", "Igen, eladom", el, "Inkább maradjon"); } : el, "Megtartom");
 }
-function munkaSz() { var d = dolgozok(), l = []; if (d.tojo.length) l.push(d.tojo.length + " tojó (" + d.tojo.map(function (b) { return BREEDS[b].rov.toLowerCase(); }).join(", ") + ")"); if (d.kakas) l.push(BREEDS[d.kakas].nev.toLowerCase()); if (d.varazs[0]) l.push(BREEDS[d.varazs[0]].nev.toLowerCase()); if (d.kendos) l.push("kendős tyúkanyó"); return l.length ? "A farmon most dolgozik: " + felsorol(l) + ". Mindig a legügyesebbek állnak munkába." : ""; }
+function munkaSz() { var d = dolgozok(), l = []; if (d.tojo.length) l.push(d.tojo.length + " tojó (" + d.tojo.map(function (b) { return BREEDS[b].rov.toLowerCase(); }).join(", ") + ")"); if (d.kakas) l.push(BREEDS[d.kakas].nev.toLowerCase()); if (d.kendos) l.push("kendős tyúkanyó"); return l.length ? "A farmon most dolgozik: " + felsorol(l) + ". Mindig a legügyesebbek állnak munkába." : ""; }
 function haziCsillag(cs) {   /* a farmon is csak kérésre, megerősítéssel */
   var pi = SAVE.farm.munka.csil, l = ROLES.varazs.sor.filter(function (b) { return szabad(b) > 0; }); if (pi > 0) { txt("tUz", "A csillagos tyúk még pihen " + idoSz(pi) + "."); return hang("nem"); } if (!l.length) { txt("tUz", "Ehhez egy kincses tyúk kell az állományodban."); return hang("nem"); }
   hang("gomb"); var d = $("csilL"); d.textContent = ""; txt("csilSz", BREEDS[cs].nev + " egy kincses tyúkból vörös drágakövet varázsol. A kincses tyúk ezzel végleg elköltözik, ezért te döntesz.");
@@ -2430,14 +2439,15 @@ function udvaromNyit() { var j = $("uValaszt"); j.hidden = !(SAVE.valaszt > 0 &&
   Object.keys(HELYEK).forEach(function (h) { var s = E("section", "uSor"), g = E("div", "uV"); s.append(E("h3", "", HELYEK[h]), g); var be = ud(h); UDVAR.filter(function (q) { return q.hely === h; }).forEach(function (q) { var van = !!SAVE.udvar.van[q.id], b = gombE("diszlet" + (van ? "" : " zart"), null, function () { var g0 = d.parentNode.scrollTop, uj = ud(h) === q.id ? null : q.id; villCsere(h, uj, function () { udvarBe(h, uj); }, function () { udvaromNyit(); d.parentNode.scrollTop = g0; }); }, q.nev), c = E("canvas"); c.setAttribute("aria-hidden", "true"); b.dataset.disz = q.id; b.dataset.hely = h; b.disabled = !van; ikon(c, 96, 78, function (g2) { udvIkon(g2, q); }); b.append(c, E("b", "", q.nev), E("small", "", "")); diszGomb(b, be === q.id); if (!van) b.lastChild.textContent = "Még nem a tiéd"; g.appendChild(b); }); d.appendChild(s); }); allapot("udvarom"); }
 function diszGomb(b, be) { if (b.disabled) return; b.setAttribute("aria-pressed", String(be)); b.lastChild.textContent = be ? "Kint van" : "Bent a kamrában"; }
 /* --- pálya végi választás: az igazi udvar látszik, és a szóban forgó helyek villogva mutatják a régit és az újat --- */
-var valV = "eredmeny";
+var valV = "eredmeny", valT = 0;
 function valasztNyit(honnan) {
   valV = honnan; var l = kinalat().map(function (id) { return UDVAR.filter(function (x) { return x.id === id; })[0]; }), d = $("valL"); ment(); d.textContent = "";
   l.forEach(function (q, i) { var c = E("canvas"), b = gombE("diszlet vk", null, function () { valasztom(i); }, q.nev + ", " + HELYEK[q.hely]), s = E("span"); c.setAttribute("aria-hidden", "true"); b.dataset.id = q.id; ikon(c, 96, 78, function (g) { udvIkon(g, q); }, 1.4); s.append(E("b", "", q.nev), E("small", "", HELYEK[q.hely])); b.append(c, s); b.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") villElol(i); }); b.addEventListener("keyup", function () { villElol(i); }); d.appendChild(b); });
-  allapot("valaszt"); villIndit(l.map(function (q) { return { hely: q.hely, id: q.id }; }), "var"); txt("valUz", "Koppints a villogó díszre vagy a nevére. Örökre a tiéd lesz.");
+  valT = performance.now(); allapot("valaszt"); villIndit(l.map(function (q) { return { hely: q.hely, id: q.id }; }), "var"); txt("valUz", "Koppints a villogó díszre vagy a nevére. Örökre a tiéd lesz.");
 }
 function valasztom(i) {
-  var o = VIL && VIL.mod === "var" && VIL.o[i]; if (!o || APP !== "valaszt") return; if (!o.elol) { villElol(i); hang("gomb"); return txt("valUz", "Ide két dísz is kerülhet, most ezt látod. Koppints még egyszer, ha ezt kéred."); }
+  var o = VIL && VIL.mod === "var" && VIL.o[i]; if (!o || APP !== "valaszt" || performance.now() - valT < 400) return;   /* a véletlen dupla koppintás még nem választás */
+  if (!o.elol) { villElol(i); hang("gomb"); return txt("valUz", "Ide két dísz is kerülhet, most ezt látod. Koppints még egyszer, ha ezt kéred."); }
   villCsere(o.hely, o.id, function () { udvarKap(o.id); }, valasztBe);
 }
 function valasztBe() { if (valV === "eredmeny" && G.vege) eredmenyRajz(); else udvaromNyit(); }
@@ -2509,7 +2519,7 @@ var IKON = {
   p2: function (g) { g.save(); g.translate(30, 66); g.scale(0.56, 0.56); rajzTyuk(g, { b: "kak1", g: 1, food: 1 }); g.restore(); g.save(); g.translate(58, 72); g.scale(-0.58, 0.58); rajzTyuk(g, { b: "feher", g: 1, food: 1, orom: 1 }); g.restore(); g.translate(37, 76); g.scale(0.6, 0.6); rajzTyuk(g, { b: "feher", g: 0.3, food: 1 }); }
 };
 /* --- bolt --- */
-function boltNyit() { if (APP !== "jatek" || G.vege) return; tanult("bolt"); hang("gomb"); txt("boltUz", "Az idő most áll. Nézelődj nyugodtan."); boltRajz(); allapot("bolt"); }
+function boltNyit() { if (APP !== "jatek" || G.vege) return; tanult("bolt"); hang("gomb"); txt("boltUz", "Az idő most áll. Amit nem költesz el, a pálya végén hazaviszed."); boltRajz(); allapot("bolt"); }
 function boltRajz() {
   $("boltPenz").innerHTML = penzHt(G.penz); $("boltPenz").setAttribute("aria-label", "Pénzed: " + penzSz(G.penz)); var d = $("aruk"), els = !d.children.length; if (els) SHOP.forEach(function (s, i) {
     if (!i || SHOP[i - 1].csop !== s.csop) { var c = document.createElement("h3"); c.className = "csop"; c.textContent = s.csop; d.appendChild(c); }
@@ -2526,7 +2536,10 @@ function eredmenyRajz() {
   var v = G.vege, s = G.stat, l = G.lev, j = v.jut, t = G.tempo.ido; $("erCsillag").innerHTML = csillagok(v.csillag); txt("erCim", v.csillag > 2 ? "Gyönyörű munka!" : "Sikerült!");
   txt("erSzov", (v.rekord ? "Új legjobb idő: " : "Időd: ") + ido(v.telt) + ". " + (v.csillag < 3 ? "Két csillag " + ido(l.csillag[0] * t) + ", három " + ido(l.csillag[1] * t) + " alatt jár." : "Mindhárom csillag a tiéd."));
   var sor = []; Object.keys(j.db).forEach(function (b) { for (var i = 0; i < j.db[b]; i++) sor.push(b); }); ikon($("erTyuk"), 320, 74, function (g) { var k = Math.min(48, 300 / sor.length); sor.forEach(function (b, i) { g.save(); g.translate(160 + (i - (sor.length - 1) / 2) * k, 70); g.scale(0.58, 0.58); rajzTyuk(g, { b: b, g: 1, food: 1, orom: i % 2 }); g.restore(); }); });
-  txt("erHaza", "Az állományodba költözött: " + felsorol(Object.keys(j.db).map(function (b) { return j.db[b] + " " + (BREEDS[b].szint === 1 && ROLES[szerepe(b)] ? ROLES[szerepe(b)].ki : BREEDS[b].rov.toLowerCase()); })) + ". Az erszényedbe " + penzSz(j.erme) + " került, és kaptál " + j.tak + " csirkeeledelt." + (j.toj ? " A kosárban " + j.toj + " tojást hoztál haza." : ""));
+  txt("erHaza", "Az állományodba költözött: " + felsorol(Object.keys(j.db).map(function (b) { return j.db[b] + " " + (BREEDS[b].szint === 1 && ROLES[szerepe(b)] ? ROLES[szerepe(b)].ki : BREEDS[b].rov.toLowerCase()); })) + ". Kaptál " + j.tak + " csirkeeledelt." + (j.toj ? " A kosárban " + j.toj + " tojást hoztál haza." : ""));
+  /* a pálya erszényéből az érmék átfolynak a farm erszényébe; csak először, mert a díszválasztás után is ide térünk vissza */
+  $("erPenz").innerHTML = "<b>Hazavitted: " + penzHt(j.erme) + "</b><small>Az erszényedben most " + penzSz(SAVE.keszlet.erme) + " van.</small>"; $("erPenz").setAttribute("aria-label", "Hazavitted: " + penzSz(j.erme));
+  if (!v.folyt) { v.folyt = true; G.penz = 0; if (j.erme > 0) { hang("csilin"); if (!REDUCE) for (var i = 0, db = clamp(Math.ceil(j.erme / 25), 3, 9); i < db; i++) { var e = E("i", "folyo"); e.innerHTML = '<svg class="erme" aria-hidden="true"><use href="#i-' + (j.erme >= ARANY && i % 3 === 0 ? "arany" : "ezust") + '"/></svg>'; e.style.cssText = "left:" + (14 + i * 64 / (db - 1)) + "%;animation-delay:" + i * 0.11 + "s"; $("erPenz").appendChild(e); } } }
   $("erAdat").innerHTML = [["Bevétel", penzHt(G.bevetel)], ["Eladott tojás", s.tojas], ["Kikelt csibe", s.kelt], ["Érme", s.erme + " / " + s.ermeOssz]].map(function (q) { return "<div><dt>" + q[0] + "</dt><dd>" + q[1] + "</dd></div>"; }).join("");
   $("bTovabb").textContent = SAVE.valaszt > 0 ? "Választok az udvarra" : "Vissza a farmra"; $("bMenuEr").hidden = l.id >= LEVELS.length; allapot("eredmeny");
 }
@@ -2543,7 +2556,7 @@ var TIPPLISTA = [
   { id: "erme", mikor: function () { return G.ermek[0]; }, sz: "Érme! Szedd fel, amíg fényes. Végig is húzhatod rajtuk az ujjad.", mag: 34 },
   { id: "t_kelt", mikor: szabadTojas, sz: "A tojók ide, a sorba tojnak. Koppints egy tojásra: a kotlós odamegy, és kikelti.", kez: "koppint" },
   { id: "t_elad", mikor: function () { return SAVE.tanult.t_kelt && szabadTojas(); }, sz: "Húzz egy tojást a Boltra, és eladod.", kez: "bBolt" },
-  { id: "t_kosar", mikor: function () { return SAVE.tanult.t_elad && G.kosarDb < kosarMax() && szabadTojas(); }, sz: "Húzz egy tojást a Kosárra: hazaviszed a farmra, és ott később is kikeltheted.", kez: "bKosar" },
+  { id: "t_kosar", mikor: function () { return SAVE.tanult.t_elad && G.kosarDb < kosarMax() && szabadTojas(); }, sz: "Húzz egy tojást a Kosárra: hazaviszed a farmra, és ott kétszer annyit ér, vagy kikeltheted.", kez: "bKosar" },
   { id: "t_tyuk", mikor: function () { return SAVE.tanult.t_kosar && G.telt > 60 && felnott() > 5 && (TIPP.id === "t_tyuk" && TIPP.e && G.nyaj.indexOf(TIPP.e) >= 0 && !tyukMiertNem(TIPP.e) ? TIPP.e : G.nyaj.filter(function (h) { return !tyukMiertNem(h); })[0]); }, sz: "Felnőtt, egészséges tyúkot is húzhatsz a Boltra: a kedves szomszédhoz költözik, te pedig pénzt kapsz érte.", kez: "bBolt" },
   { id: "sz_kotlos", mikor: function () { return SAVE.tanult.t_kelt && G.tojasok.filter(function (o) { return szerepe(o.b) === "kotlos"; })[0]; }, sz: "Lila tojás: kotlós kel ki belőle. Ha ketten vannak, két tojás kel egyszerre.", mag: 46 },
   { id: "sz_kakas", mikor: function () { return SAVE.tanult.t_kelt && G.tojasok.filter(function (o) { return szerepe(o.b) === "kakas"; })[0]; }, sz: "Fekete tojás: kakas kel ki belőle. Ő magától elkergeti a hollót.", mag: 46 },
@@ -2552,7 +2565,7 @@ var TIPPLISTA = [
   { id: "csillag", mikor: function () { return G.nyaj.filter(csillagLehet)[0]; }, sz: function (h) { return h.nev + " varázsolni tud. Koppints rá, és válassz neki egy kincses tyúkot."; }, mag: 150 },
   { id: "eled", mikor: function () { return G.eled > 0 && G.t > 12 && SAVE.tanult.etet; }, sz: "Hoztál csirkeeledelt. Kapcsold be itt, és a következő koppintás azt szórja a tyúkoknak.", dom: "bEled" },
   { id: "tele", mikor: function () { return SAVE.tanult.t_kelt && G.tojasok.length >= SOR.n && G.tojasok[0]; }, sz: "Megtelt a tojósor. A tojók megvárják, amíg elveszel egyet, semmi nem vész el.", mag: 60 },
-  { id: "bolt", mikor: function () { return G.penz >= 40 && (SAVE.tanult.t_kelt || G.t > 60); }, sz: "Gyűlik a pénzed. Nézz be a Boltba, közben megáll az idő.", dom: "bBolt" }
+  { id: "bolt", mikor: function () { return G.penz >= 40 && (SAVE.tanult.t_kelt || G.t > 60); }, sz: "Gyűlik a pénzed! Költhetsz belőle a Boltban, de ami a pálya végén marad, azt hazaviszed.", dom: "bBolt" }
 ];
 function holloLathato() { return G.hollok.filter(function (r) { return ["jon", "koroz", "csap", "visz"].indexOf(r.fazisNev) >= 0 && r.x > 0.02 && r.x < 0.98; })[0]; }
 var tippO = 0;
@@ -2587,7 +2600,7 @@ function tojHuz(id, q, p) {
   if (!L.land) { z[0].l = -40; z[0].r = z[1].l = (z[0].r + z[1].l) / 2; z[1].r = L.w + 40; } else { z[0].l = -40; z[1].r = L.w + 40; }
   if (ty) z.shift();
   HUZ = { id: id, ty: ty, o: o, z: z, cel: null, x: p.x, y: p.y, x0: q.x0, y0: q.y0 }; var m = ty ? 1.12 * L.S : 1.28 * SOR.k, w = Math.ceil((ty ? 160 : 44) * m), h = Math.ceil((ty ? 150 : 46) * m); HUZ.h = h; ikon($("huzT"), w, h, function (g) { g.translate(w / 2, h * (ty ? 0.93 : 0.87)); g.scale(m, m); if (ty) rajzTyuk(g, { b: o.b, g: 1, food: 1, orom: 1, kalap: SAVE.kalapBe, lebeg: true }); else put(g, rTojas(o.b, 0)); }, m); $("huzT").style.width = w + "px"; $("huzT").style.height = h + "px";
-  var ar = ty ? BREEDS[o.b].ar : BREEDS[o.b].tojas; HUZ.ar = ar; $("bBolt").querySelector(".cb").innerHTML = "Eladom<br>" + penzHt(ar); $("bKosar").querySelector(".cb").textContent = G.kosarDb >= kosarMax() ? "Tele van" : "Kosárba"; document.body.classList.add("huzas"); document.body.classList.toggle("tyukh", ty); $("huz").classList.add("be"); hang("gomb"); huzMozd(p.x, p.y);
+  var ar = ty ? BREEDS[o.b].ar : tojArPalya(o.b); HUZ.ar = ar; $("bBolt").querySelector(".cb").innerHTML = "Eladom<br>" + penzHt(ar); $("bKosar").querySelector(".cb").innerHTML = G.kosarDb >= kosarMax() ? "Tele van" : "Kosárba" + (ty ? "" : "<small><span>Otthon:</span> " + penzHt(BREEDS[o.b].tojas) + "</small>"); document.body.classList.add("huzas"); document.body.classList.toggle("tyukh", ty); $("huz").classList.add("be"); hang("gomb"); huzMozd(p.x, p.y);
 }
 function huzMozd(x, y) {
   var c = null; HUZ.x = x; HUZ.y = y; if (HUZ.cel || Math.hypot(x - HUZ.x0, y - HUZ.y0) > 24) HUZ.z.forEach(function (z) { if (x >= z.l && x <= z.r && y >= z.t && y <= z.b) c = z.k; });
@@ -2618,7 +2631,9 @@ document.addEventListener("keydown", function (e) {
 });
 function kot_(id, fn) { $(id).addEventListener("click", function () { hangIndul(); fn(); }); }
 kot_("bKosar", function () { if (APP !== "jatek" || G.vege) return; hang("gomb"); uzen("Húzz ide egy tojást a sorból, és hazaviszed. Most " + G.kosarDb + " van benne, " + kosarMax() + " fér bele."); }); kot_("bBolt", boltNyit); kot_("bVissza", function () { visszavon(); hudFrissit(); }); kot_("bEled", function () { G.eledBe = !G.eledBe; tanult("eled"); hang("gomb"); hudFrissit(); }); kot_("bSzunet", function () { hang("gomb"); szunet(); });
-kot_("boltBe", function () { hang("gomb"); allapot("jatek"); }); kot_("bFolyt", function () { hang("gomb"); allapot("jatek"); }); kot_("bUjraSz", function () { hang("gomb"); indit(G.lev.id); }); kot_("bMenuSz", function () { hang("gomb"); farmra(); });
+kot_("boltBe", function () { hang("gomb"); allapot("jatek"); }); kot_("bFolyt", function () { hang("gomb"); allapot("jatek"); }); kot_("bUjraSz", function () { palyaElhagy("Újrakezded?", "Újrakezdem", function () { indit(G.lev.id); }); }); kot_("bMenuSz", function () { palyaElhagy("Félbehagyod a pályát?", "Vissza a farmra", farmra); });
+$("szunet").querySelector('a[href="vault.html"]').addEventListener("click", function (e) { var h = this.href; e.preventDefault(); palyaElhagy("Félbehagyod a pályát?", "Vissza a Vaultba", function () { location.href = h; }); });
+function palyaElhagy(cim, igen, fn) { hang("gomb"); kerdez(cim, "Pénzt csak a teljesített pályáról viszel haza, a mostani " + penzSz(G.penz) + " itt marad." + (G.kosarDb ? " A kosárba tett " + G.kosarDb + " tojásod már biztonságban van otthon." : ""), igen, fn, "Maradok"); }
 kot_("bUjra", function () { hang("gomb"); indit(G.lev.id); }); kot_("bMenuEr", function () { hang("gomb"); indit(G.lev.id + 1); }); kot_("bTovabb", function () { hang("gomb"); if (SAVE.valaszt > 0) return valasztNyit("eredmeny"); if (G.lev.id < LEVELS.length || SAVE.tanult.vege) farmra(); else { SAVE.tanult.vege = 1; ment(); ikon($("vegeKep"), 240, 104, function (g) { [[46, "feher", 1, 0.86], [104, "arany", 1, 0.86], [152, "feher", 0.4, 0.9], [200, "feher", 1, 0.86]].forEach(function (q, i) { g.save(); g.translate(q[0], 96); g.scale(q[3] * (i === 3 ? -1 : 1), q[3]); rajzTyuk(g, { b: q[1], g: q[2], food: 1, orom: i % 2 ? 0 : 1, kalap: i === 1 ? "szalma" : "" }); g.restore(); }); }); allapot("vege"); } });
 kot_("bVegeMenu", function () { hang("gomb"); farmra(); }); kot_("samuVesz", function () { if (G.samu && G.penz >= EVENTS.zsak.ar) zsakNyit(); allapot("jatek"); }); kot_("samuNem", function () { hang("gomb"); if (G.samu) G.samu.st = "megy"; allapot("jatek"); });
 ["normal", "nyugis"].forEach(function (t) { kot_("t-" + t, function () { SAVE.opt.tempo = t; ment(); hang("gomb"); menuRajz(); }); });
@@ -2647,7 +2662,7 @@ function meretez() { if (HUZ) huzVissza(); clearTimeout(ujmeret); ujmeret = setT
 function jatekIndul() {
   layout(); farmHely(); addEventListener("resize", meretez); addEventListener("orientationchange", meretez); if (window.visualViewport) visualViewport.addEventListener("resize", meretez);
   ikon($("k1"), 84, 78, IKON.p1); ikon($("k2"), 84, 78, IKON.p2); SPR.res = 0; farmra(); ikon($("tippKep"), 50, 50, function (g) { g.translate(17, 44); g.scale(0.9, 0.9); put(g, rFej("kakas", 0, "nyit")); }); requestAnimationFrame(kocka); zBetolt();
-  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__ty = { get G() { return G; }, get L() { return L; }, get APP() { return APP; }, get SAVE() { return SAVE; }, LEVELS: LEVELS, UDVAR: UDVAR, F: F, FB: FB, SOR: SOR, FARM: FARM, NOVENY: NOVENY, KOSAR: KOSAR, kosarMax: kosarMax, agyPx: agyPx, helyPx: helyPx, vet: vet, ontoz: ontoz, arat: arat, agyVesz: agyVesz, kosarVesz: kosarVesz, magVesz: magVesz, termenyElad: termenyElad, orolheto: orolheto, orol: orol, orolVissza: orolVissza, orolBegyujt: orolBegyujt, MALOM: MALOM, HAZI: HAZI, dolgozok: dolgozok, haziTempo: haziTempo, begyujt: begyujt, haziTojas: haziTojas, haziAtvaltoztat: haziAtvaltoztat, feszekDb: feszekDb, otthonSz: otthonSz, szomszedMag: szomszedMag, ujTojas: ujTojas, tojasKelt: tojasKelt, tojasKosarba: tojasKosarba, tojasBoltba: tojasBoltba, tyukBoltba: tyukBoltba, tyukMiertNem: tyukMiertNem, tyukElad: tyukElad, tyukOtthonNem: tyukOtthonNem, get HUZ() { return HUZ; }, get VIL() { return VIL; }, get BG() { return BG; }, villKeszit: villKeszit, villAlfa: villAlfa, villTalal: villTalal, udvarKap: udvarKap, kinalat: kinalat, olVesz: olVesz, visszavon: visszavon, ujErme: ujErme, farmra: farmra, uzen: uzen, kiir: kiir, get KIIR() { return KIIR; }, farmHud: farmHud, hudFrissit: hudFrissit, tippFrissit: tippFrissit, FAJOK: FAJOK, TENY: TENY, ARUK: ARUK, tojElad: tojElad, penzSz: penzSz, penzHt: penzHt, proba: proba, sorsol: sorsol, olIdo: olIdo, fejleszt: fejleszt, kiKeltet: kiKeltet, olKesz1: olKesz1, olEtet: olEtet, olMegse: olMegse, miertNem: miertNem, jutalom: jutalom, haszonSz: haszonSz, ROLES: ROLES, HASZON: HASZON, get BUKAS() { return BUKAS; }, set BUKAS(v) { BUKAS = v; }, atvaltoztat: atvaltoztat, szabadKotlos: szabadKotlos, milyenTojas: milyenTojas, szor: szor, ikon: ikon, rajzTyuk: rajzTyuk, rajzTojas: function (g, b) { put(g, rTojas(b, 0)); }, ujAllat: ujAllat, mentesSzoveg: mentesSzoveg, mentesBe: mentesBe, tisztit: tisztit, bonusz: bonusz, ment: ment, hatter: function () { BG.dirty = true; }, felnott: felnott, K: K, BREEDS: BREEDS, SHOP: SHOP, get TIPP() { return TIPP; }, get KEP() { return KEP; }, set KEP(v) { KEP = v; layout(); }, get emaF() { return emaF; }, fpos: fpos, kezi: function (b) { kezi = b; utolso = 0; }, lep: function (n) { for (var i = 0; i < n; i++) lepesek(1 / 60 + 1e-9); olIdo(n / 60); hudTick(n / 60); }, rajzol: function () { rajzol(1 / 60); }, sx: sx, sy: sy, betegit: betegit, ujHollo: ujHollo, vesz: vesz, layout: layout, AU: AU, Z: Z, zHova: zHova, HANGERO_ALL: HANGERO_ALL, DAL: DAL, hang: hang };
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__ty = { get G() { return G; }, get L() { return L; }, get APP() { return APP; }, get SAVE() { return SAVE; }, LEVELS: LEVELS, UDVAR: UDVAR, F: F, FB: FB, SOR: SOR, FARM: FARM, NOVENY: NOVENY, KOSAR: KOSAR, kosarMax: kosarMax, agyPx: agyPx, helyPx: helyPx, vet: vet, ontoz: ontoz, arat: arat, agyVesz: agyVesz, kosarVesz: kosarVesz, magVesz: magVesz, termenyElad: termenyElad, orolheto: orolheto, orol: orol, orolVissza: orolVissza, orolBegyujt: orolBegyujt, MALOM: MALOM, HAZI: HAZI, dolgozok: dolgozok, haziTempo: haziTempo, begyujt: begyujt, haziTojas: haziTojas, haziAtvaltoztat: haziAtvaltoztat, feszekDb: feszekDb, otthonSz: otthonSz, szomszedMag: szomszedMag, ujTojas: ujTojas, tojasKelt: tojasKelt, tojasKosarba: tojasKosarba, tojasBoltba: tojasBoltba, tojArPalya: tojArPalya, TOJASAR: TOJASAR, tyukBoltba: tyukBoltba, tyukMiertNem: tyukMiertNem, tyukElad: tyukElad, tyukOtthonNem: tyukOtthonNem, get HUZ() { return HUZ; }, get VIL() { return VIL; }, get BG() { return BG; }, villKeszit: villKeszit, villAlfa: villAlfa, villTalal: villTalal, udvarKap: udvarKap, kinalat: kinalat, olVesz: olVesz, visszavon: visszavon, ujErme: ujErme, farmra: farmra, uzen: uzen, kiir: kiir, get KIIR() { return KIIR; }, farmHud: farmHud, hudFrissit: hudFrissit, tippFrissit: tippFrissit, FAJOK: FAJOK, TENY: TENY, ARUK: ARUK, tojElad: tojElad, penzSz: penzSz, penzHt: penzHt, proba: proba, sorsol: sorsol, olIdo: olIdo, fejleszt: fejleszt, kiKeltet: kiKeltet, olKesz1: olKesz1, olEtet: olEtet, olMegse: olMegse, miertNem: miertNem, jutalom: jutalom, haszonSz: haszonSz, ROLES: ROLES, HASZON: HASZON, get BUKAS() { return BUKAS; }, set BUKAS(v) { BUKAS = v; }, atvaltoztat: atvaltoztat, szabadKotlos: szabadKotlos, milyenTojas: milyenTojas, szor: szor, ikon: ikon, rajzTyuk: rajzTyuk, rajzTojas: function (g, b) { put(g, rTojas(b, 0)); }, ujAllat: ujAllat, mentesSzoveg: mentesSzoveg, mentesBe: mentesBe, tisztit: tisztit, bonusz: bonusz, ment: ment, hatter: function () { BG.dirty = true; }, felnott: felnott, K: K, BREEDS: BREEDS, SHOP: SHOP, get TIPP() { return TIPP; }, get KEP() { return KEP; }, set KEP(v) { KEP = v; layout(); }, get emaF() { return emaF; }, fpos: fpos, kezi: function (b) { kezi = b; utolso = 0; }, lep: function (n) { for (var i = 0; i < n; i++) lepesek(1 / 60 + 1e-9); olIdo(n / 60); hudTick(n / 60); }, rajzol: function () { rajzol(1 / 60); }, sx: sx, sy: sy, betegit: betegit, ujHollo: ujHollo, vesz: vesz, layout: layout, AU: AU, Z: Z, zHova: zHova, HANGERO_ALL: HANGERO_ALL, DAL: DAL, hang: hang };
 }
 
 /* ===================== HOZZÁFÉRÉS: csak a tulajdonos, ugyanúgy, mint a Vault ===================== */
@@ -2676,7 +2691,7 @@ function farmHud() {
   if (APP !== "farm") return; var s = SAVE.keszlet, p = penzBont(s.erme); txt("fArany", String(p[0])); txt("fEzust", String(p[1])); $("fArany").parentNode.classList.toggle("nulla", !p[0]); $("fPenz").setAttribute("aria-label", "Erszényed: " + penzSz(s.erme)); txt("fEled", String(s.eledel)); $("fEledD").setAttribute("aria-label", s.eledel + " csirkeeledel");
   ["buza", "kukorica"].forEach(function (n) { txt("fm-" + n, String(s.vetomag[n])); txt("ft-" + n, String(s[n])); var b = $("fv-" + n); b.setAttribute("aria-pressed", String(SAVE.farm.mag === n)); b.setAttribute("aria-label", NOVENY[n].nev + ": " + s.vetomag[n] + " vetőmag, " + s[n] + " termés"); });
   txt("fKosDb", String(kosarMax())); $("f-kosar").setAttribute("aria-label", "Kosár: " + kosarMax() + " tojás fér bele. Bővítés a piacon.");
-  var db = function (l) { return l.filter(function (q) { return q && q.hatra <= 0; }).length; }, jel = function (id, n, be) { var e = $(id); txt(id, n ? String(n) : ""); e.classList.toggle("be", !!be); }; var t = db(SAVE.olak), k = db(SAVE.tojolak.concat(SAVE.kelo)), ml = SAVE.farm.malom; jel("j-teny", t, t || tenyLehet("tyuk") || elsoHelyre("tyuk")); jel("j-kelt", k, k || tenyLehet("tojas") || elsoHelyre("tojas")); jel("j-malom", ml.kesz, ml.kesz || !ml.sor && orolheto()); var fd = feszekDb(); txt("fFesz", fd + "/" + HAZI.feszek); $("f-feszek").setAttribute("aria-label", "Fészek: " + fd + " tojás" + (SAVE.farm.munka.kovek.length ? " és " + SAVE.farm.munka.kovek.length + " kék drágakő" : "") + ". Koppintásra begyűjtöd."); jel("j-menu", "", SAVE.valaszt > 0);
+  var db = function (l) { return l.filter(function (q) { return q && q.hatra <= 0; }).length; }, jel = function (id, n, be) { var e = $(id); txt(id, n ? String(n) : ""); e.classList.toggle("be", !!be); }; var t = db(SAVE.olak), k = db(SAVE.tojolak.concat(SAVE.kelo)), ml = SAVE.farm.malom; jel("j-teny", t, t || tenyLehet("tyuk") || elsoHelyre("tyuk")); jel("j-kelt", k, k || tenyLehet("tojas") || elsoHelyre("tojas")); jel("j-malom", ml.kesz, ml.kesz || !ml.sor && orolheto()); var fd = feszekDb(); txt("fFesz", fd + "/" + HAZI.feszek); $("f-feszek").setAttribute("aria-label", "Fészek: " + fd + " tojás" + ". Koppintásra begyűjtöd."); jel("j-menu", "", SAVE.valaszt > 0);
 }
 function elsoHelyre(mod) { return !helyek(mod).length && SAVE.keszlet.erme >= TENY.olAr[mod][0]; }   /* összegyűlt az első hely ára */
 function farmTick(dt) {
@@ -2725,9 +2740,9 @@ function tojasElad(b, n, kesz) {
   var el = function () { var ar = tojElad(b, n); if (ar) kesz((n > 1 ? "Eladtál " + n + " tojást: " : "Eladtál egy tojást: ") + penzSz(ar) + " került az erszényedbe."); };
   if (b === "feher") el(); else kerdez(n > 1 ? "Eladod mind a " + n + " tojást?" : "Eladod ezt a tojást?", BREEDS[b].nev + " tojása (" + szintNev(b) + "): " + penzSz(BREEDS[b].tojas * n) + ". Ha eladod, már nem lehet kikelteni vagy fejleszteni.", "Eladom", el, "Megtartom");
 }
-/* --- fészek: koppintásra minden a raktárba, a kék kő ára az erszénybe kerül --- */
+/* --- fészek: koppintásra minden tojás a raktárba kerül --- */
 function feszekGyujt() {
-  var r = begyujt(), z = F.feszek; if (r) { if (r.toj) kiir(z.x, z.y - 40 * z.u, "+" + r.toj + " tojás", "#fff0b0", 1); if (r.penz) kiir(z.x, z.y - 74 * z.u, r.penz, "#fffdf4", 1); szikra(z.x, z.y - 20 * z.u, 14, "#ffe27a"); hang(r.penz ? "gyogy" : "tojas"); tanult("f_feszek"); return farmHud(); }
+  var n = begyujt(), z = F.feszek; if (n) { kiir(z.x, z.y - 40 * z.u, "+" + n + " tojás", "#fff0b0", 1); szikra(z.x, z.y - 20 * z.u, 14, "#ffe27a"); hang("tojas"); tanult("f_feszek"); return farmHud(); }
   var d = dolgozok(); hang("gomb"); uzen("A fészek most üres. " + (d.tojo.length ? (d.tojo.length > 1 ? "A " + d.tojo.length + " legjobb tojód dolgozik" : "Egy tojód dolgozik") + ", a következő tojás " + idoSz(kovTojas()) + " múlva lesz kész." : "Tojó tyúk kell hozzá, a pályákról költözik haza."));
 }
 /* --- malom --- */
