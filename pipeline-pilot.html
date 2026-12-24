@@ -92,7 +92,6 @@
   .months span.cur { border-bottom-color:var(--gold); color:var(--ink); }
   .stl { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:8px 0 0; min-height:46px; }
   .st { color:var(--muted); font-size:.84rem; }
-  .lay { display:none; gap:18px; } .lay button { font-size:.84rem; min-height:44px; }
 
   /* csapatok */
   #csap { margin:0; padding:0; border-bottom:1px solid var(--line); border-top:0; } #csap > summary { color:var(--ink); font-family:var(--serif); font-weight:700; font-size:1.2rem; flex-wrap:wrap; min-height:52px; } #csap > summary small { color:var(--muted); font-family:var(--sans); font-weight:500; font-size:.8rem; }
@@ -248,9 +247,9 @@
     tr.stuck td.sticky { box-shadow:inset 2px 0 0 var(--gold), 1px 0 0 var(--line); }
     .ctl .two { grid-template-columns:1fr; } .flt { grid-template-columns:1fr 1fr; }
     .tot { grid-template-columns:1.3fr 1fr .8fr; } .fig { padding:14px 12px 12px; } .fig .k { font-size:.6rem; letter-spacing:.1em; } .fig .s { font-size:.72rem; } .tot .fig:not(:first-child) .s { display:none; }
-    .lay { display:flex; } .views { gap:22px; }
+    .views { gap:22px; }
     .motm { grid-template-columns:auto minmax(0,1fr); padding:24px 22px; } .motm .big { grid-column:1 / -1; justify-self:end; margin-top:2px; } .motm .seal { width:52px; height:52px; }
-    /* Kivonat: telefonon a sor egy tétel (ügyfél + ES, termék + hónap, folyamat, következő lépés); a „Táblázat” az összes oszlopot mutatja */
+    /* Kivonat: telefonon a Specialista nézetben a sor egy tétel (ügyfél + ES, termék + hónap, folyamat, következő lépés) */
     .tw.led { overflow:visible; max-height:none; }
     .tw.led table, .tw.led tbody { display:block; width:100%; min-width:0; }
     .tw.led thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
@@ -273,6 +272,8 @@
   }
   @media (max-width: 380px) { body { padding:14px 14px 104px; } .tw.led tbody tr { margin-inline:-14px; padding-inline:14px; } .tw.led tr.stuck { padding-left:12px; } .flt select { font-size:.88rem; } .views { gap:18px; } .qf, .seg { gap:18px; } .motm { padding:22px 18px; gap:6px 14px; } .dfc.hasrk { grid-template-columns:2.2rem minmax(0,1fr) auto; } .dn b { font-size:1.3rem; } }
 </style>
+<link rel="stylesheet" href="pipeline-app.css?v=1" media="(max-width: 760px)">
+<link rel="modulepreload" href="pipeline-app.js?v=1" media="(max-width: 760px)">
 </head>
 <body>
 <main data-nz="-">
@@ -321,8 +322,7 @@
     </div>
     <div class="months" id="mons" aria-label="Kész ES termelési hónaponként"></div>
     <details id="csap" hidden><summary>Csapatok teljesítménye <small>a struktúrafa szerint</small></summary><div id="csbody"></div></details>
-    <div class="stl"><div class="st" id="st">Betöltés…</div>
-      <div class="seg lay" id="lay" role="group" aria-label="Elrendezés"><button type="button" data-l="k" aria-pressed="true">Kivonat</button><button type="button" data-l="t" aria-pressed="false">Táblázat</button></div></div>
+    <div class="stl"><div class="st" id="st">Betöltés…</div></div>
     <div id="list"></div>
     </section>
   </div>
@@ -360,10 +360,10 @@
 
   // ---- segédek ----
   const MONTH_ZNAP = { "2026-11": 4 };   // mint az index.html / negyedeves-elo.gs (kivételes hónapváltás)
+  const monthSwitch = (y, m) => { const d0 = new Date(y, m, 1), k = y + "-" + String(m + 1).padStart(2, "0"); return new Date(y, m, (MONTH_ZNAP[k] || 1 + ((2 - d0.getDay() + 7) % 7)) + 3); };   // eddig a napig tart az előző termelési hónap
   function curMonth(t = new Date()) {
-    const sw = (y, m) => { const d0 = new Date(y, m, 1), k = y + "-" + String(m + 1).padStart(2, "0"); return new Date(y, m, (MONTH_ZNAP[k] || 1 + ((2 - d0.getDay() + 7) % 7)) + 3); };
     let y = t.getFullYear(), m = t.getMonth();
-    if (t < sw(y, m)) { m--; if (m < 0) { m = 11; y--; } }
+    if (t < monthSwitch(y, m)) { m--; if (m < 0) { m = 11; y--; } }
     return y * 100 + m + 1;
   }
   const monthKey = v => { const d = String(v == null ? "" : v).replace(/\D/g, ""); return d.length >= 6 ? Number(d.slice(0, 6)) : NaN; };
@@ -378,14 +378,25 @@
     return String(v);
   }
   const fmtTs = x => { const d = x && x.toDate ? x.toDate() : x ? new Date(x) : null; return d && !isNaN(d) ? d.toLocaleString("hu-HU", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }) : "–"; };
-  function toast(t, undo, more) {   // more = [felirat, függvény]: második gomb (pl. „Másik…”)
+  function toast(t, undo, more) {   // t: szöveg vagy { html }; more = [felirat, függvény]: második gomb (pl. „Másik…”)
     const o = document.querySelector(".toast"); if (o) o.remove();
     const d = document.createElement("div"); d.className = "toast"; d.setAttribute("role", "status");
-    const s = document.createElement("span"); s.textContent = t; d.appendChild(s);
+    const s = document.createElement("span"); if (t && t.html) s.innerHTML = t.html; else s.textContent = t; d.appendChild(s);
     if (undo) { const b = document.createElement("button"); b.type = "button"; b.textContent = "Visszavonás"; b.onclick = () => { d.remove(); undo(); }; d.appendChild(b); }
     if (more) { const b = document.createElement("button"); b.type = "button"; b.textContent = more[0]; b.onclick = () => { d.remove(); more[1](); }; d.appendChild(b); }
     document.body.appendChild(d); setTimeout(() => d.remove(), undo ? 8000 : 4000);
   }
+
+  // ---- telefonos alkalmazás-nézet (≤760 px): pipeline-app.js + pipeline-app.css. Ha nem töltődik be, a gépi nézet marad. ----
+  let APP = null, APPREADY = false, LOADED = false;
+  const APPMQ = window.matchMedia("(max-width: 760px)"), appOn = () => !!(APP && APP.on);
+  async function syncApp() {
+    if (!APPREADY) return;
+    if (APPMQ.matches && !APP) { try { APP = (await import("./pipeline-app.js?v=1")).default(X); } catch (e) { console.warn("pipeline-app", e); return; } }
+    if (APP && APP.on !== APPMQ.matches) APP.toggle(APPMQ.matches);
+  }
+  APPMQ.addEventListener("change", syncApp);
+  const openDlg = d => { if (appOn()) APP.show(d); else d.showModal(); };   // telefonon alsó lap a menüsor fölött, gépen ablak
 
   // ---- beállítható számok és horgok (egy helyen) ----
   const BERAGADT_NAP = 14;   // ennyi nap változatlan státusz után „beragadt” egy kilátásban lévő ügy
@@ -455,7 +466,7 @@
       } else {
         const a = await Fs.getDoc(Fs.doc(db, "pp_acc", ME));
         if (!a.exists() || (!(a.data().tabs || []).length && !(a.data().specT || []).length)) {
-          msg("info", "<h2>Még nincs hozzád rendelt lap</h2><p>A pilotban a saját Pipeline-lapodat látod, ha Máté hozzárendelte az e-mail-címedhez (" + esc(ME) + "). Szólj neki.</p>");
+          msg("info", "<h2>Még nincs hozzád rendelt lap</h2><p>A Pipeline-t a Csikós csapat tagjai látják, mindenki a saját lapját. Ehhez a fiókhoz (" + esc(ME) + ") most nem tartozik lap. Ha a csapat tagja vagy, szólj Máténak.</p>");
           done(); return;
         }
         ACC = a.data(); ids = (ACC.tabs || []).slice();
@@ -469,13 +480,14 @@
     if (!ids.length && ACC && (ACC.specT || []).length) {   // csak specialista: nincs saját lap, csak a neki jelölt ügyek
       $("app").hidden = false; $("vUgy").hidden = true; $("lead").hidden = true;
       $("views").querySelector("[data-v=ugy]").hidden = true; $("views").querySelector("[data-v=df]").hidden = true;
-      initSpec().then(() => setView("sp")).catch(e => msg("err", denied(e) ? RULES_MSG : esc(e.message || e)));
+      APPREADY = true; await syncApp();
+      initSpec().then(() => { setView("sp"); if (appOn()) APP.start("sp"); }).catch(e => msg("err", denied(e) ? RULES_MSG : esc(e.message || e)));
       done(); return;
     }
     if (!ids.length) { msg("info", "<h2>A másolat még üres</h2><p>" + (ADMIN ? "Indíts friss betöltést a Beállításokban." : "Szólj Máténak.") + "</p>"); if (ADMIN) { $("app").hidden = false; $("bcfg").hidden = false; } done(); return; }
     $("app").hidden = false; $("badd").hidden = false; $("bcfg").hidden = !ADMIN;
     initTeams().catch(() => {});
-    initSpec(ids).catch(() => {});
+    initSpec(ids).then(() => { if (appOn()) APP.badges(); }).catch(() => {});
     ids.forEach(t => { ROWS[t] = {}; });   // a nézetváltó ebből tudja, hogy van lap (különben az „Új ügy” gomb rejtve maradna)
     let v0 = "ugy"; try { v0 = localStorage.getItem("pp_nezet") || "ugy"; } catch (e) {}
     setView(v0 === "sp" && $("views").querySelector("[data-v=sp]").hidden ? "ugy" : v0);
@@ -485,13 +497,14 @@
     if (order.length > 1) fp.add(new Option("Mindenki (" + order.length + " lap)", ""));
     order.forEach(t => fp.add(new Option(TABS[t].nev + (mine.indexOf(t) > -1 ? " (te)" : ""), t)));
     fp.value = order.length > 1 ? (mine[0] && !(ACC && ACC.vezeto) && !ADMIN ? mine[0] : "") : order[0];
+    APPREADY = true; await syncApp(); if (appOn()) APP.start();
     let first = true, pending = order.length;
     order.forEach(t => {
       ROWS[t] = {};
       Fs.onSnapshot(Fs.collection(db, "pipeline_pilot", t, "sorok"), s => {
         const o = {}; s.docs.forEach(d => { o[d.id] = Object.assign({ id: d.id }, d.data()); }); ROWS[t] = o;
-        if (first && --pending > 0) return; first = false; fillFilters(); render();
-      }, e => { if (denied(e)) msg("err", RULES_MSG); else $("st").textContent = "Hiba: " + (e.message || e); });
+        if (first && --pending > 0) return; first = false; LOADED = true; fillFilters(); render();
+      }, e => { if (denied(e)) msg("err", RULES_MSG); else { $("st").textContent = "Hiba: " + (e.message || e); if (appOn()) toast("Hiba: " + (e.message || e)); } });
     });
     done();
   }
@@ -509,17 +522,17 @@
     keep("fm", "Minden hónap", [...mo].sort((a, b) => b - a).map(String), x => x + (+x === CUR ? " (aktuális)" : ""));
     keep("fr", "Minden termék", [...pr].sort((a, b) => a.localeCompare(b, "hu")), null);
   }
-  function filtered() {
+  function filtered(o) {   // o: { qf, fm } felülírás (a telefonos nézet számolóihoz); telefonon a hónapot a felső sáv adja, a két gyorsszűrő minden hónapot néz
     $("fcnt").textContent = String(["fs", "fm", "fr"].filter(id => $(id).value).length + ($("fa").checked ? 1 : 0) || "");
-    const q = plain($("q").value), fs = $("fs").value, fm = $("fm").value, fr = $("fr").value, fa = $("fa").checked;
+    const qf = o && o.qf != null ? o.qf : QF;
+    const q = plain($("q").value), fs = $("fs").value, fm = o && o.fm != null ? o.fm : appOn() ? (qf ? "" : APP.month) : $("fm").value, fr = $("fr").value, fa = $("fa").checked;
     const L0 = allRows();
     $("qma").textContent = L0.filter(isTodo).length; $("qber").textContent = L0.filter(r => stuckDays(r)).length;
     $("qma").classList.toggle("z", !+$("qma").textContent); $("qber").classList.toggle("z", !+$("qber").textContent);
-    return L0.filter(r => (fa || !r.arch) && (!QF || (QF === "ma" ? isTodo(r) : stuckDays(r) > 0)) && (!fs || String(cell(r, "fo") || "").trim() === fs) && (!fm || String(monthKey(cell(r, "ho"))) === fm) && (!fr || String(cell(r, "termek") || "").trim() === fr)
+    return L0.filter(r => (fa || !r.arch) && (!qf || (qf === "ma" ? isTodo(r) : stuckDays(r) > 0)) && (!fs || String(cell(r, "fo") || "").trim() === fs) && (!fm || String(monthKey(cell(r, "ho"))) === fm) && (!fr || String(cell(r, "termek") || "").trim() === fr)
       && (!q || plain((r.c || []).map(x => typeof x === "boolean" ? "" : x).join(" ") + " " + (TABS[r.tab] || {}).nev).indexOf(q) > -1));
   }
-  let QF = "";
-  let LAY = "k"; try { LAY = localStorage.getItem("pp_elrendezes") === "t" ? "t" : "k"; } catch (e) {}   // telefonon: k = kivonat (tételek), t = teljes táblázat   // gyorsszűrő: "" | "ma" | "ber"
+  let QF = "";   // gyorsszűrő: "" | "ma" | "ber"
   // ---- oszlop szerinti rendezés: "kulcs:irány"; kulcs = T.idx neve, "nx" (következő lépés), "nev" (munkatárs), "at", "megj", vagy "f=fejléc" (a lap egyéb oszlopa) ----
   const REJT = /^(wc|eg|utny|bef)\.?$/;   // a tulajdonos kérésére nem látszó oszlopok (az adat a másolatban megmarad)
   const rejtett = (T, i) => REJT.test(plain(T.fej[i]));
@@ -583,7 +596,7 @@
     return { by, outl };
   }
   function renderTotals(L) {
-    const t = totals(L), fm = $("fm").value, m = fm ? +fm : CUR, b = t.by[m] || { lead: 0, el: 0 };
+    const t = totals(L), fm = appOn() ? APP.month : $("fm").value, m = fm ? +fm : CUR, b = t.by[m] || { lead: 0, el: 0 };
     const nar = innerWidth < 500;
     $("t1k").textContent = (nar ? "Kész · " : "Kész ES · ") + m + (m === CUR && !nar ? " (aktuális)" : "");
     setNum($("t1"), b.lead + b.el);
@@ -614,6 +627,7 @@
     if (!ADMIN) (ACC && ACC.sajat || []).forEach(t => { if (!mail[t]) mail[t] = ME; });
     PEOPLE = { users, mail };
     if (VIEW === "df") renderDf();
+    if (appOn()) APP.render();
     if (!Object.keys(K.childMap(users)).length) return;   // nincs beosztott a fában
     TEAM = { users, mail, szem };
     $("csap").hidden = false;
@@ -666,6 +680,7 @@
     if (VIEW === "df") renderDf();
     if (VIEW === "sp") renderSp(); else if (SPT.length) updSpCnt();
     if ($("csap").open) renderTeams();
+    if (appOn()) { APP.render(); if (!APP.table) return; }
     const L = sortRows(filtered());
     renderTotals(L);
     const many = selTabs().length > 1;
@@ -676,7 +691,7 @@
   }
   function renderTable(box, L, many) {
     // oszlopok: egy lapnál a lap saját oszlopai; több lapnál a közös mezők + lapnév
-    const tw = document.createElement("div"); tw.className = "tw" + (LAY === "k" ? " led" : "");
+    const tw = document.createElement("div"); tw.className = "tw";
     const tb = document.createElement("table");
     if (!many) {
       const T = TABS[selTabs()[0]], so = $("so").value, O = T.fej.map((_, i) => i).filter(i => i === 0 || !rejtett(T, i));
@@ -750,8 +765,8 @@
     await Promise.all(need.map(e => Fs.getDoc(Fs.doc(db, "pp_cel", e, "ho", String(ym))).then(d => { CEL[ym + "|" + e] = d.exists() ? d.data() : {}; }).catch(() => { CEL[ym + "|" + e] = { _hiba: 1 }; })));
   }
   const celOf = (ym, e) => CEL[ym + "|" + e] || {};
-  function dfData() {
-    const P = PEOPLE || { users: {}, mail: {} }, ym = DFM, by = {};
+  function dfData(ym = DFM) {
+    const P = PEOPLE || { users: {}, mail: {} }, by = {};
     Object.keys(TABS).filter(t => ROWS[t]).forEach(t => {
       const e = P.mail[t] || "", k = e || "tab:" + t;
       const p = by[k] = by[k] || { key: k, email: e, name: (e && P.users[e] && P.users[e].name) || TABS[t].nev, tabs: [], telj: 0, kil: 0 };
@@ -813,7 +828,7 @@
     if ([...emails].some(e => (CEL[DFM + "|" + e] || {})._hiba)) h += "<p class='cnote'>A vállalások és célok egy része nem töltődött be (a szabály még nincs élesítve?).</p>";
     if (!DFGO && !calm) { DFGO = true; box.classList.add("go"); setTimeout(() => box.classList.remove("go"), 1700); const n0 = top ? top.telj : 0; box.innerHTML = h; if ($("motmn")) { $("motmn").textContent = "0"; tick($("motmn"), n0); } }
     else box.innerHTML = h;
-    $("dfm").onchange = () => { DFM = +$("dfm").value; renderDf(); };
+    $("dfm").onchange = () => { DFM = +$("dfm").value; renderDf(); if (appOn()) APP.render(); };
   }
   function openCel(key) {
     const D = DFD; if (!D) return;
@@ -839,10 +854,11 @@
       try {
         await Fs.setDoc(Fs.doc(db, "pp_cel", e, "ho", String(DFM)), d, { merge: true });
         const nc = Object.assign({}, c); Object.keys(d).forEach(k => { if (!/At$/.test(k)) nc[k] = d[k]; }); CEL[DFM + "|" + e] = nc;
+        if (appOn()) await APP.saved($("c_ok"));
         $("dStat").close(); toast("Mentve"); renderDf();
       } catch (x) { $("c_er").textContent = denied(x) ? "Ehhez nincs jogosultságod (vagy a szabály még nincs élesítve)." : "Nem sikerült: " + (x.message || x); }
     };
-    $("dStat").showModal();
+    openDlg($("dStat"));
     setTimeout(() => { const f = b.querySelector("input"); if (f) f.focus(); }, 30);
   }
   $("vDf").addEventListener("click", e => { const c = e.target.closest(".dfc.ed"); if (c) openCel(c.dataset.df); });
@@ -888,7 +904,7 @@
     return out.filter(r => !r.arch);
   }
   const spOpen = r => { const st = String(cell(r, "fo") || ""); return !isDone(st) && !isLost(st); };
-  function updSpCnt() { const n = spRows().filter(r => spOpen(r) && (!r.kd || dayDiff(r.kd) <= 0)).length; const el = $("spcnt"); el.textContent = n; el.hidden = !n; }
+  function updSpCnt() { const n = spRows().filter(r => spOpen(r) && (!r.kd || dayDiff(r.kd) <= 0)).length; const el = $("spcnt"); el.textContent = n; el.hidden = !n; if (appOn()) APP.badges(); }
   function renderSp() {
     updSpCnt();
     const box = $("vSp"), all = spRows(), L = (SPALL ? all : all.filter(spOpen)).sort((a, b) => (a.kd ? 0 : 1) - (b.kd ? 0 : 1) || String(a.kd || "").localeCompare(String(b.kd || "")) || msOf(b.at) - msOf(a.at));
@@ -899,7 +915,7 @@
       "<p class='lead'>Azok az ügyek, ahol a tanácsadó specialistát kért. Koppints a státuszra a léptetéshez, a következő lépésre a teendő beállításához.</p>";
     if (!L.length) { box.insertAdjacentHTML("beforeend", "<div class='empty'>Most nincs " + (SPALL ? "" : "nyitott ") + "megjelölt ügy.</div>"); }
     else {
-      const tw = document.createElement("div"); tw.className = "tw" + (LAY === "k" ? " led" : ""); const tb = document.createElement("table");
+      const tw = document.createElement("div"); tw.className = "tw led"; const tb = document.createElement("table");
       const both = SPT.length > 1;
       tb.innerHTML = "<thead><tr>" + [["ugyfel", "Ügyfél", "sticky"], ["nx", "Következő lépés"], ["nev", "Tanácsadó"]].concat(both ? [["spec", "Kinek"]] : [], [["termek", "Termék"], ["es", "ES", "c-es"], ["fo", "Folyamat"], ["megj", "Közreműködés"], ["ho", "Hónap"], ["at", "Utolsó változás"]]).map(h => thSort(h[0], h[1], SPSO, h[2])).join("") + "<th></th></tr></thead>";
       const body = document.createElement("tbody");
@@ -1014,20 +1030,21 @@
           bt.set(ref, { tab: t, sor: null, rend: maxR + 1, c: arr, arch: false, uj: true, v: 1, at: Fs.serverTimestamp(), ki: ME });
           bt.set(Fs.doc(Fs.collection(db, "pipeline_pilot", t, "tortenet")), { at: Fs.serverTimestamp(), ki: ME, nev: nev(), sor: id, tipus: "uj", ugyfel: String(arr[T.idx.ugyfel] || "").slice(0, 120) });
           await bt.commit();
-          $("dEdit").close(); toast("Új sor felvéve");
+          if (appOn()) await APP.saved(btn);
+          $("dEdit").close(); toast("Új sor felvéve"); if (appOn()) APP.added(t, id);
         } catch (e) { btn.disabled = false; er.textContent = denied(e) ? "Nincs jogosultságod (vagy a szabály még nincs élesítve)." : "Nem sikerült: " + (e.message || e); }
       } else {
-        const ok = await setFields(r, vals); btn.disabled = false; if (ok) $("dEdit").close();
+        const ok = await setFields(r, vals); if (ok && appOn()) await APP.saved(btn); btn.disabled = false; if (ok) $("dEdit").close();
       }
     };
-    $("dEdit").showModal();
+    openDlg($("dEdit"));
     setTimeout(() => { const x = focusI != null ? $("e_" + focusI) : isNew ? f.querySelector("input:not([disabled]),select:not([disabled])") : null; if (x && !x.disabled) { x.focus(); if (x.select && x.type === "text") x.select(); } else if (x) x.scrollIntoView({ block: "center" }); }, 30);
   }
 
   // ---- változástörténet ----
   const hv = v => v === true ? "✓" : v === false ? "☐" : v == null || v === "" ? "(üres)" : String(v);
   async function openHist(r) {
-    const b = $("bHist"); b.innerHTML = "<h2>Változástörténet</h2><p class='sub'>Betöltés…</p>"; $("dHist").showModal();
+    const b = $("bHist"); b.innerHTML = "<h2>Változástörténet</h2><p class='sub'>Betöltés…</p>"; openDlg($("dHist"));
     const tabs = r ? [r.tab] : selTabs(), items = [];
     try {
       await Promise.all(tabs.map(t => Fs.getDocs(Fs.query(Fs.collection(db, "pipeline_pilot", t, "tortenet"), Fs.orderBy("at", "desc"), Fs.limit(r ? 200 : 100))).then(s => s.docs.forEach(d => items.push(Object.assign({ id: d.id, tab: t }, d.data()))))));
@@ -1069,7 +1086,7 @@
 
   // ---- admin: beállítások, friss betöltés ----
   async function openCfg() {
-    const b = $("bCfg"); b.innerHTML = "<h2>Beállítások (admin)</h2><p class='sub'>Betöltés…</p>"; $("dCfg").showModal();
+    const b = $("bCfg"); b.innerHTML = "<h2>Beállítások (admin)</h2><p class='sub'>Betöltés…</p>"; openDlg($("dCfg"));
     let cfg = {}, imp = {}; const users = {};
     try {
       const [a, i, u] = await Promise.all([Fs.getDoc(Fs.doc(db, "pp_cfg", "main")), Fs.getDoc(Fs.doc(db, "pp_cfg", "import")), Fs.getDocs(Fs.collection(db, "users"))]);
@@ -1152,7 +1169,7 @@
       o.appendChild(x);
     });
     b.querySelector("[data-x]").onclick = () => $("dStat").close();
-    $("dStat").showModal();
+    openDlg($("dStat"));
   }
   function listClick(e) {
     if (headSort(e)) return;
@@ -1180,6 +1197,9 @@
   });
 
   // ---- következő lépés: egy koppintás a gyorsgombokon ----
+  const stepTx = (kl, kd) => [kl, kd].filter(Boolean).join(" · ");
+  const saveStep = (r, kl, kd, quiet) => setExtra(r, { kl, kd: kd || "" }, { tipus: "lepes", fej: "Következő lépés", regi: stepTx(r.kl, r.kd), uj: stepTx(kl, kd) }, quiet ? "" : "Következő lépés: " + (kd ? fmtDay(kd) : kl));
+  const clearStep = (r, t) => setExtra(r, { kl: "", kd: "" }, { tipus: "lepes", fej: "Következő lépés", regi: stepTx(r.kl, r.kd), uj: "" }, t || "Lépés törölve");
   function openStep(r) {
     const b = $("bStat");
     b.innerHTML = '<h2>Következő lépés</h2><p class="sub"></p><div class="fld"><label for="s_t">Mi a teendő?</label><input id="s_t" type="text" maxlength="120" autocomplete="off" placeholder="pl. visszahívni, ajánlatot küldeni"></div>' +
@@ -1191,7 +1211,7 @@
       const kl = $("s_t").value.trim().slice(0, 120);
       if (!kd && !kl) return;
       $("dStat").close();
-      await setExtra(r, { kl, kd: kd || "" }, { tipus: "lepes", fej: "Következő lépés", regi: [r.kl, r.kd].filter(Boolean).join(" · "), uj: [kl, kd].filter(Boolean).join(" · ") }, "Következő lépés: " + (kd ? fmtDay(kd) : kl));
+      await saveStep(r, kl, kd);
     };
     const P = [["Ma", today()], ["Holnap", addDays(1)], ["+3 nap", addDays(3)], ["Jövő hét", nextMonday()]];
     P.forEach(([t, d]) => { const x = document.createElement("button"); x.type = "button"; x.textContent = t; if (r.kd === d) x.className = "on"; x.onclick = () => save(d); b.querySelector(".presets").appendChild(x); });
@@ -1201,9 +1221,9 @@
     $("s_ok").onclick = () => save($("s_d").value || r.kd || today());
     $("s_t").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("s_ok").click(); } };
     $("s_clr").hidden = !(r.kl || r.kd);
-    $("s_clr").onclick = async () => { $("dStat").close(); await setExtra(r, { kl: "", kd: "" }, { tipus: "lepes", fej: "Következő lépés", regi: [r.kl, r.kd].filter(Boolean).join(" · "), uj: "" }, "Lépés törölve"); };
+    $("s_clr").onclick = async () => { $("dStat").close(); await clearStep(r); };
     b.querySelector("[data-x]").onclick = () => $("dStat").close();
-    $("dStat").showModal();
+    openDlg($("dStat"));
     setTimeout(() => { if (!r.kl) $("s_t").focus(); }, 30);
   }
 
@@ -1229,22 +1249,24 @@
       await setExtra(r, { spec: cur, specMegj: m }, { tipus: "spec", fej: "Specialista", regi: r.spec ? SPECN[r.spec] : "", uj: cur ? SPECN[cur] + (m ? ": " + m : "") : "" }, cur ? SPECN[cur] + " megjelölve" : "Specialista jelölés levéve");
     };
     b.querySelector("[data-x]").onclick = () => $("dStat").close();
-    $("dStat").showModal();
+    openDlg($("dStat"));
   }
 
   // ---- gyors új sor: 3 mező ----
   function openQuick(t) {
-    const T = TABS[t], f = $("fEdit"); f.innerHTML = "";
-    f.insertAdjacentHTML("beforeend", "<h2>Új ügy</h2><p class='sub'>Ügyfél, termék, ES – a hónap " + CUR + ", a többi mező később is kitölthető.</p>");
+    const T = TABS[t], f = $("fEdit"), app = appOn(); f.innerHTML = "";
+    if (app) f.insertAdjacentHTML("beforeend", "<h2>Új ügy<small>" + esc(T.nev) + " lapjára</small></h2>");
+    else f.insertAdjacentHTML("beforeend", "<h2>Új ügy</h2><p class='sub'>Ügyfél, termék, ES – a hónap " + CUR + ", a többi mező később is kitölthető.</p>");
     if (selTabs().length > 1) {
       const fl = document.createElement("div"); fl.className = "fld"; fl.innerHTML = '<label for="q_tab">Kinek a lapjára</label>';
       const s = document.createElement("select"); s.id = "q_tab"; selTabs().forEach(x => s.add(new Option(TABS[x].nev, x))); s.value = t; s.onchange = () => openQuick(s.value);
       fl.appendChild(s); f.appendChild(fl);
     }
     f.insertAdjacentHTML("beforeend", '<div class="fld"><label for="q_u">Ügyfél</label><input id="q_u" type="text" autocomplete="off"></div>' +
-      '<div class="fld"><label for="q_p">Termék</label><select id="q_p"></select></div>' +
-      '<div class="fld"><label for="q_e">ES</label><input id="q_e" type="text" inputmode="decimal" autocomplete="off"></div>' +
-      '<p class="sub" id="q_err" role="alert" style="color:var(--hot)"></p><div class="dact"><button type="button" id="q_more">Több mező…</button><button type="button" data-x>Mégse</button><button type="submit" class="pri">Felvétel</button></div>');
+      '<div class="q2"><div class="fld"><label for="q_p">Termék</label><select id="q_p"></select></div>' +
+      '<div class="fld"><label for="q_e">' + (app ? "Egység (ES)" : "ES") + '</label><input id="q_e" type="text" inputmode="decimal" autocomplete="off"></div></div>' + (app ? APP.quickDef(T) : "") +
+      '<p class="sub" id="q_err" role="alert" style="color:var(--hot)"></p><div class="dact"><button type="button" id="q_more">Több mező…</button><button type="button" data-x>Mégse</button><button type="submit" class="pri">' + (app ? "Ügy felvétele" : "Felvétel") + '</button></div>');
+    if (app) { APP.quickBind(f); $("q_u").placeholder = "Vezetéknév Keresztnév"; $("q_e").placeholder = "0"; }
     const ps = $("q_p"); ps.add(new Option("–", "")); ((T.opc || {})[T.idx.termek] || []).forEach(o => ps.add(new Option(o, o)));
     ps.onchange = () => { if (ES_ALAP[ps.value] != null && !$("q_e").value) $("q_e").value = String(ES_ALAP[ps.value]).replace(".", ","); };
     f.querySelector("[data-x]").onclick = () => $("dEdit").close();
@@ -1256,6 +1278,7 @@
       if (ev0 !== "" && isNaN(es)) { er.textContent = "Az ES szám legyen."; $("q_e").focus(); return; }
       const arr = T.fej.map((_, i) => ((T.tip || [])[i] === "bool" ? false : ""));
       arr[T.idx.ugyfel] = u; if (T.idx.termek >= 0) arr[T.idx.termek] = ps.value; if (T.idx.es >= 0) arr[T.idx.es] = es; if (T.idx.ho >= 0) arr[T.idx.ho] = CUR;
+      if (app) { const d = APP.quickVals(); if (T.idx.ho >= 0) arr[T.idx.ho] = d.ho; if (T.idx.fo >= 0) arr[T.idx.fo] = d.fo; }   // telefonon látszik és átírható: az első lépcső + hónap
       const btn = f.querySelector("button[type=submit]"); btn.disabled = true;
       try {
         const maxR = Math.max(0, ...Object.values(ROWS[t] || {}).map(x => x.rend || 0));
@@ -1263,10 +1286,11 @@
         bt.set(Fs.doc(db, "pipeline_pilot", t, "sorok", id), { tab: t, sor: null, rend: maxR + 1, c: arr, arch: false, uj: true, v: 1, at: Fs.serverTimestamp(), ki: ME });
         bt.set(Fs.doc(Fs.collection(db, "pipeline_pilot", t, "tortenet")), { at: Fs.serverTimestamp(), ki: ME, nev: nev(), sor: id, tipus: "uj", ugyfel: u.slice(0, 120) });
         await bt.commit();
-        $("dEdit").close(); toast("Új ügy felvéve – koppints a státuszára a léptetéshez");
+        if (app) { await APP.saved(btn); $("dEdit").close(); toast({ html: "<b>" + esc(u) + "</b> felvéve" }); APP.added(t, id); }
+        else { $("dEdit").close(); toast("Új ügy felvéve – koppints a státuszára a léptetéshez"); }
       } catch (e) { btn.disabled = false; er.textContent = denied(e) ? "Nincs jogosultságod (vagy a szabály még nincs élesítve)." : "Nem sikerült: " + (e.message || e); }
     };
-    $("dEdit").showModal(); setTimeout(() => $("q_u").focus(), 30);
+    openDlg($("dEdit")); setTimeout(() => $("q_u").focus(), 30);
   }
   function rowMenu(r) {
     const b = $("bStat"), T = TABS[r.tab];
@@ -1284,19 +1308,21 @@
     if (mine && r.arch) add("Visszaállítás", () => setArch(r, false));
     else if (mine) add("Archiválás", () => { if (confirm("Archiválod ezt a sort? Nem törlődik, bármikor visszaállítható, de a számokba nem számít bele.")) setArch(r, true); });
     b.querySelector("[data-x]").onclick = () => $("dStat").close();
-    $("dStat").showModal();
+    openDlg($("dStat"));
   }
   ["q", "fs", "fm", "fr", "fa", "so"].forEach(id => $(id).addEventListener("input", render));
   $("fp").addEventListener("change", () => { fillFilters(); render(); });
-  const layDraw = () => $("lay").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.l === LAY)));
-  $("lay").addEventListener("click", e => { const b = e.target.closest("[data-l]"); if (!b) return; LAY = b.dataset.l; try { localStorage.setItem("pp_elrendezes", LAY); } catch (x) {} layDraw(); render(); });
-  layDraw();
   $("bh").onclick = () => openHist(null);
   $("bcfg").onclick = openCfg;
   $("badd").onclick = () => openQuick(selTabs()[0]);
-  $("qf").addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (!b) return; QF = b.dataset.q; $("qf").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); render(); });
+  const setQF = v => { QF = v; $("qf").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.q === v))); render(); };
+  $("qf").addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (b) setQF(b.dataset.q); });
   [$("dEdit"), $("dStat"), $("dHist"), $("dCfg")].forEach(d => d.addEventListener("click", e => { if (e.target === d) d.close(); }));
-  window.__pp = { TABS, ROWS, team: () => TEAM, render, curMonth, totals, filtered, selTabs };   // tesztekhez
+  /* A telefonos nézet (pipeline-app.js) ezen át éri el az oldalt: minden mentés, jogosultság és szabály itt marad, az app csak rajzol és hív. */
+  const X = { $, esc, plain, nf, num, C, K, ME, ADMIN, TABS, ROWS, CUR, emo, roman, HU_HO, moName, addMonth, monthKey, monthSwitch, today, addDays, nextMonday, dayDiff, fmtDay, cell, stRank, stNext, stOpts, isOpen, isDone, isLost, isLead, stuckDays, isTodo, SPECN,
+    selTabs, allRows, filtered, sortRows, totals, findRow, render, toast, setFields, saveStep, clearStep, openStatus, openStep, openHist, openCfg, openQuick, rowMenu, dfData, loadCel, setView, renderDf, setQF,
+    get QF() { return QF; }, get LOADED() { return LOADED; }, get VIEW() { return VIEW; }, get ACC() { return ACC; }, get PEOPLE() { return PEOPLE; }, get DFM() { return DFM; }, set DFM(v) { DFM = v; } };
+  window.__pp = { app: () => APP, TABS, ROWS, team: () => TEAM, render, curMonth, totals, filtered, selTabs };   // tesztekhez
 
   load();
 </script>
