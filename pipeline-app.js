@@ -251,7 +251,7 @@ export default function createApp(X) {
   function paintBody(d, r) {
     const x = d.querySelector(".a-rx"); if (!x) return;
     const m = moOf(r), T = TABS[r.tab], c = colOf(r), dl = [["Termék", cell(r, "termek") || "–"], ["Hónap", m ? Math.floor(m / 100) + ". " + String(m % 100).padStart(2, "0") + "." + (m === CUR ? "" : m > CUR ? " (később)" : " (korábbi)") : "nincs megadva"]];
-    if (many()) dl.push(["Munkatárs", T.nev]); if (c === EGY) dl.push(["Státusz", st(r) || "nincs megadva"]); if (r.spec) dl.push(["Specialista", X.SPECN[r.spec] + (r.specMegj ? ": " + r.specMegj : "")]);
+    if (c === EGY) dl.push(["Státusz", st(r) || "nincs megadva"]); if (r.spec) dl.push(["Specialista", X.SPECN[r.spec] + (r.specMegj ? ": " + r.specMegj : "")]);
     const h = dl.map(p => "<dt>" + p[0] + "</dt><dd>" + emo(p[1]) + "</dd>").join(""), D = x.querySelector(".a-dl"); if (D._h !== h) { D._h = h; D.innerHTML = h; }
     const i = x.querySelector("input"), kl = r.kl || ""; if (i.value === i._base) { if (i.value !== kl) i.value = kl; i._base = kl; }   // a félkész szöveget élő frissítés nem írja felül
     const b = x.querySelector("[data-a=kd]"), t = r.kd ? dayTx(r.kd) : "dátum"; if (b.textContent !== t) b.textContent = t; b.classList.toggle("hot", !!r.kd && X.dayDiff(r.kd) < 0); b.setAttribute("aria-label", "Dátum: " + (r.kd ? t : "nincs megadva"));
@@ -442,6 +442,7 @@ export default function createApp(X) {
   function start(t) { S.spOnly = t === "sp"; go(t || "ma"); }
   function vv() { const v = window.visualViewport; if (!v) return; const k = Math.max(0, Math.round(window.innerHeight - v.height - v.offsetTop)); document.body.style.setProperty("--kb", (v.scale > 1.01 || k < 80 ? 0 : k) + "px"); }
   if (window.visualViewport) { visualViewport.addEventListener("resize", vv); visualViewport.addEventListener("scroll", vv); }
+  el.addEventListener("focusout", () => setTimeout(() => { if (app.on && (window.scrollY || document.body.scrollTop)) window.scrollTo(0, 0); }, 60));   // iOS: a billentyűzet után ne maradjon elcsúszva a váz
   let rT = 0; window.addEventListener("resize", () => { if (!app.on) return; clearTimeout(rT); rT = setTimeout(() => { if (!app.on) return; el.querySelectorAll(".a-ink").forEach(i => { i._p = null; }); render(); if (S.tab === "ugy") scrollCol(false); }, 80); });
   function toggle(on) {
     const M = document.querySelector("main"), d = openD(); if (d) d.close();
