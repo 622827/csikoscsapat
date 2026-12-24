@@ -666,7 +666,14 @@
     if (ADMIN) {
       const [u, c] = await Promise.all([Fs.getDocs(Fs.collection(db, "users")), Fs.getDoc(Fs.doc(db, "pp_cfg", "main"))]);
       u.docs.forEach(d => { users[d.id] = d.data(); });
-      szem = (c.exists() && c.data().szemelyek) || {};
+      szem = Object.assign({}, (c.exists() && c.data().szemelyek) || {});
+      // a Pipeline csak a Csikós csapaté: a fából csak az ő ága marad (felettese és a többi csapat nem látszik)
+      if (users[K.ADMIN]) { const ag = {}; K.teamOf(users, K.ADMIN).forEach(e => { ag[e] = users[e]; }); ag[K.ADMIN] = Object.assign({}, users[K.ADMIN], { felettes: "" }); users = ag; }
+      // akinek van lapja, de nincs regisztrálva (csak a fán szerepel): a száma a felettese csapatában számít
+      try {
+        const v = await Fs.getDoc(Fs.doc(db, "pp_cfg", "strukt_vaz")), L = (v.exists() && v.data().emberek) || {};
+        Object.keys(L).forEach(id => { const x = L[id], s = Object.keys(szem).find(k => !szem[k].email && [szem[k].nev, szem[k].a1].some(n => n && plain(n) === plain(x.name))); if (s && users[x.felettes]) { users["~" + id] = { name: x.name, poz: x.poz, felettes: x.felettes }; szem[s] = Object.assign({}, szem[s], { email: "~" + id }); } });
+      } catch (e) { console.warn("strukt_vaz", e); }
       Object.keys(szem).forEach(t => { mail[t] = szem[t].email || ""; });
     } else {
       Object.keys((ACC && ACC.fa) || {}).forEach(e => { users[e] = { name: ACC.fa[e].nev, felettes: ACC.fa[e].felettes }; });
@@ -700,7 +707,7 @@
     const box = $("csbody"), ok = LIVE && !LIVE.hiba;
     let h = tableOf([["Vezető"], ["Fő", 1], ["Saját " + CUR, 1], ["Csapat " + CUR, 1], ["Saját negyedév", 1], ["Csapat negyedév", 1]],
       L.map(x => [name(x.email), x.members.length, K.sum(x.own, [CUR]), K.sum(x.team, [CUR]), K.sum(x.own, months), K.sum(x.team, months)]));
-    h += "<p class='cnote'>ES = 100% Leadva + Elszámolt. Csapat = a vezető és az egész alatta lévő ág. Negyedév: " + months[0] + "–" + months[2] + ". " +
+    h += "<p class='cnote'>ES = 100% Leadva + Elszámolt. Csapat = a vezető és az egész alatta lévő ág, csak a Csikós csapatból. Negyedév: " + months[0] + "–" + months[2] + ". " +
       (ok ? "A nyitott hónapok a másolat soraiból, a lezárt hónapok a befagyasztott „Havi zárás” értékekből jönnek."
         : !LIVE ? "A lezárt hónapok betöltése folyamatban…" : "A lezárt hónapok befagyasztott értékei nem töltődtek be, ezért a negyedéves szám hiányos lehet." + (LIVE.hiba === "nincs" || LIVE.hiba === "auth" ? " Nyisd meg egyszer a Negyedéves cél oldalt és add meg a jelszót." : "")) + "</p>";
     if (ADMIN) {
