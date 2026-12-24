@@ -122,7 +122,8 @@
   .cnote { color:var(--muted); font-size:.82rem; line-height:1.55; margin:10px 0; max-width:78ch; }
 
   /* főkönyv (táblázat) */
-  .tw { overflow:auto; max-height:calc(100dvh - 120px); border-top:2px solid var(--ink); -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
+  .tw { overflow:auto; max-height:calc(100dvh - 120px); border-top:2px solid var(--ink); -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain; }
+  .tw.fit { overflow:visible; max-height:none; }   /* ha a táblázat kifér szélességben, az oldallal együtt görög (a külön belső görgetés megfogta a gyors görgetést); a fejléc felül marad */
   table { border-collapse:separate; border-spacing:0; width:max-content; min-width:100%; font-size:.9rem; }
   th, td { padding:10px 14px 10px 0; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle; white-space:nowrap; max-width:280px; overflow:hidden; text-overflow:ellipsis; }
   th { position:sticky; top:0; z-index:2; background:var(--bg); color:var(--muted); font-size:.66rem; font-weight:650; letter-spacing:.14em; text-transform:uppercase; padding-top:12px; padding-bottom:10px; border-bottom:1px solid var(--gold); }
@@ -146,8 +147,9 @@
   /* a sor színe a folyamaté (tr[data-f] → --row); minden második tétel ugyanabból egy hajszálnyit mélyebb. A ragadós első oszlop miatt tömör szín. */
   .tw tbody td { background:var(--row, var(--bg)); }
   .tw tbody tr:nth-child(even) td { background:linear-gradient(var(--alt), var(--alt)), var(--row, var(--bg)); }
-  .tw tbody tr:hover td { background:linear-gradient(var(--hov), var(--hov)), var(--row, var(--bg)); }
-  .tw tbody tr:nth-child(even):hover td { background:linear-gradient(var(--hov), var(--hov)), linear-gradient(var(--alt), var(--alt)), var(--row, var(--bg)); }
+  .tw tbody tr, .tw tbody tr:hover { background:none; transition:none; }   /* a kiemelés osztályból jön (.hv), csak valódi egérmozgásra: görgetéskor a mutató alatt elsuhanó sorok újrafestése akasztotta a görgetést */
+  .tw tbody tr.hv td { background:linear-gradient(var(--hov), var(--hov)), var(--row, var(--bg)); }
+  .tw tbody tr.hv:nth-child(even) td { background:linear-gradient(var(--hov), var(--hov)), linear-gradient(var(--alt), var(--alt)), var(--row, var(--bg)); }
   .tw tbody tr .tk i.on, .tw tbody tr .tk i.nx { background:var(--tkg); }
   td.sticky, th.sticky { position:sticky; left:0; z-index:1; padding-left:12px; } th.sticky { z-index:3; }
   tr.stuck td.sticky { box-shadow:inset 2px 0 0 var(--gold); padding-left:12px; }
@@ -168,7 +170,7 @@
   td.nx .nl { display:block; overflow:hidden; text-overflow:ellipsis; }
   td.nx .nd { margin-right:8px; font-size:.76rem; font-weight:650; color:var(--muted); letter-spacing:.02em; }
   td.nx.late .nd, td.nx.late .nl { color:var(--hot); } td.nx.today .nd { color:var(--goldt); }
-  td.nx .add { color:var(--muted); font-size:.82rem; border-bottom:1px dotted currentColor; } tr:hover td.nx .add { color:var(--ink); }
+  td.nx .add { color:var(--muted); font-size:.82rem; border-bottom:1px dotted currentColor; } tr.hv td.nx .add { color:var(--ink); }
   .mk { display:inline-block; font-size:.66rem; font-weight:650; letter-spacing:.1em; text-transform:uppercase; margin:4px 10px 0 0; white-space:nowrap; }
   .mk.stk { color:var(--goldt); } .mk.stk::before { content:""; display:inline-block; width:2px; height:8px; margin-right:7px; box-shadow:4px 0 0 currentColor; background:currentColor; }
   .mk.sp { color:var(--muted); border:1px solid var(--gold); padding:1px 6px 0; }
@@ -742,8 +744,10 @@
       L.slice(0, 1500).forEach(r => { const T = TABS[r.tab]; const tr = rowTr(r, T, K.map(k => T.idx[k])); const td = document.createElement("td"); td.className = "who"; td.textContent = T.nev; tr.insertBefore(td, tr.children[2]); body.appendChild(tr); });
       tb.appendChild(body);
     }
-    tw.appendChild(tb); box.appendChild(tw);
+    tw.appendChild(tb); box.appendChild(tw); twFit();
   }
+  function twFit() { const tw = document.querySelector("#list .tw"); if (!tw || !tw.offsetParent) return; tw.classList.remove("fit"); tw.classList.toggle("fit", !appOn() && tw.scrollWidth <= tw.clientWidth + 1); }
+  addEventListener("resize", twFit); if (document.fonts) document.fonts.ready.then(twFit);
   const colL = i => { let s = ""; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
   function nxTd(r) {   // a „Következő lépés” cella: szöveg + nap; jelzések: beragadt, specialista
     const td = document.createElement("td"); td.className = "nx"; td.dataset.nx = "1";
@@ -909,6 +913,7 @@
     $("badd").hidden = v !== "ugy" || !Object.keys(ROWS).length;
     document.body.classList.toggle("ldon", v === "sp"); document.querySelector("main").classList.toggle("w", v !== "df");
     try { localStorage.setItem("pp_nezet", v); } catch (e) {}
+    if (v === "ugy") twFit();
     if (v === "df") renderDf(); if (v === "sp") { if (!appOn()) window.scrollTo(0, 0); leadNyit(); }
   }
   $("views").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b && !b.hidden) setView(b.dataset.v); });
@@ -921,7 +926,7 @@
   const leadW = () => { try { return LF && LF.contentWindow && LF.contentWindow.CSKLead || null; } catch (e) { return null; } };
   function leadNyit() {
     if (LF) return;
-    LF = document.createElement("iframe"); LF.className = "ldf"; LF.title = "Lead rendszer"; LF.src = "leadek.html?pipeline=1&c=1";
+    LF = document.createElement("iframe"); LF.className = "ldf"; LF.title = "Lead rendszer"; LF.src = "leadek.html?pipeline=1&c=2";
     $("vSp").textContent = ""; $("vSp").appendChild(LF); $("vSp").insertAdjacentHTML("beforeend", "<p class='ldt'>Betöltés…</p>");
     setTimeout(() => LF.classList.add("be"), 25000);   // ha a jelzés elmaradna, akkor is látszódjon, ami van
   }
@@ -1216,6 +1221,8 @@
   }
   const lpCancel = () => clearTimeout(lpT);
   { const el = $("list");
+    let hv = null; const hvBe = tr => { if (tr === hv) return; if (hv) hv.classList.remove("hv"); hv = tr; if (hv) hv.classList.add("hv"); };
+    el.addEventListener("pointermove", e => { if (e.pointerType === "mouse" && (e.movementX || e.movementY)) hvBe(e.target.closest("tbody tr")); }, { passive: true }); el.addEventListener("pointerleave", () => hvBe(null));
     el.addEventListener("click", listClick);
     el.addEventListener("pointerdown", listPress);
     ["pointerup", "pointerleave", "pointercancel", "scroll"].forEach(ev => el.addEventListener(ev, lpCancel, true));
@@ -1348,6 +1355,6 @@
 
   load();
 </script>
-<script src="anim.js?v=88"></script>
+<script src="anim.js?v=89"></script>
 </body>
 </html>

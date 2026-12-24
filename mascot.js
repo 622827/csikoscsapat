@@ -4,6 +4,7 @@
   var st = document.createElement("style"); st.textContent = `  /* Anna, a lead-kabala: az állapotnak megfelelően mozog */
   .mc { display: inline-block; vertical-align: middle; margin-right: 10px; width: 64px; position: relative; }
   .mc svg { width: 64px; height: 77px; overflow: visible; display: block; }
+  .mc.csk-ki * { animation: none !important; }
   .mc .p, .mc .m-f, .mc .m-o { display: none; }
   .mc .all { animation: mc-bob 2.4s ease-in-out infinite; transform-origin: 40px 96px; }
   .mc .eye { animation: mc-blink 4s infinite; transform-origin: center; transform-box: fill-box; }
@@ -104,4 +105,10 @@
       "</g><g class='p p-100'>" + cf + "</g></svg></span>";
   }
   window.cskMascot = mascot;
+  /* Csak a látható kabala mozog (a képernyőn kívüliek is terhelték a görgetést) */
+  if (window.IntersectionObserver) {
+    var lat = new IntersectionObserver(function (es) { es.forEach(function (e) { e.target.classList.toggle("csk-ki", !e.isIntersecting); }); }, { rootMargin: "80px" });
+    var keres = function (n) { if (n.nodeType !== 1) return; if (n.classList.contains("mc")) lat.observe(n); else n.querySelectorAll(".mc").forEach(function (m) { lat.observe(m); }); };
+    new MutationObserver(function (ms) { ms.forEach(function (m) { m.removedNodes.forEach(function (n) { if (n.nodeType === 1) n.querySelectorAll(".mc").forEach(function (x) { lat.unobserve(x); }); }); m.addedNodes.forEach(keres); }); }).observe(document.documentElement, { childList: true, subtree: true });
+  }
 })();

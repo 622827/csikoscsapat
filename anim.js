@@ -362,7 +362,7 @@ window.__cskLocked = function (title, why, ev) {
     /* Gombok, sorok */
     ":where(.btn,a.btn,button.primary,.pri):not(:disabled):hover{transform:translateY(-1px)}" +
     ":where(.btn,a.btn,button.primary,.pri){transition:transform .2s var(--csk-ease),filter .15s ease,box-shadow .2s ease,background-color .2s ease,color .2s ease}" +
-    ":where(table) tbody tr{transition:background-color .15s ease}:where(table) tbody tr:hover{background-color:color-mix(in srgb,var(--accent,#036) 5%,transparent)}" +
+    ":where(table) tbody tr:hover{background-color:color-mix(in srgb,var(--accent,#036) 5%,transparent)}" +
     ":where(.pill,.chip){transition:transform .2s var(--csk-ease),background-color .2s ease}" +
     "@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}" +
     "[data-rv='0']{opacity:0!important}" +
