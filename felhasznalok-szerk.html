@@ -100,7 +100,7 @@
   .cols.chart #panel.open { display:block; }
   .cols.chart #px { display:inline-block; }
   #chartbox { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; align-items:start; min-width:0; }
-  #chartbox.side { grid-template-columns:240px minmax(0,1fr); } #chartbox.side #loose { order:-1; }   /* balra: jobbra az adatlap eltakarná */
+  #chartbox.side { grid-template-columns:270px minmax(0,1fr); } #chartbox.side #loose { order:-1; }   /* balra: jobbra az adatlap eltakarná */
   #vp { position:relative; overflow:hidden; height:640px; padding:0; cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none; }
   #vp.drag { cursor:grabbing; }
   #world { position:absolute; left:0; top:0; transform-origin:0 0; }
@@ -130,7 +130,8 @@
   #loose { max-height:var(--ch,640px); overflow:auto; }
   #loose h3 { margin-top:0; } #loose.hiv { animation:hiv 1.6s ease-out; } @keyframes hiv { 0%,60% { box-shadow:0 0 0 3px var(--accent); } 100% { box-shadow:0 0 0 3px transparent; } }
   #loose ul { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
-  #loose li button { width:100%; display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; text-align:left; border-radius:11px; background:var(--bg); font-weight:600; }
+  #loose li button { width:100%; display:block; padding:9px 12px; text-align:left; border-radius:11px; background:var(--bg); font-weight:600; }
+  #loose .l1 { display:flex; align-items:center; gap:8px; } #loose .l1 .nm { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #loose .l2 { display:flex; flex-wrap:wrap; gap:4px 8px; margin-top:6px; }   /* rang + név mindig egy sorban, címke mindig alatta */
   #loose li button[aria-current="true"] { border-color:var(--accent); box-shadow:inset 3px 0 0 var(--accent); }
   #loose details { margin-top:10px; opacity:.65; } #loose summary { cursor:pointer; color:var(--muted); font-weight:700; min-height:36px; }
   @media (max-width: 860px) {
@@ -413,9 +414,9 @@
         const ul = el("ul");
         L.filter(e => !filtering() || match(e) || (off(e) && !$("fi").checked)).forEach(e => {
           const li = el("li"), b = btn("", "", () => select(e)); li.dataset.e = e; b.setAttribute("aria-current", SEL === e ? "true" : "false"); b.title = vaz(e) ? "Nincs regisztrálva" : e;
-          b.append(badge(e), el("span", "", nameOf(e))); K.tagsOf(U[e], e).forEach(t => b.appendChild(tagEl(t, SHORT[t]))); if (vaz(e)) b.appendChild(el("span", "tag nr", "Nincs regisztrálva"));
-          if (low(U[e].felettes) && low(U[e].felettes) !== e) b.appendChild(el("span", "cnt err", "⚠ a felettese nincs a listán"));
-          const n = K.descendants(U, e).length; if (n) b.appendChild(el("span", "cnt", "+" + n + " fő alatta"));
+          const l1 = el("span", "l1"), l2 = el("span", "l2"); l1.append(badge(e), el("span", "nm", nameOf(e))); b.appendChild(l1); K.tagsOf(U[e], e).forEach(t => l2.appendChild(tagEl(t, SHORT[t]))); if (vaz(e)) l2.appendChild(el("span", "tag nr", "Nincs regisztrálva"));
+          if (low(U[e].felettes) && low(U[e].felettes) !== e) l2.appendChild(el("span", "cnt err", "⚠ a felettese nincs a listán"));
+          const n = K.descendants(U, e).length; if (n) l2.appendChild(el("span", "cnt", "+" + n + " fő alatta")); if (l2.childNodes.length) b.appendChild(l2);
           b.draggable = !off(e); b.ondragstart = ev => { DRAG = e; ev.dataTransfer.setData("text/plain", e); }; b.ondragend = () => { DRAG = null; };
           li.appendChild(b); ul.appendChild(li);
         });
@@ -781,6 +782,6 @@
   }
   if (self !== top) { document.documentElement.classList.add("emb"); const s = () => { try { parent.postMessage({ embh: Math.ceil(document.body.getBoundingClientRect().height) }, location.origin); } catch (e) {} }; new ResizeObserver(s).observe(document.body); setInterval(s, 1200); }
 </script>
-<script src="anim.js?v=87" defer></script>
+<script src="anim.js?v=88" defer></script>
 </body>
 </html>

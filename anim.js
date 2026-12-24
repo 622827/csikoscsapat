@@ -255,13 +255,12 @@ window.__cskLocked = function (title, why, ev) {
     "body{animation:cskPage .35s ease backwards}" +
     "body.csk-leave{opacity:0;transition:opacity .18s ease}" +
     "button,summary,[role=button],[role=tab],select,input[type=submit],input[type=date],label{transition:transform .15s ease,filter .15s ease,box-shadow .2s ease,background-color .2s ease,border-color .2s ease,color .2s ease,opacity .2s ease}" +
-    "button:not(:disabled):active,summary:active,[role=button]:active,[role=tab]:active,input[type=submit]:active{transform:scale(.95)}" +
+    "button:not(:disabled):where(:not(.csk-w)):active,[role=button]:where(:not(.csk-w)):active,[role=tab]:where(:not(.csk-w)):active,input[type=submit]:where(:not(.csk-w)):active{transform:scale(.95)}" +
     "a{transition:color .2s ease,opacity .2s ease,background-color .2s ease}" +
     "a:active{opacity:.7}" +
     ".csk-rip{position:fixed;z-index:2147483000;width:140px;height:140px;border-radius:50%;background:currentColor;pointer-events:none;animation:cskRip .55s ease-out forwards}" +
     ".csk-pop{animation:cskPop .3s ease}" +
-    "details>summary~*{animation:cskPageIn .3s ease both}" +
-    "@keyframes cskIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}" +
+    "@keyframes cskIn{from{opacity:0}to{opacity:1}}" +
     "@keyframes cskDrop{from{opacity:0;transform:translateY(-8px);clip-path:inset(0 0 100% 0 round 14px)}to{opacity:1;transform:none;clip-path:inset(0 0 0 0 round 14px)}}" +
     ".csk-in{animation:cskIn .42s cubic-bezier(.22,1,.36,1) both}" +
     ".csk-drop{animation:cskDrop .3s cubic-bezier(.22,1,.36,1) both!important}" +
@@ -270,7 +269,7 @@ window.__cskLocked = function (title, why, ev) {
     "button:not(:disabled):hover,summary:hover,[role=tab]:hover{filter:brightness(1.07)}" +
     "input[type=checkbox],input[type=radio]{transition:transform .15s ease}" +
     "input[type=checkbox]:active,input[type=radio]:active{transform:scale(.8)}" +
-    "@media (prefers-reduced-motion:reduce){.csk-in,.csk-drop,body,body.csk-leave,.csk-rip,.csk-pop,details>summary~*{animation:none!important;transition:none!important}.csk-rip{display:none}}";
+    "@media (prefers-reduced-motion:reduce){.csk-in,.csk-drop,body,body.csk-leave,.csk-rip,.csk-pop{animation:none!important;transition:none!important}.csk-rip{display:none}}";
   document.head.appendChild(st);
   if (rm) return;
   var SEL = "button,a,summary,[role=button],[role=tab],label,select,input,.tab,.mt,.zm>button";
@@ -284,7 +283,9 @@ window.__cskLocked = function (title, why, ev) {
     e.preventDefault(); document.body.classList.add("csk-leave");
     setTimeout(function () { location.href = a.href; }, 170);
   });
-  /* Bármi, ami a felhasználó művelete után megjelenik (felnyíló panel, új sor, fülváltás), beúszik */
+  /* Széles gomb (listasor, kártya) lenyomáskor nem zsugorodik: ott az 5% látható ugrás lenne. A lenyílók: lenyilo.js. */
+  document.addEventListener("pointerdown", function (e) { var b = e.target.closest && e.target.closest("button,[role=button],[role=tab],input[type=submit]"); if (b) b.classList.toggle("csk-w", b.offsetWidth > 200); }, true);
+  /* Bármi, ami a felhasználó művelete után megjelenik (felnyíló panel, új sor, fülváltás), helyben áttűnik (elmozdulás nincs: a tulajdonost zavarta) */
   var lastIn = 0, t0 = Date.now();
   ["pointerdown", "keydown", "change"].forEach(function (n) { document.addEventListener(n, function () { lastIn = Date.now(); }, true); });
   function animIn(el) {
@@ -703,6 +704,7 @@ window.__cskLocked = function (title, why, ev) {
   window.addEventListener("appinstalled", function () { ls.s("csk_pwa_no", String(Date.now() + 3650 * 864e5)); var d = document.getElementById("csk-pwa"); if (d) d.remove(); });
 })();
 
+(function () { if (document.querySelector('script[src^="lenyilo.js"]')) return; var s = document.createElement("script"); s.src = "lenyilo.js?v=1"; s.defer = true; document.head.appendChild(s); })();
 /* Nézettség (használatmérő) – lásd nezet.js; iframe-ben nem fut */
 (function () {
   if (self !== top || document.querySelector('script[src^="nezet.js"]')) return;
