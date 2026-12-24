@@ -43,7 +43,7 @@ export default function createApp(X) {
   const nameOf = r => String(cell(r, "ugyfel") || "").trim() || "(nincs ügyfélnév)";
 
   const S = { tab: "ma", tbl: false, col: null, open: "", month: String(CUR), lim: {}, spOnly: false };
-  const app = { on: false, get month() { return S.month; }, get table() { return S.tab === "ugy" && S.tbl; }, get tab() { return S.tab; } };
+  const app = { on: false, get month() { return S.month; }, set month(m) { S.month = m; if (m) X.DFM = +m; S.open = ""; S.col = null; S.lim = {}; }, get table() { return S.tab === "ugy" && S.tbl; }, get tab() { return S.tab; } };
 
   // ----- a váz -----
   const el = document.createElement("div"); el.id = "a-app"; el.className = "a-app"; el.setAttribute("data-nz", "-"); el.setAttribute("data-rv", "1");   // data-rv: az anim.js számlálói és beúszásai kihagyják
