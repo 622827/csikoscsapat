@@ -3,6 +3,7 @@
    az új mezők (poz, cimkek, felettes) csak megnevezés és hierarchia. A pozíció kiválasztása állítja be a hozzá tartozó role-t. */
 (function () {
   var ADMIN = "csikos.mate.ovb@gmail.com";
+  var PIPE_GYOKER = ADMIN;   // a Pipeline csapata: ő és a teljes alatta lévő ág
   var ROLES = { bl: 1, gts: 1, vezetojelolt: 1, reprezentans: 1, gyakornok: 1, asszisztens: 1 };   // mint az auth.js ROLES
   var RANK = ["bl", "gts", "vezetojelolt", "reprezentans", "gyakornok", "asszisztens"];   // mint az auth.js
   var rk = function (r) { var i = RANK.indexOf(r); return i < 0 ? RANK.length : i; };
@@ -164,6 +165,7 @@
     while (q.length) { var e = q.shift(); if (seen[e]) continue; seen[e] = 1; out.push(e); q.push.apply(q, ch[e] || []); }
     return out;
   }
+  var kivul = function (d) { return !!d && d.kivul === true && !mgr(d); };   // "Struktúrán kívül": a fa mellett áll, nem hiányzik a felettese
   function canManage(users, email, managerEmail) {   // lehet-e managerEmail az email felettese
     return !managerEmail || (managerEmail !== email && !!users[managerEmail] && descendants(users, email).indexOf(managerEmail) < 0);
   }
@@ -253,7 +255,7 @@
   }
 
   // ---- Pipeline pilot hozzáférés ----
-  /* cfg = pp_cfg/main. Akinek a fában van beosztottja, a saját lapja(i) mellett a teljes alatta lévő ág lapjait látja (a kézi vezető-lista
+  /* cfg = pp_cfg/main. Csak a Csikós csapat (PIPE_GYOKER ága) kap lapot. Akinek a fában van beosztottja, a saját lapja(i) mellett a teljes alatta lévő ág lapjait látja (a kézi vezető-lista
      ilyenkor nem számít); akinek a fában nincs beosztottja, annál a kézi lista érvényes. A pipeline-pilot.gs ppAcc_ ugyanezt csinálja. */
   function accOf(cfg, users) {
     var acc = {}, sz = cfg.szemelyek || {}, ch = childMap(users || {}), own = {};
@@ -276,11 +278,19 @@
       var a = get(e, users[e].name); a.spec = allTabs; a.specT = sp;
     });
     Object.keys(users || {}).forEach(function (e) { if (users[e].inaktiv === true && e !== ADMIN) delete acc[e]; });
+    /* Pipeline-t csak a Csikós csapat kap: a PIPE_GYOKER és a teljes alatta lévő ág (tulajdonos, 2026-12-24). Aki ezen kívül van (pl. a felettese is),
+       lapot nem lát; ha specialista, csak a neki jelölt ügyeket. */
+    var csapat = {}; if (users && users[PIPE_GYOKER]) [PIPE_GYOKER].concat(descendants(users, PIPE_GYOKER, ch)).forEach(function (e) { csapat[e] = 1; }); else csapat = null;
+    if (csapat) Object.keys(acc).forEach(function (e) {
+      if (csapat[e]) return;
+      if (!acc[e].spec) { delete acc[e]; return; }
+      acc[e].tabs = []; acc[e].sajat = []; acc[e].vezeto = false;
+    });
     // a nem admin vezető a pp_cfg-t és a users listát nem olvashatja: a lapok gazdája (kie) és a saját ága (fa) ide kerül
     Object.keys(acc).forEach(function (e) {
       var a = acc[e]; a.kie = {};
       a.tabs.forEach(function (t) { var x = sz[t] && String(sz[t].email || "").toLowerCase().trim(); if (x) a.kie[t] = x; });
-      if (ch[e]) { a.fa = {}; [e].concat(descendants(users, e, ch)).forEach(function (x) { a.fa[x] = { nev: users[x].name || "", felettes: x === e ? "" : mgr(users[x]) }; }); }
+      if (ch[e] && (!csapat || csapat[e])) { a.fa = {}; [e].concat(descendants(users, e, ch)).forEach(function (x) { a.fa[x] = { nev: users[x].name || "", felettes: x === e ? "" : mgr(users[x]) }; }); }
     });
     return acc;
   }
@@ -383,5 +393,5 @@
   }
 
   window.CSKS = { quarterOf: quarterOf, sum: sum, rowsByMonth: rowsByMonth, tabPersons: tabPersons, livePersons: livePersons, teamOf: teamOf, teamTotals: teamTotals, compareTeams: compareTeams, ADMIN: ADMIN, POZ: POZ, BYK: BYK, UNSET: UNSET, TAGS: TAGS, SPEC: SPEC, effective: effective, entries: entries, effRole: effRole, pozOf: pozOf, poz: poz, tagsOf: tagsOf, modulOf: modulOf, otherRoles: otherRoles,
-    chain: chain, osokDiff: osokDiff, RANKS: RANKS, rankOfPoz: rankOfPoz, rankOfDoc: rankOfDoc, isLeader: isLeader, leaderPozok: leaderPozok, leaderCan: leaderCan, leaderPatch: leaderPatch, leaderNew: leaderNew, roleForPoz: roleForPoz, setPoz: setPoz, setTag: setTag, setModul: setModul, removeRole: removeRole, childMap: childMap, descendants: descendants, canManage: canManage, sorter: sorter, tree: tree, accOf: accOf, syncPilot: syncPilot };
+    kivul: kivul, chain: chain, osokDiff: osokDiff, RANKS: RANKS, rankOfPoz: rankOfPoz, rankOfDoc: rankOfDoc, isLeader: isLeader, leaderPozok: leaderPozok, leaderCan: leaderCan, leaderPatch: leaderPatch, leaderNew: leaderNew, roleForPoz: roleForPoz, setPoz: setPoz, setTag: setTag, setModul: setModul, removeRole: removeRole, childMap: childMap, descendants: descendants, canManage: canManage, sorter: sorter, tree: tree, accOf: accOf, syncPilot: syncPilot };
 })();

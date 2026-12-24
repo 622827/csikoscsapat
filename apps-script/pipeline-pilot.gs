@@ -211,10 +211,17 @@ function ppAcc_(cfg) {
     var a = acc[e] = acc[e] || { tabs: [], sajat: [], vezeto: false, nev: users[e].name || "" }; a.spec = allTabs; a.specT = sp;
   });
   Object.keys(users).forEach(function (e) { if (users[e].inaktiv === true && e !== PP_ADMIN) delete acc[e]; });
+  var csapat = null;   // Pipeline-t csak a Csikós csapat kap (PP_ADMIN és a teljes ága), mint a struktura.js-ben
+  if (users[PP_ADMIN]) { csapat = {}; var cq = [PP_ADMIN]; while (cq.length) { var cx = cq.shift(); if (csapat[cx]) continue; csapat[cx] = 1; Array.prototype.push.apply(cq, ch[cx] || []); } }
+  if (csapat) Object.keys(acc).forEach(function (e) {
+    if (csapat[e]) return;
+    if (!acc[e].spec) { delete acc[e]; return; }
+    acc[e].tabs = []; acc[e].sajat = []; acc[e].vezeto = false;
+  });
   Object.keys(acc).forEach(function (e) {   // lapok gazdája (kie) és a vezető saját ága (fa), mint a struktura.js-ben
     var a = acc[e]; a.kie = {};
     a.tabs.forEach(function (t) { var x = sz[t] && String(sz[t].email || "").toLowerCase().trim(); if (x) a.kie[t] = x; });
-    if (!ch[e]) return;
+    if (!ch[e] || (csapat && !csapat[e])) return;
     a.fa = {}; var q = [e], seen = {};
     while (q.length) {
       var u = q.shift(); if (seen[u]) continue; seen[u] = 1;

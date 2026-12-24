@@ -64,6 +64,7 @@
   .tag { display:inline-flex; align-items:center; gap:5px; font-size:.7rem; font-weight:700; border-radius:999px; padding:2px 9px 2px 7px; color:var(--ink); background:color-mix(in srgb, var(--t, var(--muted)) 20%, transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--t, var(--muted)) 75%, transparent); }
   .tag[data-t]::before { content:""; flex:none; width:6px; height:6px; border-radius:50%; background:var(--t); }
   .tag.off { background:var(--track); color:var(--muted); }
+  .kvh { margin:14px 0 4px; padding:12px 4px 0; border-top:2px solid var(--line); font-size:.74rem; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); }
   .cnt { font-size:.76rem; color:var(--muted); margin-left:auto; white-space:nowrap; } .cnt.err { color:var(--hot); margin-left:0; white-space:normal; }
   .empty { color:var(--muted); padding:16px 4px; text-align:center; }
   #panel { position:sticky; top:12px; background:var(--bg); }
@@ -184,7 +185,7 @@
   </div>
 </main>
 <dialog id="dNew" aria-labelledby="nh"><form id="fNew" novalidate></form></dialog>
-<script src="struktura.js?v=4"></script>
+<script src="struktura.js?v=5"></script>
 <script type="module">
   await new Promise(r => { (function w() { if (window.CSK && window.CSK.ready) r(); else setTimeout(w, 100); })(); });
   const C = await window.CSK.ready;
@@ -279,7 +280,10 @@
         if (kids.length && open) { const ul = el("ul"); kids.forEach(k => ul.appendChild(node(k, depth + 1))); li.appendChild(ul); }
         return li;
       };
-      T.roots.filter(any).forEach(n => root.appendChild(node(n, 0)));
+      const kv = n => K.kivul(U[n.email]);
+      T.roots.filter(n => any(n) && !kv(n)).forEach(n => root.appendChild(node(n, 0)));
+      const K2 = T.roots.filter(n => any(n) && kv(n));
+      if (K2.length) { root.appendChild(el("li", "kvh", "Struktúrán kívül (" + K2.length + ")")); K2.forEach(n => root.appendChild(node(n, 0))); }
       if (!root.children.length) root.appendChild(el("li", "empty", "Nincs a szűrésnek megfelelő ember."));
       renderChart();
     }
@@ -288,7 +292,7 @@
     const BW = 196, BH = 68, GX = 14, GY = 36, SG = 12, IND = 20;
     const V = { x: 0, y: 0, k: 1, w: 1, h: 1, rx: 0, mode: 0 };
     let POS = {};
-    const noMgr = e => { const m = low(U[e].felettes); return e !== ADMIN && e !== ME && (!m || !U[m] || m === e); };
+    const noMgr = e => { const m = low(U[e].felettes); return e !== ADMIN && e !== ME && !K.kivul(U[e]) && (!m || !U[m] || m === e); };
     const paint = () => { $("world").style.transform = "translate(" + V.x + "px," + V.y + "px) scale(" + V.k + ")"; };
     function zoomAt(k, px, py) { k = Math.max(.15, Math.min(2, k)); V.x = px - (px - V.x) * k / V.k; V.y = py - (py - V.y) * k / V.k; V.k = k; paint(); }
     const zoomMid = f => { const v = $("vp"); zoomAt(V.k * f, v.clientWidth / 2, v.clientHeight / 2); };
@@ -317,7 +321,7 @@
         return { e: n.email, total: n.total, has: all.length > 0, open: open, depth: depth, kids: open ? all.map(k => build(k, depth + 1)) : [] };
       };
       // felettes és csapat nélkül: nem a rajzon, hanem a „Nincs felettes” oszlopban van
-      const roots = T.roots.filter(n => any(n) && !(noMgr(n.email) && !n.kids.length)).map(n => build(n, 0));
+      const roots = T.roots.filter(n => any(n) && !((noMgr(n.email) || K.kivul(U[n.email])) && !n.kids.length)).map(n => build(n, 0));
       /* Elrendezés: mindig fentről lefelé; ha így túl kicsi lenne, az egy felettes alatti levelek, végül a 2. szinttől az ágak egymás alá kerülnek.
          0: 3+ levél egymás alá · 1: 2+ levél · 2: a csúcs alatt minden egymás alatt (behúzva) */
       const vertical = (n, m) => { const leaves = n.kids.every(k => !k.kids.length); return n.kids.length > 0 && ((m === 2 && n.depth >= 1) || (leaves && n.kids.length >= (m || narrow ? 2 : 3))); };
@@ -397,6 +401,8 @@
       box.appendChild(el("h3", "", "Nincs felettes (" + act.length + ")"));
       box.appendChild(el("p", "hint", act.length ? "Koppints a névre, és állítsd be a felettesét, vagy húzd rá egy dobozra a fában." : "Mindenkinek van felettese."));
       box.appendChild(list(act));
+      const kiv = Object.keys(U).filter(e => K.kivul(U[e]) && !off(e)).sort(K.sorter(U));
+      if (kiv.length) { const h = el("h3", "", "Struktúrán kívül (" + kiv.length + ")"); h.id = "kivh"; h.style.marginTop = "18px"; box.append(h, el("p", "hint", "Szándékosan a fa mellett állnak, nem kell felettes nekik."), list(kiv)); }
       if (inact.length) { const d = el("details"); d.append(el("summary", "", "Inaktív (" + inact.length + ")"), list(inact)); box.appendChild(d); }
     }
     function setView(v) {
@@ -464,7 +470,7 @@
     // ---- közös űrlapelemek ----
     const mgrChoices = e => {
       const bad = e ? [e].concat(K.descendants(U, e)) : [];
-      return Object.keys(U).filter(x => bad.indexOf(x) < 0 && !off(x) && (ADMIN_MODE || x === ME || K.chain(U, x, ME).indexOf(ME) > -1)).sort(K.sorter(U));
+      return Object.keys(U).filter(x => bad.indexOf(x) < 0 && !off(x) && !K.kivul(U[x]) && (ADMIN_MODE || x === ME || K.chain(U, x, ME).indexOf(ME) > -1)).sort(K.sorter(U));
     };
     function fld(label, control, hint) { const d = el("div", "fld"), l = el("label", "", label); if (!control.id) control.id = "f" + Math.random().toString(36).slice(2, 8); l.htmlFor = control.id; d.append(l, control); if (hint) d.appendChild(hint); return d; }
     function chips(label, list, state, onchange) {
@@ -473,6 +479,10 @@
         const b = btn(K.TAGS[k], "chip", () => { state[k] = !state[k]; b.setAttribute("aria-pressed", !!state[k]); onchange(); }); b.dataset.tag = k; b.setAttribute("aria-pressed", !!state[k]); b.disabled = !!locked; box.appendChild(b);
       });
       return d;
+    }
+    function kivulBox(id, on, fn, tilt) {
+      const d = el("div", "fld"), l = el("label", "chk"), c = el("input"); c.type = "checkbox"; c.id = id; c.checked = on; c.disabled = !!tilt; c.onchange = () => fn(c.checked);
+      l.append(c, el("span", "", "Struktúrán kívül áll")); d.append(l, el("div", "hint", tilt || "A struktúrafa mellett jelenik meg, és nem kell felettes neki. Például külsős specialista.")); return d;
     }
     const isR = k => !k || /^v?r\d$/.test(k);
     const modSelect = v => { const s = el("select"); opt(s, "0", "– nincs modul –"); [1, 2, 3].forEach(i => opt(s, i, MODS[i])); s.value = String(v || 0); return s; };
@@ -489,7 +499,7 @@
       if (!rights) p.appendChild(el("div", "ro", e === ME ? "A saját adatlapodat csak az admin módosíthatja." : "Ezt az adatlapot csak az admin módosíthatja."));
       else if (!rights.minden) p.appendChild(el("div", "ro", "Második (régi) pozíciója is van: a pozícióját, az állapotát és a Vezetőjelölt címkét csak az admin módosíthatja."));
       const full = !!(rights && rights.minden);
-      const draft = { name: d.name || "", poz: pz.k, vj: tags.indexOf("vezetojelolt") > -1, hitelspec: tags.indexOf("hitelspec") > -1, szamlaspec: tags.indexOf("szamlaspec") > -1, asszisztens: tags.indexOf("asszisztens") > -1, admin: tags.indexOf("admin") > -1, modul: K.modulOf(Object.assign({}, d, { inaktiv: false }), e), felettes: low(d.felettes) };
+      const draft = { name: d.name || "", poz: pz.k, vj: tags.indexOf("vezetojelolt") > -1, hitelspec: tags.indexOf("hitelspec") > -1, szamlaspec: tags.indexOf("szamlaspec") > -1, asszisztens: tags.indexOf("asszisztens") > -1, admin: tags.indexOf("admin") > -1, modul: K.modulOf(Object.assign({}, d, { inaktiv: false }), e), felettes: low(d.felettes), kivul: K.kivul(d) };
       const start = JSON.stringify(draft), save = btn("Mentés", "pri"), undo = btn("Elvetés", "", renderPanel); save.id = "psave";
       const chg = () => { DIRTY = JSON.stringify(draft) !== start; save.disabled = !DIRTY; undo.hidden = !DIRTY; };
 
@@ -530,6 +540,10 @@
       mgrChoices(e).forEach(q => opt(fs, q, nameOf(q) + " (" + K.poz(U[q], q).r + ")"));
       if (![].some.call(fs.options, o => o.value === draft.felettes)) opt(fs, draft.felettes, draft.felettes ? (U[draft.felettes] ? nameOf(draft.felettes) : draft.felettes + (ADMIN_MODE ? " (nincs a listán)" : "")) : "– nincs felettese –");
       fs.value = draft.felettes; fs.disabled = !rights; fs.onchange = () => { draft.felettes = fs.value; chg(); }; p.appendChild(fld("Felettese", fs));
+      if (ADMIN_MODE && e !== ADMIN) {   // struktúrán kívül: a fa mellett áll, felettes nélkül
+        const van = (K.childMap(U)[e] || []).length, ck = kivulBox("pkiv", draft.kivul, v => { draft.kivul = v; if (v) { draft.felettes = ""; fs.value = ""; } fs.disabled = !rights || v; chg(); }, van && !draft.kivul ? "Előbb tedd át máshoz a beosztottait (" + van + ")." : "");
+        if (draft.kivul) fs.disabled = true; p.appendChild(ck);
+      }
 
       if (rights) {
         const a = el("div", "acts"); a.append(save, undo); p.appendChild(a); chg();
@@ -567,6 +581,7 @@
       K.SPEC.forEach(t => { if (draft[t] !== was[t]) put(K.setTag(cur, t, draft[t], e)); });
       if (draft.name !== was.name) put({ name: draft.name });
       if (draft.felettes !== was.felettes) put({ felettes: draft.felettes });
+      if (draft.kivul !== was.kivul) put({ kivul: draft.kivul });
       return patch;
     }
     async function saveDraft(e, draft, was) {
@@ -578,6 +593,7 @@
     /* Egy ember módosítása; felettescserénél előbb friss adattal ellenőrzünk, és az egész ág láncát átírjuk. */
     async function apply(e, patch, label) {
       try {
+        if (patch.felettes && U[e] && U[e].kivul) patch.kivul = false;   // aki felettest kap (pl. a rajzon ráhúzva), az már a fában van
         const moved = "felettes" in patch;
         if (moved) {
           const fresh = await fetchUsers();
@@ -605,7 +621,7 @@
       if (c.asszisztens) put(K.setTag(d, "asszisztens", true, em));
       if (c.admin) put(K.setTag(d, "admin", true, em));
       K.SPEC.forEach(t => { if (c[t]) put(K.setTag(d, t, true, em)); });
-      d.felettes = c.felettes || "";
+      d.felettes = c.kivul ? "" : c.felettes || ""; if (c.kivul) d.kivul = true;
       return d;
     }
     async function addEntry(em, c) {   // meglévő bejegyzést nem ír felül
@@ -635,6 +651,7 @@
       ps.onchange = draw; draw(); f.append(tagBox, modBox);
       const fs = el("select"); fs.id = "nf"; if (ADMIN_MODE) opt(fs, "", "– nincs felettese –");
       mgrChoices(null).forEach(q => opt(fs, q, nameOf(q) + " (" + K.poz(U[q], q).r + ")")); fs.value = mgrEmail != null ? mgrEmail : (ADMIN_MODE ? "" : ME); f.appendChild(fld("Felettese", fs));
+      let kiv = false; if (ADMIN_MODE) f.appendChild(kivulBox("nkiv", false, v => { kiv = v; if (v) fs.value = ""; fs.disabled = v; }));
       const er = el("div", "st err"); er.id = "ner"; er.setAttribute("role", "alert"); f.appendChild(er);
       const a = el("div", "acts"), ok = el("button", "pri", "Felvétel"); ok.id = "nok"; a.append(ok, btn("Mégse", "", () => $("dNew").close())); f.appendChild(a);
       f.onsubmit = async ev => {
@@ -644,7 +661,7 @@
         if (!ADMIN_MODE && !ps.value) { er.textContent = "Válaszd ki a pozícióját."; ps.focus(); return; }
         ok.disabled = true;
         try {
-          if (!(await addEntry(mail, { name: nm.value.trim(), poz: ps.value, vj: st.vezetojelolt, asszisztens: st.asszisztens, admin: st.admin, modul: +ms.value, felettes: fs.value, hitelspec: st.hitelspec, szamlaspec: st.szamlaspec }))) { er.textContent = "Ez a cím már a listán van" + (ADMIN_MODE ? ": az adatlapján módosíthatod." : "."); ok.disabled = false; return; }
+          if (!(await addEntry(mail, { name: nm.value.trim(), poz: ps.value, vj: st.vezetojelolt, asszisztens: st.asszisztens, admin: st.admin, modul: +ms.value, felettes: fs.value, hitelspec: st.hitelspec, szamlaspec: st.szamlaspec, kivul: kiv }))) { er.textContent = "Ez a cím már a listán van" + (ADMIN_MODE ? ": az adatlapján módosíthatod." : "."); ok.disabled = false; return; }
           $("dNew").close(); DIRTY = false; renderStats(); select(mail); say("Felvéve: " + nm.value.trim() + "."); syncPilot();
         } catch (x) { er.textContent = denied(x) ? "Nem sikerült: vagy nincs jogosultságod, vagy ez a cím már szerepel a listán (másik vezető ágában). Ilyenkor szólj Máténak." : "Hiba: " + x.message; ok.disabled = false; }
       };
