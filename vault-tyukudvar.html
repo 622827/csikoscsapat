@@ -85,7 +85,7 @@
   .tabla::before, .tabla::after { content: ""; position: absolute; top: 12px; width: 9px; height: 9px; border-radius: 50%; background: var(--ink); } .tabla::before { left: 11px; } .tabla::after { right: 11px; }
   .tabla h1 { font-size: clamp(42px, 12.5vw, 72px); font-weight: 900; line-height: 1; letter-spacing: -.01em; color: #fff3cf; -webkit-text-stroke: 10px var(--ink); paint-order: stroke fill; } .tabla p { margin-top: 5px; font-size: 16px; font-weight: 700; color: #3a2114; }
   .menuD { max-width: 460px; padding: 14px; display: grid; gap: 10px; }
-  .palya { width: 100%; display: grid; grid-template-columns: 84px 1fr; gap: 2px 10px; align-items: center; text-align: left; padding: 6px 12px 6px 8px; min-height: 94px; border: 2.5px solid var(--ink); border-radius: var(--ker); background: var(--zold2); box-shadow: 0 3px 0 rgba(67, 41, 28, .5); } #p2 { background: #dfdcee; }
+  .palya { width: 100%; display: grid; grid-template-columns: 84px 1fr; gap: 2px 10px; align-items: center; text-align: left; padding: 6px 12px 6px 8px; min-height: 94px; border: 2.5px solid var(--ink); border-radius: var(--ker); background: var(--zold2); box-shadow: 0 3px 0 rgba(67, 41, 28, .5); } #p2 { background: #fbe3b0; }
   .palya canvas { width: 84px; height: 78px; } .palya b { display: block; font-size: 20px; font-weight: 800; line-height: 1.15; } .palya small { display: block; font-size: 14px; font-weight: 600; color: var(--halv); min-height: 19px; } .palya .al { display: block; height: 28px; } .palya:disabled { cursor: default; background: #e9dfc9 !important; } .palya:disabled canvas { opacity: .45; } .zar { font-size: 14.5px; line-height: 28px; color: var(--halv); }
   .cs { display: inline-flex; gap: 3px; } .cs i { width: 27px; height: 27px; color: rgba(67, 41, 28, .17); } .cs i.van { color: #f5ab1e; } .cs svg { width: 100%; height: 100%; }
   .szeg { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border: 2.5px solid var(--ink); border-radius: var(--ker); background: var(--papir2); } .tempoMit { font-size: 14px; color: var(--halv); text-align: center; min-height: 20px; }
@@ -138,7 +138,7 @@
 </div>
 
 <div id="app" hidden>
-<canvas id="cv" role="img" aria-label="A tyúkudvar. Koppintásra magot szórsz, felszeded az érmét és a tojást, elzavarod a hollót."></canvas>
+<canvas id="cv" role="img" aria-label="A tyúkudvar. Koppintásra magot szórsz, felszeded az érmét és a tojást."></canvas>
 
 <div id="hud" inert>
   <div class="felso">
@@ -158,10 +158,10 @@
 <div id="cimke"><b id="celNagy"></b><span id="celKis"></span></div>
 
 <section class="ablak" tabindex="-1" id="menu" aria-label="Főmenü" inert>
-  <div class="tabla"><h1>Tyúkudvar</h1><p>Etess, költess, kergess hollót!</p></div>
+  <div class="tabla"><h1>Tyúkudvar</h1><p>Etess, keltess, nevelj boldog tyúkokat!</p></div>
   <div class="lap doboz menuD">
     <button type="button" class="palya" id="p1"><canvas id="k1" aria-hidden="true"></canvas><span><b>1. Az első tojások</b><span class="al"></span><small class="rek"></small></span></button>
-    <button type="button" class="palya" id="p2"><canvas id="k2" aria-hidden="true"></canvas><span><b>2. Hollók az udvaron</b><span class="al"></span><small class="rek"></small></span></button>
+    <button type="button" class="palya" id="p2"><canvas id="k2" aria-hidden="true"></canvas><span><b>2. Gyűlik a tyúknép</b><span class="al"></span><small class="rek"></small></span></button>
     <div class="szeg" role="group" aria-label="Tempó"><button type="button" id="t-normal">Normál</button><button type="button" id="t-nyugis">Nyugis</button></div>
     <p class="tempoMit" id="tempoMit"></p>
     <div class="ketto"><button type="button" class="gomb kapcs" data-hang="hang"><svg aria-hidden="true"><use href="#i-hang"/></svg>Hang: <span class="van">be</span><span class="ki">ki</span></button><button type="button" class="gomb kapcs" data-hang="zene"><svg aria-hidden="true"><use href="#i-zene"/></svg>Zene: <span class="van">be</span><span class="ki">ki</span></button></div>
@@ -224,15 +224,16 @@ var BREEDS = {
 };
 var KAKAS = { test: "#c4512f", arny: "#8f3222", szarny: "#8f3222", farok: "#2f5a50", nyak: "#f0a63c", kakas: true };
 
+/* hollo: a látogatások időablakai a pálya elejétől, mp-ben (egyszerre mindig csak egy jön, egy koppintás elzavarja) */
 var LEVELS = [
   { id: 1, nev: "Az első tojások", cel: { tip: "bevetel", n: 460 }, ido: 240, csillag: [25, 50],
     leiras: "Etess, szedj érmét, adj el tojást. Gyűjts össze 460 tallér bevételt, mielőtt letelik az idő.",
     indul: { penz: 30, allat: [["feher", 1], ["feher", 1], ["feher", 1]] },
-    hollo: { elso: 52, koz: 36, szoras: 8, elet: [1], egyszerre: 1 }, beteg: null, esemeny: null, tanit: true },
-  { id: 2, nev: "Hollók az udvaron", cel: { tip: "tyuk", n: 16 }, ido: 270, csillag: [40, 75],
-    leiras: "Legyen egyszerre 16 felnőtt tyúkod. A hollók szívósabbak, és néha megbetegszik valaki.",
+    hollo: [[120, 145]], beteg: null, esemeny: null, tanit: true },
+  { id: 2, nev: "Gyűlik a tyúknép", cel: { tip: "tyuk", n: 16 }, ido: 270, csillag: [40, 75],
+    leiras: "Legyen egyszerre 16 felnőtt tyúkod. Keltess, nevelgess, és ha valaki megbetegszik, vigyél neki teát.",
     indul: { penz: 45, allat: [["feher", 1], ["feher", 1], ["feher", 1], ["arany", 1]] },
-    hollo: { elso: 30, koz: 18, szoras: 5, elet: [1, 2, 2], egyszerre: 2 }, beteg: { elso: 48, koz: 34, szoras: 10 },
+    hollo: [[70, 90], [135, 155], [200, 215]], beteg: { elso: 48, koz: 34, szoras: 10 },
     esemeny: { db: 1, mikor: [70, 100], lista: ["zsak", "zapor"] }, tanit: false }
 ];
 
@@ -240,7 +241,7 @@ var LEVELS = [
 var SHOP = [
   { id: "mag", nev: "Dúsabb mag", ar: 45, fajta: "palya", mit: "Egy szemtől jobban jóllaknak, hamarabb tojnak." },
   { id: "marek", nev: "Nagyobb marék", ar: 40, fajta: "palya", mit: "Öt szem helyett kilenc hullik, ugyanannyiért." },
-  { id: "ijeszto", nev: "Madárijesztő", ar: 60, fajta: "palya", mit: "Ritkábban jönnek a hollók, és lassabban csapnak le." },
+  { id: "ijeszto", nev: "Madárijesztő", ar: 40, fajta: "palya", mit: "Vigyáz a nyájra: a kíváncsi holló meglátja, és magától odébbáll." },
   { id: "eger", nev: "Morzsa, az egér", ar: 85, fajta: "palya", mit: "Szaladgál az udvaron, és összeszedi az érméket." },
   { id: "csibe", nev: "Fehér csibe", ar: 35, dragul: 5, fajta: "ujra", allat: "feher", mit: "Etesd fel, és tojós tyúk lesz belőle." },
   { id: "acsibe", nev: "Aranytollú csibe", ar: 75, dragul: 10, fajta: "ujra", allat: "arany", mit: "Ritkább fajta: nagyobb érme, drágább tojás." },
@@ -253,8 +254,8 @@ var EVENTS = {
 };
 
 var TEMPO = {
-  normal: { nev: "Normál", ido: 1, fogy: 1, hollo: 1, romlas: 1, ehes: 1 },
-  nyugis: { nev: "Nyugis", ido: 1.35, fogy: 0.78, hollo: 1.6, romlas: 1.6, ehes: 1.6 }
+  normal: { nev: "Normál", ido: 1, fogy: 1, ritkul: 1, romlas: 1, ehes: 1 },
+  nyugis: { nev: "Nyugis", ido: 1.35, fogy: 0.78, ritkul: 1.6, romlas: 1.6, ehes: 1.6 }
 };
 
 var K = {   /* közös játékszabályok */
@@ -493,9 +494,9 @@ function arcOf(h) {
 }
 
 /* --- holló --- */
-function rHolloTest(tipus, dun) {
-  return SPR.get("ht" + tipus + dun, 124, 74, 60, 40, function (g) {
-    var a = tipus > 1 ? "#33304a" : "#474563", b = tipus > 1 ? "#1f1d30" : "#2f2d47", f = tipus > 1 ? "#6d6896" : "#7d7aa6";
+function rHolloTest(dun) {
+  return SPR.get("ht" + dun, 124, 74, 60, 40, function (g) {
+    var a = "#474563", b = "#2f2d47", f = "#7d7aa6";
     forma(g, function (c) { c.moveTo(-22, -4); c.lineTo(-54, -13); c.lineTo(-47, -4); c.lineTo(-56, 1); c.lineTo(-46, 5); c.lineTo(-50, 13); c.lineTo(-20, 10); c.closePath(); }, b, 2.6);
     forma(g, function (c) { c.moveTo(-28, 0); c.bezierCurveTo(-20, -18, 8, -26, 20, -24); c.bezierCurveTo(38, -26, 44, -12, 38, -2); c.bezierCurveTo(30, 16, -14, 22, -28, 0); c.closePath(); }, a, 3, function (c) {
       c.globalAlpha = 0.7; el(c, 0, 16, 34, 9, b); c.globalAlpha = 0.5; el(c, 20, -20, 12, 4, f, 0.1); c.globalAlpha = 1; sraff(c, -6, 2, 26, 7, 5, b, -4);
@@ -503,33 +504,25 @@ function rHolloTest(tipus, dun) {
     [[-2, -23], [6, -26], [13, -27]].forEach(function (q) { ink(g, 2.4, function (c) { c.moveTo(q[0] + 4, q[1] + 3); c.quadraticCurveTo(q[0], q[1] - 3, q[0] - 6, q[1] - 5); }); });
     if (dun) { forma(g, function (c) { c.moveTo(36, -6); c.quadraticCurveTo(48, 0, 52, 8); c.quadraticCurveTo(40, 8, 32, 2); c.closePath(); }, "#a5793f", 2.2); }
     forma(g, function (c) { c.moveTo(36, -18); c.quadraticCurveTo(54, -20, 62, -6); c.quadraticCurveTo(48, -6, 36, -4); c.closePath(); }, "#c99a55", 2.5, function (c) { c.globalAlpha = 0.45; el(c, 50, -4, 16, 5, "#7a4f22"); c.globalAlpha = 1; });
-    if (tipus > 1) {   /* szemfedős, szívós holló */
-      ink(g, 2.4, function (c) { c.moveTo(10, -22); c.quadraticCurveTo(24, -8, 38, -4); });
-      forma(g, function (c) { c.moveTo(18, -19); c.quadraticCurveTo(26, -23, 34, -16); c.quadraticCurveTo(32, -6, 24, -8); c.closePath(); }, "#c8452f", 2.2);
-      ink(g, 1.6, function (c) { c.moveTo(24, -17); c.lineTo(28, -12); c.moveTo(28, -17); c.lineTo(24, -12); }, "#fff2dc");
-      forma(g, function (c) { c.moveTo(-2, 8); c.quadraticCurveTo(14, 14, 30, 6); c.lineTo(32, 11); c.quadraticCurveTo(16, 21, -3, 14); c.closePath(); }, "#c8452f", 2.2);
-      forma(g, function (c) { c.moveTo(0, 10); c.lineTo(-12, 20); c.lineTo(-5, 20); c.lineTo(-3, 26); c.lineTo(6, 14); c.closePath(); }, "#a83524", 2);
-    } else {
-      el(g, 27, -14, 5.6, 6, "#ffe38a"); ink(g, 1.8, function (c) { c.ellipse(27, -14, 5.6, 6, 0, 0, TAU); }); el(g, 29, -13, 2.4, 3, "#1d1420");
-      ink(g, 3, function (c) { c.moveTo(18, -23); c.lineTo(34, -16); });
-    }
+    el(g, 27, -14, 5.6, 6, "#ffe38a"); ink(g, 1.8, function (c) { c.ellipse(27, -14, 5.6, 6, 0, 0, TAU); }); el(g, 29, -13, 2.4, 3, "#1d1420");
+    ink(g, 3, function (c) { c.moveTo(18, -23); c.lineTo(34, -16); });
   });
 }
-function rHolloSzarny(tipus, hat) {
-  return SPR.get("hs" + tipus + hat, 80, 80, 56, 70, function (g) {
-    var a = tipus > 1 ? "#33304a" : "#474563", b = tipus > 1 ? "#1f1d30" : "#2f2d47";
+function rHolloSzarny(hat) {
+  return SPR.get("hs" + hat, 80, 80, 56, 70, function (g) {
+    var a = "#474563", b = "#2f2d47";
     forma(g, function (c) { c.moveTo(14, 2); c.bezierCurveTo(16, -22, 2, -48, -22, -64); c.lineTo(-23, -52); c.lineTo(-37, -56); c.lineTo(-33, -43); c.lineTo(-47, -41); c.lineTo(-38, -30); c.lineTo(-50, -22); c.lineTo(-36, -16); c.lineTo(-40, -5); c.bezierCurveTo(-24, -2, -10, 8, 14, 2); c.closePath(); },
       hat ? b : a, 2.8, function (c) { c.globalAlpha = 0.5; el(c, 2, -10, 10, 26, hat ? "#15131f" : mix(a, "#8f8cc0", 0.4), -0.5); c.globalAlpha = 1; });
     ink(g, 1.8, function (c) { c.moveTo(-23, -50); c.quadraticCurveTo(-14, -30, 0, -12); c.moveTo(-33, -41); c.quadraticCurveTo(-20, -26, -4, -8); c.moveTo(-38, -28); c.quadraticCurveTo(-24, -16, -8, -4); }, b);
   });
 }
 function rajzHollo(g, r) {
-  var f = Math.sin(r.fazis), t = r.max;
-  g.scale(r.max > 1 ? 1.12 : 0.98, r.max > 1 ? 1.12 : 0.98); g.rotate(r.dol || 0);
-  g.save(); g.translate(2, -10); g.scale(0.92, 0.25 + 0.75 * f); g.rotate(0.25); put(g, rHolloSzarny(t, 1)); g.restore();
+  var f = Math.sin(r.fazis);
+  g.scale(0.98, 0.98); g.rotate(r.dol || 0);
+  g.save(); g.translate(2, -10); g.scale(0.92, 0.25 + 0.75 * f); g.rotate(0.25); put(g, rHolloSzarny(1)); g.restore();
   g.save(); g.lineCap = "round"; [[-2, 14], [8, 14]].forEach(function (q) { g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(q[0] - 2, q[1] + 9); g.lineTo(q[0] + 5, q[1] + 13); g.moveTo(q[0] - 2, q[1] + 9); g.lineTo(q[0] - 6, q[1] + 13); g.stroke(); g.strokeStyle = "#a5793f"; g.lineWidth = 2.2; g.stroke(); }); g.restore();
-  put(g, rHolloTest(t, r.nyit ? 1 : 0));
-  g.save(); g.translate(-4, -8); g.scale(1, 0.15 + 0.95 * f); put(g, rHolloSzarny(t, 0)); g.restore();
+  put(g, rHolloTest(r.nyit ? 1 : 0));
+  g.save(); g.translate(-4, -8); g.scale(1, 0.15 + 0.95 * f); put(g, rHolloSzarny(0)); g.restore();
 }
 
 /* --- érme, tojás, mag, apróságok --- */
@@ -772,8 +765,8 @@ function ujAllat(b, g, x, y, o) {
 function ujJatszma(lev, tempo, demo) {
   var t = TEMPO[tempo];
   G = { lev: lev, t: 0, demo: !!demo, tempo: t, tempoId: tempo, ido: lev ? lev.ido * t.ido : 0, indult: !!demo, penz: lev ? lev.indul.penz : 0, bevetel: 0, nyaj: [], magok: [], ermek: [], tojasok: [], hollok: [], keles: [], bolt: {}, vett: {}, mod: "elad", ingyenT: 0,
-    eger: null, samu: null, hor: null, eso: null, szivarvany: 0, vege: null, razk: 0, ijesztoT: 0, kakasT: 1.2,
-    holloT: lev && lev.hollo ? lev.hollo.elso * lerp(1, t.hollo, 0.4) : 1e9, betegT: lev && lev.beteg ? lev.beteg.elso : 1e9, esemT: 1e9, esem: null, jelez: {},
+    eger: null, samu: null, hor: null, eso: null, szivarvany: 0, vege: null, ijesztoT: 0, kakasT: 1.2,
+    holloMikor: lev ? lev.hollo.slice(0, tempo === "nyugis" ? Math.max(1, lev.hollo.length - 1) : 9).map(function (q) { return rnd(q[0], q[1]) * t.ido; }) : [], betegT: lev && lev.beteg ? lev.beteg.elso : 1e9, esemT: 1e9, esem: null, jelez: {},
     stat: { erme: 0, ermeOssz: 0, tojas: 0, kelt: 0, hollo: 0, ehen: 0, elvitt: 0, betegen: 0, etetes: 0, gyogyit: 0 } };
   RESZ = []; KIIR = [];
   if (demo) { for (var i = 0; i < 7; i++) G.nyaj.push(ujAllat(i % 3 === 2 ? "arany" : "feher", i > 4 ? 0.2 : 1, rnd(0.12, 0.88), rnd(0.12, 0.85), { food: 1 })); return; }
@@ -822,12 +815,10 @@ function tojasFel(o, i) {
   G.tojasok.splice(i, 1); penzKap(b.tojas); G.stat.tojas++; kiir(p.x, p.y - 30, "+" + b.tojas, "#ffe27a", 1); szikra(p.x, p.y - 14, 9, "#fff0c0"); hang("elad"); tanult("tojas");
 }
 function gyogyit(h) { h.beteg = 0; h.orom = 2.4; h.food = Math.max(h.food, 0.5); h.sqv = 5; G.stat.gyogyit++; var p = fpos(h); sziv(p.x, p.y - 60 * L.S, 6); szikra(p.x, p.y - 40 * L.S, 10, "#c5e88a"); kiir(p.x, p.y - 84 * L.S, h.nev + " meggyógyult", "#e2f7bf"); hang("gyogy"); tanult("beteg"); }
-function holloUt(r) {
-  var p = fpos(r); r.elet--; r.villan = 0.18; tollak(p.x, p.y, r.max > 1 ? "#3b3757" : "#55527a", r.elet > 0 ? 6 : 12); if (!REDUCE) G.razk = 0.2; hang("csapas"); tanult("hollo");
-  var fogott = r.cel && r.cel.fog && r.fazisNev === "visz";
-  if (fogott) { r.cel.fog = false; r.cel.esik = true; r.cel.panik = 0; r.cel.x = r.x; r.cel.y = r.y; r.cel.z = Math.max(0, r.z - 34); }
-  if (r.elet <= 0) { if (r.max > 1) tanult("szivos"); r.fazisNev = "fut"; r.nyit = 0.5; r.t = 0; G.stat.hollo++; G.ermek.push(ujErme(clamp(r.x, 0.04, 0.96), clamp(r.y, 0.05, 0.95), 4, false, r.z)); kiir(p.x, p.y - 30, "Sicc!", "#fff6e0", 1); hang("karFut"); if (r.cel) r.cel.orom = 1.5; }
-  else { r.fazisNev = "tantorog"; r.t = 0; kiir(p.x, p.y - 30, "Még egyszer!", "#ffd9cb"); }
+function holloUt(r) {   /* egy koppintás elég, és amit vinne, azt finoman elengedi */
+  var p = fpos(r), h = r.cel; tollak(p.x, p.y, "#55527a", 8); hang("csapas"); tanult("hollo");
+  if (h && h.fog && r.fazisNev === "visz") { h.fog = false; h.esik = true; h.panik = 0; h.x = r.x; h.y = r.y; h.z = Math.max(0, r.z - 34); }
+  r.fazisNev = "fut"; r.nyit = 0.5; r.t = 0; G.stat.hollo++; G.ermek.push(ujErme(clamp(r.x, 0.04, 0.96), clamp(r.y, 0.05, 0.95), 4, false, r.z)); kiir(p.x, p.y - 30, "Sicc!", "#fff6e0", 1); hang("karFut"); if (h) h.orom = 1.5;
 }
 function ujErme(x, y, e, nagy, z) { G.stat.ermeOssz++; return { x: x, y: y, z: z || 26, vz: z > 40 ? 0 : 150, vx: rnd(-34, 34), vy: rnd(-10, 26), e: e, nagy: nagy, t: 0, st: 0, f: rnd(0, 3) }; }
 function vesz(id) {
@@ -848,7 +839,7 @@ var FESZEKPOS = { x: 0.1, y: 0.07 }, IJPOS = { x: 0.86, y: 0.3 };
 
 /* --- lépés (1/60 mp) --- */
 function lep(dt) {
-  G.t += dt; if (G.ingyenT > 0) G.ingyenT -= dt; if (G.razk > 0) G.razk -= dt; if (G.kakasT > 0) { G.kakasT -= dt; if (G.kakasT <= 0 && !G.demo) hang("kakas"); }
+  G.t += dt; if (G.ingyenT > 0) G.ingyenT -= dt; if (G.kakasT > 0) { G.kakasT -= dt; if (G.kakasT <= 0 && !G.demo) hang("kakas"); }
   if (G.ijesztoT > 0 && G.ijesztoT < 1) G.ijesztoT = Math.min(1, G.ijesztoT + dt * 2.4);
   if (!G.indult && G.t > 14) G.indult = true;
   if (G.indult && !G.vege && !G.demo) G.ido -= dt;
@@ -938,32 +929,30 @@ function egerLep(dt) {
 /* --- hollók, betegség, események időzítése --- */
 function szervez(dt) {
   var lv = G.lev;
-  if (lv.hollo && G.indult) { G.holloT -= dt; if (G.holloT <= 0) {
-    var n = lv.hollo.egyszerre > 1 && G.ido < lv.ido * G.tempo.ido * 0.5 && Math.random() < 0.4 ? 2 : 1; for (var i = 0; i < n; i++) ujHollo(pick(lv.hollo.elet), i);
-    G.holloT = (lv.hollo.koz + rnd(-1, 1) * lv.hollo.szoras) * G.tempo.hollo * (G.bolt.ijeszto ? 1.6 : 1); } }
-  if (lv.beteg && G.indult) { G.betegT -= dt; if (G.betegT <= 0) { if (betegit()) G.betegT = (lv.beteg.koz + rnd(-1, 1) * lv.beteg.szoras) * lerp(1, G.tempo.hollo, 0.7); else G.betegT = 4; } }
+  if (G.indult && G.holloMikor.length && !G.hollok.length && lv.ido * G.tempo.ido - G.ido >= G.holloMikor[0]) { G.holloMikor.shift(); ujHollo(); }
+  if (lv.beteg && G.indult) { G.betegT -= dt; if (G.betegT <= 0) { if (betegit()) G.betegT = (lv.beteg.koz + rnd(-1, 1) * lv.beteg.szoras) * lerp(1, G.tempo.ritkul, 0.7); else G.betegT = 4; } }
   if (G.esem && G.indult) { G.esemT -= dt; if (G.esemT <= 0) { var e = G.esem; G.esem = null; if (e === "zsak") G.samu = { x: 1.12, y: 0.1, dir: -1, fazis: 0, jar: 0, st: "jon", t: 0 }; else G.eso = { t: 0, el: 9, jo: Math.random() < EVENTS.zapor.jo, kesz: false }; if (e === "zapor") { uzen("Nyári zápor közeleg…"); hang("dorges"); } else { uzen("Sün Samu, a vándorárus megállt nálad. Koppints rá!"); hang("csengo"); } } }
 }
 function betegit() { var a = G.nyaj.filter(function (h) { return h.g >= 1 && !h.beteg && !h.fog && !h.esik && !h.tavozik; }); if (a.length < 2) return false; var h = pick(a); if (h.mag) { h.mag.ki = null; h.mag = null; } h.csip = -1; h.beteg = K.BETEG_T * G.tempo.ehes; h.cel = null; h.panik = 0; hang("beteg"); return true; }
-function ujHollo(elet, i) {
-  var o = Math.random() < 0.5 ? -1 : 1, c = holloCel(); if (!c) return; G.hollok.push({ x: o < 0 ? -0.2 : 1.2, y: clamp(c.y + rnd(-0.1, 0.1), 0.1, 0.8), z: 230, old: o, dir: -o, max: elet, elet: elet, cel: c, fazisNev: "jelez", t: -(i || 0) * 1.4, fazis: 0, dol: 0, nyit: 0, villan: 0, lepcso: 0 });
+function ujHollo() {
+  var o = Math.random() < 0.5 ? -1 : 1, c = holloCel(); if (!c) return; G.hollok.push({ x: o < 0 ? -0.2 : 1.2, y: clamp(c.y + rnd(-0.1, 0.1), 0.1, 0.8), z: 230, old: o, dir: -o, cel: c, fazisNev: "jelez", t: 0, fazis: 0, dol: 0, nyit: 0, lepcso: 0 });
 }
 function holloCel() { var a = G.nyaj.filter(function (h) { return !h.fog && !h.esik && !h.tavozik && !G.hollok.some(function (r) { return r.cel === h; }); }); var cs = a.filter(function (h) { return h.g < 1; }); return cs.length && Math.random() < 0.55 ? pick(cs) : a.length ? pick(a) : null; }
 function holloLep(r, dt) {
-  var lassu = (G.bolt.ijeszto ? 0.72 : 1) * (G.tempoId === "nyugis" ? 0.82 : 1), c = r.cel; r.t += dt; r.fazis += dt * (r.fazisNev === "csap" ? 5 : r.fazisNev === "visz" ? 17 : 11.5); if (r.nyit > 0) r.nyit -= dt; if (r.villan > 0) r.villan -= dt; r.dol += (0 - r.dol) * dt * 6;
+  var lassu = (G.tempoId === "nyugis" ? 0.5 : 0.62), c = r.cel; r.t += dt; r.fazis += dt * (r.fazisNev === "csap" ? 5 : r.fazisNev === "visz" ? 17 : 11.5); if (r.nyit > 0) r.nyit -= dt; r.dol += (0 - r.dol) * dt * 6;
   var ok = c && !c.torol && !c.tavozik && (!c.fog || r.fazisNev === "visz") && !c.esik;
   if (!ok && r.fazisNev !== "fut" && r.fazisNev !== "jelez") { r.cel = c = holloCel(); if (!c) { r.fazisNev = "fut"; r.t = 0; } else if (r.fazisNev === "csap" || r.fazisNev === "visz") r.fazisNev = "jon"; }
   if (G.vege && r.fazisNev !== "fut" && r.fazisNev !== "visz") { r.fazisNev = "fut"; r.t = 0; }
-  if (r.fazisNev === "jelez") { if (r.t >= 0 && !r.lepcso) { r.lepcso = 1; hang("kar"); } if (r.t > 1.7) { r.fazisNev = "jon"; r.t = 0; } return; }
+  if (r.fazisNev === "jelez") { if (r.t >= 0 && !r.lepcso) { r.lepcso = 1; hang("kar"); } if (r.t > 3.2) { r.fazisNev = "jon"; r.t = 0; } return; }
   if (r.fazisNev === "jon") {
     var d = dist(r, c); mozogR(r, c.x, c.y - 0.01, 205 * lassu, dt); r.z += (118 - r.z) * dt * 1.5; r.dol = 0.08;
-    if (d < 26 && r.z < 150) { if (G.bolt.ijeszto && !r.ijedt && Math.random() < 0.3) { r.ijedt = true; r.fazisNev = "fut"; r.t = 0; r.nyit = 0.6; var q = fpos(r); kiir(q.x, q.y - 30, "Jaj, ki az ott?!", "#ffd9cb"); hang("karFut"); return; } r.ijedt = true; r.fazisNev = "koroz"; r.t = 0; r.nyit = 0.4; hang("kar"); G.nyaj.forEach(function (h) { if (h !== c && !h.beteg && !h.tavozik && dist(h, r) < 120 && h.csip < 0) { h.panik = 0.9; h.cel = null; if (h.mag) { h.mag.ki = null; h.mag = null; } } }); }
+    if (d < 26 && r.z < 150) { if (G.bolt.ijeszto) { r.fazisNev = "fut"; r.t = 0; r.nyit = 0.6; var q = fpos(r); kiir(q.x, q.y - 30, "Jaj, ki az ott?!", "#ffd9cb"); hang("karFut"); return; } r.fazisNev = "koroz"; r.t = 0; r.nyit = 0.4; }
   } else if (r.fazisNev === "koroz") { mozogR(r, c.x + Math.sin(r.t * 5) * 0.03, c.y - 0.01, 150, dt); r.z = 118 + Math.sin(r.t * 7) * 7; if (r.t > 1.25 / lassu) { r.fazisNev = "csap"; r.t = 0; r.zk = r.z; } }
   else if (r.fazisNev === "csap") { var u = Math.min(1, r.t / (0.6 / lassu)); mozogR(r, c.x, c.y, 330, dt); r.z = lerp(r.zk, 48 * (c.g < 1 ? 0.8 : 1), u * u); r.dol = 0.5 * u; if (u >= 1) { if (dist(r, c) < 46) { r.fazisNev = "visz"; r.t = 0; c.fog = true; c.beteg = 0; c.csip = -1; c.dol = 0; if (c.mag) { c.mag.ki = null; c.mag = null; } hang("elkap"); r.old = r.x < 0.5 ? -1 : 1; r.dir = r.old; } else { r.fazisNev = "koroz"; r.t = 0.5; } } }
   else if (r.fazisNev === "visz") {
     r.x += r.old * 92 * lassu / L.ux * dt; r.z += (150 - r.z) * dt * 0.7; r.dir = r.old; r.dol = -0.14; c.x = r.x; c.y = r.y; c.z = r.z - 44; c.dir = r.dir;
     if (r.x < -0.13 || r.x > 1.13) { c.torol = true; r.torol = true; if (!G.vege) { G.stat.elvitt++; uzen("Elvitte a holló: " + c.nev + (c.g < 1 ? " (csibe)." : ".")); hang("elveszt"); } }
-  } else if (r.fazisNev === "tantorog") { r.x += Math.sin(r.t * 40) * 40 * dt / L.ux; r.z += 60 * dt; r.dol = Math.sin(r.t * 30) * 0.3; if (r.t > 0.75) { r.fazisNev = "jon"; r.t = 0; if (c.esik || c.fog) r.cel = holloCel(); } }
+  }
   else if (r.fazisNev === "fut") { if (r.t < dt * 1.5) r.dir = r.x < 0.5 ? -1 : 1; r.x += r.dir * 330 / L.ux * dt; r.z += 170 * dt; r.dol = -0.3; if (r.x < -0.3 || r.x > 1.3 || sy(r) - r.z * L.S < -90) r.torol = true; }
 }
 function mozogR(r, x, y, v, dt) { var dx = (x - r.x) * L.ux, dy = (y - r.y) * L.uy, d = Math.sqrt(dx * dx + dy * dy); if (d < v * dt) { r.x = x; r.y = y; return; } r.x += dx / d * v * dt / L.ux; r.y += dy / d * v * dt / L.uy; if (Math.abs(dx) > 8) r.dir = dx > 0 ? 1 : -1; }
@@ -1022,7 +1011,6 @@ function rajzol(dt) {
   /* fénysugarak és felhők */
   for (i = 0; i < BG.felho.length; i++) { var f = BG.felho[i]; if (!REDUCE) f.x += f.v * dt; if (f.x > 1.25) f.x = -0.25; var fs = f.s * clamp(L.yy / 260, 0.55, 1.3), s = rFelho(f.k); g.drawImage(s.c, f.x * w - 95 * fs, f.y * L.yy - 40 * fs, 190 * fs, 90 * fs); }
   if (G.szivarvany > 0) szivarvany(g);
-  var rz = G.razk > 0 && !REDUCE ? Math.sin(G.razk * 90) * G.razk * 12 : 0; if (rz) g.translate(rz, rz * 0.4);
   g.drawImage(BG.fold, 0, 0, w, h); kakas(g);
   /* mélység szerinti sorrend */
   var R = []; G.nyaj.forEach(function (q) { R.push([q.y, 0, q]); }); G.magok.forEach(function (q) { R.push([q.y - 0.02, 1, q]); }); G.ermek.forEach(function (q) { R.push([q.y, 2, q]); }); G.tojasok.forEach(function (q) { R.push([q.y, 3, q]); });
@@ -1080,7 +1068,6 @@ function csillam(g, x, y, r) { if (r < 0.6) return; g.fillStyle = "#fffbe0"; g.b
 function hollo(g, r) {
   if (r.fazisNev === "jelez") return; var x = sx(r), y = sy(r) - r.z * L.S; if (r.fazisNev === "visz" && r.cel) { var S = L.S * persp(r.y); tyukRajz(g, r.cel, x, y + 44 * L.S + 30 * S, S); }
   g.save(); g.translate(x, y + Math.sin(r.fazis) * -5 * L.S); g.scale(L.S * r.dir, L.S); rajzHollo(g, r); g.restore();
-  if (r.max > 1 && r.fazisNev !== "fut") for (var i = 0; i < r.max; i++) { g.beginPath(); g.arc(x + (i - (r.max - 1) / 2) * 13, y - 50 * L.S, 4.4, 0, TAU); g.fillStyle = i < r.elet ? "#e0472f" : "rgba(255,246,224,.75)"; g.fill(); g.strokeStyle = INK; g.lineWidth = 1.8; g.stroke(); }
 }
 function buborek(g, h) {
   if (h.fog || h.esik || h.tavozik || G.demo || G.vege) return; var t = h.beteg ? "beteg" : h.food < K.EHES ? (h.ehesT > 0 ? "eh2" : "ehes") : null; if (!t) return;
@@ -1109,7 +1096,7 @@ function feliratok(g, dt) {
   g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; for (var i = KIIR.length - 1; i >= 0; i--) { var k = KIIR[i]; k.t += dt; var el_ = k.s.length > 12 ? 1.7 : 1.05; if (k.t > el_) { KIIR.splice(i, 1); continue; } var u = k.t / el_, m = (k.n ? 23 : k.s.length > 5 ? 15.5 : 19) * clamp(L.S, 0.86, 1.2), sc = k.t < 0.12 ? 0.6 + k.t / 0.12 * 0.4 : 1; g.save(); g.globalAlpha = Math.min(1, (1 - u) * 3); g.font = "800 " + m * sc + "px " + BETU; var sw = g.measureText(k.s).width / 2 + 8; g.translate(clamp(k.x, sw, L.w - sw), Math.max(L.hudB + 12, k.y - 34 * (1 - Math.pow(1 - u, 2)))); g.strokeStyle = INK; g.lineWidth = 5; g.strokeText(k.s, 0, 0); g.fillStyle = k.c; g.fillText(k.s, 0, 0); g.restore(); }
 }
 function jelzok(g) {   /* a képernyő szélén: innen jön a holló */
-  for (var i = 0; i < G.hollok.length; i++) { var r = G.hollok[i]; if (r.fazisNev !== "jelez" || r.t < 0) continue; var x = r.old < 0 ? L.I.l + 34 : L.w - L.I.r - 34, y = clamp(sy(r) - 100 * L.S, L.hudB + 40, L.h - 140), b = 1 + (REDUCE ? 0 : Math.sin(r.t * 12) * 0.09); g.save(); g.translate(x, y); g.scale(b, b); forma(g, function (c) { c.arc(0, 0, 25, 0, TAU); }, "#e0472f", 3); ink(g, 2, function (c) { c.arc(0, 0, 20.5, 0, TAU); }, "#ffd9b0"); g.save(); g.scale(0.33 * r.dir, 0.33); g.translate(-4, 8); put(g, rHolloTest(r.max, 1)); g.scale(1, 0.7); g.translate(-6, -12); put(g, rHolloSzarny(r.max, 0)); g.restore(); forma(g, function (c) { var o = r.old; c.moveTo(o * 29, -8); c.lineTo(o * 39, 0); c.lineTo(o * 29, 8); c.closePath(); }, "#e0472f", 2.4); g.restore(); }
+  for (var i = 0; i < G.hollok.length; i++) { var r = G.hollok[i]; if (r.fazisNev !== "jelez" || r.t < 0) continue; var x = r.old < 0 ? L.I.l + 34 : L.w - L.I.r - 34, y = clamp(sy(r) - 100 * L.S, L.hudB + 40, L.h - 140), b = 1 + (REDUCE ? 0 : Math.sin(r.t * 4) * 0.04); g.save(); g.translate(x, y); g.globalAlpha = Math.min(1, r.t * 2, (3.2 - r.t) * 3 + 0.01); g.scale(b * 0.86, b * 0.86); forma(g, function (c) { c.arc(0, 0, 25, 0, TAU); }, "#f3cf7a", 3); ink(g, 2, function (c) { c.arc(0, 0, 20.5, 0, TAU); }, "#fff6e0"); g.save(); g.scale(0.33 * r.dir, 0.33); g.translate(-4, 8); put(g, rHolloTest(1)); g.scale(1, 0.7); g.translate(-6, -12); put(g, rHolloSzarny(0)); g.restore(); forma(g, function (c) { var o = r.old; c.moveTo(o * 29, -8); c.lineTo(o * 39, 0); c.lineTo(o * 29, 8); c.closePath(); }, "#f3cf7a", 2.4); g.restore(); }
 }
 function mutato(g) {   /* a tanító nyíl */
   var p = TIPP.pos && TIPP.pos(); if (!p || APP !== "jatek") return; var b = REDUCE ? 0 : Math.abs(Math.sin(ido0 * 4)) * 9, k = clamp(L.S, 0.72, 1.1); g.save(); g.translate(p.x, p.y - b); g.scale(k, k); put(g, rNyil()); g.restore();
@@ -1147,10 +1134,10 @@ function hang(n) {
     case "reped": for (i = 0; i < 3; i++) sus(0.24, 0.001, 0.03, t + i * 0.07, "bandpass", 1900 + i * 500, 6); break;
     case "csipog": [0, 0.12, 0.26].forEach(function (d) { osz("sine", 2500 * r, 3300 * r, 0.14, 0.008, 0.06, t + d); }); break;
     case "felno": [523, 659, 784, 1047].forEach(function (f, k) { osz("triangle", f, f, 0.18, 0.006, 0.26, t + k * 0.075); }); break;
-    case "kar": karog(t, 0.5, 430 * r); break;
-    case "karFut": karog(t, 0.28, 560 * r); break;
-    case "csapas": sus(0.5, 0.002, 0.1, t, "lowpass", 1100, 1); osz("sine", 230, 80, 0.45, 0.003, 0.13, t); break;
-    case "elkap": kot(t, 800, 0.4, 0.2); kot(t + 0.17, 900, 0.36, 0.25); break;
+    case "kar": karog(t, 0.13, 360 * r); break;
+    case "karFut": karog(t, 0.12, 460 * r); break;
+    case "csapas": sus(0.25, 0.002, 0.1, t, "lowpass", 1100, 1); osz("sine", 230, 110, 0.22, 0.003, 0.13, t); break;
+    case "elkap": kot(t, 600, 0.2, 0.14); kot(t + 0.17, 680, 0.18, 0.16); break;
     case "beteg": osz("triangle", 420, 250, 0.2, 0.03, 0.34, t); osz("triangle", 340, 210, 0.18, 0.03, 0.4, t + 0.32); break;
     case "gyogy": [659, 880, 1109, 1318].forEach(function (f, k) { osz("sine", f, f, 0.15, 0.01, 0.34, t + k * 0.07); }); break;
     case "elveszt": [392, 349, 294].forEach(function (f, k) { osz("triangle", f, f * 0.97, 0.22, 0.02, 0.26, t + k * 0.17); }); break;
@@ -1315,7 +1302,7 @@ var CSILLAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-csillag
 function csillagok(n) { return '<span class="cs" role="img" aria-label="' + n + ' csillag a háromból">' + [1, 2, 3].map(function (i) { return '<i class="' + (i <= n ? "van" : "") + '">' + CSILLAG + "</i>"; }).join("") + "</span>"; }
 function menuRajz() {
   LEVELS.forEach(function (l) { var b = $("p" + l.id), ny = nyitva(l), p = SAVE.palya[l.id]; b.disabled = !ny; b.querySelector(".al").innerHTML = ny ? csillagok(p ? p.csillag : 0) : '<span class="zar">Az első pálya után nyílik</span>'; var r = p && p.legjobb[SAVE.opt.tempo]; b.querySelector(".rek").textContent = ny ? (r ? "Legjobb idő: " + ido(r) : "Még nem teljesítetted") : ""; });
-  ["normal", "nyugis"].forEach(function (t) { $("t-" + t).setAttribute("aria-pressed", String(SAVE.opt.tempo === t)); }); txt("tempoMit", SAVE.opt.tempo === "normal" ? "Pörgős udvar, rövidebb idő." : "Több idő, kevesebb holló, lassabban fakuló érme."); hangGomb();
+  ["normal", "nyugis"].forEach(function (t) { $("t-" + t).setAttribute("aria-pressed", String(SAVE.opt.tempo === t)); }); txt("tempoMit", SAVE.opt.tempo === "normal" ? "Pörgős udvar, rövidebb idő." : "Több idő, türelmesebb tyúkok, lassabban fakuló érme."); hangGomb();
 }
 function hangGomb() { document.querySelectorAll("[data-hang]").forEach(function (b) { b.setAttribute("aria-pressed", String(SAVE.opt[b.dataset.hang])); }); }
 function ikon(c, w, h, fn) { var d = Math.min(2, devicePixelRatio || 1); c.width = w * d; c.height = h * d; var g = c.getContext("2d"); g.scale(d, d); g.lineCap = g.lineJoin = "round"; fn(g); }
@@ -1328,7 +1315,7 @@ var IKON = {
   acsibe: function (g) { g.translate(37, 64); g.scale(1.02, 1.02); rajzTyuk(g, { b: "arany", g: 0.8, food: 1 }); },
   kalap: function (g) { g.translate(30, 62); g.scale(1, 1); put(g, rFej("feher", 0, "oru", true)); },
   p1: function (g) { g.translate(42, 72); g.scale(0.72, 0.72); rajzTyuk(g, { b: "feher", g: 1, food: 1, orom: 1 }); g.translate(40, 0); g.scale(0.9, 0.9); put(g, rTojas("arany", 0)); },
-  p2: function (g) { g.translate(41, 46); g.scale(0.62, 0.62); rajzHollo(g, { max: 2, fazis: 1.2, nyit: 1 }); }
+  p2: function (g) { g.save(); g.translate(30, 66); g.scale(0.56, 0.56); rajzTyuk(g, { b: "arany", g: 1, food: 1 }); g.restore(); g.save(); g.translate(58, 72); g.scale(-0.58, 0.58); rajzTyuk(g, { b: "feher", g: 1, food: 1, orom: 1 }); g.restore(); g.translate(37, 76); g.scale(0.6, 0.6); rajzTyuk(g, { b: "feher", g: 0.3, food: 1 }); }
 };
 /* --- bolt --- */
 function boltNyit() { if (APP !== "jatek" || G.vege) return; tanult("bolt"); hang("gomb"); txt("boltUz", "Az idő most áll. Nézelődj nyugodtan."); boltRajz(); allapot("bolt"); }
@@ -1342,20 +1329,19 @@ function veszGomb(s) { var volt = s.fajta === "orok" && SAVE.kalap, r = vesz(s.i
 function samuAblak() { hang("gomb"); ikon($("samuKep"), 150, 116, function (g) { g.translate(74, 108); put(g, rSamu()); }); var k = G.penz < EVENTS.zsak.ar; $("samuVesz").disabled = k; $("samuVesz").innerHTML = '<svg class="erme" aria-hidden="true"><use href="#i-erme"/></svg>Megveszem, ' + EVENTS.zsak.ar; txt("samuUz", k ? "Most nincs elég pénzed. Samu még vár egy kicsit." : "Lehet benne növendék aranytollú, de lehet egy éhes hörcsög is."); allapot("esemeny"); }
 /* --- eredmény --- */
 var TIPPEK = {
-  ehen: "Figyeld a tálas buborékot: aki megéhezik, annak szórj magot időben.", elvitt: "Ha károgást hallasz, nézz a piros jelre: onnan jön a holló. Koppints rá, mielőtt felszállna.", betegen: "A zöldes, bögrés buborékú tyúkra koppints rá, és meggyógyul.",
+  ehen: "Figyeld a tálas buborékot: aki megéhezik, annak szórj magot időben.", elvitt: "Ha holló téved az udvarra, elég egyszer rákoppintani. A madárijesztő magától is elküldi.", betegen: "A zöldes, bögrés buborékú tyúkra koppints rá, és meggyógyul.",
   erme: "Sok érme elveszett. Szedd fel őket, amíg aranyszínűek, vagy vedd meg Morzsát, az egeret.", kelt: "Kapcsolj Keltetésre, és tegyél több tojást a fészekbe: több tyúk, több bevétel.", etet: "Etess gyakrabban! A jóllakott tyúk hagy érmét és tojást.", bolt: "A Boltban a nagyobb marék és a dúsabb mag hamar megtérül."
 };
 function eredmenyRajz() {
   var v = G.vege, s = G.stat, l = G.lev, c = l.cel; txt("erCim", v.jo ? "Sikerült!" : v.ok === "ures" ? "Kiürült az udvar" : "Lejárt az idő"); $("erCsillag").innerHTML = v.jo ? csillagok(v.csillag) : ""; $("erCsillag").hidden = !v.jo; $("eredmeny").classList.toggle("buko", !v.jo);
   var m; if (v.jo) m = (v.rekord ? "Új legjobb idő: " : "Időd: ") + ido(v.telt) + ". " + (v.csillag < 3 ? "Három csillaghoz legalább " + ido(l.csillag[1] * G.tempo.ido) + " maradjon az órán." : "Ennél szebben nem is lehetne."); else { m = v.ok === "ures" ? "Nem maradt állatod, se pénzed új csibére." : c.tip === "bevetel" ? "Összejött " + G.bevetel + " tallér a " + c.n + "-ból." : "Lett " + felnott() + " felnőtt tyúkod a " + c.n + "-ből."; var t = s.elvitt >= 2 && s.elvitt >= s.ehen ? "elvitt" : s.ehen >= 1 ? "ehen" : s.betegen >= 1 ? "betegen" : s.etetes < 20 ? "etet" : s.ermeOssz > 8 && s.erme / s.ermeOssz < 0.7 ? "erme" : s.kelt < 3 ? "kelt" : "bolt"; m += " Tipp: " + TIPPEK[t]; }
-  txt("erSzov", m); var a = [["Bevétel", G.bevetel], ["Eladott tojás", s.tojas], ["Kikelt csibe", s.kelt], ["Érme", s.erme + " / " + s.ermeOssz], ["Elzavart holló", s.hollo], ["Elveszett állat", s.ehen + s.elvitt + s.betegen]]; $("erAdat").innerHTML = a.map(function (q) { return "<div><dt>" + q[0] + "</dt><dd>" + q[1] + "</dd></div>"; }).join(""); $("bTovabb").hidden = !v.jo; $("bTovabb").textContent = l.id < LEVELS.length ? "Következő pálya" : "Tovább"; $("bUjra").classList.toggle("fo", !v.jo); allapot("eredmeny");
+  txt("erSzov", m); var a = [["Bevétel", G.bevetel], ["Eladott tojás", s.tojas], ["Kikelt csibe", s.kelt], ["Érme", s.erme + " / " + s.ermeOssz], ["Felnőtt tyúk", felnott()], ["Elveszett állat", s.ehen + s.elvitt + s.betegen]]; $("erAdat").innerHTML = a.map(function (q) { return "<div><dt>" + q[0] + "</dt><dd>" + q[1] + "</dd></div>"; }).join(""); $("bTovabb").hidden = !v.jo; $("bTovabb").textContent = l.id < LEVELS.length ? "Következő pálya" : "Tovább"; $("bUjra").classList.toggle("fo", !v.jo); allapot("eredmeny");
 }
 /* --- tanító buborékok: mindig a legfontosabb látszik, és attól tűnik el, hogy megcsinálod --- */
 function tanult(id) { if (!G || G.demo || SAVE.tanult[id]) return; SAVE.tanult[id] = 1; ment(); if (TIPP.id === id) tippFrissit(true); }
 function fole(e, m) { return function () { return { x: sx(e), y: sy(e) - (e.z || 0) * L.S - m * L.S * persp(e.y) }; }; }
 var TIPPLISTA = [
-  { id: "hollo", mikor: function () { return holloLathato(1); }, sz: "Holló! Koppints rá, mielőtt lecsap!", mag: 40 },
-  { id: "szivos", mikor: function () { return holloLathato(2); }, sz: "Ez a szemfedős holló szívós: kétszer koppints rá!", mag: 58 },
+  { id: "hollo", mikor: function () { return holloLathato(); }, sz: "Egy holló kíváncsiskodik. Koppints rá egyszer, és odébbáll.", mag: 40 },
   { id: "beteg", mikor: function () { return G.nyaj.filter(function (h) { return h.beteg && !h.tavozik; })[0]; }, sz: function (h) { return h.nev + " beteg. Koppints rá, és kap egy bögre gyógyteát."; }, mag: 160 },
   { id: "ehes", mikor: function () { return SAVE.tanult.etet && G.nyaj.filter(function (h) { return h.ehesT > 0 && !h.tavozik; })[0]; }, sz: function (h) { return h.nev + " nagyon éhes. Szórj elé magot, különben elmegy!"; }, mag: 160 },
   { id: "etet", mikor: function () { return G.nyaj[1] || G.nyaj[0]; }, sz: "Koppints a földre a tyúkok mellé: szórsz egy marék magot.", pos: function () { return function () { return { x: L.yx + 0.5 * L.yw, y: L.yy + 0.66 * L.yh }; }; } },
@@ -1365,7 +1351,7 @@ var TIPPLISTA = [
   { id: "kelt", mikor: function () { return G.mod === "kelt" && G.tojasok[0]; }, sz: "Koppints a tojásra, és a fészekbe kerül.", mag: 46 },
   { id: "bolt", mikor: function () { return G.penz >= 40 && (SAVE.tanult.kelt || G.t > 60); }, sz: "Gyűlik a pénzed. Nézz be a Boltba, közben megáll az idő.", dom: "bBolt" }
 ];
-function holloLathato(m) { return G.hollok.filter(function (r) { return (m > 1 ? r.max > 1 : true) && ["jon", "koroz", "csap", "visz"].indexOf(r.fazisNev) >= 0 && r.x > 0.02 && r.x < 0.98; })[0]; }
+function holloLathato() { return G.hollok.filter(function (r) { return ["jon", "koroz", "csap", "visz"].indexOf(r.fazisNev) >= 0 && r.x > 0.02 && r.x < 0.98; })[0]; }
 var tippO = 0;
 function tippFrissit(most) {
   var ki = null, e = null; if (APP === "jatek" && G && !G.demo && !G.vege && G.t > 2.3) for (var i = 0; i < TIPPLISTA.length; i++) { var q = TIPPLISTA[i]; if (SAVE.tanult[q.id]) continue; e = q.mikor(); if (e) { ki = q; break; } }
