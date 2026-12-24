@@ -108,6 +108,7 @@
   .months button b { font-family:var(--serif); font-weight:700; font-size:1.16rem; line-height:1; color:var(--ink); font-variant-numeric:lining-nums tabular-nums; } .months button b.z { color:var(--muted); }
   .months button:hover { background:var(--sheet); color:var(--ink); }
   .months button[aria-pressed="true"] { background:var(--ink); border-color:var(--ink); border-top-color:var(--gold); color:var(--bg); } .months button[aria-pressed="true"] b { color:var(--bg); }
+  .months button:focus-visible { outline-offset:-6px; } .months button[aria-pressed="true"]:focus-visible { outline-color:var(--bg); }
   .months.all button[data-m]:not([data-m=""]) { opacity:.6; }
   .stl { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:8px 0 0; min-height:46px; }
   .st { color:var(--muted); font-size:.84rem; }
@@ -293,8 +294,8 @@
   }
   @media (max-width: 380px) { body { padding:14px 14px 104px; } .tw.led tbody tr { margin-inline:-14px; padding-inline:14px; } .tw.led tr.stuck { padding-left:12px; } .flt select { font-size:.88rem; } .views { gap:18px; } .qf, .seg { gap:18px; } .motm { padding:22px 18px; gap:6px 14px; } .dfc.hasrk { grid-template-columns:2.2rem minmax(0,1fr) auto; } .dn b { font-size:1.3rem; } }
 </style>
-<link rel="stylesheet" href="pipeline-app.css?v=4" media="(max-width: 760px)">
-<link rel="modulepreload" href="pipeline-app.js?v=4" media="(max-width: 760px)">
+<link rel="stylesheet" href="pipeline-app.css?v=5" media="(max-width: 760px)">
+<link rel="modulepreload" href="pipeline-app.js?v=5" media="(max-width: 760px)">
 </head>
 <body>
 <main data-nz="-">
@@ -413,7 +414,7 @@
   const APPMQ = window.matchMedia("(max-width: 760px)"), appOn = () => !!(APP && APP.on);
   async function syncApp() {
     if (!APPREADY) return;
-    if (APPMQ.matches && !APP) { try { APP = (await import("./pipeline-app.js?v=4")).default(X); } catch (e) { console.warn("pipeline-app", e); return; } }
+    if (APPMQ.matches && !APP) { try { APP = (await import("./pipeline-app.js?v=5")).default(X); } catch (e) { console.warn("pipeline-app", e); return; } }
     if (APP && APP.on !== APPMQ.matches) APP.toggle(APPMQ.matches);
   }
   APPMQ.addEventListener("change", syncApp);
@@ -651,7 +652,7 @@
     const box = $("mons"), x = box.scrollLeft, es = k => by[k] ? by[k].lead + by[k].el : 0;
     const mb = (v, h, cim) => "<button type='button' data-m='" + v + "' data-nz='pipeline-honap' aria-pressed='" + (fm === v) + "' title='" + cim + "'>" + h + "</button>";
     const ho = k => k === "x" ? "Nincs hónap" : Math.floor(k / 100) + ". " + (HO_R[k % 100 - 1] || k % 100);
-    box.innerHTML = [...set].sort((a, b) => (a === "x") - (b === "x") || b - a).map(k => mb(k, "<span>" + ho(k) + "</span><b" + (es(k) ? "" : " class='z'") + ">" + nf.format(es(k)) + "</b>", k === "x" ? "Ügyek, ahol nincs kitöltve a hónap" : k + (+k === CUR ? " (aktuális hónap)" : "") + ": " + nf.format(es(k)) + " kész ES")).join("") + mb("", "<span>Minden hónap</span>", "Az összes hónap ügyei egyben");
+    box.innerHTML = [...set].sort((a, b) => (a === "x") - (b === "x") || a - b).map(k => mb(k, "<span>" + ho(k) + "</span><b" + (es(k) ? "" : " class='z'") + ">" + nf.format(es(k)) + "</b>", k === "x" ? "Ügyek, ahol nincs kitöltve a hónap" : k + (+k === CUR ? " (aktuális hónap)" : "") + ": " + nf.format(es(k)) + " kész ES")).join("") + mb("", "<span>Minden hónap</span>", "Az összes hónap ügyei egyben");
     box.scrollLeft = x; const on = box.querySelector("[aria-pressed=true]"), sel = fm + "|" + box.childElementCount;
     if (on && box.dataset.sel !== sel && box.clientWidth) { box.dataset.sel = sel; const d = on.offsetLeft - box.offsetLeft; if (d < box.scrollLeft || d + on.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollLeft = Math.max(0, d - 60); }
   }
@@ -1369,7 +1370,7 @@
   $("mons").addEventListener("click", e => {
     const b = e.target.closest("[data-m]"); if (!b) return; const m = b.dataset.m;
     if (QF) setQF(""); if (appOn()) APP.month = m === "x" ? "" : m; else { MKER = true; $("fm").value = m; }
-    render(); const n = $("mons").querySelector("[data-m='" + m + "']"); if (n) n.focus({ preventScroll: true });
+    render(); const n = $("mons").querySelector("[data-m='" + m + "']"); if (n && !e.detail) n.focus({ preventScroll: true });   // csak billentyűzetről: egérnél a fókuszkeret dupla csíknak látszott
   });
   $("q").addEventListener("input", () => { MKER = false; }, true);
   $("qf").addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (b) setQF(b.dataset.q); });

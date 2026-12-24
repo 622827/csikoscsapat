@@ -162,10 +162,10 @@ export default function createApp(X) {
     const df = S.tab === "df", L = X.allRows(), by = X.totals(L).by, kil = {}, set = new Set([1, 0, -1, -2].map(n => X.addMonth(CUR, n)));
     L.forEach(r => { const m = moOf(r); if (m) set.add(m); if (X.isOpen(r)) kil[m] = (kil[m] || 0) + esOf(r); });
     const sum = m => by[m] ? r2(by[m].lead + by[m].el) : 0, pick = m => { S.month = m; if (m) X.DFM = +m; S.open = ""; S.col = null; S.lim = {}; X.render(); if (S.tab === "ugy" && !S.tbl) scrollCol(false); };
-    const rows = [...set].filter(m => m % 100 >= 1 && m % 100 <= 12).sort((a, b) => b - a).map(m => ({ t: X.moName(m), serif: 1, pen: m === CUR, on: String(m) === (df ? String(X.DFM) : S.month), f: () => pick(String(m)),
+    const rows = [...set].filter(m => m % 100 >= 1 && m % 100 <= 12).sort((a, b) => a - b).map(m => ({ t: X.moName(m), serif: 1, pen: m === CUR, on: String(m) === (df ? String(X.DFM) : S.month), f: () => pick(String(m)),
       s: m === CUR ? "aktuális, " + nf.format(sum(m)) + " ES" : m < CUR ? "kész " + nf.format(sum(m)) + " ES" : nf.format(r2(kil[m] || 0)) + " ES kilátás" }));
     if (!df) rows.push({ t: "Minden hónap", serif: 1, on: !S.month, s: L.filter(X.isOpen).length + " nyitott ügy", f: () => pick("") });
-    sheet("Termelési hónap", "", rows);
+    sheet("Termelési hónap", "", rows); const on = document.querySelector("#dStat .a-opt[aria-current]"); if (on) on.scrollIntoView({ block: "nearest" });
   };
 
   // ----- keresés: a gépi keresőmező értékét állítja, így a szűrés ugyanaz -----

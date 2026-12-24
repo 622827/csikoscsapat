@@ -100,7 +100,7 @@
   .cols.chart #panel.open { display:block; }
   .cols.chart #px { display:inline-block; }
   #chartbox { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; align-items:start; min-width:0; }
-  #chartbox.side { grid-template-columns:minmax(0,1fr) 240px; }
+  #chartbox.side { grid-template-columns:240px minmax(0,1fr); } #chartbox.side #loose { order:-1; }   /* balra: jobbra az adatlap eltakarná */
   #vp { position:relative; overflow:hidden; height:640px; padding:0; cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none; }
   #vp.drag { cursor:grabbing; }
   #world { position:absolute; left:0; top:0; transform-origin:0 0; }
@@ -128,13 +128,13 @@
   .zoom { position:absolute; right:10px; bottom:10px; display:flex; gap:6px; z-index:5; }
   .zoom button { width:44px; height:44px; padding:0; background:var(--bg); font-size:1.15rem; }
   #loose { max-height:var(--ch,640px); overflow:auto; }
-  #loose h3 { margin-top:0; }
+  #loose h3 { margin-top:0; } #loose.hiv { animation:hiv 1.6s ease-out; } @keyframes hiv { 0%,60% { box-shadow:0 0 0 3px var(--accent); } 100% { box-shadow:0 0 0 3px transparent; } }
   #loose ul { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
   #loose li button { width:100%; display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; text-align:left; border-radius:11px; background:var(--bg); font-weight:600; }
   #loose li button[aria-current="true"] { border-color:var(--accent); box-shadow:inset 3px 0 0 var(--accent); }
   #loose details { margin-top:10px; opacity:.65; } #loose summary { cursor:pointer; color:var(--muted); font-weight:700; min-height:36px; }
   @media (max-width: 860px) {
-    #chartbox.side { grid-template-columns:minmax(0,1fr); }
+    #chartbox.side { grid-template-columns:minmax(0,1fr); } #chartbox.side #loose { order:0; }
     #loose { max-height:none; }
     .cols.chart #panel { position:fixed; inset:0; width:auto; max-height:none; box-shadow:none; z-index:70; }
     body { padding:12px 10px 40px; }
@@ -319,7 +319,7 @@
     function fit(all) {
       const v = $("vp"), vw = v.clientWidth, vh = v.clientHeight; if (!vw) return;
       const whole = Math.min(vw > 1000 ? 1.35 : 1, (vw - 28) / V.w, (vh - 70) / V.h), k = all ? whole : Math.max(whole, vw < 600 ? .55 : .45);
-      V.k = k; V.x = V.w * k <= vw ? (vw - V.w * k) / 2 : vw / 2 - V.rx * k; V.y = 14; paint(); NEEDFIT = false;
+      V.k = k; V.x = V.w * k <= vw ? (vw - V.w * k) / 2 : vw / 2 - V.rx * k; V.y = 14; V.elt = 0; paint(); NEEDFIT = false;
     }
     function sizeChart() {
       let h = 640;
@@ -342,24 +342,28 @@
       // felettes és csapat nélkül: nem a rajzon, hanem a „Nincs felettes” oszlopban van
       const roots = T.roots.filter(n => any(n) && !((noMgr(n.email) || K.kivul(U[n.email])) && !n.kids.length)).map(n => build(n, 0));
       /* Elrendezés: mindig fentről lefelé; ha így túl kicsi lenne, az egy felettes alatti levelek, végül a 2. szinttől az ágak egymás alá kerülnek.
-         0: 3+ levél egymás alá · 1: 2+ levél · 2: a csúcs alatt minden egymás alatt (behúzva) */
-      const vertical = (n, m) => { const leaves = n.kids.every(k => !k.kids.length); return n.kids.length > 0 && ((m === 2 && n.depth >= 1) || (leaves && n.kids.length >= (m || narrow ? 2 : 3))); };
+         0: 3+ levél egymás alá · 1: 2+ levél · 2: széles: a 2. szint ágai egymás mellett, a csapat nélküli emberek egy közös oszlopban, lejjebb minden egymás alatt
+         3: a csúcs alatt minden egymás alatt (behúzva) */
+      const vertical = (n, m) => { const leaves = n.kids.every(k => !k.kids.length); return n.kids.length > 0 && ((m >= 2 && n.depth >= (m === 2 ? 2 : 1)) || (leaves && n.kids.length >= (m || narrow ? 2 : 3))); };
       const measure = (n, m) => {
-        n.kids.forEach(k => measure(k, m));
-        n.vert = vertical(n, m);
+        if (n.grp) { n.kids.forEach(k => measure(k, m)); n.w = IND + BW; n.h = n.kids.length * (BH + SG) - SG; return; }
+        n.vert = vertical(n, m); n.sor = n.kids;
+        if (m === 2 && n.depth === 1 && !n.vert) { const lv = n.kids.filter(k => !k.kids.length); if (lv.length > 1) n.sor = n.kids.filter(k => k.kids.length).concat({ grp: true, kids: lv }); }
+        n.sor.forEach(k => measure(k, m));
         if (n.vert) { n.w = Math.max(BW, IND + Math.max(...n.kids.map(k => k.w))); n.h = BH + n.kids.reduce((s, k) => s + SG + k.h, 0); return; }
-        n.span = n.kids.reduce((s, k) => s + k.w, 0) + GX * Math.max(0, n.kids.length - 1);
-        n.w = Math.max(BW, n.span); n.h = BH + (n.kids.length ? GY + Math.max(...n.kids.map(k => k.h)) : 0);
+        n.span = n.sor.reduce((s, k) => s + k.w, 0) + GX * Math.max(0, n.sor.length - 1);
+        n.w = Math.max(BW, n.span); n.h = BH + (n.sor.length ? GY + Math.max(...n.sor.map(k => k.h)) : 0);
       };
       const all = m => { roots.forEach(n => measure(n, m)); const w = roots.reduce((s, n) => s + n.w + 32, -32), h = Math.max(0, ...roots.map(n => n.h)) + 14; return Math.min(1, ($("vp").clientWidth - 28) / w, ($("vp").clientHeight - 70) / h); };
       if (NEEDFIT) {   // az elrendezés a következő igazításig marad (ág becsukásakor ne ugorjon szét)
         let best = 0; V.mode = 0;
-        for (let m = 0; m < 3; m++) { const k = all(m); if (k > best * 1.08) { best = k; V.mode = m; } if (k >= .8) break; }
+        for (let m = 0; m < 4; m++) { const k = all(m); if (k > best * 1.08) { best = k; V.mode = m; } if (k >= .8) break; }
       }
       roots.forEach(n => measure(n, V.mode));
       POS = {}; let paths = "", maxX = 1, maxY = 1;
       const nodes = $("nodes"); nodes.textContent = "";
       const place = (n, left, y) => {
+        if (n.grp) { n.kids.forEach((k, i) => { const ky = y + i * (BH + SG); paths += "M" + (left + IND / 2) + " " + y + "V" + (ky + BH / 2) + "H" + (left + IND); place(k, left + IND, ky); }); return; }
         const x = n.vert ? left : left + (n.w - BW) / 2;
         POS[n.e] = { x: x, y: y }; maxX = Math.max(maxX, x + BW); maxY = Math.max(maxY, y + BH + 14); nodes.appendChild(box(n, x, y));
         if (!n.kids.length) return;
@@ -370,7 +374,7 @@
         }
         const px = x + BW / 2, bus = y + BH + GY / 2 + 4, cy = y + BH + GY;
         let l = left + (n.w - n.span) / 2;
-        n.kids.forEach(k => { const kx = l + (k.vert ? BW : k.w) / 2; paths += "M" + px + " " + (y + BH) + "V" + bus + "H" + kx + "V" + cy; place(k, l, cy); l += k.w + GX; });
+        n.sor.forEach(k => { const kx = l + (k.grp ? IND : k.vert ? BW : k.w) / 2; paths += "M" + px + " " + (y + BH) + "V" + bus + "H" + kx + "V" + cy; place(k, l, cy); l += k.w + GX; });
       };
       let left = 0; roots.forEach(n => { place(n, left, 0); left += n.w + 32; });
       V.w = maxX; V.h = maxY; V.rx = roots.length ? POS[roots[0].e].x + BW / 2 : 0;
@@ -466,7 +470,7 @@
       st.appendChild(el("span", "", act.length + " aktív"));
       if (ids.length > act.length) st.appendChild(el("span", "", (ids.length - act.length) + " inaktív"));
       if (no) st.appendChild(btn(no + " fő: válassz szintet", "w", () => { $("fp").value = $("fp").value === "-" ? "" : "-"; NEEDFIT = true; renderTree(); }));
-      if (ADMIN_MODE) st.appendChild(el("span", "", act.filter(noMgr).length + " felettes nélkül"));
+      if (ADMIN_MODE) { const n = act.filter(noMgr).length; st.appendChild(n ? btn(n + " felettes nélkül", "", () => { if (VIEW !== "rajz") setView("rajz"); const l = $("loose"); l.scrollIntoView({ block: "nearest" }); l.scrollTop = 0; l.classList.remove("hiv"); void l.offsetWidth; l.classList.add("hiv"); }) : el("span", "", "0 felettes nélkül")); }
       if (nr) st.appendChild(btn(nr + " nincs regisztrálva", "nr", () => { $("ft").value = $("ft").value === "~vaz" ? "" : "~vaz"; NEEDFIT = true; renderTree(); }));
     }
     function renderAll() {
@@ -482,10 +486,10 @@
       K.chain(U, e, ADMIN_MODE ? null : ME).forEach(a => { OPEN[a] = true; COPEN[a] = true; });   // a hozzá vezető ág kinyílik
       renderTree(); renderPanel(); $("panel").classList.add("open");
       if (VIEW === "rajz" && POS[e] && innerWidth > 860) {   // a kijelölt doboz ne kerüljön az adatlap alá
-        const over = V.x + (POS[e].x + BW) * V.k - ($("vp").clientWidth - $("panel").offsetWidth - 16); if (over > 0) { V.x -= over; paint(); }
+        const over = V.x + (POS[e].x + BW) * V.k - ($("vp").clientWidth - $("panel").offsetWidth - 16); if (over > 0) { V.x -= over; V.elt = (V.elt || 0) + over; paint(); }
       }
     }
-    function closePanel() { if (DIRTY && !confirm("A nem mentett módosítás elvész. Bezárod?")) return; DIRTY = false; SEL = null; $("panel").classList.remove("open"); renderTree(); renderPanel(); }
+    function closePanel() { if (DIRTY && !confirm("A nem mentett módosítás elvész. Bezárod?")) return; DIRTY = false; SEL = null; $("panel").classList.remove("open"); if (V.elt) { V.x += V.elt; V.elt = 0; } renderTree(); renderPanel(); }
 
     // ---- közös űrlapelemek ----
     const mgrChoices = e => {
