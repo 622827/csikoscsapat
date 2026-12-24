@@ -2130,11 +2130,13 @@ var AU = { c: null, fo: null, hang: null, zene: null, zaj: null, utolso: {} };
 function hangIndul() {   /* csak felhasználói mozdulatra */
   Z.gesztus = true; zeneFrissit();
   if (!SAVE.opt.hang && !SAVE.opt.zene) return;
+  try { if (navigator.audioSession) navigator.audioSession.type = SAVE.opt.zene ? "playback" : "ambient"; } catch (e) {}   /* iPhone: a némító kapcsoló különben a beépített zenét is elnémítja */
+  if (AU.c && AU.c.state === "closed") AU.c = null;
   if (!AU.c) { var A = window.AudioContext || window.webkitAudioContext; if (!A) return; try {
     var c = AU.c = new A(); AU.fo = c.createDynamicsCompressor(); AU.fo.threshold.value = -14; AU.fo.ratio.value = 5; AU.fo.connect(c.destination);
     AU.hang = c.createGain(); AU.hang.connect(AU.fo); AU.zene = c.createGain(); AU.zene.gain.value = 0; AU.zene.connect(AU.fo); var n = c.sampleRate, b = AU.zaj = c.createBuffer(1, n, n), d = b.getChannelData(0); for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; hangero();
   } catch (e) { AU.c = null; return; } }
-  if (AU.c.state === "suspended" && !document.hidden) { var p = AU.c.resume(); if (p && p.catch) p.catch(function () {}); }
+  if (AU.c.state !== "running" && !document.hidden) { var p = AU.c.resume(); if (p && p.catch) p.catch(function () {}); }
 }
 function hangero() { if (AU.c) AU.hang.gain.setTargetAtTime(SAVE.opt.hang ? 0.8 : 0, AU.c.currentTime, 0.02); zeneFrissit(); }
 function env(v, a, d, t) { var g = AU.c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); return g; }
@@ -2621,7 +2623,7 @@ function kezRajz() {   /* a tippek mozgó keze: koppint, vagy a tojástól a cé
 }
 ["gesturestart", "gesturechange", "dblclick", "contextmenu"].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
 document.addEventListener("touchmove", function (e) { if (e.touches.length > 1 || APP === "jatek") e.preventDefault(); }, { passive: false });
-document.addEventListener("pointerup", hangIndul);
+["pointerup", "touchend", "click"].forEach(function (k) { document.addEventListener(k, hangIndul, { passive: true }); });   /* iPhone: hívás vagy zárolás után "interrupted" állapotból is a következő koppintás indítja újra */
 function szunet() { if (APP === "jatek" && !G.vege) { menuRajz(); allapot("szunet"); } }
 document.addEventListener("visibilitychange", function () { if (document.hidden) { ment(); szunet(); zEloAllj(); zeneFrissit(); if (AU.c && AU.c.state === "running") AU.c.suspend(); } else if (Z.gesztus) hangIndul(); utolso = 0; });
 addEventListener("pagehide", function () { ment(); szunet(); });
