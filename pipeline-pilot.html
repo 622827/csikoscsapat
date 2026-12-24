@@ -229,7 +229,7 @@
   .dfc.top .rk { color:var(--goldt); }
   .dn { min-width:0; display:flex; align-items:baseline; gap:4px 10px; flex-wrap:wrap; }
   .dn b { font-family:var(--serif); font-weight:700; font-size:1.42rem; line-height:1.1; letter-spacing:.005em; }
-  .dn small { color:var(--muted); font-size:.78rem; } .dn small.me { font-weight:600; font-family:var(--serif); font-style:italic; font-size:1rem; color:var(--goldt); }
+  .dn small { color:var(--muted); font-size:.78rem; } .dfc.team .dn small { flex-basis:100%; } .dn small.me { font-weight:600; font-family:var(--serif); font-style:italic; font-size:1rem; color:var(--goldt); }
   .dfc .big { font-family:var(--serif); font-weight:650; font-variant-numeric:lining-nums tabular-nums; font-size:1.9rem; line-height:1; white-space:nowrap; text-align:right; }
   .dfc .big small { font-family:var(--sans); font-size:.64rem; font-weight:650; letter-spacing:.14em; color:var(--muted); margin-left:5px; }
   .kp { grid-column:1 / -1; font-size:.82rem; color:var(--muted); margin-top:4px; } .hasrk .kp, .hasrk .bw { grid-column:2 / -1; }
@@ -1176,7 +1176,8 @@
     drawV();
     // akinek a fában (Admin → Felhasználók → Struktúra) van beosztottja, annak a láthatóságát a fa adja
     const ch = K.childMap(users), own = K.accOf({ szemelyek: sz, vezetok: {} }, users);
-    Object.keys(ch).forEach(e => {
+    const ag = K.teamOf(users, K.ADMIN);   // csak a Csikós csapat vezetői
+    Object.keys(ch).filter(e => ag.indexOf(e) > -1).forEach(e => {
       const d = document.createElement("div"); d.className = "ldr"; d.innerHTML = "<b></b><p class='sub' style='margin:4px 0 0'></p>";
       d.querySelector("b").textContent = users[e].name || e;
       d.querySelector("p").textContent = "A fa alapján: " + (((own[e] || {}).tabs || []).map(t => (sz[t] || {}).nev).join(", ") || "nincs lap");
