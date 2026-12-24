@@ -29,6 +29,7 @@ export default function createApp(X) {
 
   // ----- oszlopok: az stRank szerint; ami abba nem fér bele (üres, elállt, ismeretlen), az „Egyéb” -----
   const COL = [[0, "EL igény", "EL"], [1, "TA igény", "TA"], [1.5, "SZE igény", "SZE"], [2, "Ügyintézés alatt", "Ügyint."], [3, "Szerződés kész", "Kész"], [4, "100% Leadva💰", "Leadva"], [5, "Elszámolt🍻", "Elsz."], [null, "Egyéb", "Egyéb"]];
+  const CF = ["el", "ta", "sze", "ugy", "kesz", "lead", "elsz", ""];   // az oszlop színe = a folyamaté (data-f, --f-…)
   const EGY = 7, st = r => String(cell(r, "fo") || "").trim();
   const colOf = r => { const s = st(r); if (!s || X.isLost(s)) return EGY; const k = X.stRank(s), i = COL.findIndex(c => c[0] === k); return k === null || i < 0 ? EGY : i; };
   const pend = r => { const s = st(r); return !r.arch && !X.isDone(s) && !X.isLost(s); };   // még nem zárult le (az üres státusz is ide számít: ne vesszen el szem elől)
@@ -216,9 +217,9 @@ export default function createApp(X) {
 
   // ================= ÜGYEK: STÁTUSZ-OSZLOPOK =================
   const U = q$("a-ugy"), EL = new Map(), LEAVE = new Map();   // kulcs -> sor eleme; kulcs -> éppen továbbléptetett sor { c, t }
-  U.innerHTML = "<div class='a-qf' id='a-qf' role='group' aria-label='Gyorsszűrő'>" + [["", "Mind"], ["ma", "Ma teendő"], ["ber", "Beragadt"]].map(x => "<button type='button' data-f='" + x[0] + "' data-nz='" + x[1] + "'>" + x[1] + "<b></b></button>").join("") + "</div>" +
-    "<div class='a-stg' id='a-stg' role='group' aria-label='Státuszok'>" + COL.map((c, i) => "<button type='button' data-c='" + i + "' data-nz='státusz " + c[2] + "'><b></b><span>" + c[2] + "</span><i></i></button>").join("") + "</div>" +
-    "<div class='a-cols' id='a-cols'>" + COL.map((c, i) => "<div class='a-col' data-c='" + i + "'><div><div class='a-ch'><h2>" + emo(c[1]) + "</h2><p><span class='n'></span> ügy<br><b class='e'></b> <small>ES</small></p></div><div class='a-cl'></div></div></div>").join("") + "</div>" +
+  U.innerHTML = "<div class='a-qf' id='a-qf' role='group' aria-label='Gyorsszűrő'>" + [["", "Mind"], ["ma", "Ma teendő"], ["ber", "Beragadt"]].map(x => "<button type='button' data-qf='" + x[0] + "' data-nz='" + x[1] + "'>" + x[1] + "<b></b></button>").join("") + "</div>" +
+    "<div class='a-stg' id='a-stg' role='group' aria-label='Státuszok'>" + COL.map((c, i) => "<button type='button' data-c='" + i + "' data-f='" + CF[i] + "' data-nz='státusz " + c[2] + "'><b></b><span>" + c[2] + "</span><i></i></button>").join("") + "</div>" +
+    "<div class='a-cols' id='a-cols'>" + COL.map((c, i) => "<div class='a-col' data-c='" + i + "' data-f='" + CF[i] + "'><div><div class='a-ch'><h2>" + emo(c[1]) + "</h2><p><span class='n'></span> ügy<br><b class='e'></b> <small>ES</small></p></div><div class='a-cl'></div></div></div>").join("") + "</div>" +
     "<div class='a-strip' id='a-strip' hidden></div>";
   const COLS = [...U.querySelectorAll(".a-col")], CL = COLS.map(c => c.querySelector(".a-cl")), CO = q$("a-cols"), LIMIT = 60;
   const colVis = i => !COLS[i].hidden;
@@ -226,8 +227,9 @@ export default function createApp(X) {
   function headHtml(r) {
     const sd = X.stuckDays(r), n = r.kd ? X.dayDiff(r.kd) : null, c = colOf(r), m = moOf(r), es = num(cell(r, "es")), step = !r.arch && (r.kl || r.kd);
     const mk = step && n !== null && (n <= 0 || !sd) ? "<span class='a-mk" + (n < 0 ? " hot" : "") + "'>" + esc(dayTx(r.kd)) + "</span>" : sd ? "<span class='a-mk gd'>" + IC.pause + sd + " napja áll</span>" : r.arch ? "<span class='a-mk'>archivált</span>" : "<span></span>";
-    const sub = [many() ? TABS[r.tab].nev : "", c === EGY ? st(r) || "nincs státusz" : "", m !== CUR && String(m) !== S.month ? (m ? moShort(m) : "nincs hónap") : "", step ? r.kl : ""].filter(Boolean).join(" · ");
-    return "<span class='a-rn'><b>" + esc(nameOf(r)) + "</b>" + (sub ? "<small>" + emo(sub) + "</small>" : "") + "</span>" + mk + "<span class='a-es'>" + (isNaN(es) ? "–" : nf.format(es)) + "<small>ES</small></span>" + PX;
+    const p = cell(r, "termek"), sub = [many() ? TABS[r.tab].nev : "", c === EGY ? st(r) || "nincs státusz" : "", m !== CUR && String(m) !== S.month ? (m ? moShort(m) : "nincs hónap") : "", step ? r.kl : ""].filter(Boolean).map(emo);
+    if (p) sub.unshift(X.prodHtml(p, true));
+    return "<span class='a-rn'><b>" + esc(nameOf(r)) + "</b>" + (sub.length ? "<small>" + sub.join(" · ") + "</small>" : "") + "</span>" + mk + "<span class='a-es'>" + (isNaN(es) ? "–" : nf.format(es)) + "<small>ES</small></span>" + PX;
   }
   function mkRow(k) {
     const d = document.createElement("div"); d.className = "a-r"; d.dataset.k = k; const i = k.indexOf("/"); d.dataset.tab = k.slice(0, i); d.dataset.id = k.slice(i + 1);
@@ -235,7 +237,7 @@ export default function createApp(X) {
   }
   function paintRow(d, r) {
     const h = headHtml(r); if (d._h !== h) { d._h = h; d.firstChild.innerHTML = h; }
-    d.classList.toggle("stk", !!X.stuckDays(r)); d.classList.toggle("arch", !!r.arch);
+    d.dataset.f = r.arch ? "" : X.stKey(cell(r, "fo")); d.classList.toggle("stk", !!X.stuckDays(r)); d.classList.toggle("arch", !!r.arch);
     if (d.classList.contains("open")) paintBody(d, r);
   }
   const PRE = [["Ma", X.today], ["Holnap", () => X.addDays(1)], ["+3 nap", () => X.addDays(3)], ["Jövő hét", X.nextMonday]];
@@ -252,7 +254,7 @@ export default function createApp(X) {
     const x = d.querySelector(".a-rx"); if (!x) return;
     const m = moOf(r), T = TABS[r.tab], c = colOf(r), dl = [["Termék", cell(r, "termek") || "–"], ["Hónap", m ? Math.floor(m / 100) + ". " + String(m % 100).padStart(2, "0") + "." + (m === CUR ? "" : m > CUR ? " (később)" : " (korábbi)") : "nincs megadva"]];
     if (c === EGY) dl.push(["Státusz", st(r) || "nincs megadva"]); if (r.spec) dl.push(["Specialista", X.SPECN[r.spec] + (r.specMegj ? ": " + r.specMegj : "")]);
-    const h = dl.map(p => "<dt>" + p[0] + "</dt><dd>" + emo(p[1]) + "</dd>").join(""), D = x.querySelector(".a-dl"); if (D._h !== h) { D._h = h; D.innerHTML = h; }
+    const h = dl.map(p => "<dt>" + p[0] + "</dt><dd>" + (p[0] === "Termék" && p[1] !== "–" ? X.prodHtml(p[1]) : emo(p[1])) + "</dd>").join(""), D = x.querySelector(".a-dl"); if (D._h !== h) { D._h = h; D.innerHTML = h; }
     const i = x.querySelector("input"), kl = r.kl || ""; if (i.value === i._base) { if (i.value !== kl) i.value = kl; i._base = kl; }   // a félkész szöveget élő frissítés nem írja felül
     const b = x.querySelector("[data-a=kd]"), t = r.kd ? dayTx(r.kd) : "dátum"; if (b.textContent !== t) b.textContent = t; b.classList.toggle("hot", !!r.kd && X.dayDiff(r.kd) < 0); b.setAttribute("aria-label", "Dátum: " + (r.kd ? t : "nincs megadva"));
     x.querySelectorAll("[data-a=d]").forEach((p, n) => p.setAttribute("aria-pressed", String(!!r.kd && r.kd === PRE[n][1]() && PRE.findIndex(q => q[1]() === r.kd) === n)));
@@ -302,7 +304,7 @@ export default function createApp(X) {
   const rollHtml = t => calm() ? emo(t) : "<span class='a-roll' role='text' aria-label='" + esc(t) + "'>" + [...t].map((c, i) => "<span style='--i:" + i + "'>" + emo(c) + "</span>").join("") + "</span>";
 
   U.addEventListener("click", e => {
-    const f = e.target.closest("[data-f]"); if (f) { commitOpen(); S.open = ""; S.lim = {}; X.setQF(f.dataset.f); toFirst(); return; }
+    const f = e.target.closest("[data-qf]"); if (f) { commitOpen(); S.open = ""; S.lim = {}; X.setQF(f.dataset.qf); toFirst(); return; }
     const c = e.target.closest(".a-stg [data-c]"); if (c) { S.col = +c.dataset.c; pager(); return scrollCol(true); }
     const s = e.target.closest("[data-s]"); if (s) { if (s.dataset.s === "mind") { S.month = ""; S.col = S.col === null ? null : S.col; X.render(); scrollCol(false); } else if (s.dataset.s === "szuro") clearF(); return; }
     const m = e.target.closest("[data-more]"); if (m) { const i = +m.closest(".a-col").dataset.c; S.lim[i] = (S.lim[i] || LIMIT) + 100; return X.render(); }
@@ -349,7 +351,7 @@ export default function createApp(X) {
     if (!live) CL.forEach(c => { c.scrollTop = 0; });
     // gyorsszűrők
     const R = X.allRows(), Q = { "": mind.filter(r => !r.arch).length, ma: R.filter(X.isTodo).length, ber: R.filter(X.stuckDays).length };
-    q$("a-qf").querySelectorAll("button").forEach(b => { const v = b.dataset.f; b.setAttribute("aria-pressed", String(v === X.QF)); const n = b.querySelector("b"); setT(n, Q[v]); n.classList.toggle("hot", !!v && Q[v] > 0); }); hop(q$("a-qf"));
+    q$("a-qf").querySelectorAll("button").forEach(b => { const v = b.dataset.qf; b.setAttribute("aria-pressed", String(v === X.QF)); const n = b.querySelector("b"); setT(n, Q[v]); n.classList.toggle("hot", !!v && Q[v] > 0); }); hop(q$("a-qf"));
     // alsó jelzősáv: semmi ne vesszen el a hónapszűrés vagy a szűrők miatt
     const srch = !!$("q").value.trim(), oth = S.month ? all.filter(r => !inM(r) && !r.arch && (srch || pend(r))).length : 0, n = fActive(), sp = q$("a-strip");
     const h = (n ? "<button type='button' data-s='szuro'><span>" + n + " szűrő bekapcsolva</span><em>törlés</em></button>" : "") + (X.QF && S.month ? "<p>Itt minden hónap ügye látszik.</p>" : oth ? "<button type='button' data-s='mind'><span><b>" + oth + "</b> " + (srch ? "találat" : "nyitott ügy") + " más hónapban</span><em>mutasd</em></button>" : "");
@@ -413,14 +415,14 @@ export default function createApp(X) {
     const inM = X.allRows().filter(r => !r.arch && moOf(r) === o.ym), cnt = COL.map((c, i) => inM.filter(r => colOf(r) === i).length);
     const nx = X.addMonth(CUR, 1), z = Math.round((X.monthSwitch(Math.floor(nx / 100), nx % 100 - 1) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
     if (!X.LOADED) { MA.innerHTML = "<p class='a-empty'>Betöltés…</p>"; return; }
-    const row = r => "<div class='a-todo' data-k='" + esc(key(r)) + "'><button type='button' class='a-tick' data-a='k' data-nz='lépés kész' aria-label='Kész: " + esc(r.kl || "lépés") + "'><i></i></button><button type='button' class='a-tb' data-a='o' data-nz='mai lépés'><b>" + esc(nameOf(r)) + "</b><span>" + esc([many() ? TABS[r.tab].nev : "", r.kl || "(lépés)"].filter(Boolean).join(" · ")) + "</span></button><span class='a-when" + (X.dayDiff(r.kd) < 0 ? " hot" : "") + "'>" + esc(dayTx(r.kd)) + "</span></div>";
+    const row = r => "<div class='a-todo' data-f='" + X.stKey(st(r)) + "' data-k='" + esc(key(r)) + "'><button type='button' class='a-tick' data-a='k' data-nz='lépés kész' aria-label='Kész: " + esc(r.kl || "lépés") + "'><i></i></button><button type='button' class='a-tb' data-a='o' data-nz='mai lépés'><b>" + esc(nameOf(r)) + "</b><span>" + esc([many() ? TABS[r.tab].nev : "", r.kl || "(lépés)"].filter(Boolean).join(" · ")) + "</span></button><span class='a-when" + (X.dayDiff(r.kd) < 0 ? " hot" : "") + "'>" + esc(dayTx(r.kd)) + "</span></div>";
     const draw = n => {
       const h = "<div class='a-day'><em>" + now.toLocaleDateString("hu-HU", { weekday: "long" }) + ", " + X.HU_HO[now.getMonth()] + " " + now.getDate() + ".</em><span>" + (o.ym === CUR ? "zárásig " + z + " nap" : X.moName(o.ym)) + "</span></div>" +
         "<div class='a-fig'><div class='a-big'><span>" + nf.format(o.telj) + "</span><small>ES</small></div><div class='a-kil'>a nyitott ügyekkel<b>" + nf.format(r2(o.telj + o.kil)) + "</b></div></div>" + ruleHtml(o) +
         "<h2 class='a-h2'>Mai lépések<small>" + (T.length ? T.length + " teendő" : "mind kész") + "</small></h2>" + (T.length ? T.slice(0, n).map(row).join("") : "<p class='a-empty'>Mára nincs több lépés.</p>") +
         (T.length > n ? "<button type='button' class='a-more' data-a='all'><span>még " + (T.length - n) + " lépés</span>" + AR + "</button>" : "") +
         (sk.length ? "<button type='button' class='a-stuck' data-a='stk' data-nz='beragadt ügyek'>" + IC.pause + "<b>" + sk.length + "</b><span>beragadt ügy<small>a legrégebbi " + Math.max(...sk.map(X.stuckDays)) + " napja áll</small></span>" + AR + "</button>" : "") +
-        "<div class='a-flow'><p>A hónap ügyei a folyamatban</p><div class='a-stg pass'>" + COL.map((c, i) => i === EGY && !cnt[i] ? "" : "<button type='button' data-c='" + i + "' class='" + (cnt[i] ? "ps" : "z") + "' data-nz='státusz " + c[2] + "' aria-label='" + esc(c[1]) + ", " + cnt[i] + " ügy'><b>" + cnt[i] + "</b><span>" + c[2] + "</span><i></i></button>").join("") + "</div></div>";
+        "<div class='a-flow'><p>A hónap ügyei a folyamatban</p><div class='a-stg pass'>" + COL.map((c, i) => i === EGY && !cnt[i] ? "" : "<button type='button' data-c='" + i + "' data-f='" + CF[i] + "' class='" + (cnt[i] ? "ps" : "z") + "' data-nz='státusz " + c[2] + "' aria-label='" + esc(c[1]) + ", " + cnt[i] + " ügy'><b>" + cnt[i] + "</b><span>" + c[2] + "</span><i></i></button>").join("") + "</div></div>";
       if (MA._h !== h) { MA._h = h; const y = MA.scrollTop; MA.innerHTML = h; MA.scrollTop = y; }
     };
     let n = Math.min(T.length, 5); draw(n); while (MA.scrollHeight > MA.clientHeight + 1 && n > 2) draw(--n);   // egy képernyőre törekszünk: előbb a lista rövidül
