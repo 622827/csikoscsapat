@@ -652,7 +652,7 @@ window.__cskLocked = function (title, why, ev) {
 /* Hibabejelentő gomb (jobb alsó sarok, csak belépett csapattagoknak) – lásd hiba.js */
 (function () {
   if (self !== top || document.querySelector('script[src^="hiba.js"]')) return;
-  var s = document.createElement("script"); s.src = "hiba.js?v=2"; s.defer = true; document.head.appendChild(s);
+  var s = document.createElement("script"); s.src = "hiba.js?v=3"; s.defer = true; document.head.appendChild(s);
 })();
 
 /* Telepíthető app (PWA): jegyzékfájl, szolgáltatás (sw.js), és egy egyszeri telepítési ajánlat telefonon a főoldalon */

@@ -19,15 +19,16 @@
   @font-face { font-family:"Instrument Sans"; font-style:normal; font-weight:400 700; font-display:swap; src:url(fonts/instrument-sans-latin-wght-normal.woff2) format("woff2"); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
 
   :root { --bg:#fbf8f1; --sheet:#fffefa; --ink:#0b2340; --muted:#566178; --gold:#b8923a; --goldt:#7a5a12; --line:#e0d8c6; --track:#e4dcc9; --bd:#978d75; --inp:#fffefa;
-          --hot:#8e2b25; --hotb:#f6e6e1; --ok:#2b6650; --accent:#0b2340; --on-accent:#f8efd4; --card:#fffefa; --plate:#0b2340; --onplate:#f8efd4; --plq:#0b2340; --wash:rgba(184,146,58,.09);
+          --hot:#8e2b25; --hotb:#f6e6e1; --ok:#2b6650; --accent:#0b2340; --on-accent:#f8efd4; --card:#fffefa; --plate:#0b2340; --onplate:#f8efd4; --plq:#0b2340; --wash:rgba(184,146,58,.16); --zeb:#f3ecdc;
           --serif:"Cormorant Garamond","Iowan Old Style","Palatino Linotype",Georgia,serif; --sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --ease:cubic-bezier(.22,1,.36,1); }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#001f3d; --sheet:#062a4e; --ink:#f4eedf; --muted:#a3b5cd; --gold:#d6b04c; --goldt:#e3c67c; --line:#1b3d63; --track:#1d426b; --bd:#5d7ea5; --inp:#03264a;
-          --hot:#f2a79b; --hotb:#3a1a22; --ok:#93d2b7; --accent:#d6b04c; --on-accent:#001f3d; --card:#062a4e; --plate:#d6b04c; --onplate:#001f3d; --plq:#072c52; --wash:rgba(214,176,76,.08); } }
+          --hot:#f2a79b; --hotb:#3a1a22; --ok:#93d2b7; --accent:#d6b04c; --on-accent:#001f3d; --card:#062a4e; --plate:#d6b04c; --onplate:#001f3d; --plq:#072c52; --wash:rgba(214,176,76,.14); --zeb:#0c3157; } }
   :root[data-theme="dark"] { --bg:#001f3d; --sheet:#062a4e; --ink:#f4eedf; --muted:#a3b5cd; --gold:#d6b04c; --goldt:#e3c67c; --line:#1b3d63; --track:#1d426b; --bd:#5d7ea5; --inp:#03264a;
-          --hot:#f2a79b; --hotb:#3a1a22; --ok:#93d2b7; --accent:#d6b04c; --on-accent:#001f3d; --card:#062a4e; --plate:#d6b04c; --onplate:#001f3d; --plq:#072c52; --wash:rgba(214,176,76,.08); }
+          --hot:#f2a79b; --hotb:#3a1a22; --ok:#93d2b7; --accent:#d6b04c; --on-accent:#001f3d; --card:#062a4e; --plate:#d6b04c; --onplate:#001f3d; --plq:#072c52; --wash:rgba(214,176,76,.14); --zeb:#0c3157; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans); font-size:16px; font-weight:500; line-height:1.45; padding:22px 18px 104px; }
   main { max-width:1120px; margin:0 auto; }
+  @media (min-width:1300px) { main.w { max-width:min(1560px, calc(100vw - 190px)); } }   /* Ügyek, Specialista: gépen szélesebb főkönyv */
   .num { font-family:var(--serif); font-weight:700; font-variant-numeric:lining-nums tabular-nums; letter-spacing:.01em; }
   h1 { font-family:var(--serif); font-weight:650; font-size:clamp(2.3rem,8vw,3.4rem); line-height:1; letter-spacing:-.005em; margin:6px 0 0; padding-bottom:14px; display:flex; align-items:baseline; justify-content:space-between; gap:14px; border-bottom:2px solid var(--ink); position:relative; }
   h1::after { content:""; position:absolute; left:0; right:0; bottom:-6px; height:1px; background:var(--gold); }
@@ -107,6 +108,11 @@
   th, td { padding:10px 14px 10px 0; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle; white-space:nowrap; max-width:280px; overflow:hidden; text-overflow:ellipsis; }
   th { position:sticky; top:0; z-index:2; background:var(--bg); color:var(--muted); font-size:.66rem; font-weight:650; letter-spacing:.14em; text-transform:uppercase; padding-top:12px; padding-bottom:10px; border-bottom:1px solid var(--gold); }
   th small { display:block; font-size:.62rem; font-weight:500; letter-spacing:.02em; text-transform:none; opacity:.85; margin-top:2px; }
+  /* rendezés: a fejléc gomb; nyíl = irány */
+  .sb { display:inline-flex; align-items:flex-start; gap:7px; border:0; border-radius:0; background:none; margin:-12px 0 -10px; padding:12px 0 10px; min-height:44px; font:inherit; letter-spacing:inherit; text-transform:inherit; color:inherit; text-align:left; white-space:nowrap; }
+  .sb:hover, th[aria-sort] .sb { color:var(--ink); } th.c-es .sb { flex-direction:row-reverse; text-align:right; }
+  .sb i { flex:none; width:7px; height:10px; margin-top:.2em; opacity:.45; background:linear-gradient(currentColor,currentColor); clip-path:polygon(50% 0, 100% 40%, 0 40%, 0 60%, 100% 60%, 50% 100%, 0 60%, 0 40%); }
+  .sb:hover i { opacity:.9; } th[aria-sort] .sb i { opacity:1; color:var(--gold); height:6px; margin-top:.42em; clip-path:polygon(50% 0, 100% 100%, 0 100%); } th[aria-sort="descending"] .sb i { clip-path:polygon(0 0, 100% 0, 50% 100%); }
   td.c-ugyfel { font-family:var(--serif); font-weight:700; font-size:1.16rem; letter-spacing:.005em; }
   td.c-es, th.c-es { text-align:right; } td.c-es .num { font-size:1.2rem; } td.c-es small { font-size:.68rem; letter-spacing:.08em; color:var(--muted); margin-left:4px; }
   td.c-ho { font-variant-numeric:tabular-nums; color:var(--muted); }
@@ -118,9 +124,11 @@
   td.k, th.k { color:var(--muted); font-style:italic; }
   tr.arch td { opacity:.5; text-decoration:line-through; }
   tr.arch td.ac, tr.arch td.ac * { text-decoration:none; opacity:1; }
-  tbody tr:hover td { background-color:var(--wash); }
-  td.sticky, th.sticky { position:sticky; left:0; background:var(--bg); z-index:1; padding-left:2px; } th.sticky { z-index:3; }
-  tbody tr:hover td.sticky { background:linear-gradient(var(--wash), var(--wash)), var(--bg); }
+  /* váltakozó árnyalat: minden második tétel; a ragadós első oszlop miatt tömör szín */
+  .tw tbody tr:nth-child(even) td { background:var(--zeb); }
+  .tw tbody tr:hover td { background:linear-gradient(var(--wash), var(--wash)), var(--bg); }
+  .tw tbody tr:nth-child(even):hover td { background:linear-gradient(var(--wash), var(--wash)), var(--zeb); }
+  td.sticky, th.sticky { position:sticky; left:0; background:var(--bg); z-index:1; padding-left:12px; } th.sticky { z-index:3; }
   tr.stuck td.sticky { box-shadow:inset 2px 0 0 var(--gold); padding-left:12px; }
   .em { filter:grayscale(1); opacity:.72; font-size:.84em; margin-left:.25em; }
   td.why { white-space:normal; min-width:160px; max-width:260px; color:var(--muted); font-size:.84rem; }
@@ -137,7 +145,7 @@
   /* következő lépés */
   td.nx { max-width:240px; cursor:pointer; }
   td.nx .nl { display:block; overflow:hidden; text-overflow:ellipsis; }
-  td.nx .nd { font-size:.76rem; font-weight:650; color:var(--muted); letter-spacing:.02em; }
+  td.nx .nd { margin-right:8px; font-size:.76rem; font-weight:650; color:var(--muted); letter-spacing:.02em; }
   td.nx.late .nd, td.nx.late .nl { color:var(--hot); } td.nx.today .nd { color:var(--goldt); }
   td.nx .add { color:var(--muted); font-size:.82rem; border-bottom:1px dotted currentColor; } tr:hover td.nx .add { color:var(--ink); }
   .mk { display:inline-block; font-size:.66rem; font-weight:650; letter-spacing:.1em; text-transform:uppercase; margin:4px 10px 0 0; white-space:nowrap; }
@@ -248,7 +256,8 @@
     .tw.led thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
     .tw.led tr { display:grid; grid-template-columns:minmax(0,1fr) auto 44px; column-gap:10px; align-items:baseline; padding:16px 0 4px; border-bottom:1px solid var(--line); }
     .tw.led td { display:none; padding:0; border:0; max-width:none; overflow:visible; white-space:normal; background:none !important; box-shadow:none !important; position:static; }
-    .tw.led tr.stuck { border-left:2px solid var(--gold); padding-left:12px; }
+    .tw.led tbody tr { margin-inline:-18px; padding-inline:18px; } .tw.led tbody tr:nth-child(even) { background:var(--zeb); }
+    .tw.led tr.stuck { border-left:2px solid var(--gold); padding-left:16px; }
     .tw.led td.c-ugyfel { display:block; grid-column:1; grid-row:1; font-size:1.3rem; line-height:1.15; overflow-wrap:anywhere; }
     .tw.led td.c-es { display:block; grid-column:2 / -1; grid-row:1; } .tw.led td.c-es .num { font-size:1.5rem; line-height:1; }
     .tw.led td.c-termek { display:block; grid-column:1; grid-row:2; color:var(--muted); font-size:.86rem; margin-top:3px; }
@@ -262,7 +271,7 @@
     .tw.led td.why:not(:empty) { display:block; grid-column:1 / -1; grid-row:6; min-width:0; max-width:none; font-family:var(--serif); font-style:italic; font-weight:600; font-size:1.02rem; padding-bottom:6px; }
     .tw.led tr.arch td { text-decoration:none; } .tw.led tr.arch td.c-ugyfel { text-decoration:line-through; }
   }
-  @media (max-width: 380px) { body { padding:14px 14px 104px; } .flt select { font-size:.88rem; } .views { gap:18px; } .qf, .seg { gap:18px; } .motm { padding:22px 18px; gap:6px 14px; } .dfc.hasrk { grid-template-columns:2.2rem minmax(0,1fr) auto; } .dn b { font-size:1.3rem; } }
+  @media (max-width: 380px) { body { padding:14px 14px 104px; } .tw.led tbody tr { margin-inline:-14px; padding-inline:14px; } .tw.led tr.stuck { padding-left:12px; } .flt select { font-size:.88rem; } .views { gap:18px; } .qf, .seg { gap:18px; } .motm { padding:22px 18px; gap:6px 14px; } .dfc.hasrk { grid-template-columns:2.2rem minmax(0,1fr) auto; } .dn b { font-size:1.3rem; } }
 </style>
 </head>
 <body>
@@ -296,7 +305,7 @@
           <select id="fs" aria-label="Folyamat"></select>
           <select id="fm" aria-label="Hónap"></select>
           <select id="fr" aria-label="Termék"></select>
-          <select id="so" aria-label="Sorrend"><option value="d">Legújabb elöl</option><option value="a">Táblázat sorrendje</option><option value="es">Legtöbb ES elöl</option></select>
+          <select id="so" aria-label="Sorrend"><option value="d">Legújabb elöl</option><option value="a">Táblázat sorrendje</option><option value="es:-1">ES: legtöbb elöl</option><option value="es:1">ES: legkevesebb elöl</option><option value="ugyfel:1">Ügyfél: A–Z</option><option value="ugyfel:-1">Ügyfél: Z–A</option><option value="fo:1">Folyamat: elejétől</option><option value="fo:-1">Folyamat: végétől</option><option value="ho:-1">Hónap: legkésőbbi elöl</option><option value="ho:1">Hónap: legkorábbi elöl</option><option value="nx:1">Következő lépés: legközelebbi elöl</option></select>
         </div>
         <div class="bar" style="margin-top:6px; justify-content:space-between">
           <label class="chk"><input type="checkbox" id="fa"> Archivált sorok is</label>
@@ -511,12 +520,52 @@
   }
   let QF = "";
   let LAY = "k"; try { LAY = localStorage.getItem("pp_elrendezes") === "t" ? "t" : "k"; } catch (e) {}   // telefonon: k = kivonat (tételek), t = teljes táblázat   // gyorsszűrő: "" | "ma" | "ber"
+  // ---- oszlop szerinti rendezés: "kulcs:irány"; kulcs = T.idx neve, "nx" (következő lépés), "nev" (munkatárs), "at", "megj", vagy "f=fejléc" (a lap egyéb oszlopa) ----
+  const REJT = /^(wc|eg|utny|bef)\.?$/;   // a tulajdonos kérésére nem látszó oszlopok (az adat a másolatban megmarad)
+  const rejtett = (T, i) => REJT.test(plain(T.fej[i]));
+  const colKey = (T, i) => Object.keys(T.idx).find(k => T.idx[k] === i) || "f=" + plain(T.fej[i]);
+  function sortVal(r, k) {
+    const T = TABS[r.tab] || { fej: [], idx: {} };
+    if (k === "nx") return r.kd || (r.kl ? "9999" : "");
+    if (k === "nev") return T.nev; if (k === "spec") return SPECN[r.spec] || ""; if (k === "at") return msOf(r.at) || ""; if (k === "megj") return r.specMegj || "";
+    const v = k.indexOf("f=") === 0 ? (r.c || [])[T.fej.findIndex(h => plain(h) === k.slice(2))] : cell(r, k);
+    if (k === "fo") { const n = stRank(v); return n === null ? v : n; }
+    if (k === "ho") return monthKey(v) || "";
+    if (typeof v === "boolean") return v ? 1 : 0;
+    const n = num(v); return isNaN(n) ? v : n;
+  }
+  function colSort(L, so) {
+    const p = so.lastIndexOf(":"), k = so.slice(0, p), dir = +so.slice(p + 1), M = new Map(L.map(r => [r, sortVal(r, k)])), ures = v => v === "" || v == null;
+    return L.sort((a, b) => {
+      const x = M.get(a), y = M.get(b);
+      if (ures(x) || ures(y)) return (ures(x) ? 1 : 0) - (ures(y) ? 1 : 0);   // az üres mindkét iránynál a végén
+      const nx = typeof x === "number", ny = typeof y === "number";
+      if (nx !== ny) return nx ? -1 : 1;
+      return dir * (nx ? x - y : plain(x).localeCompare(plain(y), "hu", { numeric: true }));
+    });
+  }
+  const DESC1 = { es: 1, ho: 1, at: 1 };   // ezeknél az első kattintás csökkenő
+  const nextSort = (cur, k, desc) => { const a = k + ":" + (desc ? -1 : 1), b = k + ":" + (desc ? 1 : -1); return cur === a ? b : cur === b ? "" : a; };
+  const thSort = (k, cim, cur, cls, desc) => { const on = cur === k + ":1" ? "ascending" : cur === k + ":-1" ? "descending" : ""; return "<th" + (cls ? " class='" + cls + "'" : "") + (on ? " aria-sort='" + on + "'" : "") + "><button type='button' class='sb' data-sk='" + esc(k).replace(/'/g, "&#39;") + "'" + (desc || DESC1[k] ? " data-desc='1'" : "") + " title='Rendezés: növekvő, csökkenő, alap'><span>" + cim + "</span><i></i></button></th>"; };
+  function headSort(e) {
+    const b = e.target.closest(".sb"); if (!b) return false;
+    const sp = !!b.closest("#vSp"), so = $("so"), k = b.dataset.sk, n = nextSort(sp ? SPSO : so.value, k, b.dataset.desc), tw = b.closest(".tw"), x = tw.scrollLeft;
+    if (sp) { SPSO = n; renderSp(); }
+    else {
+      const v = n || "d"; if (![...so.options].some(o => o.value === v)) so.add(new Option(b.querySelector("span").firstChild.textContent + (v.slice(-3) === ":-1" ? ": csökkenő" : ": növekvő"), v));
+      so.value = v; render();
+    }
+    const box = $(sp ? "vSp" : "list"), t2 = box.querySelector(".tw"), b2 = [...box.querySelectorAll(".sb")].find(q => q.dataset.sk === k);
+    if (t2) t2.scrollLeft = x; if (b2) b2.focus({ preventScroll: true });
+    return true;
+  }
+  let SPSO = "";
   function sortRows(L) {
     const so = $("so").value, k = r => (r.rend == null ? 0 : r.rend);
+    if (so.indexOf(":") > 0) return colSort(L, so);   // oszlop szerinti sorrend: a gyorsszűrőnél is ez az erősebb
     if (QF === "ma") return L.sort((a, b) => String(a.kd).localeCompare(String(b.kd)));
     if (QF === "ber") return L.sort((a, b) => stuckDays(b) - stuckDays(a));
     if (so === "a") return L.sort((a, b) => ((TABS[a.tab].rend || 0) - (TABS[b.tab].rend || 0)) || (k(a) - k(b)));
-    if (so === "es") return L.sort((a, b) => (num(cell(b, "es")) || 0) - (num(cell(a, "es")) || 0));
     return L.sort((a, b) => (b.uj ? 1 : 0) - (a.uj ? 1 : 0) || (monthKey(cell(b, "ho")) || 0) - (monthKey(cell(a, "ho")) || 0) || k(b) - k(a));
   }
 
@@ -630,14 +679,14 @@
     const tw = document.createElement("div"); tw.className = "tw" + (LAY === "k" ? " led" : "");
     const tb = document.createElement("table");
     if (!many) {
-      const T = TABS[selTabs()[0]];
-      tb.innerHTML = "<thead><tr>" + T.fej.map((h, i) => '<th class="' + (i === 0 ? "sticky " : "") + ((T.kep || [])[i] ? "k" : "") + '">' + esc(h) + "<small>" + colL(i) + ((T.kep || [])[i] ? " · képlet" : "") + "</small></th>" + (i === 0 ? "<th>Következő lépés<small>pilot</small></th>" : "")).join("") + "<th></th></tr></thead>";
+      const T = TABS[selTabs()[0]], so = $("so").value, O = T.fej.map((_, i) => i).filter(i => i === 0 || !rejtett(T, i));
+      tb.innerHTML = "<thead><tr>" + O.map(i => thSort(colKey(T, i), esc(T.fej[i]) + "<small>" + colL(i) + ((T.kep || [])[i] ? " · képlet" : "") + "</small>", so, (i === 0 ? "sticky " : "") + (i === T.idx.es ? "c-es " : "") + ((T.kep || [])[i] ? "k" : ""), (T.tip || [])[i] === "szam") + (i === 0 ? thSort("nx", "Következő lépés<small>pilot</small>", so) : "")).join("") + "<th></th></tr></thead>";
       const body = document.createElement("tbody");
-      L.slice(0, 1500).forEach(r => body.appendChild(rowTr(r, T, T.fej.map((_, i) => i))));
+      L.slice(0, 1500).forEach(r => body.appendChild(rowTr(r, T, O)));
       tb.appendChild(body);
     } else {
       const K = ["ugyfel", "termek", "es", "fo", "ho"], N = { ugyfel: "Ügyfél", termek: "Termék", es: "ES", fo: "Folyamat", ho: "Hónap" };
-      tb.innerHTML = "<thead><tr>" + K.map((k, n) => "<th" + (n === 0 ? " class='sticky'" : "") + ">" + N[k] + "</th>" + (n === 0 ? "<th>Következő lépés</th><th>Munkatárs</th>" : "")).join("").replace("<th>ES</th>", "<th class='c-es'>ES</th>") + "<th></th></tr></thead>";
+      tb.innerHTML = "<thead><tr>" + K.map((k, n) => thSort(k, N[k], $("so").value, n === 0 ? "sticky" : k === "es" ? "c-es" : "") + (n === 0 ? thSort("nx", "Következő lépés", $("so").value) + thSort("nev", "Munkatárs", $("so").value) : "")).join("") + "<th></th></tr></thead>";
       const body = document.createElement("tbody");
       L.slice(0, 1500).forEach(r => { const T = TABS[r.tab]; const tr = rowTr(r, T, K.map(k => T.idx[k])); const td = document.createElement("td"); td.className = "who"; td.textContent = T.nev; tr.insertBefore(td, tr.children[2]); body.appendChild(tr); });
       tb.appendChild(body);
@@ -805,7 +854,7 @@
     $("views").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
     $("vUgy").hidden = v !== "ugy"; $("vDf").hidden = v !== "df"; $("vSp").hidden = v !== "sp";
     $("badd").hidden = v !== "ugy" || !Object.keys(ROWS).length;
-    $("lead").hidden = v !== "ugy";
+    $("lead").hidden = v !== "ugy"; document.querySelector("main").classList.toggle("w", v !== "df");
     try { localStorage.setItem("pp_nezet", v); } catch (e) {}
     if (v === "df") renderDf(); if (v === "sp") renderSp();
   }
@@ -843,6 +892,7 @@
   function renderSp() {
     updSpCnt();
     const box = $("vSp"), all = spRows(), L = (SPALL ? all : all.filter(spOpen)).sort((a, b) => (a.kd ? 0 : 1) - (b.kd ? 0 : 1) || String(a.kd || "").localeCompare(String(b.kd || "")) || msOf(b.at) - msOf(a.at));
+    if (SPSO) colSort(L, SPSO);
     box.classList.toggle("one", SPT.length === 1);
     const lbl = SPT.length > 1 ? "Specialista ügyletek" : SPECN[SPT[0]] + " ügyletek";
     box.innerHTML = "<div class='dfh'><h2>" + lbl + "</h2><div class='seg' id='spseg' role='group' aria-label='Melyik ügyek'><button type='button' data-a='0' aria-pressed='" + !SPALL + "'>Nyitott (" + all.filter(spOpen).length + ")</button><button type='button' data-a='1' aria-pressed='" + SPALL + "'>Mind (" + all.length + ")</button></div></div>" +
@@ -851,7 +901,7 @@
     else {
       const tw = document.createElement("div"); tw.className = "tw" + (LAY === "k" ? " led" : ""); const tb = document.createElement("table");
       const both = SPT.length > 1;
-      tb.innerHTML = "<thead><tr><th class='sticky'>Ügyfél</th><th>Következő lépés</th><th>Tanácsadó</th>" + (both ? "<th>Kinek</th>" : "") + "<th>Termék</th><th class='c-es'>ES</th><th>Folyamat</th><th>Közreműködés</th><th>Hónap</th><th>Utolsó változás</th><th></th></tr></thead>";
+      tb.innerHTML = "<thead><tr>" + [["ugyfel", "Ügyfél", "sticky"], ["nx", "Következő lépés"], ["nev", "Tanácsadó"]].concat(both ? [["spec", "Kinek"]] : [], [["termek", "Termék"], ["es", "ES", "c-es"], ["fo", "Folyamat"], ["megj", "Közreműködés"], ["ho", "Hónap"], ["at", "Utolsó változás"]]).map(h => thSort(h[0], h[1], SPSO, h[2])).join("") + "<th></th></tr></thead>";
       const body = document.createElement("tbody");
       L.forEach(r => {
         const T = TABS[r.tab], tr = rowTr(r, T, [T.idx.ugyfel, T.idx.termek, T.idx.es, T.idx.fo, T.idx.ho]);
@@ -921,6 +971,7 @@
       fl.appendChild(s); f.appendChild(fl);
     }
     T.fej.forEach((h, i) => {
+      if (i && rejtett(T, i)) return;
       const tp = (T.tip || [])[i], kep = (T.kep || [])[i], v = isNew ? (i === T.idx.ho ? CUR : tp === "bool" ? false : "") : c[i];
       const fl = document.createElement("div"); fl.className = "fld" + (kep ? " k" : "");
       const id = "e_" + i; fl.innerHTML = '<label for="' + id + '"></label>'; fl.querySelector("label").textContent = h;
@@ -1104,6 +1155,7 @@
     $("dStat").showModal();
   }
   function listClick(e) {
+    if (headSort(e)) return;
     const host = e.target.closest("[data-id]"); if (!host) return; const r = findRow(host.dataset.id, host.dataset.tab); if (!r) return;
     if (e.target.closest("[data-st]")) { if (lpFired) { lpFired = false; return; } return stTap(r); }
     if (e.target.closest("[data-nx]")) return r.arch ? rowMenu(r) : openStep(r);
@@ -1248,6 +1300,6 @@
 
   load();
 </script>
-<script src="anim.js?v=86"></script>
+<script src="anim.js?v=87"></script>
 </body>
 </html>
