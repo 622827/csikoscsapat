@@ -41,3 +41,41 @@
       allow create: if tyuk_sajat() && tyuk_ervenyes(request.resource.data) && request.resource.data.rev == 1;
       allow update: if tyuk_sajat() && tyuk_ervenyes(request.resource.data) && request.resource.data.rev == resource.data.rev + 1;
     }
+
+    // Tyúkudvar, közös zene: a tulajdonos tölti fel, és minden játékosnál szól. Alapból üres, a saját (privát) zenéktől külön ág.
+    // Olvasni a tulajdonos és az élő engedéllyel rendelkező játékos tudja, írni csak a tulajdonos.
+    // Egy szám legfeljebb 12 MB (18 darab, darabonként 700 KB); az összes 40 MB-ot a játék tartja be.
+    // A jog és a jogAt kötelező: a feltöltő mikor jelölte be, hogy joga van megosztani.
+    match /tyuk_kozos_zene/{id} {
+      function tyuk_z_be() {
+        return request.auth != null && request.auth.token.email != null && request.auth.token.email_verified == true;
+      }
+      function tyuk_z_tul() {
+        return tyuk_z_be() && csk_email() == 'csikos.mate.ovb@gmail.com';
+      }
+      function tyuk_z_olvas() {
+        return tyuk_z_tul() || (tyuk_z_be()
+          && get(/databases/$(database)/documents/tyuk_engedely/$(csk_email())).data.get('aktiv', true) == true);
+      }
+      function tyuk_z_ervenyes(d) {
+        return id.matches('^[0-9a-f]{32}$')
+          && d.keys().hasOnly(['v', 'nev', 'meret', 'tipus', 'db', 'kesz', 'sor', 'hova', 'jog', 'jogAt', 'modAt'])
+          && d.v == 1 && d.nev is string && d.nev.size() > 0 && d.nev.size() <= 80
+          && d.tipus is string && d.tipus.size() <= 60
+          && d.meret is int && d.meret > 0 && d.meret <= 12582912
+          && d.db is int && d.db > 0 && d.db <= 18 && d.kesz is bool && d.sor is number
+          && d.hova in ['mind', 'menu', 'p1', 'p2']
+          && d.jog == true && d.jogAt is number && d.jogAt > 0 && d.modAt is number;
+      }
+      allow read: if tyuk_z_olvas();
+      allow create, update: if tyuk_z_tul() && tyuk_z_ervenyes(request.resource.data);
+      allow delete: if tyuk_z_tul();
+      match /resz/{n} {
+        allow read: if tyuk_z_olvas();
+        allow create, update: if tyuk_z_tul() && n.matches('^([0-9]|1[0-7])$')
+          && request.resource.data.keys().hasOnly(['b']) && request.resource.data.b is bytes
+          && request.resource.data.b.size() <= 716800
+          && get(/databases/$(database)/documents/tyuk_kozos_zene/$(id)).data.kesz == false;
+        allow delete: if tyuk_z_tul();
+      }
+    }
