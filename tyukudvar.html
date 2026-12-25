@@ -1957,7 +1957,7 @@ function lep(dt) {
   if (!G.indult && G.t > 14) G.indult = true;
   if (G.indult && !G.vege && !G.demo) G.telt += dt;
   var i, h;
-  for (i = G.nyaj.length - 1; i >= 0; i--) { h = G.nyaj[i]; allatLep(h, dt); if (h.torol) G.nyaj.splice(i, 1); }
+  for (i = G.nyaj.length - 1; i >= 0; i--) { h = G.nyaj[i]; allatLep(h, dt); beragadE(h, dt); if (h.torol) G.nyaj.splice(i, 1); }
   terkoz(dt); if (G.lev && G.lev.to) G.nyaj.forEach(function (q) { if (!q.fog && !q.huz && !q.fial.length && !(q.z > 0)) partra(q, 17); }); magLep(dt); ermeLep(dt); tojasLep(dt); egerLep(dt); segitoLep(dt);
   for (i = G.hollok.length - 1; i >= 0; i--) { holloLep(G.hollok[i], dt); if (G.hollok[i].torol) G.hollok.splice(i, 1); }
   if (!G.demo && !G.vege) { szervez(dt); vegeE(); }
@@ -1973,7 +1973,7 @@ function kerul(h, x, y, s) {
 function mozog(h, x, y, v, dt) {
   var to = G.lev && G.lev.to, ce; if (to) { ce = { x: x, y: y }; partra(ce, 19); x = ce.x; y = ce.y; }
   var dx = (x - h.x) * L.ux, dy = (y - h.y) * L.uy, d = Math.sqrt(dx * dx + dy * dy), s = v * dt; if (d <= s || d < 0.5) { h.x = x; h.y = y; return true; }
-  var ny = dy / d; s *= 1 - 0.2 * Math.abs(ny); h.x += dx / d * s / L.ux; h.y += dy / d * s / L.uy; if (Math.abs(dx) > 3) h.dir = dx > 0 ? 1 : -1; h.jar = Math.min(1, h.jar + dt * 8); h.fazis += dt * (6 + v * 0.085); if (to) kerul(h, x, y, s); return false;
+  var ny = dy / d; h.seb = v; s *= 1 - 0.2 * Math.abs(ny); h.x += dx / d * s / L.ux; h.y += dy / d * s / L.uy; if (Math.abs(dx) > 3) h.dir = dx > 0 ? 1 : -1; h.jar = Math.min(1, h.jar + dt * 8); h.fazis += dt * (6 + v * 0.085); if (to) kerul(h, x, y, s); return false;
 }
 
 function odaer(h, x, y, v, dt) { h.uton = (h.uton || 0) + dt; if (mozog(h, x, y, v, dt) || Math.hypot((x - h.x) * L.ux, (y - h.y) * L.uy) < 8 || h.uton > 14) { h.uton = 0; return true; } return false; }
@@ -2083,8 +2083,21 @@ function megeszi(h) {
   if (b.szerep !== "tojo") return; h.szem += G.bolt.mag ? 1.3 : 1; var ut = (G.bolt.mag ? 1.35 : 1) * (G.bolt.itato ? 1.15 : 1) * (G.bolt.szel ? 1.12 : 1), or = orKakas(); if (or) ut *= 1 + BREEDS[or.b].or; h.tojas += ut / b.tojik;
   if (h.szem >= K.ERME_SZEM && G.ermek.length < K.MAX_ERME) { h.szem -= K.ERME_SZEM; h.kot = 0.3; h.orom = 0.8; G.ermek.push(ujErme(clamp(h.x - h.dir * 38 / L.ux, 0.03, 0.97), clamp(h.y + 6 / L.uy, 0.03, 0.98), b.erme, b.nagyErme)); hang("kotHalk"); }
 }
+
 function terkoz(dt) {
-  var a = G.nyaj; for (var i = 0; i < a.length; i++) for (var j = i + 1; j < a.length; j++) { var p = a[i], q = a[j]; if (p.fog || q.fog || p.esik || q.esik) continue; var pf = p.fial.length ? 0 : 1, qf = q.fial.length ? 0 : 1; var dx = (p.x - q.x) * L.ux, dy = (p.y - q.y) * L.uy * 1.6, d = Math.sqrt(dx * dx + dy * dy) || 1, m = (p.g < 1 ? 18 : 27) + (q.g < 1 ? 18 : 27); if (d < m) { var f = (m - d) * 4.5 * dt / d; p.x = clamp(p.x + pf * dx * f / L.ux, 0.01, 0.99); q.x = clamp(q.x - qf * dx * f / L.ux, 0.01, 0.99); p.y = clamp(p.y + pf * dy * f / L.uy, 0, 0.99); q.y = clamp(q.y - qf * dy * f / L.uy, 0, 0.99); } }
+  var a = G.nyaj, i, j, p, q; for (i = 0; i < a.length; i++) a[i].lx = a[i].ly = 0;
+  for (i = 0; i < a.length; i++) for (j = i + 1; j < a.length; j++) {
+    p = a[i]; q = a[j]; if (p.fog || q.fog || p.esik || q.esik) continue; var dx = (p.x - q.x) * L.ux, dy = (p.y - q.y) * L.uy * 1.6, d = Math.sqrt(dx * dx + dy * dy), m = (p.g < 1 ? 18 : 27) + (q.g < 1 ? 18 : 27); if (d >= m) continue;
+    if (d < 0.5) { dx = Math.cos(i * 2.4 + j); dy = Math.sin(i * 2.4 + j); d = 1; } var f = (m - d) * 4.5 / d; p.lx += dx * f; p.ly += dy * f; q.lx -= dx * f; q.ly -= dy * f;
+  }
+  for (i = 0; i < a.length; i++) { p = a[i]; var e = Math.sqrt(p.lx * p.lx + p.ly * p.ly), k = p.seb > 0 ? p.seb * 0.5 : 120; p.seb = 0; if (!e || p.fial.length || p.atmegy > 0) continue; k = Math.min(1, k / e) * dt; p.x = clamp(p.x + p.lx * k / L.ux, Math.min(0.01, p.x), Math.max(0.99, p.x)); p.y = clamp(p.y + p.ly * k / L.uy, Math.min(0, p.y), Math.max(0.99, p.y)); }
+}
+
+function beragadE(h, dt) {
+  if (!isFinite(h.x + h.y + h.food + h.sq + h.dol + h.z + h.szarny)) { h.x = ajtoX(); h.y = 0.3; h.food = 0.5; h.sq = h.sqv = h.dol = h.z = h.szarny = h.szarnyV = 0; h.t4 = 9; }
+  if (h.atmegy > 0) h.atmegy -= dt; var megy = !h.fog && !h.esik && !h.huz && !h.beteg && !h.fial.length && h.csip < 0 && !h.eszik && !(h.varazsT > 0) && (h.mag || h.cel || h.ules || h.koCel || h.tojCel || h.hely >= 0);
+  if (!megy || Math.hypot((h.x - h.ax) * L.ux, (h.y - h.ay) * L.uy) > 4 || h.ax == null) { h.ax = h.x; h.ay = h.y; h.t4 = h.t4 === 9 ? 9 : 0; if (h.t4 !== 9) return; } h.t4 += dt; if (h.t4 < 4) return;
+  h.t4 = 0; h.atmegy = 3; if (h.mag) { h.mag.ki = null; h.mag = null; } h.cel = h.koCel = h.tojCel = null; h.uton = h.keres = h.panik = 0; h.csip = -1; G.stat.kiszabadult = (G.stat.kiszabadult || 0) + 1;
 }
 function magLep(dt) { for (var i = G.magok.length - 1; i >= 0; i--) { var m = G.magok[i]; m.t += dt; if (m.z > 0) { m.vz -= 700 * dt; m.z = Math.max(0, m.z + m.vz * dt); if (!m.z) partra(m, 8); } if (m.t > (m.tap ? 60 : 26)) G.magok.splice(i, 1); } }
 function ermeLep(dt) {
