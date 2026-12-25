@@ -1,0 +1,11 @@
+// Tyúkudvar (vault-tyukudvar.html) – Firestore szabály.
+// A meglévő szabályok közé kell illeszteni, a "match /databases/{database}/documents { ... }" belsejébe
+// (a firestore-szabalyok-teljes.txt már tartalmazza, a vault_bj után).
+// A csk_email() függvényt a firestore-szabalyok-bovites.txt már létrehozta.
+
+    // Tyúkudvar: játékállás és saját zene. Csak a tulajdonos ellenőrzött Google-fiókja, a teljes alatta lévő ágra.
+    match /vault_tyuk/{e}/{ag=**} {
+      allow read, write: if request.auth != null && request.auth.token.email != null
+        && request.auth.token.email_verified == true
+        && csk_email() == e && e == 'csikos.mate.ovb@gmail.com';
+    }
