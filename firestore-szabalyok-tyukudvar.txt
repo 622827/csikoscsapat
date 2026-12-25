@@ -1,4 +1,4 @@
-// Tyúkudvar (vault-tyukudvar.html) – Firestore szabály.
+// Tyúkudvar (vault-tyukudvar.html és tyukudvar.html) – Firestore szabályok.
 // A meglévő szabályok közé kell illeszteni, a "match /databases/{database}/documents { ... }" belsejébe
 // (a firestore-szabalyok-teljes.txt már tartalmazza, a vault_bj után).
 // A csk_email() függvényt a firestore-szabalyok-bovites.txt már létrehozta.
@@ -8,4 +8,36 @@
       allow read, write: if request.auth != null && request.auth.token.email != null
         && request.auth.token.email_verified == true
         && csk_email() == e && e == 'csikos.mate.ovb@gmail.com';
+    }
+
+    // Tyúkudvar, közös oldal (tyukudvar.html): kinek van hozzáférése. A dokumentum neve a Google-cím kisbetűvel.
+    // Mindenki csak a sajátját nézheti meg, listázni nem lehet, írni csak a tulajdonos tud.
+    match /tyuk_engedely/{e} {
+      allow get: if request.auth != null && request.auth.token.email != null
+        && request.auth.token.email_verified == true
+        && (csk_email() == e || csk_email() == 'csikos.mate.ovb@gmail.com');
+      allow create, update, delete: if request.auth != null && request.auth.token.email != null
+        && request.auth.token.email_verified == true
+        && csk_email() == 'csikos.mate.ovb@gmail.com';
+    }
+
+    // Tyúkudvar, közös oldal: a játékosok állása. Csak a saját ellenőrzött címére, és csak amíg él az engedélye
+    // (a dokumentum törlése vagy az aktiv: false azonnal lezárja). Csak a két játékállás, méret- és mezőkorláttal.
+    match /tyuk_jatekos/{e}/mentes/{mod} {
+      function tyuk_sajat() {
+        return request.auth != null && request.auth.token.email != null
+          && request.auth.token.email_verified == true && csk_email() == e
+          && get(/databases/$(database)/documents/tyuk_engedely/$(e)).data.get('aktiv', true) == true;
+      }
+      function tyuk_ervenyes(d) {
+        return mod in ['szabad', 'kampany']
+          && d.keys().hasOnly(['v', 'json', 'rev', 'alap', 'eszkoz', 'gep', 'at', 'bak'])
+          && d.v == 1 && d.json is string && d.json.size() < 150000
+          && d.rev is int && d.alap is int && d.at is number
+          && d.eszkoz is string && d.eszkoz.size() <= 40 && d.gep is string && d.gep.size() <= 40
+          && d.bak is list && d.bak.size() <= 3;
+      }
+      allow get: if tyuk_sajat();
+      allow create: if tyuk_sajat() && tyuk_ervenyes(request.resource.data) && request.resource.data.rev == 1;
+      allow update: if tyuk_sajat() && tyuk_ervenyes(request.resource.data) && request.resource.data.rev == resource.data.rev + 1;
     }
