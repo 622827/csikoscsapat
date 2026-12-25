@@ -140,7 +140,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
 const script = src => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("Nem sikerült betölteni: " + src)); document.head.appendChild(s); });
-const ready = () => { try { window.CSKREADY && window.CSKREADY(); } catch (e) {} };
+const ready = () => { window.CSK_HOLD = false; try { window.CSKREADY && window.CSKREADY(); } catch (e) {} };
 const show = id => { for (const s of ["gate", "lock", "up", "app"]) $(s).hidden = s !== id; };
 
 await new Promise(r => { (function w() { if (window.CSK && window.CSK.ready) r(); else setTimeout(w, 100); })(); });
