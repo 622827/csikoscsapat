@@ -181,7 +181,7 @@
   @media (max-width: 699px) { .low .celp { font-size: 13px; } .low .cn { gap: 3px; } .low .cn b { font-size: 12px; } }
   .huzas .celp { box-shadow: 0 3px 0 rgba(67, 41, 28, .5), 0 0 0 4px #fff3b0, 0 0 20px 7px rgba(255, 222, 90, .85); } .huzas .celp .ca { visibility: hidden; } .huzas .celp .cb { visibility: visible; } .celp.fole { background: var(--zold) !important; color: #fff; box-shadow: 0 3px 0 rgba(67, 41, 28, .5), 0 0 0 5px #d9f0a6, 0 0 24px 10px rgba(200, 240, 120, .9) !important; }
   .pottyan .ca { animation: pott .35s ease-out; } @keyframes pott { 40% { transform: translateY(4px) scale(1.06, .92); } }
-  #huz { position: fixed; left: 0; top: 0; z-index: 4; width: 0; height: 0; pointer-events: none; visibility: hidden; will-change: transform; } #huz.be { visibility: visible; } #huzT { position: absolute; left: 0; bottom: 0; transform: translateX(-50%); max-width: none; filter: drop-shadow(0 8px 5px rgba(50, 34, 14, .4)); }
+  body.huzas, body.huzas * { cursor: grabbing !important; } #huz { position: fixed; left: 0; top: 0; z-index: 4; width: 0; height: 0; pointer-events: none; visibility: hidden; will-change: transform; } #huz.be { visibility: visible; } #huzT { position: absolute; left: 0; bottom: 0; transform: translateX(-50%); max-width: none; filter: drop-shadow(0 8px 5px rgba(50, 34, 14, .4)); }
   #huzSz { position: absolute; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; white-space: nowrap; font-size: 16px; font-weight: 800; color: var(--ink); background: var(--papir); border: 2.5px solid var(--ink); border-radius: 13px; visibility: hidden; } #huz.be #huzSz.be { visibility: visible; } #huzSz .erme { width: 20px; height: 20px; }
   #kez { position: fixed; left: -21px; top: -4px; z-index: 4; width: 48px; height: 56px; pointer-events: none; visibility: hidden; transform-origin: 21px 4px; filter: drop-shadow(0 3px 2px rgba(50, 34, 14, .4)); } #kez.be { visibility: visible; } .huzas #kez { visibility: hidden; }
   .mitT { padding: 4px 12px 10px; margin-bottom: 10px; background: var(--zold2); border: 2px solid rgba(67, 41, 28, .4); border-radius: 15px; font-size: 14.5px; } .mitT p + p { margin-top: 4px; }
@@ -3057,7 +3057,8 @@ cv.addEventListener("pointerup", function (e) { hangIndul(); var q = PT[e.pointe
 addEventListener("blur", function () { if (HUZ) huzVissza(); });
 /* --- tojás húzása: a felemelt tojás az ujj fölött lebeg (külön rétegen, hogy a gombok fölött is látsszon) ---
    Amíg húzod, érmét nem szed és magot nem szór. Célponton kívül elengedve, megszakítva, szünetnél, forgatásnál a tojás visszakerül a helyére. */
-var HUZ = null;
+var HUZ = null, HUZEGER = false;   /* egérrel a húzott állat vagy tojás közepe pontosan a kurzoron van; ujjal kicsit fölötte, hogy látszódjon */
+addEventListener("pointerdown", function (e) { HUZEGER = e.pointerType === "mouse"; }, true);
 function celKozep(id) { var r = $(id).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
 function tyukTalal(x, y) { var b = null; G.nyaj.forEach(function (h) { if (h.huz) return; var p = fpos(h), S = L.S * persp(h.y), m = h.g < 1 ? 0.6 : 1; if (Math.abs(x - p.x) < Math.max(20, 30 * S * m) && y < p.y + 2 && y > p.y - 88 * S * m && (!b || h.y > b.y)) b = h; }); return b; }
 function tojHuz(id, q, p) {
@@ -3067,18 +3068,18 @@ function tojHuz(id, q, p) {
   if (o.var_ && !ty) lemond(o); o.huz = true; if (!ty) o.be = 0; var z = ["bKosar", "bBolt"].map(function (k) { var r = $(k).getBoundingClientRect(); return { k: k, l: r.left - 16, r: r.right + 16, t: L.land ? r.top - 18 : Math.max(r.top - 12, SOR.fent + SOR.sorok * SOR.dy + 9), b: L.land ? Math.min(r.bottom + 18, SOR.fent + 4) : L.h + 40 }; });
   if (!L.land) { z[0].l = -40; z[0].r = z[1].l = (z[0].r + z[1].l) / 2; z[1].r = L.w + 40; } else { z[0].l = -40; z[1].r = L.w + 40; }
   if (ty || !nyilt("kosar")) z.shift();
-  HUZ = { id: id, ty: ty, o: o, z: z, cel: null, x: p.x, y: p.y, x0: q.x0, y0: q.y0 }; var m = ty ? 1.12 * L.S : 1.28 * SOR.k, w = Math.ceil((ty ? 160 : 44) * m), h = Math.ceil((ty ? 150 : 46) * m); HUZ.h = h; ikon($("huzT"), w, h, function (g) { g.translate(w / 2, h * (ty ? 0.93 : 0.87)); g.scale(m, m); if (ty) rajzTyuk(g, { b: o.b, g: 1, food: 1, orom: 1, kalap: SAVE.kalapBe, lebeg: true }); else put(g, rTojas(o.b, 0)); }, m); $("huzT").style.width = w + "px"; $("huzT").style.height = h + "px";
+  HUZ = { id: id, ty: ty, o: o, z: z, cel: null, x: p.x, y: p.y, x0: q.x0, y0: q.y0 }; var m = ty ? 1.12 * L.S : 1.28 * SOR.k, w = Math.ceil((ty ? 160 : 44) * m), h = Math.ceil((ty ? 150 : 46) * m); HUZ.h = h; HUZ.dy = Math.round(h * (ty ? 0.365 : 0.5)) - (HUZEGER ? 0 : ty ? 30 : 40); ikon($("huzT"), w, h, function (g) { g.translate(w / 2, h * (ty ? 0.93 : 0.87)); g.scale(m, m); if (ty) rajzTyuk(g, { b: o.b, g: 1, food: 1, orom: 1, kalap: SAVE.kalapBe, lebeg: true }); else put(g, rTojas(o.b, 0)); }, m); $("huzT").style.width = w + "px"; $("huzT").style.height = h + "px";
   var ar = ty ? tyukArPalya(o.b) : tojArPalya(o.b); HUZ.ar = ar; $("bBolt").querySelector(".cb").innerHTML = "Eladom<br>" + penzHt(ar); $("bKosar").querySelector(".cb").innerHTML = G.kosarDb >= kosarMax() ? "Tele van" : "Kosárba" + (ty ? "" : "<small><span>Otthon:</span> " + penzHt(BREEDS[o.b].tojas) + "</small>"); document.body.classList.add("huzas"); document.body.classList.toggle("tyukh", ty); $("huz").classList.add("be"); hang("gomb"); huzMozd(p.x, p.y);
 }
 function huzMozd(x, y) {
   var c = null; HUZ.x = x; HUZ.y = y; if (HUZ.cel || Math.hypot(x - HUZ.x0, y - HUZ.y0) > 24) HUZ.z.forEach(function (z) { if (x >= z.l && x <= z.r && y >= z.t && y <= z.b) c = z.k; });
   if (c !== HUZ.cel) { HUZ.cel = c; ["bKosar", "bBolt"].forEach(function (k) { $(k).classList.toggle("fole", k === c); }); var s = $("huzSz"); s.classList.toggle("be", !!c); if (c === "bBolt") s.innerHTML = "Eladom: " + penzHt(HUZ.ar); else if (c) s.textContent = G.kosarDb >= kosarMax() ? "Tele a kosár" : "Kosárba"; }
-  $("huz").style.transform = "translate(" + x + "px," + (y - 20) + "px)"; var sw = $("huzSz").offsetWidth / 2 + 8; $("huzSz").style.left = clamp(x, sw, L.w - sw) - x + "px"; $("huzSz").style.bottom = HUZ.h + 5 + "px";
+  $("huz").style.transform = "translate(" + x + "px," + (y + HUZ.dy) + "px)"; var sw = $("huzSz").offsetWidth / 2 + 8; $("huzSz").style.left = clamp(x, sw, L.w - sw) - x + "px"; $("huzSz").style.bottom = HUZ.h + 5 + "px";
 }
 function huzKi() { var o = HUZ.o; HUZ = null; o.huz = false; document.body.classList.remove("huzas"); $("huz").classList.remove("be"); $("huzSz").classList.remove("be"); ["bKosar", "bBolt"].forEach(function (k) { $(k).classList.remove("fole"); }); return o; }
-function huzVissza() { if (!HUZ) return; if (HUZ.ty) { var hh = huzKi(); hh.z = 26; hh.esik = true; hh.var_ = 0.6; return; } var x = HUZ.x, y = HUZ.y - 20, o = huzKi(); if (G.tojasok.indexOf(o) < 0) return; o.be = 0.45; o.x0 = (x - L.yx) / L.yw; o.y0 = (y - L.yy) / L.yh; }
+function huzVissza() { if (!HUZ) return; if (HUZ.ty) { var hh = huzKi(); hh.z = 26; hh.esik = true; hh.var_ = 0.6; return; } var x = HUZ.x, y = HUZ.y + HUZ.dy, o = huzKi(); if (G.tojasok.indexOf(o) < 0) return; o.be = 0.45; o.x0 = (x - L.yx) / L.yw; o.y0 = (y - L.yy) / L.yh; }
 function huzDob() {
-  var c = HUZ.cel, x = HUZ.x, y = HUZ.y - 20, o; if (!c || G.vege || APP !== "jatek") return huzVissza(); if (c === "bKosar" && G.kosarDb >= kosarMax()) { tojJel(HUZ.o, "Tele a kosár (" + kosarMax() + ")"); return huzVissza(); }
+  var c = HUZ.cel, x = HUZ.x, y = HUZ.y + HUZ.dy, o; if (!c || G.vege || APP !== "jatek") return huzVissza(); if (c === "bKosar" && G.kosarDb >= kosarMax()) { tojJel(HUZ.o, "Tele a kosár (" + kosarMax() + ")"); return huzVissza(); }
   if (HUZ.ty) { o = huzKi(); if (!tyukBoltba(o)) { var mm = tyukMiertNem(o); o.z = 26; o.esik = true; if (mm) kiir(sx(o), sy(o) - 96 * L.S, mm, "#fff6e0"); } return hudFrissit(); }
   o = huzKi(); if (c === "bKosar") { tojasKosarba(o); var e = $("bKosar"); e.classList.remove("pottyan"); void e.offsetWidth; e.classList.add("pottyan"); } else tojasBoltba(o); hudFrissit();
 }
