@@ -20,6 +20,10 @@
   [hidden] { display: none !important; }
   html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #93b34c; }
   body { position: fixed; inset: 0 0 var(--alja, 0px) 0; color: var(--ink); font-family: "Grandstander", "Trebuchet MS", system-ui, sans-serif; font-weight: 600; line-height: 1.35; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+  /* iPhone, kezdőképernyőről: az iOS a felső sávval rövidebb nézetet ad, és az alatta lévő csíkba semmi nem rajzolható. Ha a lap magassága 100vh, a nézetet induláskor kiterjeszti a teljes kijelzőre (resize eseménnyel). */
+  @media (display-mode: standalone), (display-mode: fullscreen) { html, body { height: 100vh; overflow: visible; } body { position: relative; inset: auto; } }
+  html.iosapp, html.iosapp body { height: 100vh; overflow: visible; } html.iosapp body { position: relative; inset: auto; }
+  html:has(.port.lapny) { background: var(--papir); }
   #safe { position: fixed; visibility: hidden; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   /* közös keret: ez a fixed elemek viszonyítási alapja (a transform miatt), így a rövidebb iOS-nézetnél is minden a kijelző valódi aljához igazodik */
   #app { position: fixed; inset: 0 0 var(--alja, 0px) 0; transform: translateZ(0); }
@@ -949,14 +953,9 @@ function mentesBe(s) { var m = /^TYUK[2K]\.([A-Za-z0-9+/=]+)\.([0-9a-z]+)$/.exec
 var cv = $("cv"), cx = cv.getContext("2d");
 var L = { w: 0, h: 0, S: 1, dpr: 1, yx: 0, yy: 0, yw: 1, yh: 1, ux: 1, uy: 1, hudB: 0, land: false };
 function insets() { var s = getComputedStyle($("safe")); return { t: parseFloat(s.paddingTop) || 0, r: parseFloat(s.paddingRight) || 0, b: parseFloat(s.paddingBottom) || 0, l: parseFloat(s.paddingLeft) || 0 }; }
-/* iOS, kezdőképernyőről indítva, áttetsző állapotsávval: a lap a teljes kijelzőre rajzol, de az innerHeight (és a 100%, a fixed alja) a felső sávval kevesebb,
-   ezért alul csupasz csík maradna. Itt derül ki, mennyi hiányzik; az --alja ennyivel húzza le az #app-ot és mindent, ami benne van.
-   Csak akkor javít, ha biztos: iOS-app, a szélesség a kijelzőé, és a hiány legfeljebb a felső sáv. Safariban, osztott képernyőn, tömör sávnál 0. */
-function alulHiany(I) {
-  if (navigator.standalone !== true || !(/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1))) return 0;
-  var a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height), all = innerHeight >= innerWidth, h = (all ? b : a) - innerHeight, tel = /iPhone|iPod/.test(navigator.userAgent);   /* iOS-en a screen nem fordul el a készülékkel */
-  if (Math.abs(innerWidth - (all ? a : b)) > 1 || h < 1) return 0; return h <= (!all && tel ? 70 : I.t > 0 ? I.t + 2 : 0) ? h : 0;
-}
+/* Az iOS a rövidebb nézet alá semmit nem rajzol ki, ezért nem szabad túlnyúlni rajta: a teljes magasságot a style.css 100vh szabálya szerzi meg, a játék pedig a valódi innerHeight szerint rendez. */
+function alulHiany() { return 0; }
+if (navigator.standalone === true) document.documentElement.classList.add("iosapp");
 function meret() { var I = insets(), al = alulHiany(I); return { w: Math.max(280, innerWidth), h: Math.max(240, innerHeight + al), al: al, I: I, kulcs: [innerWidth, innerHeight, al, I.t, I.r, I.b, I.l].join() }; }
 function alja(al) { document.documentElement.style.setProperty("--alja", -al + "px"); }
 alja(meret().al);   /* a betöltőképernyőnek is */
