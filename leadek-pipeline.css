@@ -1,6 +1,6 @@
 /* A lead rendszer (leadek.html) megjelenése a Pipeline Specialista fülén: „privátbanki” stílus. Csak ?pipeline=1 beágyazva töltődik be, minden szabály html.pl alatt él;
    a közvetlenül megnyitott Leadek oldalt nem érinti. A logika és a kabalák a leadek.html-ben, illetve a mascot.js-ben vannak.
-   A színek a pipeline-pilot.html változóinak másolatai (ott változtatva itt is kell); --l-… = az állapot pasztell sorszíne, --lp-/--lm- = specialista (s) és típus (t) felirata, jelölője.
+   A színek a pipeline-pilot.html változóinak másolatai (ott változtatva itt is kell); --l-… = az állapot pasztell sorszíne, --lp-/--lm- = a típus (t) felirata, jelölője; a specialistának nincs színe (a kabala azonosítja).
    Módosítás után a leadek.html-ben a ?v= számot, a pipeline-pilot.html-ben a leadek.html?…&c= számot emeld. */
 @font-face { font-family:"Cormorant Garamond"; font-style:normal; font-weight:300 700; font-display:swap; src:url(fonts/cormorant-garamond-latin-ext-wght-normal.woff2) format("woff2"); unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113; }
 @font-face { font-family:"Cormorant Garamond"; font-style:normal; font-weight:300 700; font-display:swap; src:url(fonts/cormorant-garamond-latin-wght-normal.woff2) format("woff2"); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
@@ -10,14 +10,14 @@
 @font-face { font-family:"Instrument Sans"; font-style:normal; font-weight:400 700; font-display:swap; src:url(fonts/instrument-sans-latin-wght-normal.woff2) format("woff2"); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
 html.pl { --bg:#fbf8f1; --sheet:#fffefa; --ink:#0b2340; --muted:#566178; --gold:#b8923a; --goldt:#7a5a12; --line:#e0d8c6; --track:#e4dcc9; --bd:#978d75; --inp:#fffefa; --hot:#8e2b25; --hotb:#f6e6e1; --ok:#2b6650; --okl:#2b6650; --accent:#0b2340; --on-accent:#f8efd4; --card:transparent; --plate:#0b2340; --onplate:#f8efd4; --wash:rgba(184,146,58,.16); --veil:rgba(0,14,30,.66); --rmut:#465168;
   --l-hv:#c7daee; --l-nvf:#f9d9bb; --l-vh:#f5e8b3; --l-ip:#cfd6f4; --l-seg:#f1cdd2; --l-el:#d7d0ce; --l-al:#daceee; --l-sz:#b9e1de; --l-100:#c4dfbf;
-  --lp-s0:#004e6f; --lm-s0:#0075a7; --lp-s1:#6a324a; --lm-s1:#a04b6f; --lp-s2:#00563c; --lm-s2:#00815a; --lp-s3:#663c08; --lm-s3:#9a5a00; --lp-t0:#005168; --lm-t0:#007a9d; --lp-t1:#005648; --lm-t1:#00816c; --csk-sk:#ebe4d4; --csk-skh:#f7f2e6;
+  --lp-t0:#005168; --lm-t0:#007a9d; --lp-t1:#005648; --lm-t1:#00816c; --csk-sk:#ebe4d4; --csk-skh:#f7f2e6;
   --serif:"Cormorant Garamond","Iowan Old Style","Palatino Linotype",Georgia,serif; --sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif; }
 @media (prefers-color-scheme: dark) { html.pl:not([data-theme="light"]) { --bg:#001f3d; --sheet:#062a4e; --ink:#f4eedf; --muted:#a3b5cd; --gold:#d6b04c; --goldt:#e3c67c; --line:#1b3d63; --track:#1d426b; --bd:#5d7ea5; --inp:#03264a; --hot:#f2a79b; --hotb:#3a1a22; --ok:#93d2b7; --okl:#93d2b7; --accent:#d6b04c; --on-accent:#001f3d; --card:transparent; --plate:#d6b04c; --onplate:#001f3d; --wash:rgba(214,176,76,.14); --veil:rgba(0,10,24,.7); --rmut:#cad6e7;
   --l-hv:#243c56; --l-nvf:#583d28; --l-vh:#504727; --l-ip:#2e3765; --l-seg:#572d38; --l-el:#332c2c; --l-al:#3e305a; --l-sz:#0a4a4f; --l-100:#29482e;
-  --lp-s0:#aad8f4; --lm-s0:#6fc2f1; --lp-s1:#f3c1d3; --lm-s1:#ed9bbb; --lp-s2:#acdec7; --lm-s2:#71cda7; --lp-s3:#eec9a7; --lm-s3:#e6a96d; --lp-t0:#a4dbee; --lm-t0:#61c6e7; --lp-t1:#a5dfd1; --lm-t1:#62cdb7; --csk-sk:#0b2f57; --csk-skh:#144170; } }
+  --lp-t0:#a4dbee; --lm-t0:#61c6e7; --lp-t1:#a5dfd1; --lm-t1:#62cdb7; --csk-sk:#0b2f57; --csk-skh:#144170; } }
 html.pl[data-theme="dark"] { --bg:#001f3d; --sheet:#062a4e; --ink:#f4eedf; --muted:#a3b5cd; --gold:#d6b04c; --goldt:#e3c67c; --line:#1b3d63; --track:#1d426b; --bd:#5d7ea5; --inp:#03264a; --hot:#f2a79b; --hotb:#3a1a22; --ok:#93d2b7; --okl:#93d2b7; --accent:#d6b04c; --on-accent:#001f3d; --card:transparent; --plate:#d6b04c; --onplate:#001f3d; --wash:rgba(214,176,76,.14); --veil:rgba(0,10,24,.7); --rmut:#cad6e7;
   --l-hv:#243c56; --l-nvf:#583d28; --l-vh:#504727; --l-ip:#2e3765; --l-seg:#572d38; --l-el:#332c2c; --l-al:#3e305a; --l-sz:#0a4a4f; --l-100:#29482e;
-  --lp-s0:#aad8f4; --lm-s0:#6fc2f1; --lp-s1:#f3c1d3; --lm-s1:#ed9bbb; --lp-s2:#acdec7; --lm-s2:#71cda7; --lp-s3:#eec9a7; --lm-s3:#e6a96d; --lp-t0:#a4dbee; --lm-t0:#61c6e7; --lp-t1:#a5dfd1; --lm-t1:#62cdb7; --csk-sk:#0b2f57; --csk-skh:#144170; }
+  --lp-t0:#a4dbee; --lm-t0:#61c6e7; --lp-t1:#a5dfd1; --lm-t1:#62cdb7; --csk-sk:#0b2f57; --csk-skh:#144170; }
 
 html.pl { background:var(--bg); scrollbar-color:color-mix(in srgb, var(--ink) 22%, transparent) transparent; }
 html.pl body { animation:none !important; padding:20px 18px 96px; font-family:var(--sans); font-weight:500; line-height:1.45; overflow-x:hidden; }
@@ -49,6 +49,24 @@ html.pl .empty { font-family:var(--serif); font-style:italic; font-weight:600; f
 html.pl #gate { max-width:none; margin:0; text-align:left; padding:18px 20px; background:var(--sheet); border:1px solid var(--line); border-left:3px solid var(--gold); } html.pl #gate h2 { margin:0 0 6px; } html.pl #gate p { margin:0; line-height:1.55; }
 html.pl #app { display:flex; flex-direction:column; position:relative; } html.pl .tabs { order:-1; }   /* a fülsor mindig legfelül: a sáv megjelenése sem tolja el */
 html.pl #who { margin:0 0 16px; } @media (min-width: 641px) { html.pl #who { position:absolute; right:0; top:13px; margin:0; } }
+
+/* statisztika-sáv a fülsor fölött; fix magasság (gépen), hogy a számok érkezése semmit ne mozdítson, és a #who a fülsor mellett maradjon */
+html.pl .szs { order:-2; grid-template-columns:max-content max-content; gap:0; margin:0 0 6px; height:92px; align-content:center; border-top:2px solid var(--ink); border-bottom:1px solid var(--line); }
+html.pl .szs > div + div { border-left:1px solid var(--line); padding-left:28px; margin-left:28px; }
+html.pl .szs .szl { font-size:.66rem; font-weight:650; letter-spacing:.12em; }
+html.pl .szs b { font-family:var(--serif); font-weight:650; font-size:2.1rem; }
+html.pl .szs small { font-weight:500; }
+@media (min-width: 641px) { html.pl .szs:not([hidden]) ~ #who { top:111px; } }
+@media (max-width: 640px) { html.pl .szs { grid-template-columns:minmax(0, 1fr) minmax(0, 1.1fr); height:auto; padding:8px 0 4px; } html.pl .szs > div + div { padding-left:14px; margin-left:12px; } html.pl .szs .szl { font-size:.62rem; letter-spacing:.05em; } html.pl .szs b { font-size:min(1.9rem, 6.9vw); } }
+
+/* bankszínek a bankszámla termékén (leadek.html bankKod): --bm = jelölő a bank saját színével, --bt = felirat (minden állapot-sorszínen legalább 4,5:1), --be = a jelölő pereme, hogy a sárga és a narancs a pasztell soron is látsszon */
+html.pl { --bt-cib:#8a3800; --bm-cib:#f57c00; --be-cib:#8a3800; --bt-uni:#97101c; --bm-uni:#e2001a; --be-uni:transparent; --bt-erste:#08448c; --bm-erste:#1565d8; --be-erste:transparent; --bt-raif:#5a4a00; --bm-raif:#ffd500; --be-raif:#6b5600; }
+@media (prefers-color-scheme: dark) { html.pl:not([data-theme="light"]) { --bt-cib:#ffc48f; --bm-cib:#ff8a14; --be-cib:transparent; --bt-uni:#ffbabd; --bm-uni:#ff4d58; --bt-erste:#b0d4ff; --bm-erste:#5aa2ff; --bt-raif:#ffe866; --bm-raif:#ffe000; --be-raif:transparent; } }
+html.pl[data-theme="dark"] { --bt-cib:#ffc48f; --bm-cib:#ff8a14; --be-cib:transparent; --bt-uni:#ffbabd; --bm-uni:#ff4d58; --bt-erste:#b0d4ff; --bm-erste:#5aa2ff; --bt-raif:#ffe866; --bm-raif:#ffe000; --be-raif:transparent; }
+html.pl .bk[data-b="cib"] { --bt:var(--bt-cib); --bm:var(--bm-cib); --be:var(--be-cib); } html.pl .bk[data-b="uni"] { --bt:var(--bt-uni); --bm:var(--bm-uni); --be:var(--be-uni); }
+html.pl .bk[data-b="erste"] { --bt:var(--bt-erste); --bm:var(--bm-erste); --be:var(--be-erste); } html.pl .bk[data-b="raif"] { --bt:var(--bt-raif); --bm:var(--bm-raif); --be:var(--be-raif); }
+html.pl .bk { color:var(--bt); font-weight:650; }
+html.pl .bk::before { content:""; display:inline-block; width:4px; height:.95em; border-radius:1px; background:var(--bm); box-shadow:0 0 0 1px var(--be); margin-right:8px; vertical-align:-.12em; }
 
 /* két fül: szöveg arany aláhúzással, mint a Pipeline gyorsszűrői */
 html.pl .mf { gap:26px !important; padding:0 !important; border-bottom:1px solid var(--line) !important; margin:0 0 22px !important; }
@@ -83,7 +101,8 @@ html.pl .chip, html.pl .tw select.sp { color:var(--p, var(--ink)) !important; }
 html.pl .chip { background:none; border-radius:0; padding:0; font-size:.88rem; font-weight:650; white-space:nowrap; }
 html.pl .chip[style]::before { content:""; display:inline-block; width:3px; height:.95em; border-radius:1px; background:var(--pm); margin-right:8px; vertical-align:-.12em; }
 html.pl .chip[data-a] { font-size:.92rem; color:var(--ink) !important; }
-html.pl .tw select.sp { font-weight:650; background-color:var(--inp); background-image:linear-gradient(var(--pm), var(--pm)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a8842f' stroke-width='1.5'/%3E%3C/svg%3E"); background-size:3px 16px, 12px 8px; background-position:9px center, right 10px center; background-repeat:no-repeat; padding-left:20px; padding-right:28px; }
+html.pl .tw select.sp { font-weight:650; background-color:var(--inp); padding-left:10px; padding-right:28px; }
+html.pl .chip.sc::before { content:none; }   /* a specialista neve jelölő nélkül, a szöveg színével */
 html.pl td.c-ugy b { font-family:var(--serif); font-weight:700; font-size:1.18rem; line-height:1.15; }
 html.pl td.c-dat, html.pl td.c-jov { font-variant-numeric:tabular-nums; } html.pl td a[href^="tel:"] { font-weight:650; font-variant-numeric:tabular-nums; }
 html.pl .st .sm, html.pl td.c-lei .lr { font-size:.78rem; font-weight:500; margin-top:6px; } html.pl :is(.sr, .lr, .ms)[style*="rgb(204"] { color:var(--hot) !important; }
