@@ -308,7 +308,7 @@ function pushLeadek_(S, ora) {
       L[o.id] = { a: o.allapot, s: o.specialista, h48: elso ? 1 : 0, k: kesz ? 1 : 0, b: bukott ? 1 : 0 };
       if (elso) return;
       if (spec && spec !== ado) n += pushKuld_([spec], 'lead_uj', '📥 Új lead: ' + ugy, pushClip_(o.adoNev, 30) + ' küldte · ' + tip + ' – csörgesd meg minél előbb! 📞', 'leadek.html', 'lead_uj');
-      if (HIBA_TO !== spec && HIBA_TO !== ado && HIBA_TO !== String(o.adoEmail).toLowerCase()) n += pushKuld_([HIBA_TO], 'lead_uj', '📥 Új lead: ' + ugy, pushClip_(o.adoNev, 30) + ' → ' + o.specialista + ' · ' + tip, 'leadek.html', 'lead_uj');
+      if (HIBA_TO !== spec && HIBA_TO !== ado && HIBA_TO !== String(o.adoEmail).toLowerCase()) n += pushKuld_([HIBA_TO], 'lead_uj', '📥 Új lead: ' + ugy, pushClip_(o.adoNev, 30) + ' → ' + (o.specialista || 'specialista még nincs') + ' · ' + tip, 'leadek.html', 'lead_uj');
       return;
     }
     if (x.s !== o.specialista) {
@@ -318,7 +318,7 @@ function pushLeadek_(S, ora) {
     if (x.a !== o.allapot) {
       x.a = o.allapot;
       var sz = (PUSH_ALLAPOT[o.allapot] || o.allapot).replace('{nap}', o.allapotNap || '').replace('{megj}', pushClip_(o.allapotMegj, 60));
-      if (ado && ado !== spec) n += pushKuld_([ado], 'lead_allapot', 'Leadod: ' + ugy, sz + ' · ' + pushKeresztnev_(o.specialista), 'leadek.html', 'lead_allapot');
+      if (ado && ado !== spec) n += pushKuld_([ado], 'lead_allapot', 'Leadod: ' + ugy, sz + (o.specialista ? ' · ' + pushKeresztnev_(o.specialista) : ''), 'leadek.html', 'lead_allapot');
       // gond: a specialista és a leadet adó felettese is megtudja
       if (o.allapot === 'Ügyfél elállt') n += pushFelettesGond_([spec, ado], 'egy leadnél elállt az ügyfél', 'leadek.html', 'gond_elallt_' + o.id);
       if (o.allapot === 'Segítséget igényel') n += pushFelettesGond_([spec, ado], 'egy lead segítséget igényel', 'leadek.html', 'gond_segit_' + o.id);
