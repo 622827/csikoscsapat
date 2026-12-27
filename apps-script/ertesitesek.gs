@@ -327,7 +327,7 @@ function pushLeadek_(S, ora) {
     if (x.b === undefined) x.b = bukott ? 1 : 0;
     else if (bukott && !x.b) { x.b = 1; n += pushFelettesGond_([spec, ado], 'egy számla feltételei nem teljesültek, elveszett az egység', 'leadek.html#utokovetes', 'gond_es_' + o.id); }
     // 6) 48 órája nincs felhívva (még mindig Hívásra vár)
-    if (!x.h48 && o.allapot === 'Hívásra vár') {
+    if (!x.h48 && o.allapot === 'Hívásra vár' && o.specialista) {
       var t0 = null; try { t0 = Utilities.parseDate(String(o.allapotValtas || o.datum).trim(), PUSH_TZ, 'yyyy-MM-dd HH:mm').getTime(); } catch (e) {}
       if (t0 && most - t0 >= 48 * 3600000) { x.h48 = 1; if (spec) { n += pushKuld_([spec], 'hivas48', '⏰ 48 órája vár: ' + ugy, 'Még nincs felhívva (' + pushClip_(o.adoNev, 30) + ' leadje). Csörgesd meg most! 📞', 'leadek.html', 'hivas48'); n += pushFelettesGond_([spec], '48 órája hívásra vár egy lead', 'leadek.html', 'gond_48_' + o.id); } }
     }

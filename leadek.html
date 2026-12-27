@@ -79,6 +79,15 @@ if (self !== top && /[?&]pipeline=1(&|$)/.test(location.search)) { window.CSK_PI
   .nt { color: var(--muted); font-size: .86rem; font-weight: 600; }
   .hsz { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; width: 100%; min-height: 44px; margin: 0 0 14px; padding: 8px 14px; border: 0; border-left: 4px solid var(--hiany); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
   .hsz span { color: var(--hiany); font-size: .86rem; text-decoration: underline; } .hsz[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--hiany); } .hsz:disabled { cursor: default; border-left-color: var(--line); color: var(--muted); }
+  /* telefonszám pótlása a helyén: a doboz mérete zárva és nyitva ugyanaz, az üzenet lebeg (semmi nem ugrik) */
+  .telh { position: relative; display: inline-flex; align-items: center; gap: 4px; width: 164px; max-width: 100%; height: 32px; vertical-align: middle; white-space: nowrap; }
+  .telh button { font: inherit; cursor: pointer; }
+  .telh .telb { height: 100%; padding: 0; border: 0; background: none; color: var(--muted); font-size: .86rem; font-weight: 600; text-align: left; }
+  .telh .telb b { display: inline-block; width: 18px; height: 18px; margin-left: 4px; border: 1px dashed var(--hiany); border-radius: 50%; color: var(--hiany); line-height: 15px; text-align: center; }
+  .telh input.teli { flex: 1; min-width: 0; width: auto; height: 100%; margin: 0; padding: 0 8px; border-width: 1px; border-color: var(--line); border-radius: 8px; font-size: 16px; }
+  .telh .tels { flex: none; width: 32px; height: 100%; padding: 0; border: 0; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-weight: 700; }
+  .telh .telm { position: absolute; left: 0; top: 100%; z-index: 3; padding: 0 4px; border-radius: 4px; background: var(--bg); color: var(--hiany); font-size: .74rem; font-weight: 700; } .telh .telm:empty { display: none; }
+  @media (max-width: 640px) { .telh { width: 210px; height: 38px; } .telh .tels { width: 40px; } }
   .fg label.hl { display: flex; gap: 10px; align-items: flex-start; color: var(--ink); font-size: .95rem; cursor: pointer; }
   .fg label.hl input { flex: none; width: 20px; height: 20px; margin: 0; } .fg label.hl small { display: block; font-weight: 500; color: var(--muted); }
   #f :disabled:not(button) { opacity: .5; }
@@ -256,8 +265,49 @@ if (self !== top && /[?&]pipeline=1(&|$)/.test(location.search)) { window.CSK_PI
     b.innerHTML = n ? n + " leadnél hiányzik a specialista<span>" + (HSZ ? "Mind mutatása" : "Csak ezek") + "</span>" : "Minden leadnél megvan a specialista";
   }
   $("hsz").onclick = function () { HSZ = !HSZ; if (HSZ) $("fa").value = $("fs").value = $("fl").value = ""; draw(); };
+  /* Telefonszám pótlása: a lead specialistája vagy az admin, csak üres mezőbe. TELIN: a nyitott mezőbe eddig beírtak (újrarajzoláskor megmarad) */
+  var TELIN = {};
+  function telLink(t) { return "<a href='tel:" + esc(String(t).replace(/[^0-9+]/g, "")) + "'>" + esc(t) + "</a>"; }
+  function telBelso(r) {
+    if (r.telefon) return telLink(r.telefon);
+    if (TELIN[r.id] === undefined) return "<button type='button' class='telb' data-nz='-' title='Telefonszám megadása'>nincs telefonszám<b aria-hidden='true'>+</b></button>";
+    return "<input class='teli' type='tel' inputmode='tel' autocomplete='off' maxlength='40' placeholder='Telefonszám' aria-label='Telefonszám' value='" + esc(TELIN[r.id]) + "'><button type='button' class='tels' data-nz='-' aria-label='Telefonszám mentése'>✓</button><span class='telm' role='status'></span>";
+  }
+  function telHtml(r) { return SPEC || r.sajat ? "<span class='telh'>" + telBelso(r) + "</span>" : NINCSTEL; }
+  function telSor(h) { var id = h.closest("[data-id]").dataset.id; return ROWS.filter(function (x) { return String(x.id) === id; })[0]; }
+  function telRajz(id, f) { Array.prototype.forEach.call(document.querySelectorAll("#tb tr, #ukl .uk"), function (e) { var h = e.dataset.id === String(id) && e.querySelector(".telh"); if (h) f(h); }); }
+  function telMent(h) {
+    var r = telSor(h), inp = h.querySelector(".teli"), v = inp.value.trim(), m = h.querySelector(".telm");
+    if (!v) { m.textContent = "Írd be a számot."; inp.focus(); return; }
+    var all = function (t, k) { telRajz(r.id, function (x) { var b = x.querySelector(".tels"), s = x.querySelector(".telm"); if (b) b.disabled = k; if (s) s.textContent = t; }); };
+    all("Mentés…", true);
+    call({ action: "leadek_lista", telefonUj: { id: r.id, telefon: v } }).then(function (d) {
+      if (!d.telefon) throw new Error("Nem sikerült menteni.");   // a háttér még a régi: a listát adja vissza
+      ROWS.forEach(function (x) { if (String(x.id) === String(r.id)) x.telefon = d.telefon; }); delete TELIN[r.id];
+      telRajz(r.id, function (x) { x.innerHTML = telLink(d.telefon); });
+      try { window.CSK.naplo && window.CSK.naplo("lead", "Lead telefonszáma megadva", { id: r.id }); } catch (e) {}
+    }).catch(function (er) { all(er.message, false); });
+  }
+  function telBezar(h) { var r = telSor(h); delete TELIN[r.id]; h.innerHTML = telBelso(r); }
+  ["tb", "ukl"].forEach(function (i) {
+    var el = $(i);
+    el.addEventListener("click", function (e) {
+      var b = e.target.closest(".telb, .tels"); if (!b) return; var h = b.closest(".telh");
+      if (b.classList.contains("tels")) return telMent(h);
+      var r = telSor(h); TELIN[r.id] = ""; h.innerHTML = telBelso(r); h.querySelector(".teli").focus({ preventScroll: true });
+    });
+    el.addEventListener("input", function (e) { if (e.target.classList.contains("teli")) TELIN[telSor(e.target).id] = e.target.value; });
+    el.addEventListener("keydown", function (e) {
+      if (!e.target.classList.contains("teli")) return;
+      if (e.key === "Enter") { e.preventDefault(); telMent(e.target.closest(".telh")); } else if (e.key === "Escape") telBezar(e.target.closest(".telh"));
+    });
+    el.addEventListener("focusout", function (e) {   // üresen elhagyva visszaáll
+      var h = e.target.classList.contains("teli") && !e.target.value && e.target.closest(".telh");
+      if (h && h.isConnected && !h.contains(e.relatedTarget)) telBezar(h);
+    });
+  });
   function sorJel(tr, r) {
-    if (!r.telefon) { var t = tr.querySelector(".c-tel"); t.classList.remove("e"); t.innerHTML = NINCSTEL; }
+    if (!r.telefon) { var t = tr.querySelector(".c-tel"); t.classList.remove("e"); t.innerHTML = telHtml(r); }
     var c = tr.querySelector(".c-spe"), sl = c.querySelector("select");
     if (!r.specialista) {
       VOLT[r.id] = 1;
@@ -466,6 +516,7 @@ if (self !== top && /[?&]pipeline=1(&|$)/.test(location.search)) { window.CSK_PI
       return c + "<div class='ms'></div></div>";
     }).join("");
     Array.prototype.forEach.call($("ukl").querySelectorAll(".uk"), function (card, i) {
+      var nt = !list[i].telefon && card.querySelector(".mt .nt"); if (nt) nt.outerHTML = telHtml(list[i]);
       var chip = !list[i].specialista && card.querySelector(".mt .chip"); if (!chip) return;
       chip.className = "hj"; chip.removeAttribute("style"); chip.textContent = SPEC ? "Add meg a specialistát" : "még nincs specialista";
     });

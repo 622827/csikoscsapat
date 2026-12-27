@@ -193,10 +193,31 @@ function leadSpec_(szerep, b, em) {
     if (r < 0) return { ok: false, error: "Nincs ilyen lead." };
     var o = leadSor_(l.getRange(r, 1, 1, LEAD_FEJ.length).getValues()[0]);
     l.getRange(r, 8).setValue(String(b.specialista));
-    if (!o.specialista) { o.specialista = String(b.specialista); elso = o; }
+    if (!o.specialista) {
+      o.specialista = String(b.specialista); elso = o;
+      // a 48 órás emlékeztető (ertesitesek.gs) az állapot dátumától számol: hiányos leadnél az óra a specialista megadásakor indul
+      if (o.allapot === LEAD_ALLAPOT[0]) l.getRange(r, 14).setValue(Utilities.formatDate(new Date(), "Europe/Budapest", "yyyy-MM-dd HH:mm"));
+    }
   } finally { lock.releaseLock(); }
   if (elso) leadUjLevel_(em, elso.adoNev, elso.id, elso.datum, elso);
   return { ok: true };
+}
+// Telefonszám utólag (hiányos lead): csak ÜRES mezőbe, meglévő számot soha nem ír felül; az adhatja meg, aki az állapotot is állíthatja
+function leadTelefon_(szerep, b) {
+  var tel = String(b.telefon == null ? "" : b.telefon).replace(/\s+/g, " ").trim();
+  if (tel.length > 40 || !/^\+?[0-9 ()\/.\-]+$/.test(tel) || tel.replace(/\D/g, "").length < 6) return { ok: false, error: "Adj meg érvényes telefonszámot." };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var l = leadLap_(), n = l.getLastRow(); if (n < 2) return { ok: false, error: "Nincs ilyen lead." };
+    var ids = l.getRange(2, 1, n - 1, 1).getValues();
+    for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(b.id)) {
+      var o = leadSor_(l.getRange(i + 2, 1, 1, LEAD_FEJ.length).getValues()[0]);
+      if (!szerep.spec && !leadSajat_(o, szerep)) return { ok: false, error: "A telefonszámot a lead specialistája vagy a vezetők adhatják meg." };
+      if (o.telefon) return { ok: false, error: "Ennek a leadnek már van telefonszáma." };
+      l.getRange(i + 2, 6).setValue(tel); return { ok: true, telefon: tel };
+    }
+  } finally { lock.releaseLock(); }
+  return { ok: false, error: "Nincs ilyen lead." };
 }
 function leadLevelUzenet_(em, szerep, b) {
   var uz = String(b.uzenet || "").trim().slice(0, 3000);
@@ -237,6 +258,8 @@ function leadKezel_(b, em) {
   var sz = leadSzerep_(em, b.idToken);
   if (!sz.ok) return { ok: false, error: "Nincs jogosultság." };
   if (sz.spec && (!b.action || b.action === "leadek_lista")) { try { if (!CacheService.getScriptCache().get("umapfr")) { leadUsersMap_(b.idToken, true); CacheService.getScriptCache().put("umapfr", "1", 1800); } } catch (e) {} }   // az admin listázáskor frissíti a név → cím térképet
+  // a telefonszám pótlása is a listázó műveletet hívja (telefonUj): a webalkalmazás doPost-ján nem kell módosítani
+  if (b.telefonUj && (!b.action || b.action === "leadek_lista")) return leadTelefon_(sz, b.telefonUj);
   if (b.action === "leadek_uj") return leadUj_(em, sz, b);
   if (b.action === "leadek_level") return leadLevelUzenet_(em, sz, b);
   if (b.action === "leadek_spec") return leadSpec_(sz, b, em);
