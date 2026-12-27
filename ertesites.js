@@ -224,7 +224,7 @@
       bx.appendChild(el("h3", "", "Legutóbbiak"));
       if (!L.length) { var u = el("div", "ures"); u.appendChild(el("span", "", "📭")); u.appendChild(document.createTextNode("Még üres. Ha valaki lead, ha leadet kapsz, vagy ha megelőznek – itt látod.")); bx.appendChild(u); return; }
       L.forEach(function (n) {
-        var a = el("a", "it" + (n.at > o2 ? " uj" : "")); a.href = n.l || "index.html";
+        var a = el("a", "it" + (n.at > o2 ? " uj" : "")); a.href = n.l || "index.html"; var gr = gratula(n.t, n.b); if (gr) { a.href = "#gratula=" + encodeURIComponent(gr); a.onclick = function (e) { e.preventDefault(); close(); gratAblak(gr); }; }
         var cm = String(n.t || "").match(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u);   // a cím eleji emoji lesz az ikon (ne legyen dupla)
         a.appendChild(el("span", "ik", cm ? cm[1] : IKON[n.k] || "🔔"));
         var tx = el("span"); tx.style.flex = "1"; tx.appendChild(el("b", "", cm ? n.t.slice(cm[0].length) : n.t)); if (n.b) tx.appendChild(el("small", "", n.b)); a.appendChild(tx);
@@ -280,6 +280,44 @@
     };
   }
 
+  /* Gratulálás: a leadás-értesítésre koppintva kész, átírható üzenet, amit a telefon megosztó ablakából (Messenger, WhatsApp, SMS…) küld el a felhasználó. Magától semmi nem megy el. */
+  function gratula(t, b) {
+    var m = /^🔥\s*(.+?) most leadott \+(\d+) ES/.exec(t || ""); if (m) return m[1] + ":" + m[2];
+    if (!/^🔥\s*Pörög a csapat/.test(t || "")) return "";
+    return String(b || "").split("·").map(function (x) { var k = /^\s*(.+?) \+(\d+)/.exec(x); return k ? k[1] + ":" + k[2] : ""; }).filter(Boolean).join(",");
+  }
+  function gratAblak(s) {
+    var L = String(s || "").split(",").map(function (x) { var k = /^([^:<>]{1,40}):(\d{1,6})$/.exec(x.trim()); return k ? { n: k[1], v: k[2] } : null; }).filter(Boolean).slice(0, 6); if (!L.length) return;
+    var regi = document.getElementById("csk-grat"); if (regi) regi.remove();
+    if (!document.getElementById("csk-grat-css")) {
+      var st = el("style"); st.id = "csk-grat-css";
+      st.textContent = "#csk-grat{position:fixed;inset:0;z-index:2147480000;display:flex;align-items:center;justify-content:center;background:rgba(0,16,34,.6);padding:16px;box-sizing:border-box}" +
+        "#csk-grat .gb{width:min(440px,100%);max-height:100%;overflow:auto;box-sizing:border-box;background:var(--card,#fff);color:var(--ink,#036);border-radius:20px;padding:20px;font-family:inherit}" +
+        "#csk-grat h2{margin:0 0 4px;font-size:1.35rem;line-height:1.25}#csk-grat p{margin:0 0 14px;color:var(--muted,#369);font-size:.95rem;line-height:1.4}" +
+        "#csk-grat .gn,#csk-grat .gv{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}#csk-grat .gn button,#csk-grat .gv button{font:inherit;font-weight:600;font-size:.92rem;min-height:44px;padding:8px 14px;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--muted,#369) 55%,transparent);background:none;color:inherit;cursor:pointer}" +
+        "#csk-grat button[aria-pressed=true]{background:var(--track,#def);border-color:var(--accent,#036)}" +
+        "#csk-grat textarea{display:block;width:100%;box-sizing:border-box;min-height:104px;font:inherit;font-size:16px;line-height:1.45;padding:12px;border-radius:14px;border:1.5px solid var(--track,#9bd);background:var(--bg,#fff);color:inherit;resize:vertical}" +
+        "#csk-grat .ga{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}#csk-grat .ga button{font:inherit;font-weight:700;min-height:48px;padding:0 18px;flex:1;white-space:nowrap;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--muted,#369) 55%,transparent);cursor:pointer;background:var(--track,#def);color:inherit}#csk-grat .ga .go{flex:1 0 100%;border-color:transparent;background:var(--accent,#036);color:var(--on-accent,#fff)}" +
+        "#csk-grat .gm{min-height:1.4em;margin:10px 0 0;font-size:.9rem;text-align:center}@media (max-width:640px){#csk-grat{align-items:flex-end;padding:0}#csk-grat .gb{border-radius:20px 20px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom))}}";
+      document.head.appendChild(st);
+    }
+    var o = el("div"), b = el("div", "gb"), h = el("h2"), p = el("p"), ki = 0, stil = 0; o.id = "csk-grat"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-labelledby", "csk-grat-h"); h.id = "csk-grat-h";
+    var V = [["👏 Szép munka", function (x) { return "Szép munka, " + x.n + "! 👏 +" + x.v + " ES, gratulálok, csak így tovább!"; }], ["🔥 Ez az!", function (x) { return x.n + ", ez az! 🔥 +" + x.v + " ES a csapatnak. Büszke vagyok rád!"; }], ["💪 Mi a következő?", function (x) { return "Gratulálok a leadáshoz, " + x.n + "! 💪 +" + x.v + " ES. Mi a következő?"; }]];
+    var gn = el("div", "gn"), gv = el("div", "gv"), ta = el("textarea"), ga = el("div", "ga"), gm = el("p", "gm"), van = typeof navigator.share === "function"; ta.setAttribute("aria-label", "Az üzenet"); gm.setAttribute("role", "status");
+    function valt() { var x = L[ki]; h.textContent = "🔥 " + x.n + " leadott +" + x.v + " ES-t"; ta.value = V[stil][1](x); gm.textContent = ""; [gn, gv].forEach(function (g, i) { [].forEach.call(g.children, function (c, k) { c.setAttribute("aria-pressed", String(k === (i ? stil : ki))); }); }); }
+    function gomb(t, c, f) { var x = el("button", c, t); x.type = "button"; x.setAttribute("data-nz", "-"); x.onclick = f; return x; }
+    L.forEach(function (x, i) { gn.appendChild(gomb(x.n + " +" + x.v, "", function () { ki = i; valt(); })); }); V.forEach(function (v, i) { gv.appendChild(gomb(v[0], "", function () { stil = i; valt(); })); });
+    function masol() { return navigator.clipboard.writeText(ta.value).then(function () { gm.textContent = "Kimásolva. Illeszd be a beszélgetésbe."; }, function () { ta.focus(); ta.select(); gm.textContent = "Jelöld ki és másold ki a szöveget."; }); }
+    function zar() { o.remove(); document.removeEventListener("keydown", esc); } function esc(e) { if (e.key === "Escape") zar(); }
+    p.textContent = van ? "Válassz vagy írd át, aztán küldd el neki Messengeren, WhatsAppon vagy SMS-ben." : "Válassz vagy írd át, aztán másold ki, és küldd el neki.";
+    ga.appendChild(van ? gomb("Küldöm neki", "go", function () { navigator.share({ text: ta.value }).then(zar, function (e) { if (e && e.name !== "AbortError") masol(); }); }) : gomb("Másolás", "go", masol)); if (van) ga.appendChild(gomb("Másolás", "", masol)); ga.appendChild(gomb("Bezárás", "", zar));
+    b.appendChild(h); b.appendChild(p); if (L.length > 1) b.appendChild(gn); b.appendChild(gv); b.appendChild(ta); b.appendChild(ga); b.appendChild(gm); o.appendChild(b);
+    o.onclick = function (e) { if (e.target === o) zar(); }; document.addEventListener("keydown", esc); valt(); document.body.appendChild(o); ga.firstChild.focus({ preventScroll: true });
+  }
+  function gratHash(hs) { var m = /^#gratula=(.+)$/.exec(hs || ""); if (!m || self !== top) return; try { var s = decodeURIComponent(m[1]); if (location.hash === hs) history.replaceState(history.state, "", location.pathname + location.search); gratAblak(s); } catch (e) {} }
+  window.addEventListener("hashchange", function () { gratHash(location.hash); });
+  if (navigator.serviceWorker && self === top) navigator.serviceWorker.addEventListener("message", function (e) { if (e.data && e.data.cskHash) gratHash(e.data.cskHash); });
+
   /* Tesztüzem: a tulajdonos mindig látja; mindenki más csak élesítés után (config/push.mindenki) */
   function engedett(c) {
     if (c.ADMIN && String(c.user).toLowerCase() === String(c.ADMIN).toLowerCase()) return Promise.resolve(true);
@@ -309,7 +347,7 @@
     }, function () { mountolva = false; });
   }
   (function wait(n) {
-    var c = C(); if (c && c.ready) { c.ready.then(function () { mount(); setTimeout(mount, 1500); }); return; }
+    var c = C(); if (c && c.ready) { c.ready.then(function () { gratHash(location.hash); mount(); setTimeout(mount, 1500); }); return; }
     if (n < 120) setTimeout(function () { wait(n + 1); }, 100);
   })(0);
 })();
