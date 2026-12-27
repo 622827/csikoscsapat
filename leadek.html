@@ -93,6 +93,15 @@ if (self !== top && /[?&]pipeline=1(&|$)/.test(location.search)) { window.CSK_PI
     .tw:not(.ed) td.st .sm { display: inline-block; margin-left: 8px; font-size: .78rem; color: var(--muted); vertical-align: middle; }   /* lead adó: látszik az utolsó lépés dátuma */
     .tw td.c-tip { margin-top: 2px; } .tw td.c-spe { margin-top: 8px; }
   }
+  /* Statisztika-sáv (#szs): a számok érkezése nem mozdít el semmit (a helyük előre megvan) */
+  .szs { display: grid; grid-template-columns: max-content max-content; gap: 0 40px; margin: 0 0 16px; }
+  .szs .szl { display: block; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); line-height: 1.5; }
+  .szs b { display: block; font-size: 1.6rem; line-height: 2.2rem; height: 2.2rem; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+  .szs small { display: block; font-size: .76rem; line-height: 1.15rem; min-height: 1.15rem; font-weight: 600; color: var(--muted); }
+  .szs .szv { display: inline-block; width: 4.5ch; height: .7em; border-radius: 2px; background: var(--csk-sk, var(--track)); animation: szv 1.2s ease-in-out infinite alternate; } .szs #szj .szv { width: 9ch; }
+  @keyframes szv { to { opacity: .45; } }
+  @media (max-width: 640px) { .szs { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 14px; } .szs small { min-height: 2.3rem; } }
+  @media (prefers-reduced-motion: reduce) { .szs .szv { animation: none; } }
   /* Utókövetés fül */
   .tabs .bd { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 6px; border-radius: 999px; background: #cc0066; color: #fff; font-size: .78rem; line-height: 20px; text-align: center; }
   .ukban { background: #cc0066; color: #fff; border-radius: 14px; padding: 10px 14px; font-weight: 700; margin: 0 0 14px; cursor: pointer; }
@@ -123,13 +132,17 @@ if (self !== top && /[?&]pipeline=1(&|$)/.test(location.search)) { window.CSK_PI
   .uk.kesz { opacity: 1; } .uk.kesz > :not(.ukmc) { opacity: .78; }
   @media (max-width: 640px) { .ukl { grid-template-columns: 1fr; } }
 </style>
-<script>if (window.CSK_PIPE) document.write('<link rel="stylesheet" href="leadek-pipeline.css?v=1">');</script>
+<script>if (window.CSK_PIPE) document.write('<link rel="stylesheet" href="leadek-pipeline.css?v=2">');</script>
 </head>
 <body>
 <nav class="topnav" aria-label="Főmenü"><div class="in"><a class="brand" href="index.html">Csikós BL csapat</a><ul><li><a href="index.html">Kezdőlap</a></li><li><a href="negyedev.html">Negyedéves cél</a></li><li><a href="verseny.html">Versenyek és utazások</a></li><li><a href="elemzo.html">Elemző füzet</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Teljesítmény 🔒</a></li><li><a href="vizsga.html">Vizsga gyakorló</a></li><li><a href="kampanynaptar.html">Kampánynaptár</a></li><li><a href="ppt.html">Tanácsadó PPT</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Vezetőjelölti 🔒</a></li></ul></div></nav>
 <main>
   <div id="gate"><h2>Leadek</h2><p id="gmsg">Betöltés…</p></div>
   <div id="app" hidden>
+    <div class="szs" id="szs" hidden aria-live="polite">
+      <div><span class="szl">Összes megnyitott számla</span><b id="szd"><span class="szv"></span></b><small id="szh"></small></div>
+      <div><span class="szl">Eddigi jutalék</span><b id="szj"><span class="szv"></span></b><small>visszaírás nélkül</small></div>
+    </div>
     <h1>Leadek</h1>
     <p class="sub" id="who"></p>
     <div class="ukban" id="ukban" hidden></div>
@@ -254,7 +267,24 @@ if (self !== top && /[?&]pipeline=1(&|$)/.test(location.search)) { window.CSK_PI
     var c = window.CSK; if (!c || !c.Fs || !c.db) return;
     try { c.Fs.getDocs(c.Fs.collection(c.db, "users")).then(function (snap) { USERN = snap.docs.map(function (d) { var u = d.data() || {}; if (u.name && /@/.test(d.id)) USERM[nrm(u.name)] = d.id; return u.name || ""; }); fillAdo(); }).catch(function () {}); } catch (e) {}
   }
+  /* ===== Statisztika-sáv: összes megnyitott számla és eddigi jutalék; a háttér számolja (leadek.gs leadStat_), mindenkinek ugyanazt, a szűrőktől függetlenül =====
+     KAPCSOLÓ: false = csak a Pipeline-ba ágyazva látszik; true = a közvetlenül megnyitott Leadek oldalon is. */
+  var STAT_ONALLO_OLDALON = false;
+  var STAT = PIPE || STAT_ONALLO_OLDALON, STATN = 0;
+  $("szs").hidden = !STAT;
+  function statLoad() {
+    if (!STAT) return;
+    var n = ++STATN, ki = function (d, j, h) { if (n !== STATN) return; $("szd").textContent = d; $("szj").textContent = j; $("szh").textContent = h; };
+    call({ action: "leadek_lista", stat: 1 }).then(function (d) {
+      var s = d.stat; if (!s || typeof s.db !== "number" || typeof s.jutalek !== "number") throw new Error("nincs statisztika");   // a háttér még a régi: inkább „–”, mint rossz szám
+      var h = [];
+      if (s.hianySav) h.push(s.hianySav + " számlánál hiányzik a jóváírási sáv");
+      if (s.hianyTermek) h.push(s.hianyTermek + " számlánál hiányzik a termék");
+      ki(s.db.toLocaleString("hu-HU"), Math.round(s.jutalek).toLocaleString("hu-HU") + " Ft", h.join(", "));
+    }).catch(function () { ki("–", "–", ""); });
+  }
   function load() {
+    statLoad();
     return call({ action: "leadek_lista" }).then(function (d) {
       ROWS = d.sorok || []; SPEC = d.spec; ME = d.nev; if (!$("ado").value) $("ado").value = ME; fillAdo(); syncKez();
       $("who").textContent = d.nev + " · " + (SPEC ? "specialista nézet (minden lead)" : ROWS.some(function (r) { return r.sajat; }) ? "a saját és a hozzád rendelt leadek" : "lead adó nézet (a saját leadjeid)");
@@ -298,11 +328,12 @@ if (self !== top && /[?&]pipeline=1(&|$)/.test(location.search)) { window.CSK_PI
      - CIB ECO: a nyitás után 25 ES jár, +25 ES követési jutalék, ha 5 hónapon belül 3× jön legalább 450 000 Ft; ha 3× sem jön 250 000 Ft, a 25 ES-t visszaírják.
      - Erste: sávonként; ha 6 hónapon belül nem jön meg 3×, visszaírják.  - Raiffeisen: csak teljesülés után fizet (visszaírás nincs).
      - UniCredit: ha nem jön meg 2×, visszaírják; ha a kártya és a Mobil App nincs aktiválva, a 4. hónapban 20 ES-t visszaírnak. */
+  /* FIGYELEM: SAV, ESFIX és savTipp másolata él az apps-script/leadek.gs-ben (LEAD_SAV, LEAD_ESFIX, leadSavTipp_: a statisztika-sáv). Mindkettőt együtt módosítsd. */
   var SAV = {
     "CIB Eco": [["250", "250 000 – 449 999 Ft", 25], ["450", "450 000 Ft felett", 50], ["0", "250 000 Ft alatt (nem jutalékolható)", 0]],
     "Erste Privilégium": [["225", "225 000 – 299 999 Ft", 16.7], ["300", "300 000 – 499 999 Ft", 41.7], ["500", "500 000 Ft felett", 60]]
   };
-  var ESFIX = { "Raiffeisen Aktív": 20, "Raiffeisen Prémium": 33.3, "Raiffeisen Prémium Plus": 46.7, "Unicredit - Partner Aktív 0": 46.7, "Unicredit Partner Prestige": 60 };
+  var ESFIX = { "Raiffeisen Aktív": 20, "Raiffeisen Prémium": 33.33, "Raiffeisen Prémium Plus": 46.7, "Unicredit - Partner Aktív 0": 46.67, "Unicredit Partner Prestige": 60 };
   function savTipp(r) {   // a lead jövedelméből javasolt sáv (amíg a specialista meg nem adja)
     var j = +r.jovedelem || 0, t = r.termek;
     if (t === "CIB Eco") return j >= 450000 ? "450" : j >= 250000 ? "250" : j ? "0" : "";
@@ -375,7 +406,7 @@ if (self !== top && /[?&]pipeline=1(&|$)/.test(location.search)) { window.CSK_PI
     var c = window.CSK; UK[id] = Object.assign({}, UK[id] || {}, patch);
     if (msg) { msg.textContent = "Mentés…"; msg.style.color = ""; }
     return c.Fs.setDoc(ukRef(id), Object.assign({}, patch, { upd: c.Fs.serverTimestamp(), by: c.user || "" }), { merge: true })
-      .then(function () { if (msg) msg.textContent = "Elmentve ✓"; ukBadge(); })
+      .then(function () { if (msg) msg.textContent = "Elmentve ✓"; ukBadge(); if (patch.sav !== undefined) statLoad(); })
       .catch(function (e) { if (msg) { msg.textContent = "Nem sikerült menteni: " + (e.message || e); msg.style.color = "#cc0066"; } });
   }
   function gcal(r, d) {   // Google Naptár esemény (a telefon értesít róla)

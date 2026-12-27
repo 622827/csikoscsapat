@@ -217,9 +217,53 @@ function leadLeiras_(em, szerep, b) {
   } finally { lock.releaseLock(); }
   return { ok: false, error: "Nincs ilyen lead." };
 }
+/* ===== Statisztika-sáv (leadek.html, #szs): megnyitott számlák + eddigi jutalék, visszaírás nélkül =====
+   Mindenkinek ugyanaz, szereptől függetlenül. Csak összesítést ad vissza (darab, ES, Ft), lead-adatot soha.
+   FIGYELEM: LEAD_SAV, LEAD_ESFIX és leadSavTipp_ a leadek.html SAV, ESFIX és savTipp másolata. ES- vagy sávváltozáskor MINDKETTŐT módosítsd, különben a sáv és az Utókövetés elcsúszik. */
+var LEAD_STAT_NYITO = { db: 43, es: 2340.05 };   // nyitó állás 2026-12-27-én: az oldal leadjein felül (nincs köztük átfedés)
+var LEAD_STAT_FT_ES = 1767;                      // jutalék Ft / ES
+var LEAD_PERF_ID = "ca70b166b499782d23c9473fc913ab64d308ef617587ed029162825992ebf8d8";   // mint a leadek.html PERF_ID
+var LEAD_SAV = { "CIB Eco": { "250": 25, "450": 50, "0": 0 }, "Erste Privilégium": { "225": 16.7, "300": 41.7, "500": 60 } };
+var LEAD_ESFIX = { "Raiffeisen Aktív": 20, "Raiffeisen Prémium": 33.33, "Raiffeisen Prémium Plus": 46.7, "Unicredit - Partner Aktív 0": 46.67, "Unicredit Partner Prestige": 60 };
+function leadSavTipp_(termek, jovedelem) {
+  var j = +jovedelem || 0;
+  if (termek === "CIB Eco") return j >= 450000 ? "450" : j >= 250000 ? "250" : j ? "0" : "";
+  if (termek === "Erste Privilégium") return j >= 500000 ? "500" : j >= 300000 ? "300" : j >= 225000 ? "225" : "";
+  return "";
+}
+// lead id → a specialista által megadott sáv (Firestore perf/<id>/lead_uk, a hívó saját tokenjével: a szabály a csapattagnak engedi). Hiba esetén dob: inkább ne legyen szám, mint rossz szám.
+function leadSavOlvas_(tok) {
+  var url = "https://firestore.googleapis.com/v1/projects/" + LEAD_PROJECT + "/databases/(default)/documents/perf/" + LEAD_PERF_ID + "/lead_uk?pageSize=300&mask.fieldPaths=sav", lap = "", map = {};
+  do {
+    var x = UrlFetchApp.fetch(url + (lap ? "&pageToken=" + encodeURIComponent(lap) : ""), { headers: { Authorization: "Bearer " + tok }, muteHttpExceptions: true });
+    if (x.getResponseCode() !== 200) throw new Error("lead_uk: " + x.getResponseCode());
+    var j = JSON.parse(x.getContentText());
+    (j.documents || []).forEach(function (d) { var s = d.fields && d.fields.sav && d.fields.sav.stringValue; if (s) map[String(d.name).split("/").pop()] = s; });
+    lap = j.nextPageToken || "";
+  } while (lap);
+  return map;
+}
+function leadStat_(tok) {
+  var l = leadLap_(), n = l.getLastRow(), sorok = [];
+  if (n > 1) l.getRange(2, 1, n - 1, LEAD_FEJ.length).getValues().forEach(function (v) { var o = leadSor_(v); if (o.tipus === "Bankszámla" && o.allapot === "100% Leadva") sorok.push(o); });
+  var van = function (t, k) { return Object.prototype.hasOwnProperty.call(t, k); };
+  var savok = sorok.some(function (o) { return van(LEAD_SAV, o.termek); }) ? leadSavOlvas_(tok) : {};
+  var es = LEAD_STAT_NYITO.es, hianySav = 0, hianyTermek = 0;
+  sorok.forEach(function (o) {
+    if (van(LEAD_SAV, o.termek)) {   // a vállalt sáv teljes ES-e (CIB is), visszaírás nélkül
+      var k = savok[o.id] || leadSavTipp_(o.termek, o.jovedelem);
+      if (van(LEAD_SAV[o.termek], k)) es += LEAD_SAV[o.termek][k]; else hianySav++;
+    } else if (van(LEAD_ESFIX, o.termek)) es += LEAD_ESFIX[o.termek];
+    else hianyTermek++;
+  });
+  es = Math.round(es * 100) / 100;   // csak a lebegőpontos maradék levágása (az ES-ek 2 tizedesek)
+  return { db: LEAD_STAT_NYITO.db + sorok.length, es: es, jutalek: es * LEAD_STAT_FT_ES, hianySav: hianySav, hianyTermek: hianyTermek };
+}
 function leadKezel_(b, em) {
   var sz = leadSzerep_(em, b.idToken);
   if (!sz.ok) return { ok: false, error: "Nincs jogosultság." };
+  // a sáv a listázó műveletet hívja stat jelzővel: így a webalkalmazás doPost-ján nem kell módosítani
+  if (b.stat && (!b.action || b.action === "leadek_lista")) { try { return { ok: true, stat: leadStat_(b.idToken) }; } catch (e) { return { ok: false, error: "A statisztika most nem olvasható." }; } }
   if (sz.spec && (!b.action || b.action === "leadek_lista")) { try { if (!CacheService.getScriptCache().get("umapfr")) { leadUsersMap_(b.idToken, true); CacheService.getScriptCache().put("umapfr", "1", 1800); } } catch (e) {} }   // az admin listázáskor frissíti a név → cím térképet
   if (b.action === "leadek_uj") return leadUj_(em, sz, b);
   if (b.action === "leadek_level") return leadLevelUzenet_(em, sz, b);

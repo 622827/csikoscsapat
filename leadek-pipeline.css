@@ -50,6 +50,15 @@ html.pl #gate { max-width:none; margin:0; text-align:left; padding:18px 20px; ba
 html.pl #app { display:flex; flex-direction:column; position:relative; } html.pl .tabs { order:-1; }   /* a fülsor mindig legfelül: a sáv megjelenése sem tolja el */
 html.pl #who { margin:0 0 16px; } @media (min-width: 641px) { html.pl #who { position:absolute; right:0; top:13px; margin:0; } }
 
+/* statisztika-sáv a fülsor fölött; fix magasság (gépen), hogy a számok érkezése semmit ne mozdítson, és a #who a fülsor mellett maradjon */
+html.pl .szs { order:-2; grid-template-columns:max-content max-content; gap:0; margin:0 0 6px; height:92px; align-content:center; border-top:2px solid var(--ink); border-bottom:1px solid var(--line); }
+html.pl .szs > div + div { border-left:1px solid var(--line); padding-left:28px; margin-left:28px; }
+html.pl .szs .szl { font-size:.66rem; font-weight:650; letter-spacing:.12em; }
+html.pl .szs b { font-family:var(--serif); font-weight:650; font-size:2.1rem; }
+html.pl .szs small { font-weight:500; }
+@media (min-width: 641px) { html.pl .szs:not([hidden]) ~ #who { top:111px; } }
+@media (max-width: 640px) { html.pl .szs { grid-template-columns:minmax(0, 1fr) minmax(0, 1.1fr); height:auto; padding:8px 0 4px; } html.pl .szs > div + div { padding-left:14px; margin-left:12px; } html.pl .szs .szl { font-size:.62rem; letter-spacing:.05em; } html.pl .szs b { font-size:min(1.9rem, 6.9vw); } }
+
 /* két fül: szöveg arany aláhúzással, mint a Pipeline gyorsszűrői */
 html.pl .mf { gap:26px !important; padding:0 !important; border-bottom:1px solid var(--line) !important; margin:0 0 22px !important; }
 html.pl .mf > button { background:none !important; border-radius:0 !important; padding:0 !important; min-height:48px; font-size:1rem; font-weight:600 !important; color:var(--muted) !important; }
