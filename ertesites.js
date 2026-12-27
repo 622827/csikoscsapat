@@ -318,10 +318,13 @@
   window.addEventListener("hashchange", function () { gratHash(location.hash); });
   if (navigator.serviceWorker && self === top) navigator.serviceWorker.addEventListener("message", function (e) { if (e.data && e.data.cskHash) gratHash(e.data.cskHash); });
 
-  /* Tesztüzem: a tulajdonos mindig látja; mindenki más csak élesítés után (config/push.mindenki) */
+  /* A tulajdonos mindig látja; más csak élesítés után (config/push.mindenki), és csak ha a Csikós csapat ágában van (users/<saját>.osok: a felettesi láncban ott a tulajdonos).
+     A leadás-értesítés mindenkinek megy, akinek van push/<e-mail> dokumentuma, ezért kívülálló nem iratkozhat fel. */
   function engedett(c) {
     if (c.ADMIN && String(c.user).toLowerCase() === String(c.ADMIN).toLowerCase()) return Promise.resolve(true);
-    return c.Fs.getDoc(c.Fs.doc(c.db, "config", "push")).then(function (s) { return !!(s.exists() && s.data().mindenki === true); }).catch(function () { return false; });
+    return c.Fs.getDoc(c.Fs.doc(c.db, "config", "push")).then(function (s) { if (!(s.exists() && s.data().mindenki === true)) return false;
+      return c.Fs.getDoc(c.Fs.doc(c.db, "users", String(c.user).toLowerCase())).then(function (u) { var x = u.exists() ? u.data() : {}; return x.inaktiv !== true && (x.osok || []).map(function (e) { return String(e).toLowerCase(); }).indexOf(String(c.ADMIN || "").toLowerCase()) > -1; });
+    }).catch(function () { return false; });
   }
   var mountolva = false;
   function mount() {
