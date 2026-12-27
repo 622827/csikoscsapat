@@ -291,7 +291,7 @@
     var regi = document.getElementById("csk-grat"); if (regi) regi.remove();
     if (!document.getElementById("csk-grat-css")) {
       var st = el("style"); st.id = "csk-grat-css";
-      st.textContent = "#csk-grat{position:fixed;inset:0;z-index:2147480000;display:flex;align-items:center;justify-content:center;background:rgba(0,16,34,.6);padding:16px;box-sizing:border-box}" +
+      st.textContent = "body:has(#csk-grat) .ckh-fab{display:none!important}#csk-grat{position:fixed;inset:0;z-index:2147480000;display:flex;align-items:center;justify-content:center;background:rgba(0,16,34,.6);padding:16px;box-sizing:border-box}" +
         "#csk-grat .gb{width:min(440px,100%);max-height:100%;overflow:auto;box-sizing:border-box;background:var(--card,#fff);color:var(--ink,#036);border-radius:20px;padding:20px;font-family:inherit}" +
         "#csk-grat h2{margin:0 0 4px;font-size:1.35rem;line-height:1.25}#csk-grat p{margin:0 0 14px;color:var(--muted,#369);font-size:.95rem;line-height:1.4}" +
         "#csk-grat .gn,#csk-grat .gv{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}#csk-grat .gn button,#csk-grat .gv button{font:inherit;font-weight:600;font-size:.92rem;min-height:44px;padding:8px 14px;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--muted,#369) 55%,transparent);background:none;color:inherit;cursor:pointer}" +
