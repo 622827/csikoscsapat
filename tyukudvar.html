@@ -2391,10 +2391,12 @@ function eledSzor(x, y) {
 }
 function erszenyTele() { return !!G.lev.erszeny && G.penz >= G.lev.erszeny; }
 function ermeErtek(e) { return e.ko ? e.e : Math.max(1, Math.round(e.e * K.ERME_E[e.st])); }
-function penzKap(n, b) { G.tort += n * (b || 0); var p = Math.floor(G.tort); G.tort -= p; n += p; if (G.lev.erszeny) n = Math.max(0, Math.min(n, G.lev.erszeny - G.penz)); G.penz += n; G.bevetel += n; return n; }
+function teleSz() { return "Tele az erszényed (" + penzSz(G.lev.erszeny) + ")"; }
+var PLEV = 0;
+function penzKap(n, b, mind) { G.tort += n * (b || 0); var p = Math.floor(G.tort); G.tort -= p; n += p; PLEV = 0; if (G.lev.erszeny && !mind) { p = n; n = Math.max(0, Math.min(n, G.lev.erszeny - G.penz)); PLEV = p - n; } G.penz += n; G.bevetel += n; return n; }
 function ermeFel(e, i, eger) {
-  var v = ermeErtek(e), p = fpos(e); G.ermek.splice(i, 1); if (e.ko === "voros") { G.rubin = (G.rubin || 0) + e.e; v = 0; } else v = penzKap(v, e.ko === "kek" ? G.bon.ko : 0); G.stat.erme++; if (e.ko === "kek") G.stat.ko = (G.stat.ko || 0) + 1; if (e.ko === "voros") G.stat.voros = (G.stat.voros || 0) + 1; if (e.piros) tanult("piros_ko");
-  if (e.ko === "voros") kiir(p.x, p.y - 26, "+" + e.e + " rubin", "#ffd0c8", 1); else kiir(p.x, p.y - 16, v || !erszenyTele() ? v : "Tele az erszényed", "#fffdf4"); szikra(p.x, p.y - 6, e.ko === "voros" ? 14 : 5, e.ko === "voros" ? "#ff9a8a" : e.e >= ARANY ? "#ffe27a" : "#f4f7fa");
+  var v = ermeErtek(e), p = fpos(e); G.ermek.splice(i, 1); if (e.ko === "voros") { G.rubin = (G.rubin || 0) + e.e; v = 0; } else v = penzKap(v, e.ko === "kek" ? G.bon.ko : 0, e.ko === "kek"); G.stat.erme++; if (e.ko === "kek") G.stat.ko = (G.stat.ko || 0) + 1; if (e.ko === "voros") G.stat.voros = (G.stat.voros || 0) + 1; if (e.piros) tanult("piros_ko");
+  if (e.ko === "voros") kiir(p.x, p.y - 26, "+" + e.e + " rubin", "#ffd0c8", 1); else if (v) kiir(p.x, p.y - 16, v, "#fffdf4"); if (e.ko !== "voros" && PLEV > 0) kiir(p.x, p.y - 42, teleSz(), "#ffe27a"); szikra(p.x, p.y - 6, e.ko === "voros" ? 14 : 5, e.ko === "voros" ? "#ff9a8a" : e.e >= ARANY ? "#ffe27a" : "#f4f7fa");
   resz({ k: "repul", x: p.x, y: p.y - 8 * L.S, x0: p.x, y0: p.y - 8 * L.S, t: 0, el: 0.42, st: e.st, n: e.nagy ? 1 : 0, ar: e.e >= ARANY ? 1 : 0, ko: e.ko }); hang(eger ? "ermeHalk" : "erme"); if (!eger) tanult("erme");
 }
 
@@ -2414,7 +2416,7 @@ function tojasKosarba(o) {
 function tojasBoltba(o, auto) {
   var i = G.tojasok.indexOf(o); if (i < 0 || o.ul) return 0; var aj = erszenyTele(); if (aj && !G.lev.odaad) { if (!auto) tojJel(o, "Tele az erszényed (" + penzSz(G.lev.erszeny) + ")", "#fff6e0"); return 0; } lemond(o); G.tojasok.splice(i, 1); var tort = G.tort, ar = penzKap(tojArPalya(o.b), G.bon.tojas), p; G.stat.tojas++; if (aj) { p = celKozep("bBolt"); kiir(p.x, p.y - 26, "A szomszédnak adtad", "#fff6e0", 1); sziv(p.x, p.y - 16, 4); hang("elad"); return 1; }
   if (auto) { p = fpos(TALPOS); resz({ k: "tojrep", hova: TALPOS, x: sx(o), y: sy(o), x0: sx(o), y0: sy(o), t: 0, el: 0.6, b: o.b }); kiir(p.x, p.y - 54 * L.S, ar, "#fffdf4", 1); hang("ermeHalk"); return ar; }
-  p = celKozep("bBolt"); kiir(p.x, p.y - 26, ar, "#fffdf4", 1); szikra(p.x, p.y - 6, 9, "#fff0c0"); hang("elad"); tanult("t_elad"); tanult("sz_" + szerepe(o.b)); return ar;
+  p = celKozep("bBolt"); kiir(p.x, p.y - 26, ar, "#fffdf4", 1); if (PLEV > 0) kiir(p.x, p.y - 56, teleSz(), "#ffe27a"); szikra(p.x, p.y - 6, 9, "#fff0c0"); hang("elad"); tanult("t_elad"); tanult("sz_" + szerepe(o.b)); return ar;
 }
 
 function tyukMiertNem(h) {
