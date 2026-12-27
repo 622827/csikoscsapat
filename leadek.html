@@ -215,7 +215,7 @@ if (self !== top && /[?&]pipeline=1(&|$)/.test(location.search)) { window.CSK_PI
   var CSP = { "Csikós Máté": "#2f6fdc", "Gulyás Anna": "#b5379b", "Babinka Pál": "#0f9ea3", "Ónodi Virág": "#c98a12" };
   var CTP = { "Bankszámla": "#0e7490", "Értékpapírszámla": "#9333ea" };
   function sty(m, v) { if (PIPE) return pszin(m, v); var c = m[v] || "#6699cc"; return "background-color:" + c + ";color:" + (c === "#f1c40f" ? "#3d2f00" : "#fff") + ";border-color:" + c; }
-  function pszin(m, v) { if (m === CST) return ""; var k = (m === CSP ? "s" : "t") + Object.keys(m).indexOf(v); return "--p:var(--lp-" + k + ");--pm:var(--lm-" + k + ")"; }   // Pipeline-mód: a szín a leadek-pipeline.css-ben él (az állapoté a sor data-a jelölőjéből)
+  function pszin(m, v) { if (m === CST || m === CSP) return ""; var k = "t" + Object.keys(m).indexOf(v); return "--p:var(--lp-" + k + ");--pm:var(--lm-" + k + ")"; }   // Pipeline-mód: a szín a leadek-pipeline.css-ben él (az állapoté a sor data-a jelölőjéből); a specialista itt nem kap színt (a kabala azonosítja)
   function paint(sel, m) { if (!sel) return; sel.setAttribute("style", sty(m, sel.value)); if (m === CST) sel.closest("tr").setAttribute("data-a", sel.value); }
   function mascot(a, who) { return window.cskMascot(a, who); }
   function stInfo(r) {
@@ -439,7 +439,7 @@ if (self !== top && /[?&]pipeline=1(&|$)/.test(location.search)) { window.CSK_PI
       var mcA = A.kesz ? "100% Leadva" : A.bukott ? "Ügyfél elállt" : due ? "Hívásra vár" : (SAV[r.termek] && !savOf(r)) ? "Segítséget igényel" : A.jov ? "Szerződés kész" : "VH";
       var mcT = { "100% Leadva": "Teljesítette!", "Ügyfél elállt": "Nem teljesült", "Hívásra vár": "Esedékes: ellenőrizd vagy hívd", "Segítséget igényel": "Add meg a vállalt jóváírást", "Szerződés kész": "A jövedelem rendben, egy pipa még hiányzik", "VH": "Várunk a következő jóváírásra" }[mcA];
       var c = "<div class='uk" + (due ? " due" : "") + (A.kesz ? " kesz" : "") + "' data-id='" + esc(r.id) + "'><div class='ukmc' title='" + esc(mcT) + "'>" + mascot(mcA, r.specialista) + "</div><h3>" + esc(r.ugyfel) + badge + "</h3>" +
-        "<div class='mt'>" + [tel, termekHtml(r) || "termék nincs megadva", "<span class='chip' style='" + sty(CSP, r.specialista) + "'>" + esc(r.specialista) + "</span>", "lead adó: " + esc(r.adoNev)].filter(Boolean).join(" · ") + "</div>";
+        "<div class='mt'>" + [tel, termekHtml(r) || "termék nincs megadva", "<span class='chip sc' style='" + sty(CSP, r.specialista) + "'>" + esc(r.specialista) + "</span>", "lead adó: " + esc(r.adoNev)].filter(Boolean).join(" · ") + "</div>";
       c += "<div class='hv'><label>Számlanyitás<input type='date' class='un' value='" + esc(nyit(r)) + "'" + dis + "></label></div>";
       var E = esOf(r), sk = savOf(r), tp = savTipp(r);
       if (SAV[r.termek]) c += "<div class='hv sv'><label>Vállalt jóváírás (ettől függ az egység)<select class='usv'" + dis + "><option value=''>" + (tp && !sk ? "Válassz – javaslat: " + esc(savRow(r, tp)[1]) : "Válassz…") + "</option>" + SAV[r.termek].map(function (x) { return "<option value='" + x[0] + "'" + (x[0] === sk ? " selected" : "") + ">" + esc(x[1]) + " – " + fes(x[2]) + "</option>"; }).join("") + "</select></label></div>";
