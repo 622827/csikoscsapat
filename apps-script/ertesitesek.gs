@@ -3,7 +3,7 @@
    Eszközök és beállítások: Firestore push/<email> { tokens: {kulcs: {t, ua, at}}, prefs: {téma: false = kikapcsolva}, inbox: [legutóbbi 30], olvasva }.
    ÉLESÍTÉS – egyetlen kapcsoló: Firestore config/push { mindenki: true }. Amíg nincs bekapcsolva (vagy a dokumentum nincs meg),
    CSAK a tulajdonos (HIBA_TO) kap értesítést, és az oldalon is csak neki látszik a csengő.
-   Témák: leadott, rangsor, esemeny, lead_uj, lead_allapot, jutalek, hivas48, utokovetes, feladat, vizsga, verseny, csapat_gond.
+   Témák: leadott, rangsor, esemeny, lead_uj, lead_allapot, jutalek, hivas48, utokovetes, feladat, vizsga, verseny, csapat_gond, gratula.
    csapat_gond ("Csapattagjaim problémái"): a gondnál a munkatárs KÖZVETLEN felettese (users/<e-mail>.felettes) is kap értesítést, egy szint.
    Figyelő (pushFigyelo, 5 percenként, 7–22 óra között; éjjel gyűlik, reggel megy):
      - Pipeline: a fő szkript nqRefresh-e írja a személyenkénti állást (Firestore pushallapot/fo) → leadott egység, megelőzés (negyedéves rangsor, mint a negyedev.html).
@@ -106,16 +106,16 @@ function pushFelettesGond_(tagok, szoveg, link, tag) {
 }
 
 /* --- Küldés: engedélyezett címzett, téma bekapcsolva → FCM minden eszközre + bejegyzés a csengő listájába (inbox) --- */
-function pushKuld_(emails, tema, cim, szoveg, link, tag) {
+function pushKuld_(emails, tema, cim, szoveg, link, tag, ki) {   // ki (elhagyható, egy címzettnél): { max: szöveghossz }, visszakapja: ki.hol = push | lista | ki | hiba
   var sent = 0, seen = {};
-  cim = pushClip_(cim, 80); szoveg = pushClip_(szoveg, 180); link = link || 'index.html';
+  cim = pushClip_(cim, 80); szoveg = pushClip_(szoveg, (ki && ki.max) || 180); link = link || 'index.html';
   (emails || []).forEach(function (em) {
     em = String(em || '').toLowerCase().trim(); if (!em || seen[em]) return; seen[em] = 1;
     if (!pushSzabad_(em)) return;
     var d = null; try { d = fsReq_(FS_DOC + '/push/' + encodeURIComponent(em)); } catch (e) { d = null; }
     var fl = (d && d.fields) || {}, prefs = (fl.prefs ? fsDec_(fl.prefs) : null) || {}, toks = (fl.tokens ? fsDec_(fl.tokens) : null) || {};
-    if (tema && prefs[tema] === false) return;
-    var bad = [];
+    if (tema && prefs[tema] === false) { if (ki) ki.hol = 'ki'; return; }
+    var bad = [], elott = sent;
     Object.keys(toks).forEach(function (k) {
       var t = toks[k] && toks[k].t; if (!t) return;
       var r = UrlFetchApp.fetch(FCM_URL, { method: 'post', contentType: 'application/json', headers: fsAuth_(), muteHttpExceptions: true,
@@ -125,15 +125,137 @@ function pushKuld_(emails, tema, cim, szoveg, link, tag) {
     });
     if (bad.length) UrlFetchApp.fetch(FS_DOC + '/push/' + encodeURIComponent(em) + '?' + bad.map(function (k) { return 'updateMask.fieldPaths=' + encodeURIComponent('tokens.' + k); }).join('&'),
       { method: 'patch', contentType: 'application/json', headers: fsAuth_(), payload: JSON.stringify({ fields: {} }), muteHttpExceptions: true });   // a már nem élő eszközöket töröljük
-    try {   // csengő lista: a legutóbbi 30
-      var lista = (fl.inbox ? fsDec_(fl.inbox) : null) || [];
-      lista.unshift({ t: cim, b: szoveg, l: link, k: tema || 'teszt', at: new Date().toISOString() });
-      UrlFetchApp.fetch(FS_DOC + '/push/' + encodeURIComponent(em) + '?updateMask.fieldPaths=inbox', { method: 'patch', contentType: 'application/json', headers: fsAuth_(), muteHttpExceptions: true,
-        payload: JSON.stringify({ fields: { inbox: fsEnc_(lista.slice(0, 30)) } }) });
-    } catch (e) {}
+    var be = false; try { be = pushLista_(em, d, { t: cim, b: szoveg, l: link, k: tema || 'teszt', at: new Date().toISOString() }); } catch (e) {}   // csengő lista: a legutóbbi 30
+    if (ki) ki.hol = sent > elott ? 'push' : be ? 'lista' : 'hiba';
   });
   return sent;
 }
+/* --- Csengő-lista (push/<email>.inbox, a legutóbbi 30). Csak a beolvasott állapotra ír (updateTime feltétel), különben újraolvassa:
+   ha többen egyszerre gratulálnak ugyanannak, egyik bejegyzés sem vész el. d = a már beolvasott dokumentum vagy null. --- */
+function pushLista_(em, d, bej) {
+  var url = FS_DOC + '/push/' + encodeURIComponent(em);
+  for (var i = 0; i < 6; i++) {
+    var f = (d && d.fields) || {}, lista = (f.inbox ? fsDec_(f.inbox) : null) || [];
+    if (/#gratulacio=/.test(bej.l) && lista.some(function (x) { return x && x.l === bej.l; })) return true;   // újraküldésnél ne legyen kétszer
+    var r = UrlFetchApp.fetch(url + '?updateMask.fieldPaths=inbox&currentDocument.' + (d && d.updateTime ? 'updateTime=' + encodeURIComponent(d.updateTime) : 'exists=false'),
+      { method: 'patch', contentType: 'application/json', headers: fsAuth_(), muteHttpExceptions: true, payload: JSON.stringify({ fields: { inbox: fsEnc_([bej].concat(lista).slice(0, 30)) } }) });
+    if (r.getResponseCode() === 200) return true;
+    Utilities.sleep(100 + Math.floor(Math.random() * 200 * (i + 1)));
+    d = pgOlvas_('push/' + encodeURIComponent(em));
+  }
+  return false;
+}
+
+/* ===== Gratulálás az appon belül (push_ „gratula” és „koszi”) =====
+   A feladó mindig az idToken szerinti ember; a címzettet a leadás-értesítésben szereplő névből a háttér azonosítja (e-mail-címet a kliens nem kap).
+   Mindkettőjüknek a Csikós csapat ágában kell lennie (users/<e-mail>.osok, mint az ertesites.js engedett()). Ha a név nem egyértelmű, nem küld.
+   Nyilvántartás (szöveg nélkül): Firestore pushallapot/gratula_<azonosító> { k: ki, c: címzett, at, all: fut|push|lista|ki|hiba, koszi } – nincs rá szabály, a kliens nem éri el.
+   Válasz: { ok, hol: 'push' (telefonra is ment) | 'lista' (csak a csengő listájába), nev, mar (már elküldve) } vagy { error, kod }. */
+function pgHiba_(kod, sz) { return { error: sz, kod: kod }; }
+function pgOlvas_(ut) {   // dokumentum vagy null (ha nincs); más hiba: kivétel
+  var r = UrlFetchApp.fetch(FS_DOC + '/' + ut, { headers: fsAuth_(), muteHttpExceptions: true }), k = r.getResponseCode();
+  if (k === 404) return null; if (k !== 200) throw new Error('Firestore ' + k);
+  return JSON.parse(r.getContentText());
+}
+function pgIr_(id, o, felt) {   // csak az o mezőit írja; false = a feltétel (exists / updateTime) nem teljesült
+  var f = {}, ks = Object.keys(o); ks.forEach(function (k) { f[k] = { stringValue: String(o[k]) }; });
+  var q = ks.map(function (k) { return 'updateMask.fieldPaths=' + k; }); if (felt) q.push('currentDocument.' + felt);
+  var r = UrlFetchApp.fetch(FS_DOC + '/pushallapot/gratula_' + id + '?' + q.join('&'), { method: 'patch', contentType: 'application/json', headers: fsAuth_(), muteHttpExceptions: true, payload: JSON.stringify({ fields: f }) }), k = r.getResponseCode();
+  if (k === 200) return true; if (felt && (k === 400 || k === 404 || k === 409 || k === 412)) return false;
+  throw new Error('Firestore ' + k);
+}
+function pgMezo_(d, k) { var v = d && d.fields && d.fields[k]; return v && v.stringValue || ''; }
+function pgHash_(s) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8).map(function (x) { return ('0' + ((x + 256) % 256).toString(16)).slice(-2); }).join('').slice(0, 32); }
+function pgAgban_(em) {
+  if (em === String(HIBA_TO).toLowerCase()) return true;
+  var d = pgOlvas_('users/' + encodeURIComponent(em)), f = (d && d.fields) || {};
+  if (!d || (f.inaktiv && fsDec_(f.inaktiv) === true)) return false;
+  return ((f.osok ? fsDec_(f.osok) : null) || []).some(function (x) { return String(x).toLowerCase() === String(HIBA_TO).toLowerCase(); });
+}
+function pgNev_(em, tart) { var n = String(pushUsers_().e2n[em] || ''); return n && n.indexOf('@') < 0 ? n : tart; }
+function pgRovid_(em) {   // a feladó neve az értesítésben: keresztnév, azonos keresztnévnél a teljes
+  var E = pushUsers_().e2n, n = pgNev_(em, ''); return n ? pushKeresztnev_(n, Object.keys(E).map(function (k) { return E[k]; })) : 'Egy csapattársad';
+}
+function pgNevEgyezik_(a, b) {   // minden névrész azonos vagy becenév (elgépelést, hasonlóságot nem fogad el), legalább vezeték- és keresztnév
+  if (a.length < 2 || b.length < 2) return false;
+  var r = a.length <= b.length ? [a, b] : [b, a], m = r[1].slice();
+  return r[0].every(function (x) { for (var i = 0; i < m.length; i++) if (pnTokHas_(x, m[i]) >= 0.95) { m.splice(i, 1); return true; } return false; });
+}
+/* Az értesítésben szereplő név → e-mail. 1) A név ugyanabból a listából jön (pushallapot/fo), mint az értesítésé: pontosan egy lapra illjen. 2) A laphoz pontosan egy regisztrált munkatárs tartozzon. */
+function pgCimzett_(nev) {
+  var n = pushNorm_(nev), lapok = Object.keys(JSON.parse(pgMezo_(pgOlvas_('pushallapot/fo'), 'j')).p || {});
+  var teljes = lapok.filter(function (x) { return n.indexOf(' ') > 0 && pushNorm_(x) === n; });
+  var l = teljes.length ? teljes : lapok.filter(function (x) { return pushNorm_(x) === n || pushNorm_(pushKeresztnev_(x)) === n; });
+  if (!l.length) return pgHiba_('ismeretlen', 'Nem tudjuk, ki ő, ezért nem küldtük el.');
+  if (l.length > 1) return pgHiba_('tobb', 'Több ilyen nevű munkatárs van, ezért nem küldtük el, nehogy rossz emberhez kerüljön.');
+  var E = pushUsers_().e2n, fix = PUSH_SPEC[pushNorm_(l[0])]; if (fix && E[fix]) return { em: fix, nev: pgNev_(fix, l[0]) };
+  var lt = pnTok_(l[0]), t = Object.keys(E).filter(function (em) {
+    var x = pnTok_(E[em]); if (x.length < 2 || E[em].indexOf('@') > -1) x = pnTok_(em.split('@')[0].replace(/[._\-0-9]+/g, ' '));   // név nélküli felhasználó: a címe eleje
+    return pgNevEgyezik_(lt, x);
+  });
+  if (!t.length) return pgHiba_('nincsreg', 'Nem találjuk az app regisztrált munkatársai között, ezért itt nem kaphatja meg.');
+  if (t.length > 1) return pgHiba_('tobb', 'Több ilyen nevű munkatárs van, ezért nem küldtük el, nehogy rossz emberhez kerüljön.');
+  return { em: t[0], nev: pgNev_(t[0], l[0]) };
+}
+function pgSzamol_(k, max, mp) { var c = CacheService.getScriptCache(), n = Number(c.get(k) || 0); if (n >= max) return false; c.put(k, String(n + 1), mp); return true; }
+function pushGratula_(u, b) {
+  try {
+    var en = String(u.email).toLowerCase(), kulcs = String(b.kulcs || ''), c = CacheService.getScriptCache();
+    if (typeof b.uzenet !== 'string' || typeof b.nev !== 'string' || !/^[\w-]{16,64}$/.test(kulcs)) return pgHiba_('keres', 'Hibás kérés.');
+    if (b.uzenet.length > 2000 || b.nev.length > 60) return pgHiba_('hosszu', 'Túl hosszú az üzenet (legfeljebb 300 karakter).');
+    var sz = b.uzenet.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ').replace(/[\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '').replace(/\s+/g, ' ').trim();   // a \u200d marad: az összetett emojik része
+    if (!sz) return pgHiba_('ures', 'Üres az üzenet.');
+    if (sz.length > 300) return pgHiba_('hosszu', 'Túl hosszú az üzenet (legfeljebb 300 karakter).');
+    if (/[a-z][a-z0-9+.-]*:\/\/|www\.|[a-z0-9-]+\.[a-z]{2,}\/\S/i.test(sz)) return pgHiba_('link', 'Linket nem lehet küldeni a gratulációban.');
+    if (!pushSzabad_(en) || !pgAgban_(en)) return pgHiba_('kuldo', 'Csak a Csikós csapat tagjai gratulálhatnak itt.');
+    var x = pgCimzett_(b.nev); if (x.error) return x;
+    if (x.em === en) return pgHiba_('onmagad', 'Magadnak nem küldhetsz gratulációt.');
+    if (!pgAgban_(x.em)) return pgHiba_('kivul', 'Ő nem aktív tagja a Csikós csapatnak az appban, ezért itt nem kaphatja meg.');
+    if (!pushSzabad_(x.em)) return pgHiba_('zart', 'Az értesítések most ki vannak kapcsolva.');
+    var id = pgHash_(en + '|' + x.em + '|' + kulcs), dk = 'grd|' + pgHash_(en + '|' + x.em + '|' + sz), volt = c.get(dk);
+    if (volt) return { ok: true, mar: true, hol: volt, nev: x.nev };   // ugyanaz a szöveg ugyanannak 10 percen belül
+    var most = new Date().toISOString();
+    if (!pgIr_(id, { k: en, c: x.em, at: most, all: 'fut' }, 'exists=false')) {   // ez a küldés már járt itt (újrapróbálás, dupla koppintás)
+      var d = pgOlvas_('pushallapot/gratula_' + id), all = pgMezo_(d, 'all');
+      if (all === 'push' || all === 'lista') return { ok: true, mar: true, hol: all, nev: x.nev };
+      if (!d || (all === 'fut' && Date.now() - new Date(pgMezo_(d, 'at')).getTime() < 90000) || !pgIr_(id, { at: most, all: 'fut' }, 'updateTime=' + encodeURIComponent(d.updateTime))) return pgHiba_('folyamat', 'Az előző küldés még folyamatban van. Próbáld újra egy perc múlva.');
+    }
+    if (!pgSzamol_('grs|' + en, 20, 600) || !pgSzamol_('grp|' + pgHash_(en + '|' + x.em), 6, 3600)) { pgIr_(id, { all: 'hiba' }); return pgHiba_('sok', 'Túl sok gratuláció rövid idő alatt. Próbáld később.'); }
+    var ki = { max: 300 };
+    pushKuld_([x.em], 'gratula', '👏 ' + pgRovid_(en) + ' gratulál neked', sz, 'index.html#gratulacio=' + id, 'gratula_' + id, ki);
+    var hol = ki.hol || 'hiba'; if (hol === 'push' || hol === 'lista') c.put(dk, hol, 600);
+    try { pgIr_(id, { all: hol }); } catch (e) { Logger.log('gratula állapot: ' + e); }   // már elment: ettől nem lesz sikertelen
+    if (hol === 'ki') return pgHiba_('ki', 'Kikapcsolta a gratulációkat, ezért nem kapta meg.');
+    if (hol === 'hiba') return pgHiba_('hiba', 'Most nem sikerült elküldeni.');
+    return { ok: true, hol: hol, nev: x.nev };
+  } catch (err) { Logger.log('gratula: ' + err); return pgHiba_('hiba', 'Most nem sikerült elküldeni.'); }
+}
+/* „Köszi! ❤️”: csak arra a gratulációra, amelyet ez az ember tényleg megkapott; gratulációnként egyszer. */
+function pushKoszi_(u, b) {
+  try {
+    var en = String(u.email).toLowerCase(), id = String(b.id || ''), nincs = pgHiba_('nincs', 'Ezt a gratulációt nem találjuk.');
+    if (!/^[a-f0-9]{32}$/.test(id)) return nincs;
+    var d = pgOlvas_('pushallapot/gratula_' + id), ki = pgMezo_(d, 'k'), all = pgMezo_(d, 'all');
+    if (!d || !ki || pgMezo_(d, 'c') !== en || all === 'hiba' || all === 'ki') return nincs;
+    if (pgMezo_(d, 'koszi')) return { ok: true, mar: true };
+    if (!pushSzabad_(en) || !pgAgban_(en)) return pgHiba_('kuldo', 'Csak a Csikós csapat tagjai küldhetik el.');
+    if (!pushSzabad_(ki) || !pgAgban_(ki)) return pgHiba_('kivul', 'Ő már nem aktív tagja a csapatnak az appban.');
+    if (!pgIr_(id, { koszi: new Date().toISOString() }, 'updateTime=' + encodeURIComponent(d.updateTime))) {
+      if (pgMezo_(pgOlvas_('pushallapot/gratula_' + id), 'koszi')) return { ok: true, mar: true };
+      return pgHiba_('folyamat', 'Most nem sikerült, próbáld újra.');
+    }
+    var o = {};
+    try { pushKuld_([ki], 'gratula', '❤️ ' + pgRovid_(en) + ' megköszönte', 'Köszi! ❤️', 'index.html', 'koszi_' + id, o); } catch (e) { Logger.log('koszi küldés: ' + e); }
+    if (o.hol === 'push' || o.hol === 'lista') return { ok: true, hol: o.hol };
+    pgIr_(id, { koszi: '' });   // nem ment el: újrapróbálható
+    return o.hol === 'ki' ? pgHiba_('ki', 'Kikapcsolta ezeket az értesítéseket, ezért nem kapta meg.') : pgHiba_('hiba', 'Most nem sikerült elküldeni.');
+  } catch (err) { Logger.log('koszi: ' + err); return pgHiba_('hiba', 'Most nem sikerült elküldeni.'); }
+}
+// Ellenőrzés a szerkesztőből (semmit nem küld): a Pipeline-lapok neveihez talál-e pontosan egy címzettet a gratulálás.
+function gratulaNevTerkep() {
+  Object.keys(JSON.parse(pgMezo_(pgOlvas_('pushallapot/fo'), 'j')).p || {}).sort().forEach(function (n) { var x = pgCimzett_(n); Logger.log(n + ' → ' + (x.em ? x.em + (pgAgban_(x.em) ? '' : ' (nem a csapat ágában)') : 'NINCS: ' + x.kod)); });
+}
+
 // A "csapat": aki bekapcsolta az értesítéseket (van push/<email> dokumentuma), plusz a tulajdonos.
 function pushCsapat_() {
   var out = [HIBA_TO], tok = '';
@@ -169,6 +291,8 @@ function push_(b) {
       n = pushKuld_(ems, 'vizsga', '🎓 Megjött a vizsgaeredményed', 'Nézd meg, hogy sikerült!', 'vizsga-kitoltes.html?v=' + encodeURIComponent(vid), 'vizsga');
     }
     else if (t === 'verseny') n = pushVerseny_(b);
+    else if (t === 'gratula') return pushGratula_(u, b);
+    else if (t === 'koszi') return pushKoszi_(u, b);
     else return { error: 'Ismeretlen értesítés.' };
     return { ok: true, n: n };
   } catch (err) { return { error: String(err && err.message || err) }; }
