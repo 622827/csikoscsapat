@@ -46,6 +46,9 @@ async def check(browser, page):
             return
         t = "Konzol: " + m.text[:300]
         u = (m.location or {}).get("url") or ""
+        # Firestore élő kapcsolat: a lejárt csatornára a Google 404-et ad, az oldal magától újracsatlakozik (csak ezt az egy esetet engedjük el)
+        if "status of 404" in m.text and re.match(r"https://firestore\.googleapis\.com/google\.firestore\.v1\.Firestore/(Listen|Write)/channel\?", u):
+            return
         if u and "Failed to load resource" in m.text:
             t += " – " + u[:160]
         errs.append(t)
@@ -99,8 +102,11 @@ async def main():
         async def one(pg):
             async with sem:
                 e = await check(b, pg)
-                if e:
-                    # egyszeri újrapróba: átmeneti hálózati hiba ne riasszon
+                # újrapróba azonnal, majd egy perc múlva: átmeneti hálózati hiba ne riasszon
+                for var in (0, 60):
+                    if not e:
+                        break
+                    await asyncio.sleep(var)
                     e = await check(b, pg)
                 if e:
                     hibak[pg] = sorted(set(e))
