@@ -5,7 +5,7 @@
    A Blackjack oldalnak saját szolgáltatása van (bj-sw.js, /blackjack… hatókör), azt ez nem érinti. */
 var VERSION = "csk-v29";
 var STATIC = VERSION + "-static", PAGES = VERSION + "-pages";
-var CORE = ["index.html", "offline.html", "nezet.js?v=1", "lenyilo.js?v=1", "jatekok.html", "orszagvaros.html", "anim.js?v=92", "toltes.js?v=19", "firebase-config.json",
+var CORE = ["index.html", "offline.html", "nezet.js?v=1", "lenyilo.js?v=1", "jatekok.html", "orszagvaros.html", "anim.js?v=93", "toltes.js?v=19", "firebase-config.json",
   "manifest.webmanifest", "ikon/app-192.png?v=2", "ikon/favicon-32.png?v=2"];
 
 self.addEventListener("install", function (e) {

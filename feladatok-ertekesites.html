@@ -255,7 +255,7 @@
   html body .pg .as-lb { flex-wrap: wrap; }
   html body .pg .as-lb input, html body .pg .as-lb select { flex: 1 1 11.5em; min-width: 0; }
 </style>
-<script src="fb-auth.js?v=4"></script>
+<script src="fb-auth.js?v=4"></script><script src="nevsor.js?v=1"></script>
 </head>
 <body>
 <div class="ldbar" aria-hidden="true"></div>
@@ -686,7 +686,7 @@
     });
   });
   var CFG = null, FB = null, ID = "";
-  var TEAM = {"csikos.mate.ovb@gmail.com":"Csikós Máté","tolnai.bianka.ovb@gmail.com":"Tolnai Bianka","karsai.katalin2005@gmail.com":"Karsai Katalin","andrea.provics@gmail.com":"Provics Andrea","mayer.reka.ovb@gmail.com":"Mayer Réka","toth.oszkar.ovb@gmail.com":"Tóth Oszkár","borsos.viktoria.ovb@gmail.com":"Borsos Viktória","szilagyi.gyongyi.iroda@gmail.com":"Szilágyi Gyöngyi","szeker.szilvy.ovb@gmail.com":"Szeker Szilvi","farkas.nikolett.julianna.ovb@gmail.com":"Farkas Nikolett","feher.kitti.ovb@gmail.com":"Fehér Kitti","felber.dominik.ovb@gmail.com":"Felber Dominik","gulyas.anna.ovb@gmail.com":"Gulyás Anna","varga.zsofia.iroda@gmail.com":"Varga Zsófia","onodi.virag.ovb@gmail.com":"Ónodi Virág"};
+  var TEAM = {};   // a névsor belépés után jön a védett tárból (nevsor.js)
   var LASTST = {}, holdUntil = 0;
   function soon(fn) { var w = holdUntil - Date.now(); if (w > 0) { clearTimeout(fn._t); fn._t = setTimeout(function () { soon(fn); }, w + 15); } else fn(); }
   function hold() { holdUntil = Date.now() + 440; }
@@ -696,6 +696,26 @@
     n.textContent = t; n.hidden = false; clearTimeout(n._t); n._t = setTimeout(function () { n.hidden = true; }, 6000);
   }
   function err(t) { $("err").textContent = t || ""; }
+  /* ---- Névsor: a lenyílók feltöltése, miután megjött (vagy nem jött meg) a védett tárból ---- */
+  function asFillOwners() {
+    var ow = asOwn(), team = Object.keys(ow).map(function (k) { return [k, ow[k]]; });
+    cskNevsor.pick($("as-owner"), team, AS_OWNER_DEFAULT, "– válassz felelőst –");
+    fillSel($("as-f-owner"), team, "Minden felelős");
+  }
+  function sbFillMentor() { cskNevsor.pick($("sb-mentor"), Object.keys(SB_OWN).map(function (k) { return [k, SB_OWN[k]]; }), AS_OWNER_DEFAULT, "– válassz betanítót –"); }
+  function nevSelf(n) {   // a belépett fiók a választható nevek közé (az auth.js kicsit később is elkészülhet)
+    var c = window.CSK; if (!c || !c.ready) { if (n < 200) setTimeout(function () { nevSelf(n + 1); }, 50); return; }
+    Promise.resolve(c.ready).then(function () { var m = String(c.user || "").toLowerCase(); if (!m || Object.keys(TEAM).length) return; AS_OWNERS[m] = SB_OWN[m] = c.name || m; asFillOwners(); sbFillMentor(); });
+  }
+  function nevApply(d) {
+    if (d) AS_OWNER_DEFAULT = d.asDefault || "";
+    else {   // nincs névsor: legalább magadat választhasd, a meglévő feladatokon a címek látszanak
+      nevSelf(0);
+      toast("A névlista nem töltődött be: nevek helyett e-mail-címek látszanak, a felelőst kézzel válaszd ki.");
+    }
+    asFillOwners(); sbFillMentor();
+    sbEsVer++; if (asReady) { asRender(); sbRender(); } if (D) render();   // később megérkezett névsor: újrarajzolás
+  }
   function start() {
     err("Betöltés…"); setTimeout(function () { asInit(); asTab(/[?&]v=as/.test(location.search) ? "as" : "perf"); }, 0); sbLoadEs();
     Promise.resolve(PERF_ID).then(function (h) { ID = h; return fetch("firebase-config.json").then(function (r) { return r.json(); }); }).then(function (cfg) {
@@ -706,6 +726,8 @@
       var app = m[0].initializeApp(CFG), F = m[1], db;
       try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache() }); } catch (e) { db = F.getFirestore(app); }
       FB = { F: F, db: db };
+      return cskNevsor(F, db, ID, { team: TEAM, asOwners: AS_OWNERS, sbOwn: SB_OWN }, nevApply).then(function (d) {
+      nevApply(d);
       asStart(); sbStart();
       D = { clients: [], team: TEAM, updated: "" };
       F.onSnapshot(F.collection(db, "perf", ID, "clients"), function (snap) {
@@ -713,6 +735,7 @@
         err(""); soon(render);
       }, function (e) { err("Nem sikerült betölteni: " + e.message); });
       F.onSnapshot(F.doc(db, "perf", ID, "meta", "info"), function (d) { if (d.exists()) { D.updated = d.data().updated || ""; render(); } });
+      });
     }).catch(function (e) { err("Hiba: " + e.message); });
   }
   function call(body) {
@@ -800,8 +823,8 @@
   }
   var AS_TYPES = ["Kárbejelentés", "Nyomtatvány kitöltés", "Csoportos beszedés", "Intervenciós hívás", "Alapváltás, díjmódosítás", "Visszavásárlás", "KGFB / Casco felülvizsgálat", "Lakásbiztosítás kötés", "Értékpapírszámla", "Bankszámla", "IP egyeztetés", "Partneri egyeztetés", "Egyéb"];
   var AS_PRODS = ["Signal Öngondoskodási Terv", "Signal Nyugdíj terv", "Kabala", "Kabala Nyugdíj", "Signal EV 2.0", "Uniqa Lifeguard / Bodyguard", "Generali Testőr", "Uniqa Premium Life", "Uniqa Pension Invest", "Union Yes"];
-  var AS_OWNERS = {"gulyas.anna.ovb@gmail.com": "Gulyás Anna", "kollmann.eszter.ovb@gmail.com": "Kollmann Eszter"};
-  var AS = [], AS_OWNER_DEFAULT = "gulyas.anna.ovb@gmail.com", asConfirm = "", asReady = false;
+  var AS_OWNERS = {};
+  var AS = [], AS_OWNER_DEFAULT = "", asConfirm = "", asReady = false;
   function shortName(t) {
     t = String(t || "").trim().replace(/\s+/g, " "); if (!t) return "";
     if (/^[^\s.]{1,2}\.\s?\S/.test(t)) return t;
@@ -839,6 +862,7 @@
       ev.preventDefault(); if (!FB) { toast("Az adatbázis még nem töltött be."); return; }
       if (!asCanCreate()) { toast("Feladatot csak asszisztensi jogosultsággal lehet felvenni."); return; }
       var title = $("as-title").value.trim(); if (!title) return;
+      if (!$("as-owner").value) { toast("Válassz felelőst – a feladat még nincs elmentve."); $("as-owner").focus(); return; }
       var data = { title: title, type: $("as-type").value, product: $("as-prod").value, client: shortName($("as-client").value), due: $("as-due").value || "", owner: $("as-owner").value, by: ME.email, byName: ME.name || "", note: $("as-note").value.trim(), done: false, created: Date.now(), doneAt: 0, st: "uj", src: $("as-src").value, list: AS_LIST || ($("as-f-list").value || "ertekesites") };
       var ref = FB.F.doc(FB.F.collection(FB.db, "perf", ID, "atasks"));
       FB.F.setDoc(ref, data).catch(function (e) { toast("Mentés sikertelen: " + e.message); });
@@ -850,7 +874,7 @@
   }
   /* ---- Start bónusz ---- */
   // Négy mérőszám újonconként: Technikai ES (jogosultsági feltétel, a pipeline-ból), Sikeres MNB vizsga, Sikeres elemző vizsga, Mentorált TA (mentorált tanácsadás).
-  var SB_OWN = {"csikos.mate.ovb@gmail.com": "Csikós Máté", "farkas.nikolett.julianna.ovb@gmail.com": "Farkas Nikolett", "gulyas.anna.ovb@gmail.com": "Gulyás Anna"};
+  var SB_OWN = {};
   var SB_ES_URL = "https://script.google.com/macros/s/AKfycbxQ-h6UZiyIp6StErApri4EaGcIYmYhCKjX5ufz_MnD3MuDqYe1tGlT330PKHjaq5WaoQ/exec"; // ugyanaz a forrás, mint a negyedéves céloké
   var SB_DEF = { es: 500, mnb: 20000, kev: 20000, ta: 10000, taEs: 25, taSz: 2 };
   var SBC = null, SB = [], sbReady = false, sbConfirm = "", SBES = null, sbEsErr = "";
@@ -923,7 +947,7 @@
       h.appendChild(el("span", "sb-n", p.name));
       var m = el("span", "sb-m"); m.appendChild(document.createTextNode("Kezdés:")); var di = el("input"); dpAttach(di); di.value = p.start || ""; di.addEventListener("change", function () { sbUpd(p.id, { start: di.value }); }); m.appendChild(di);
       if (p.start) { var d = Math.floor((Date.now() - new Date(p.start + "T12:00:00").getTime()) / 864e5); if (d >= 0) m.appendChild(el("span", "", d + ". nap")); }
-      m.appendChild(document.createTextNode("Betanító:")); var so = el("select"); var ks = Object.keys(SB_OWN); if (p.mentor && ks.indexOf(p.mentor) < 0) ks.push(p.mentor); ks.forEach(function (k) { var o = el("option", "", SB_OWN[k] || k); o.value = k; so.appendChild(o); }); so.value = p.mentor || "gulyas.anna.ovb@gmail.com"; so.addEventListener("change", function () { sbUpd(p.id, { mentor: so.value }); }); m.appendChild(so);
+      m.appendChild(document.createTextNode("Betanító:")); var so = el("select"); var ks = Object.keys(SB_OWN); if (p.mentor && ks.indexOf(p.mentor) < 0) ks.push(p.mentor); ks.forEach(function (k) { var o = el("option", "", SB_OWN[k] || k); o.value = k; so.appendChild(o); }); if (!p.mentor && !AS_OWNER_DEFAULT) so.insertBefore(new Option("–", ""), so.firstChild); so.value = p.mentor || AS_OWNER_DEFAULT; so.addEventListener("change", function () { if (so.value) sbUpd(p.id, { mentor: so.value }); }); m.appendChild(so);
       h.appendChild(m);
       var tot = el("span", "sb-pct " + (R.ok ? "ok" : "wait"), sbFt(R.mnb + R.kev + (R.ok ? R.tab : 0))); tot.title = "Ösztöndíj " + sbFt(R.mnb + R.kev) + " + start bónusz " + sbFt(R.tab) + (R.ok ? "" : " (a start bónuszhoz " + sbNum(c.es) + " ES kell)"); 
       var del = el("button", "x sb-x", "×"); del.type = "button"; del.title = "Törlés";
@@ -1040,13 +1064,14 @@
     FB.F.onSnapshot(FB.F.doc(FB.db, "perf", ID, "sbcfg", "main"), function (d) { SBC = d.exists() ? d.data() : null; soon(sbRender); }, function () {});
   }
   function sbInit() {
-    var so = $("sb-mentor"); Object.keys(SB_OWN).forEach(function (k) { var o = el("option", "", SB_OWN[k]); o.value = k; so.appendChild(o); }); so.value = "gulyas.anna.ovb@gmail.com";
+    sbFillMentor();
     dpAttach($("sb-start")); $("sb-start").value = todayIso();
     $("mt-sb").addEventListener("click", function () { asTab("sb"); });
     $("sb-form").addEventListener("submit", function (ev) {
       ev.preventDefault(); if (!FB) { toast("Az adatbázis még nem töltött be."); return; }
       if (!asCanCreate()) { toast("Feladatot csak asszisztensi jogosultsággal lehet felvenni."); return; }
       var nm = $("sb-name").value.trim(); if (!nm) return;
+      if (!$("sb-mentor").value) { toast("Válassz betanítót – a munkatárs még nincs elmentve."); $("sb-mentor").focus(); return; }
       FB.F.setDoc(FB.F.doc(FB.F.collection(FB.db, "perf", ID, "sb")), { name: nm, start: $("sb-start").value || todayIso(), mentor: $("sb-mentor").value, mnb: false, kev: false, ta: [], created: Date.now() }).catch(function (e) { toast("Mentés sikertelen: " + e.message); });
       $("sb-name").value = ""; $("sb-name").focus();
     });
@@ -1081,7 +1106,7 @@
       });
       addSelf();
       var C = window.CSK; if (C && C.ADMIN && !OWN_EXTRA[C.ADMIN]) { BY_EXTRA[C.ADMIN] = OWN_EXTRA[C.ADMIN] = TEAM[C.ADMIN] || "Csikós Máté"; n++; }
-      if (n) { var ow = asOwn(), team = Object.keys(ow).map(function (k) { return [k, ow[k]]; }), cur = $("as-owner").value; fillSel($("as-owner"), team); $("as-owner").value = cur || AS_OWNER_DEFAULT; fillSel($("as-f-owner"), team, "Minden felelős"); asRender(); }
+      if (n) { asFillOwners(); asRender(); }
     }
     var C = window.CSK, self = function (e) {   // ha a felhasználók listája nem olvasható: legalább te és az admin szerepelj, és látszódjon az ok
       got({ docs: [] }); toast("A többi vezető listája nem tölthető be (" + (e && e.message || e) + "), most csak te és az admin szerepelsz a Felelős listában.");
@@ -1186,7 +1211,7 @@
         if (x.client) m.appendChild(el("span", "as-cl", x.client));
         if ((x.subs || []).length) m.appendChild(el("span", "as-chip", (x.subs.filter(function (u) { return u.done; }).length) + "/" + x.subs.length + " alfeladat"));
         m.appendChild(el("span", "", "Határidő:")); var due = el("input"); dpAttach(due); due.value = x.due || ""; due.title = "Határidő"; due.addEventListener("change", function () { asUpd(x.id, { due: due.value }); }); m.appendChild(due);
-        m.appendChild(el("span", "", "Felelős:")); var so = el("select"); var ownK = Object.keys(asOwn()); if (x.owner && ownK.indexOf(x.owner) < 0) ownK.push(x.owner); ownK.forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = asOwn()[k] || TEAM[k] || k; so.appendChild(o); }); so.value = x.owner || AS_OWNER_DEFAULT; so.title = "Felelős"; so.addEventListener("change", function () { asUpd(x.id, { owner: so.value }); }); m.appendChild(so);
+        m.appendChild(el("span", "", "Felelős:")); var so = el("select"); var ownK = Object.keys(asOwn()); if (x.owner && ownK.indexOf(x.owner) < 0) ownK.push(x.owner); ownK.forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = asOwn()[k] || TEAM[k] || k; so.appendChild(o); }); if (!x.owner && !AS_OWNER_DEFAULT) so.insertBefore(new Option("–", ""), so.firstChild); so.value = x.owner || AS_OWNER_DEFAULT; so.title = "Felelős"; so.addEventListener("change", function () { if (so.value) asUpd(x.id, { owner: so.value }); }); m.appendChild(so);
         r.appendChild(m);
         if (x.note) r.appendChild(el("div", "as-note", x.note));
         var subs = (x.subs || []).map(function (u) { return Object.assign({}, u); });
@@ -1211,6 +1236,7 @@
         wrap.appendChild(sw); r.appendChild(sh); r.appendChild(wrap);
     return r;
   }
+  function adminMail() { var c = window.CSK; return (c && c.ADMIN) || Object.keys(TEAM).filter(function (k) { return TEAM[k] === "Csikós Máté"; })[0] || ""; }
   function asRow(x, now, firstRun) {
     if (asSeen === null) asSeen = {};
     var late = !x.done && x.due && x.due < now;
@@ -1232,8 +1258,8 @@
     var due = el("input"); dpAttach(due); due.value = x.due || ""; due.title = "Határidő"; due.addEventListener("change", function () { asUpd(x.id, { due: due.value }); }); td("c-du").appendChild(due);
     var so = el("select"), ownK = Object.keys(asOwn()); if (x.owner && ownK.indexOf(x.owner) < 0) ownK.push(x.owner);
     ownK.forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = asOwn()[k] || TEAM[k] || k; so.appendChild(o); });
-    so.value = x.owner || AS_OWNER_DEFAULT; so.title = "Felelős"; so.addEventListener("change", function () { asUpd(x.id, { owner: so.value }); }); td("c-ow").appendChild(so);
-    var tby = td("c-by"), bs = el("select"), BY = { "csikos.mate.ovb@gmail.com": "Csikós Máté" }; Object.keys(BY_EXTRA).forEach(function (k) { BY[k] = BY_EXTRA[k]; }); Object.keys(AS_OWNERS).forEach(function (k) { BY[k] = AS_OWNERS[k]; });
+    if (!x.owner && !AS_OWNER_DEFAULT) so.insertBefore(new Option("–", ""), so.firstChild); so.value = x.owner || AS_OWNER_DEFAULT; so.title = "Felelős"; so.addEventListener("change", function () { if (so.value) asUpd(x.id, { owner: so.value }); }); td("c-ow").appendChild(so);
+    var tby = td("c-by"), bs = el("select"), BY = {}, am = adminMail(); if (am) BY[am] = "Csikós Máté"; Object.keys(BY_EXTRA).forEach(function (k) { BY[k] = BY_EXTRA[k]; }); Object.keys(AS_OWNERS).forEach(function (k) { BY[k] = AS_OWNERS[k]; });
     var curBy = String(x.by || "").toLowerCase(); if (curBy && !BY[curBy]) BY[curBy] = x.byName || TEAM[curBy] || curBy;
     var o0 = document.createElement("option"); o0.value = ""; o0.textContent = "–"; bs.appendChild(o0);
     Object.keys(BY).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = BY[k]; bs.appendChild(o); });
@@ -1330,7 +1356,7 @@
       var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), iso = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
       var c = el("div", "cal-d" + (d.getMonth() !== calM ? " o" : "") + (iso === now ? " t" : "")); c.appendChild(el("i", "", String(d.getDate())));
       var T = by[iso] || [], d0 = d;
-      T.slice(0, 3).forEach(function (x) { var late = !x.done && x.due < now, ch = el("div", "cal-c" + (x.done ? " done" : "") + (late ? " late" : ""), x.title); ch.addEventListener("click", function () { calWeek = calMon(new Date(x.due + "T12:00:00")); calTask = x.id; asRender(); }); ch.title = x.title + (x.client ? " – " + x.client : "") + " (" + (x.type || "Egyéb") + (x.product ? ", " + x.product : "") + ", " + (AS_OWNERS[x.owner] || (TEAM[x.owner] || "")) + ")"; c.appendChild(ch); });
+      T.slice(0, 3).forEach(function (x) { var late = !x.done && x.due < now, ch = el("div", "cal-c" + (x.done ? " done" : "") + (late ? " late" : ""), x.title); ch.addEventListener("click", function () { calWeek = calMon(new Date(x.due + "T12:00:00")); calTask = x.id; asRender(); }); ch.title = x.title + (x.client ? " – " + x.client : "") + " (" + (x.type || "Egyéb") + (x.product ? ", " + x.product : "") + ", " + (AS_OWNERS[x.owner] || TEAM[x.owner] || x.owner || "") + ")"; c.appendChild(ch); });
       if (T.length > 3) c.appendChild(el("div", "cal-m", "+" + (T.length - 3) + " további"));
       (function (dd) { c.addEventListener("click", function (ev) { if (ev.target.closest(".cal-c")) return; calWeek = calMon(dd); calTask = ""; asRender(); }); })(d);
       g.appendChild(c);
@@ -1467,6 +1493,6 @@
   })();
 </script>
 <script src="vizsga.js?v=13"></script>
-<script src="anim.js?v=92" defer></script>
+<script src="anim.js?v=93" defer></script>
 </body>
 </html>
