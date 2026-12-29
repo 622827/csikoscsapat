@@ -159,6 +159,7 @@ export default function createLead(X) {
     parosit(); const g = M.gazda[r.tab], L = M.hol.get(rk(r)) || [], Q = M.kerd.get(rk(r)) || [], B = L.map(x => ({ k: x.l.id, l: x.l, kezi: x.kezi }));
     if (Q.length) B.push({ k: "?", h: "<span>" + (L.length ? "Még " + Q.length + " lead illik ide" : Q.length === 1 ? "Egy lead illik ide, de nem biztos" : Q.length + " lead illik ide") + "</span><button type='button' data-lz='par' data-nz='lead párosítása'>Kiválasztom</button>" });
     else if (!L.length && pend(r) && kulcs(r) && M.tele[g]) B.push({ k: "0", h: "<span>Még nincs leadje</span><button type='button' data-lz='uj' data-nz='lead indítása'>Lead indítása</button>" + (D.pipe && jeloltek(r).length ? "<button type='button' data-lz='par' data-nz='lead párosítása'>Párosítás</button>" : "") });
+    else if (!L.length && !r.arch && kulcs(r) && M.tele[g] && X.isDone(String(cell(r, "fo") || ""))) B.push({ k: "0", h: "<span>Nincs lead hozzá a Specialista fülön</span>" + (D.pipe && jeloltek(r).length ? "<button type='button' data-lz='par' data-nz='lead párosítása'>Párosítás</button>" : "") });   // lezárt ügy: jelezzük, hogy nincs leadje, de újat nem ajánlunk
     return B.length ? B : null;
   }
   function rajz(host, r, B) {   // helyben frissít: a nyitott részlet, a görgetés és a fókusz megmarad
