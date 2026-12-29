@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>window.CSK_HOLD = true;</script>
-<script src="toltes.js?v=18"></script>
+<script src="toltes.js?v=19"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Képek feltöltése</title>
@@ -112,6 +112,7 @@
     </section>
   </div>
 </main>
+<script src="feltoltes.js?v=1"></script>
 <script type="module">
 const $ = id => document.getElementById(id);
 const ready = () => { window.CSK_HOLD = false; try { window.CSKREADY && window.CSKREADY(); } catch (e) {} };
@@ -276,15 +277,16 @@ async function shrink(file, max, q, limit) {
 }
 let pending = []; const localThumb = {};
 /* ---------- feltöltési animáció (a Számlák oldaléval azonos) ---------- */
-  var SZP = { t: null, pct: 0, cap: 0, hide: null, grp: [] };
+// A sáv csak valós adatot mutat: több képnél a kész képek számát, egynél szám nélkül fut. A látványt a feltoltes.js adja; ha az nem fut, ez a sáv látszik.
+function fta(f, o) { try { if (window.Feltoltes) return Feltoltes.indit(f, o); } catch (e) {} var h = {}; "szoveg fajl kep pdf db arany kesz hiba vege".split(" ").forEach(function (k) { h[k] = function () { return h; }; }); return h; }
+var SZP = { hide: null, grp: [], n: 1, jo: 0, ki: 0, baj: 0, van: false, a: null };
 var SZCHK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', SZX = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>', SZDASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>';
-function szpPaint() { var p = Math.max(0, Math.min(100, SZP.pct)); $("sz-bar").style.width = p + "%"; $("sz-pp").textContent = Math.round(p) + " %"; $("sz-prog").querySelector(".tr").setAttribute("aria-valuenow", String(Math.round(p))); }
-function szpReset() { clearTimeout(SZP.hide); clearInterval(SZP.t); SZP.pct = 0; SZP.cap = 0; SZP.grp = []; $("sz-steps").textContent = ""; $("sz-prog").classList.remove("ok", "err", "run"); szpPaint(); }
-function szpSet(pct, cap) {
-  var p = $("sz-prog"); p.hidden = false; p.classList.remove("ok", "err"); p.classList.add("run");
-  SZP.pct = Math.max(SZP.pct, Math.min(100, pct)); SZP.cap = Math.max(SZP.pct, cap == null ? SZP.pct : Math.min(99, cap)); szpPaint();
-  clearInterval(SZP.t); SZP.t = setInterval(function () { if (SZP.pct < SZP.cap) { SZP.pct = Math.min(SZP.cap, SZP.pct + 0.5); szpPaint(); } }, 220);
+function szpPaint() { var k = SZP.jo + SZP.ki + SZP.baj, tr = $("sz-prog").querySelector(".tr"), vege = !$("sz-prog").classList.contains("run"); $("sz-bar").style.width = (SZP.n > 1 && !vege ? k / SZP.n * 100 : 100) + "%"; $("sz-pp").textContent = SZP.n > 1 ? k + " / " + SZP.n : ""; tr.setAttribute("aria-valuemax", String(SZP.n)); if (SZP.n > 1 || vege) tr.setAttribute("aria-valuenow", String(k)); else tr.removeAttribute("aria-valuenow"); }
+function szpReset(fajlok, o) {
+  clearTimeout(SZP.hide); SZP.n = fajlok.length; SZP.jo = SZP.ki = SZP.baj = 0; SZP.grp = []; $("sz-steps").textContent = ""; var p = $("sz-prog"); p.classList.remove("ok", "err"); p.classList.add("run"); szpPaint();
+  SZP.van = true; o.tartalek = function () { SZP.van = false; if (p.classList.contains("run") || p.classList.contains("err")) p.hidden = false; }; SZP.a = fta(fajlok, o); if (!SZP.a.el) SZP.van = false; p.hidden = SZP.van;
 }
+function szpDb(jo, ki, baj) { SZP.jo += jo; SZP.ki += ki; SZP.baj += baj; szpPaint(); SZP.a.db(SZP.jo, SZP.ki, SZP.baj); }
 function szpRow(cls, icon, text) {
   var li = document.createElement("li"); li.className = cls; var ic = document.createElement("span"); ic.className = "ic"; ic.innerHTML = icon;
   var tx = document.createElement("span"); tx.className = "tx"; tx.textContent = text; tx.title = text; li.appendChild(ic); li.appendChild(tx); $("sz-steps").appendChild(li); SZP.grp.push(li); return li;
@@ -293,17 +295,17 @@ function szpClose(kind) {   // az éppen futó lépés lezárása: forgó ikon h
   var act = $("sz-steps").querySelector("li.act"); if (!act) return;
   act.classList.remove("act"); act.classList.add(kind || "ok"); act.querySelector(".ic").innerHTML = kind === "err" ? SZX : SZCHK;
 }
-function szpStep(text) { szpClose(); if (text) szpRow("act", '<i class="spin"></i>', text); }
+function szpStep(text) { szpClose(); if (text) SZP.a.szoveg(text); if (text) szpRow("act", '<i class="spin"></i>', text); }
 function szpGroup(idx, total, name) {   // új fájl: az előző fájl sorai egyetlen kész sorrá húzódnak össze
-  szpClose(); var ul = $("sz-steps");
+  szpClose(); SZP.a.fajl(idx); var ul = $("sz-steps");
   if (SZP.grp.length) { var prevName = SZP.grp[0].getAttribute("data-n") || "", bad = SZP.grp.filter(function (li) { return li.classList.contains("err"); }).pop(); SZP.grp.forEach(function (li) { if (li.parentNode) ul.removeChild(li); }); SZP.grp = []; if (bad) szpRow("err", SZX, prevName + " – " + bad.querySelector(".tx").textContent.replace(/^.*?: (?=Ez a kép)/, "")); else szpRow("sum", SZCHK, prevName); SZP.grp = []; }
   var h = szpRow("hd", "", (total > 1 ? (idx + 1) + "/" + total + " · " : "") + name); h.setAttribute("data-n", name); h.querySelector(".ic").style.display = "none";
 }
-function szpFile(idx, total, frac, text, capFrac) { szpSet((idx + frac) / total * 100, (idx + capFrac) / total * 100); if (text) szpStep(text); }
 function szpSkip(text) { szpClose(); szpRow("skip", SZDASH, text || "Kihagyva, már szerepel"); }
 function szpEnd(kind, text) {
-  clearInterval(SZP.t); var p = $("sz-prog"); p.hidden = false; p.classList.remove("run", "ok", "err"); p.classList.add(kind);
-  if (kind === "ok") { szpClose(); SZP.pct = 100; szpRow("ok done", SZCHK, text); p.querySelector(".szsteps li:last-child").style.color = "var(--ink)"; }
+  var p = $("sz-prog"); p.hidden = SZP.van; p.classList.remove("run", "ok", "err"); p.classList.add(kind);
+  if (SZP.van) { szpClose(); if (kind === "ok") SZP.a.kesz(text); else SZP.a.hiba(text); return; }
+  if (kind === "ok") { szpClose(); szpRow("ok done", SZCHK, text); p.querySelector(".szsteps li:last-child").style.color = "var(--ink)"; }
   else {   // hiba: a futó sor átalakul hibasorrá, és kiírja a rövid okot
     var act = $("sz-steps").querySelector("li.act");
     if (act) { var tx = act.querySelector(".tx"); tx.textContent = text; tx.title = text; szpClose("err"); } else szpRow("err", SZX, text);
@@ -348,30 +350,30 @@ async function upload(list, al) {
   const x = cur; let ok = 0, bad = []; uploading = true;
   try { await uploadAll(); } finally { uploading = false; }
   async function uploadAll() {
-  szpReset(); $("ust").textContent = ""; const N = list.length; let dup = 0;
+  szpReset(list, { horgony: $("drop"), egyseg: "kép", lista: $("sz-steps") }); $("ust").textContent = ""; const N = list.length; let dup = 0;
   for (let i = 0; i < N; i++) {
     const f = list[i]; szpGroup(i, N, f.name);
     try {
       let src = f;
-      szpFile(i, N, .01, "Ellenőrzés: fent van-e már", .05);
+      szpStep("Ellenőrzés: fent van-e már");
       const h = await sha(f); let ref = findDup(h, null);
-      if (!ref && isHeic(f)) { szpFile(i, N, .06, "HEIC átalakítása JPG-re", .3); src = await normalize(f); }
+      if (!ref && isHeic(f)) { szpStep("HEIC átalakítása JPG-re"); src = await normalize(f); }
       let ph = null;
-      if (!ref) { const bm = await createImageBitmap(src, { imageOrientation: "from-image" }).catch(() => null); if (bm) { ph = dhashOf(bm); bm.close && bm.close(); } ref = findDup(null, ph); }
+      if (!ref) { const bm = await createImageBitmap(src, { imageOrientation: "from-image" }).catch(() => null); if (bm) { SZP.a.kep(bm, i); ph = dhashOf(bm); bm.close && bm.close(); } ref = findDup(null, ph); }
       if (ref) { dup++; const act = $("sz-steps").querySelector("li.act"), msg = `Ez a kép már fent van (${whereText(ref)})`;
         if (act) { const tx = act.querySelector(".tx"); tx.textContent = msg; tx.title = msg; szpClose("err"); } else szpRow("err", SZX, msg);
-        szpFile(i, N, 1, null, 1); continue; }
-      szpFile(i, N, .32, "Kicsinyítés (max. 1920 px)", .5);
+        szpDb(0, 1, 0); continue; }
+      szpStep("Kicsinyítés (max. 1920 px)");
       const big = await shrink(src, 1920, .86, 950000), th = await shrink(src, 420, .74, 120000);
       const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7), at = new Date().toISOString();
-      szpFile(i, N, .55, "Feltöltés", .85);
+      szpStep("Feltöltés");
       await Fs.setDoc(D("config", "kep_" + id), { d: big.url, iso: x.iso, w: big.w, h: big.h, at });
       await Fs.setDoc(D("config", "kept_" + id), { t: th.url, iso: x.iso });
       if (cur !== x) { szpEnd("err", "Közben másik országot választottál – leállítva."); return; }
-      szpFile(i, N, .88, "Mentés az albumba", .98);
+      szpStep("Mentés az albumba");
       const it = { id, cap: "", w: big.w, h: big.h, at, al, sh: h, ph }; items.push(it); await saveList(); await idxAdd(x.iso, h, ph, id).catch(() => {}); localThumb[id] = th.url; drawGrid(); ok++;
-      szpFile(i, N, 1, null, 1);
-    } catch (e) { bad.push(f.name); szpClose("err"); szpRow("err", SZX, f.name + ": " + e.message); }
+      szpDb(1, 0, 0);
+    } catch (e) { bad.push(f.name); szpClose("err"); szpRow("err", SZX, f.name + ": " + e.message); szpDb(0, 0, 1); }
   }
   const tail = (dup ? `, ${dup} már fent volt` : "") + (bad.length ? `, ${bad.length} nem sikerült` : "");
   if (!ok) szpEnd("err", dup && !bad.length ? (dup === 1 ? "Ez a kép már fent van – nem töltöttem fel újra" : `Mind a ${dup} kép már fent van – nem töltöttem fel újra`) : `Nem sikerült feltölteni (${bad.length + dup} kép)`);
@@ -379,7 +381,7 @@ async function upload(list, al) {
   }
 }
 $("file").addEventListener("change", e => { askDate(e.target.files); e.target.value = ""; });
-const drop = $("drop");
+const drop = $("drop"); if (window.Feltoltes) Feltoltes.zona(drop);
 ["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("in"); }));
 ["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("in"); }));
 drop.addEventListener("drop", e => askDate(e.dataTransfer.files));

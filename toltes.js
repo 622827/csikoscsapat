@@ -91,7 +91,7 @@
     }
     /* Az oldal valódi elrendezéséből rajzolt csontváz: a látható szövegsorok, képek, gombok, mezők és kártyák helyén csillogó blokkok.
        Az oldal rejtve (de elrendezve) van, így a helyük mérhető; a váz a betöltés alatt félmásodpercenként frissül, ahogy az adatok megérkeznek. */
-    var UGRO = ".csk-sub,.csk-bd,#csk-push-nudge,#csk-pwa,.csk-drop,dialog,[role=dialog]";
+    var UGRO = ".csk-sub,.csk-bd,#csk-push-nudge,#csk-pwa,.csk-drop,.fta,dialog,[role=dialog]";
     function snap() {
       if (!document.body) return [];
       var vw = innerWidth, vh = innerHeight, out = [], n = 0, MAX = 500;

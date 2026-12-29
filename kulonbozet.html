@@ -6,7 +6,7 @@
   "@noble/hashes/crypto": "https://cdn.jsdelivr.net/npm/@noble/hashes@1.5.0/esm/crypto.js"
 } }</script>
 <script>window.CSK_HOLD = true;</script>
-<script src="toltes.js?v=18"></script>
+<script src="toltes.js?v=19"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Különbözetszámoló</title>
@@ -127,6 +127,7 @@
   </section>
 </main>
 
+<script src="feltoltes.js?v=1"></script>
 <script type="module">
 import * as M from "./kulonbozet-motor.js?v=1";
 const $ = id => document.getElementById(id);
@@ -183,16 +184,18 @@ $("lockf").addEventListener("submit", async e => {
 });
 
 /* ---------- feltöltés ---------- */
-let upBytes = null, upEnc = false;
+let upBytes = null, upEnc = false, upFajl = null;
+function fta(f, o) { try { if (window.Feltoltes) return Feltoltes.indit(f, o); } catch (e) {} var h = {}; "szoveg fajl kep pdf db arany kesz hiba vege".split(" ").forEach(function (k) { h[k] = function () { return h; }; }); return h; }
 function pickFile(f) {
-  if (!f) return; const st = $("upst"); st.className = "st"; st.textContent = "Beolvasás: " + f.name;
+  if (!f) return; const st = $("upst"); st.className = "st"; st.textContent = "Beolvasás: " + f.name; upFajl = f;
+  const an = fta(f, { horgony: $("drop"), gyors: true });
   f.arrayBuffer().then(b => { upBytes = new Uint8Array(b); upEnc = M.isEncrypted(upBytes);
     $("upf").hidden = false; $("xpwf").hidden = !upEnc; $("npwf").hidden = !!meta && !!calc; $("npw").required = !(meta && calc);
-    st.textContent = f.name + (upEnc ? " – jelszóval védett, add meg az Excel jelszavát." : " – kész a feldolgozásra.");
+    st.textContent = f.name + (upEnc ? " – jelszóval védett, add meg az Excel jelszavát." : " – kész a feldolgozásra."); an.kesz(upEnc ? "Beolvasva, add meg az Excel jelszavát" : "Beolvasva, kész a feldolgozásra");
     (upEnc ? $("xpw") : $("npwf").hidden ? $("upgo") : $("npw")).focus(); });
 }
 $("file").addEventListener("change", e => pickFile(e.target.files[0]));
-const drop = $("drop");
+const drop = $("drop"); if (window.Feltoltes) Feltoltes.zona(drop);
 ["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("in"); }));
 ["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("in"); }));
 drop.addEventListener("drop", e => pickFile(e.dataTransfer.files[0]));
@@ -200,18 +203,20 @@ $("upcancel").addEventListener("click", () => openApp());
 $("newlist").addEventListener("click", () => { show("up"); $("uph").textContent = "Új jutaléklista feltöltése"; $("upcancel").hidden = false; $("upf").hidden = true; $("upst").textContent = ""; $("file").value = ""; });
 $("upf").addEventListener("submit", async e => {
   e.preventDefault(); const st = $("upst"), go = $("upgo"); st.className = "st"; go.disabled = true;
+  let an = { szoveg() {}, kesz() {}, hiba() {}, vege() {} }; const lepes = t => { st.textContent = t; an.szoveg(t); };
   try {
     if (!upBytes) throw new Error("Válassz fájlt.");
-    st.textContent = "Könyvtárak betöltése…";
+    an = fta(upFajl, { horgony: $("drop"), szoveg: "Könyvtárak betöltése…" });
+    lepes("Könyvtárak betöltése…");
     if (!window.XLSX) await script(CDN.xlsx);
     if (!window.HyperFormula) await script(CDN.hf);
     let bytes = upBytes;
     if (upEnc) {
-      st.textContent = "Visszafejtés…"; await new Promise(r => setTimeout(r, 30));
+      lepes("Visszafejtés…"); await new Promise(r => setTimeout(r, 30));
       const [{ sha512 }, { cbc }] = await Promise.all([import(CDN.sha), import(CDN.aes)]);
       bytes = M.decryptOffice(upBytes, $("xpw").value, { CFB: window.XLSX.CFB, sha512, cbc });
     }
-    st.textContent = "Feldolgozás…"; await new Promise(r => setTimeout(r, 30));
+    lepes("Feldolgozás…"); await new Promise(r => setTimeout(r, 30));
     const model = M.buildModel(bytes, { XLSX: window.XLSX });
     const test = M.createCalc(model, window.HyperFormula);   // próbaszámolás: minden termék lefut-e
     test.calc(model.products.map(p => ({ id: p.id, dijs: p.dijs.map(() => 100000) })), { munkatars: model.levels.munkatars[0], vezeto: model.levels.vezeto[model.levels.vezeto.length - 1] }, 0);
@@ -219,17 +224,19 @@ $("upf").addEventListener("submit", async e => {
     let salt = meta && meta.salt, key = null;
     if (meta && calc && lsGet(LS.key) && lsGet(LS.fp) === meta.salt) key = await M.importKey(lsGet(LS.key));
     else { const pw = $("npw").value; if (pw.length < 8) throw new Error("A lista jelszava legalább 8 karakter legyen."); salt = M.newSalt(); key = await M.deriveKey(pw, salt); }
-    st.textContent = "Titkosítás és mentés…";
+    lepes("Titkosítás és mentés…");
     const box = await M.seal(model, key), CH = 700000, n = Math.ceil(box.ct.length / CH);
-    for (let i = 0; i < n; i++) await Fs.setDoc(Fs.doc(db, "config", "jutlista_" + (i + 1)), { d: box.ct.slice(i * CH, (i + 1) * CH) });
+    for (let i = 0; i < n; i++) { if (n > 1) lepes(`Titkosítás és mentés… ${i} / ${n} rész kész`); await Fs.setDoc(Fs.doc(db, "config", "jutlista_" + (i + 1)), { d: box.ct.slice(i * CH, (i + 1) * CH) }); }
     const m = { v: 1, salt, iv: box.iv, n, title: model.meta.title, ver: model.meta.ver, products: model.products.length, at: new Date().toISOString(), by: C.user || "" };
     await Fs.setDoc(Fs.doc(db, "config", "jutlista"), m);
     lsSet(LS.key, await M.exportKey(key)); lsSet(LS.fp, salt);
     calc = test; meta = m; upBytes = null; $("xpw").value = ""; $("npw").value = "";
     st.className = "st"; st.textContent = "";
+    an.kesz(`${model.products.length} termék betöltve`);
     openApp(`Kész: ${model.products.length} termék betöltve.`);
   } catch (err) {
     st.className = "st err"; st.textContent = /Hibás jelszó|bad decrypt/i.test(err.message) ? "Hibás Excel-jelszó." : err.message;
+    if (/jelsz/i.test(st.textContent)) an.vege(); else an.hiba(st.textContent);   // jelszóhibánál a mező maradjon szabadon
   } finally { go.disabled = false; }
 });
 

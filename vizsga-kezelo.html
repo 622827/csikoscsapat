@@ -2,7 +2,7 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
-<script src="toltes.js?v=18"></script>
+<script src="toltes.js?v=19"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Vizsgakezelő – Csikós BL csapat</title>
@@ -191,6 +191,7 @@
 </main>
 
 <script src="vizsga-modul.js?v=4"></script>
+<script src="feltoltes.js?v=1"></script>
 <script type="module" src="auth.js?v=12"></script><script src="nezet.js?v=1" defer></script><script src="lenyilo.js?v=1" defer></script>
 <script>
 (function () {
@@ -465,7 +466,11 @@
     var jv = $("s-jav").value.split(/[,;\s]+/).map(function (x) { return x.trim().toLowerCase(); }).filter(function (x) { return /@/.test(x); });
     Fs.updateDoc(metaRef, { title: $("s-title").value.trim() || "Szakmai szombat vizsga", durationMin: d, passPct: p, javitok: jv }).then(function () { say("s-m", "Mentve.", "ok"); }).catch(function (e) { say("s-m", err(e), "err"); });
   };
-  [["q-f1", "q-t1"], ["q-f2", "q-t2"]].forEach(function (p) { $(p[0]).onchange = function () { var f = this.files[0]; if (f) f.text().then(function (t) { $(p[1]).value = t; }); }; });
+  function fta(f, o) { try { if (window.Feltoltes) return Feltoltes.indit(f, o); } catch (e) {} var h = {}; "szoveg fajl kep pdf db arany kesz hiba vege".split(" ").forEach(function (k) { h[k] = function () { return h; }; }); return h; }
+  [["q-f1", "q-t1"], ["q-f2", "q-t2"]].forEach(function (p) {
+    if (window.Feltoltes) Feltoltes.zona($(p[0]), { input: $(p[0]) });
+    $(p[0]).onchange = function () { var f = this.files[0]; if (!f) return; var an = fta(f, { horgony: this, gyors: true }); f.text().then(function (t) { $(p[1]).value = t; an.kesz("Beolvasva, az „Ellenőrzés és mentés” gombbal kerül a vizsgába"); }, function (e) { an.hiba("A fájl nem olvasható."); throw e; }); };
+  });
   $("q-save").onclick = function () {
     var q, k;
     try { q = $("q-t1").value.trim() ? JSON.parse($("q-t1").value) : Q; k = $("q-t2").value.trim() ? JSON.parse($("q-t2").value) : K; if ($("q-t2").value.trim() && $("q-merge").checked) k = Object.assign({}, K || {}, k); } catch (e) { return say("q-m", "Hibás JSON: " + e.message, "err"); }
