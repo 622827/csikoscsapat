@@ -482,7 +482,10 @@ if (self !== top && /[?&]pipeline=1(&|$)/.test(location.search)) { window.CSK_PI
     call({ action: "leadek_lista", portal: t }).then(function (d) {
       var p = d.portal; if (!p) throw new Error("A háttér még a régi, semmi nem mentődött.");
       var uz = "Mentve: " + p.frissitett + " frissült, " + p.valtozatlan + " változatlan, " + p.ismeretlen + " ismeretlen.";
-      try { window.CSK.naplo && window.CSK.naplo("lead", "Portál-státuszok betöltve", p); } catch (e) {}
+      var kesz = p.leadva || [], elallt = p.elallt || [];
+      if (kesz.length) uz += " Automatikusan 100% Leadva (" + kesz.length + "): " + kesz.join(", ") + ".";
+      if (elallt.length) uz += " Nálunk „Ügyfél elállt”, a portál szerint van számla, nézd meg: " + elallt.join(", ") + ".";
+      try { window.CSK.naplo && window.CSK.naplo("lead", "Portál-státuszok betöltve", { frissitett: p.frissitett, valtozatlan: p.valtozatlan, ismeretlen: p.ismeretlen, leadva: kesz.length }); } catch (e) {}
       pbUz(uz, "ok"); $("pbt").value = ""; $("pbp").innerHTML = "";
       return load().catch(function () { pbUz(uz + " A lista frissítése nem sikerült, töltsd újra az oldalt.", "ok"); });
     }).catch(function (er) { PBT = t; $("pbs").disabled = false; pbUz(er.message, "err"); }).then(function () { $("pbe").disabled = $("pbt").disabled = false; });

@@ -229,9 +229,11 @@ function leadTelefon_(szerep, b) {
   return { ok: false, error: "Nincs ilyen lead." };
 }
 /* Portál-státuszok (az OVB portál szerinti „Státusz” és „Utolsó kötési folyamat státusza”), naponta, csak admin.
-   b: [{ id, statusz, folyamat, datum } vagy { id, nincs: 1 }]. KIZÁRÓLAG a portal… oszlopokat (Q:T) írja: a lead állapota, az állapot dátuma (48 órás óra), a specialista
-   és minden más változatlan, levél és értesítés nem megy. Egy hibás tétel esetén semmit nem ír. Az azonos érték „változatlan”, de a frissítés ideje ekkor is friss lesz. */
+   b: [{ id, statusz, folyamat, datum } vagy { id, nincs: 1 }]. A portal… oszlopokat (Q:T) írja; a specialista és minden más változatlan, innen levél nem megy.
+   Egy kivétel (tulajdonos, 2026-12-29): ha a bankszámla-lead kötési folyamata a jutalékfeltételről szól vagy a jutalék beérkezett (LEAD_PORTAL_KESZ), a lead állapota is 100% Leadva lesz, az előzménybe „Portál (automatikus)” kerül.
+   „Ügyfél elállt” leadet nem ír át, ezeket az `elallt` listában jelzi. Egy hibás tétel esetén semmit nem ír. Az azonos érték „változatlan”, de a frissítés ideje ekkor is friss lesz. */
 var LEAD_PORTAL_MAX = 500, LEAD_PORTAL_OSZLOP = LEAD_FEJ.indexOf("portalStatusz") + 1, LEAD_PORTAL_DB = 4;
+var LEAD_PORTAL_KESZ = /jutal[ée]kfel(\.|t[ée]tel)|jutal[ée]k\s+be[ée]rkezett/i;
 function leadPortal_(szerep, lista, em) {
   if (!szerep.spec) return { ok: false, error: "A portál-státuszokat csak az admin töltheti be." };
   if (!Array.isArray(lista) || !lista.length) return { ok: false, error: "Nincs betölthető sor." };
@@ -252,11 +254,12 @@ function leadPortal_(szerep, lista, em) {
     if (datum && !/^\d{4}-\d{2}-\d{2}$/.test(datum)) return hiba("hibás dátum (ÉÉÉÉ-HH-NN).");
     tetelek.push({ id: id, uj: [st, fo, datum] });
   }
-  var frissitett = 0, valtozatlan = 0, ismeretlen = 0, tort = [];
+  var frissitett = 0, valtozatlan = 0, ismeretlen = 0, tort = [], leadva = [], elallt = [];
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var l = leadLap_(), n = l.getLastRow();
     var ids = n > 1 ? l.getRange(2, 1, n - 1, 1).getValues() : [], sorok = n > 1 ? l.getRange(2, LEAD_PORTAL_OSZLOP, n - 1, LEAD_PORTAL_DB).getValues() : [];
+    var alap = n > 1 ? l.getRange(2, 1, n - 1, LEAD_FEJ.length).getValues() : [];
     var hol = {}; ids.forEach(function (v, k) { hol["#" + String(v[0])] = k; });
     var most = Utilities.formatDate(new Date(), "Europe/Budapest", "yyyy-MM-dd HH:mm");
     tetelek.forEach(function (t) {
@@ -265,10 +268,15 @@ function leadPortal_(szerep, lista, em) {
       if (regi[3] && regi[0] === t.uj[0] && regi[1] === t.uj[1] && regi[2] === t.uj[2]) valtozatlan++; else frissitett++;
       if (regi[0] !== t.uj[0] || regi[1] !== t.uj[1]) tort.push({ id: t.id, mikor: most, tipus: "portal", regi: regi.slice(0, 2).filter(String).join(" · "), uj: t.uj.slice(0, 2).filter(String).join(" · "), ki: em, nev: szerep.nev });
       sorok[k] = t.uj.concat(most);
+      var o = leadSor_(alap[k]);
+      if (o.tipus !== "Bankszámla" || o.allapot === "100% Leadva" || !LEAD_PORTAL_KESZ.test(t.uj[1])) return;
+      if (o.allapot === "Ügyfél elállt") { elallt.push(o.ugyfel); return; }
+      leadva.push({ k: k, nev: o.ugyfel });
+      tort.push({ id: t.id, mikor: most, tipus: "allapot", regi: o.allapot, uj: "100% Leadva", regiOta: o.allapotValtas, ki: em, nev: "Portál (automatikus)" });
     });
-    if (frissitett + valtozatlan) { l.getRange(2, LEAD_PORTAL_OSZLOP, n - 1, LEAD_PORTAL_DB).setValues(sorok); leadTortIr_(l, tort); leadValtozott_(); }
+    if (frissitett + valtozatlan) { l.getRange(2, LEAD_PORTAL_OSZLOP, n - 1, LEAD_PORTAL_DB).setValues(sorok); leadva.forEach(function (x) { l.getRange(x.k + 2, 13, 1, 4).setValues([["100% Leadva", most, "", ""]]); }); leadTortIr_(l, tort); leadValtozott_(); }
   } finally { lock.releaseLock(); }
-  return { ok: true, portal: { frissitett: frissitett, valtozatlan: valtozatlan, ismeretlen: ismeretlen } };
+  return { ok: true, portal: { frissitett: frissitett, valtozatlan: valtozatlan, ismeretlen: ismeretlen, leadva: leadva.map(function (x) { return x.nev; }), elallt: elallt } };
 }
 function leadLevelUzenet_(em, szerep, b) {
   var uz = String(b.uzenet || "").trim().slice(0, 3000);
