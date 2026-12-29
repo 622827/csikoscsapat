@@ -96,14 +96,14 @@
     var pr = E("i"); pr.style.cssText = "position:absolute;visibility:hidden"; this.el.appendChild(pr); var regi = this.el.parentNode; if (!regi) document.body.appendChild(this.el);
     function sz(v) { pr.style.color = ""; pr.style.color = v; return getComputedStyle(pr).color; }
     this.sz = { sav: sz("var(--t)"), papir: sz("color-mix(in srgb,var(--a) 17%,var(--b))"), hajt: sz("color-mix(in srgb,var(--a) 40%,var(--b))"), sor: sz("color-mix(in srgb,var(--a) 50%,var(--b))"), keret: sz("color-mix(in srgb,var(--i) 16%,transparent)") };
-    var k = vaszon(1, 1), kg = k.getContext("2d"); kg.fillStyle = sz("var(--b)"); kg.fillRect(0, 0, 1, 1); this.hat = kg.getImageData(0, 0, 1, 1).data; kg.fillStyle = sz("var(--i)"); kg.fillRect(0, 0, 1, 1); this.tinta = kg.getImageData(0, 0, 1, 1).data;
+    var k = vaszon(1, 1), kg = k.getContext("2d", { willReadFrequently: true }); kg.fillStyle = sz("var(--b)"); kg.fillRect(0, 0, 1, 1); this.hat = kg.getImageData(0, 0, 1, 1).data; kg.fillStyle = sz("var(--i)"); kg.fillRect(0, 0, 1, 1); this.tinta = kg.getImageData(0, 0, 1, 1).data;
     pr.remove(); if (!regi) this.el.remove();
   };
   /* ---- elhelyezés: a fájlválasztó fölé, mindig a látható részen; semmit nem tol el ---- */
   P.helyez = function (csakBe) {   // csakBe: a végén nő a kártya; csak akkor mozdul, ha kilógna
     if (csakBe && parseFloat(this.el.style.top) + this.el.offsetHeight <= innerHeight - 8 && !this.keretben) return;
     var h = this.o.horgony, r = h && h.isConnected && h.getClientRects().length ? h.getBoundingClientRect() : null, vw = document.documentElement.clientWidth || innerWidth, t = 0, b = innerHeight;
-    try { if (window.frameElement && window.parent !== window) { var fr = window.frameElement.getBoundingClientRect(); this.keretben = true; t = Math.max(0, 60 - fr.top); b = Math.min(b, parent.innerHeight - fr.top); } } catch (e) {}
+    try { if (window.frameElement && window.parent !== window) { var fr = window.frameElement.getBoundingClientRect(); this.keretben = true; var pn = parent.document.querySelector(".topnav"); t = Math.max(0, (pn ? pn.getBoundingClientRect().bottom : 56) - fr.top); b = Math.min(b, parent.innerHeight - fr.top); } } catch (e) {}
     var W = this.el.offsetWidth, H = this.el.offsetHeight, x = r ? r.left + r.width / 2 - W / 2 : (vw - W) / 2, y = csakBe ? parseFloat(this.el.style.top) : r ? r.bottom + 6 - H : b - H - 16;
     var nav = document.querySelector(".topnav"), nb = nav && getComputedStyle(nav).position === "fixed" ? nav.getBoundingClientRect().bottom : 0; if (nb > 0 && nb < 160) t = Math.max(t, nb);   // a fejléc alatt marad
     if (!csakBe && r && (r.bottom < t || r.top > b || (this.o.gyors && y < t + 8 && b - r.bottom > H * .8))) y = b - H - 16;   // rövid beolvasásnál a következő mező maradjon szabadon
