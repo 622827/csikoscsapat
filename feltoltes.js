@@ -11,7 +11,7 @@
   var CEL = 5, SC = 4, PH = 36, SH = 232, MAXP = 260;
   var CSS =
     ".fta{--b:var(--fta-bg,var(--bg,#fff));--i:var(--fta-ink,var(--ink,#036));--m:var(--fta-muted,var(--muted,#369));--a:var(--fta-accent,var(--accent,#036));--t:var(--fta-track,var(--track,#e5e5e5));--o:var(--fta-ok,var(--ok,#0b7a4a));--e:var(--fta-err,#b3261e);" +
-    "position:fixed;left:0;top:0;z-index:2147482000;box-sizing:border-box;width:min(420px,calc(100vw - 16px));margin:0;padding:0 0 14px;border:1px solid var(--t);border-radius:20px;background:var(--b);color:var(--i);font:500 15px/1.35 inherit;font-family:inherit;text-align:left;box-shadow:0 18px 50px rgba(0,20,50,.24);opacity:0;transition:opacity .2s ease;pointer-events:none;overflow:hidden}" +
+    "position:fixed;left:0;top:0;z-index:2147483600;box-sizing:border-box;width:min(420px,calc(100vw - 16px));margin:0;padding:0 0 14px;border:1px solid color-mix(in srgb,var(--i) 16%,var(--b));border-radius:20px;background:var(--b);color:var(--i);font:500 15px/1.35 inherit;font-family:inherit;text-align:left;box-shadow:0 18px 50px rgba(0,20,50,.24);opacity:0;transition:opacity .2s ease;pointer-events:none;overflow:hidden}" +
     "@media (prefers-color-scheme:dark){.fta{--e:var(--fta-err,#ff8da1)}}" +
     ".fta.be{opacity:1}.fta.be:not(.gyors){pointer-events:auto}.fta *{box-sizing:border-box}" +
     ".fta canvas{display:block;width:100%;height:" + SH + "px}.fta.nyugi canvas{height:64px}" +
@@ -19,9 +19,9 @@
     ".fta-p svg{width:54px;height:54px;border-radius:50%;background:var(--o);stroke:var(--b);fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;padding:12px;transform:scale(.8);transition:transform .3s cubic-bezier(.22,1,.36,1)}" +
     ".fta-p b{font-size:1.16rem;font-weight:700;line-height:1.2}.fta-p path{stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .34s .1s ease-out}" +
     ".fta.ok .fta-p,.fta.baj .fta-p{opacity:1}.fta.ok .fta-p svg,.fta.baj .fta-p svg{transform:none}.fta.ok .fta-p path,.fta.baj .fta-p path{stroke-dashoffset:0}.fta.baj .fta-p svg{background:var(--e)}" +
-    ".fta-s{padding:0 20px;min-height:44px}.fta-r{display:flex;gap:12px;align-items:baseline}.fta-1{flex:1;min-width:0;font-weight:700;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fta.ok .fta-1,.fta.baj .fta-1{white-space:normal;overflow-wrap:anywhere}.fta-n{font-weight:700;font-variant-numeric:tabular-nums;color:var(--m)}" +
+    ".fta-s{padding:0 20px;min-height:44px}.fta-r{display:flex;gap:12px;align-items:baseline}.fta-1{flex:1;min-width:0;font-weight:700;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fta.vg .fta-1{white-space:normal;overflow-wrap:anywhere}.fta-n{font-weight:700;font-variant-numeric:tabular-nums;color:var(--m)}" +
     ".fta-2{color:var(--m);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.35em;margin-top:2px}.fta.baj .fta-1{color:var(--e);font-weight:600;font-size:.95rem}" +
-    ".fta-l{padding:0 20px;max-height:96px;overflow:auto}.fta-l>*{margin:8px 0 0!important;max-width:none!important}.fta-l li:not(.err):not(.skip){display:none!important}.fta-l li .tx{white-space:normal!important}" +
+    ".fta-l{display:none}.fta.vg .fta-l{display:block;padding:0 20px;max-height:96px;overflow:auto}.fta-l>*{margin:8px 0 0!important;max-width:none!important}.fta-l li:not(.err):not(.skip){display:none!important}.fta-l li .tx{white-space:normal!important}.fta-l li.err{color:var(--e)}" +
     ".fta-g{display:flex;gap:8px;justify-content:flex-end;padding:8px 20px 0;min-height:44px}.fta.gyors .fta-g{display:none}" +
     ".fta-g button{font:inherit;font-size:.9rem;font-weight:700;min-height:36px;padding:6px 16px;margin:0;border:0;border-radius:999px;background:var(--t);color:var(--i);cursor:pointer;box-shadow:none}.fta-g button.fo{background:var(--a);color:var(--fta-on,var(--on-accent,#fff))}.fta-g button[hidden]{display:none}" +
     ".fta-g button:focus-visible{outline:3px solid var(--a);outline-offset:2px}" +
@@ -96,16 +96,19 @@
     var pr = E("i"); pr.style.cssText = "position:absolute;visibility:hidden"; this.el.appendChild(pr); var regi = this.el.parentNode; if (!regi) document.body.appendChild(this.el);
     function sz(v) { pr.style.color = ""; pr.style.color = v; return getComputedStyle(pr).color; }
     this.sz = { sav: sz("var(--t)"), papir: sz("color-mix(in srgb,var(--a) 17%,var(--b))"), hajt: sz("color-mix(in srgb,var(--a) 40%,var(--b))"), sor: sz("color-mix(in srgb,var(--a) 50%,var(--b))"), keret: sz("color-mix(in srgb,var(--i) 16%,transparent)") };
+    var k = vaszon(1, 1), kg = k.getContext("2d"); kg.fillStyle = sz("var(--b)"); kg.fillRect(0, 0, 1, 1); this.hat = kg.getImageData(0, 0, 1, 1).data; kg.fillStyle = sz("var(--i)"); kg.fillRect(0, 0, 1, 1); this.tinta = kg.getImageData(0, 0, 1, 1).data;
     pr.remove(); if (!regi) this.el.remove();
   };
   /* ---- elhelyezés: a fájlválasztó fölé, mindig a látható részen; semmit nem tol el ---- */
-  P.helyez = function () {
+  P.helyez = function (csakBe) {   // csakBe: a végén nő a kártya; csak akkor mozdul, ha kilógna
+    if (csakBe && parseFloat(this.el.style.top) + this.el.offsetHeight <= innerHeight - 8 && !this.keretben) return;
     var h = this.o.horgony, r = h && h.isConnected && h.getClientRects().length ? h.getBoundingClientRect() : null, vw = document.documentElement.clientWidth || innerWidth, t = 0, b = innerHeight;
-    try { if (window.frameElement && window.parent !== window) { var fr = window.frameElement.getBoundingClientRect(); t = Math.max(0, 60 - fr.top); b = Math.min(b, parent.innerHeight - fr.top); } } catch (e) {}
-    var W = this.el.offsetWidth, H = this.el.offsetHeight, x = r ? r.left + r.width / 2 - W / 2 : (vw - W) / 2, y = r ? r.bottom + 6 - H : b - H - 16;
-    if (r && r.bottom < t || r && r.top > b) y = b - H - 16;
+    try { if (window.frameElement && window.parent !== window) { var fr = window.frameElement.getBoundingClientRect(); this.keretben = true; t = Math.max(0, 60 - fr.top); b = Math.min(b, parent.innerHeight - fr.top); } } catch (e) {}
+    var W = this.el.offsetWidth, H = this.el.offsetHeight, x = r ? r.left + r.width / 2 - W / 2 : (vw - W) / 2, y = csakBe ? parseFloat(this.el.style.top) : r ? r.bottom + 6 - H : b - H - 16;
+    var nav = document.querySelector(".topnav"), nb = nav && getComputedStyle(nav).position === "fixed" ? nav.getBoundingClientRect().bottom : 0; if (nb > 0 && nb < 160) t = Math.max(t, nb);   // a fejléc alatt marad
+    if (!csakBe && r && (r.bottom < t || r.top > b || (this.o.gyors && y < t + 8 && b - r.bottom > H * .8))) y = b - H - 16;   // rövid beolvasásnál a következő mező maradjon szabadon
     x = kozt(x, 8, Math.max(8, vw - W - 8)); y = Math.max(t + 8, Math.min(y, b - H - 8));
-    this.el.style.left = Math.round(x) + "px"; this.el.style.top = Math.round(y) + "px";
+    if (!csakBe) this.el.style.left = Math.round(x) + "px"; this.el.style.top = Math.round(y) + "px";
   };
   P.meretez = function () {
     var W = this.el.clientWidth || 340, d = Math.min(2, window.devicePixelRatio || 1); if (this.W === W && this.d === d) return;
@@ -125,11 +128,15 @@
   P.cella = function (kep, valt) {
     this.meretez(); if (this.nyugi) return; var k = Math.min(136 / kep.width, 112 / kep.height), gw = Math.max(4, Math.round(kep.width * k / CEL)), gh = Math.max(4, Math.round(kep.height * k / CEL)), w = gw * CEL, h = gh * CEL, d = this.d, x, y, n = 0;
     var m = vaszon(gw, gh), mg = m.getContext("2d", { willReadFrequently: true }); mg.imageSmoothingQuality = "high"; mg.drawImage(kep, 0, 0, gw, gh); var a = mg.getImageData(0, 0, gw, gh).data;
-    var c = vaszon(w * d, h * d), g = c.getContext("2d"); g.scale(d, d); kerek(g, 0, 0, w, h, 10); g.clip(); g.imageSmoothingQuality = "high"; g.drawImage(kep, 0, 0, w, h);
+    var c = vaszon(w * d, h * d), g = c.getContext("2d"); g.scale(d, d); kerek(g, 0, 0, w, h, 10); g.clip(); g.imageSmoothingQuality = "high"; g.drawImage(kep, 0, 0, w, h); if (this.kepek.indexOf(kep) >= 0) { kerek(g, .5, .5, w - 1, h - 1, 10); g.strokeStyle = this.sz.keret; g.lineWidth = 1.5; g.stroke(); }
+    var H = this.hat, T = this.tinta;
+    function lat(i) {   // a kártya hátterébe olvadó képpont (fehér papír, sötét kép éjjel) kap egy kis tónust, hogy a sugár látszódjon
+      var q = Math.abs(a[i] - H[0]) + Math.abs(a[i + 1] - H[1]) + Math.abs(a[i + 2] - H[2]), m = q < 110 ? .24 * (1 - q / 110) : 0, o = []; for (var j = 0; j < 3; j++) o.push(Math.round(a[i + j] + (T[j] - a[i + j]) * m)); return "rgb(" + o + ")";
+    }
     var B = { gw: gw, gh: gh, w: w, h: h, x: (this.W - w) / 2, y: 16 + (112 - h) / 2, ep: c, el: vaszon(w * d, h * d), c: [], szin: [], ki: new Uint8Array(gw * gh), kell: true };
     for (y = 0; y < gh; y++) for (x = 0; x < gw; x++, n++) {   // lentről felfelé, szabálytalan (több léptékű zajjal tördelt) fronttal
       var z = .5 * Math.sin(x * .55 + kep.width) * Math.cos(y * .31 + x * .17) + .5 * (veletlen(x, y) - .5) * 2;
-      B.c.push(kozt((1 - (y + 1) / gh) * .8 + .1 + z * .12, .004, .985)); B.szin.push(a[n * 4 + 3] < 40 ? "" : "rgb(" + a[n * 4] + "," + a[n * 4 + 1] + "," + a[n * 4 + 2] + ")");
+      B.c.push(kozt((1 - (y + 1) / gh) * .8 + .1 + z * .12, .004, .985)); B.szin.push(a[n * 4 + 3] < 40 ? "" : lat(n * 4));
     }
     if (valt) { this.B0 = this.B; this.valt = this.t; } this.B = B; this.tb = this.t; if (this.mert !== true) this.front = 0; this.szalagKell = true;
   };
@@ -252,13 +259,13 @@
   P.kesz = function (sz, o) {
     if (!this.elo()) return; o = o || {}; var s = this, f = this.f[0], baj = this.o.lista && this.o.lista.querySelector("li.err,li.skip"); this.all = "zar"; this.elojon();
     this.pipa.querySelector("b").textContent = o.cim || "Kész"; this.s1.textContent = sz || "Kész"; this.sn.textContent = ""; var ossz = this.f.reduce(function (a, x) { return a + (x.size || 0); }, 0);
-    this.s2.textContent = (this.N > 1 ? this.N + " " + (this.o.egyseg || "fájl") : this.o.nev || (f && f.name) || "") + (ossz ? " · " + meret(ossz) : ""); this.bx.textContent = "Bezárás"; this.bx.style.visibility = ""; this.hal.remove(); this.helyez();
+    this.s2.textContent = (this.N > 1 ? this.N + " " + (this.o.egyseg || "fájl") : this.o.nev || (f && f.name) || "") + (ossz ? " · " + meret(ossz) : ""); this.bx.textContent = "Bezárás"; this.bx.style.visibility = ""; this.hal.remove(); this.el.classList.add("vg"); this.helyez(true);
     if (this.nyugi || document.hidden) this.vegallapot(); else this.megy();
     if (!baj && !o.marad) this.ki = setTimeout(function () { s.eltunik(); }, this.o.gyors ? 1900 : o.tart || 4500);
   };
   P.hiba = function (sz, o) {
     if (!this.elo()) return; o = o || {}; this.all = "baj"; this.baj = 0; this.elojon(); this.el.classList.remove("gyors"); this.pipa.querySelector("path").setAttribute("d", "M12 6v7.5M12 17.6v.1"); this.pipa.querySelector("b").textContent = ""; this.el.classList.add("baj");
-    this.s1.textContent = sz || "Nem sikerült."; this.sn.textContent = ""; this.hal.remove(); this.bx.textContent = "Bezárás"; this.bx.style.visibility = ""; if (o.ujra) { this.ujra = o.ujra; this.bu.hidden = false; } this.helyez(); this.megy();
+    this.s1.textContent = sz || "Nem sikerült."; this.sn.textContent = ""; this.hal.remove(); this.bx.textContent = "Bezárás"; this.bx.style.visibility = ""; if (o.ujra) { this.ujra = o.ujra; this.bu.hidden = false; } this.el.classList.add("vg"); this.helyez(true); this.megy();
   };
   P.vege = function () { if (this.all === "fut") this.eltunik(); };
   P.eltunik = function (most) {

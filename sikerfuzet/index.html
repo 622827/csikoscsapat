@@ -42716,7 +42716,7 @@ Vállalkozás nyitásának átbeszélése`, '']
             const f = file.files[0]; if(!f) return;
             go.disabled = true; file.disabled = true;
             const an = sfFelAnim(f, { horgony: file, szoveg: "Fájl beolvasása" });
-            const say = t => { msg.innerHTML = t; an.szoveg(msg.textContent.trim()); };
+            const say = t => { msg.innerHTML = t; an.szoveg(msg.innerText.replace(/\s+/g, " ").trim()); };
             try {
                 if(typeof DecompressionStream === "undefined" && /\.zip$/i.test(f.name))
                     throw new Error("Ez a böngésző nem tud ZIP-et kibontani. Próbáld másik böngészőben, vagy tölts fel egyetlen .md fájlt.");
@@ -42728,7 +42728,7 @@ Vállalkozás nyitásának átbeszélése`, '']
                 await jgRunImport(entries, say, cel);
                 jgLoaded = false;
                 await window.sfShowJegyzetek();
-                go.textContent = "Kész"; an.kesz(msg.textContent.trim() || "Kész");
+                go.textContent = "Kész"; an.kesz(msg.innerText.replace(/\s+/g, " ").trim() || "Kész");
                 setTimeout(close, 1500);
             } catch(e){
                 an.hiba("Nem sikerült: " + (e.message || e));
