@@ -36,6 +36,7 @@ Statikus oldal (GitHub Pages, `main` → éles, kb. 1–2 perc), build nincs. Mi
   - `nezet.js`: `?v=` az `anim.js`-ben ÉS az `sw.js` CORE-ban; `ertesites-sw.js`: `?v=` a `sw.js`-ben + `VERSION`.
   - `sw.js`: a `VERSION` nő, ha a CORE lista változik; az `anim.js?v=`/`toltes.js?v=` számát a CORE-ban is.
   - `nevsor.js`: `?v=` a betöltő oldalakon.
+  - `feltoltes.js` (feltöltés-animáció minden fájlválasztónál, részletek: `docs/claude/felulet.md`): `?v=` a 9 betöltő oldalon + az `EMB` számok.
   - `toltes.js`: ha a váz készítése változik, a `csk_sk2:` kulcs száma nő; új felugró elem az `UGRO` listába.
 
 ## Ha ehhez nyúlsz → előbb olvasd el ezt

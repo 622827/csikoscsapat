@@ -2,7 +2,7 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
-<script src="toltes.js?v=18"></script>
+<script src="toltes.js?v=19"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-32.png?v=2" media="(prefers-color-scheme: light)">
@@ -173,6 +173,7 @@
   </form>
 </main>
 
+<script src="feltoltes.js?v=1"></script>
 <script>
 (function () {
   var API = "https://script.google.com/macros/s/AKfycbyeBUhK2P5wGl9YbQKG_MSewVomcXoqL9mxP5NioW91kUEsMH8VSV165YuIUqV0C3nU/exec";
@@ -265,11 +266,14 @@
       r.readAsDataURL(file);
     });
   }
+  function fta(f, o) { try { if (window.Feltoltes) return Feltoltes.indit(f, o); } catch (e) {} var h = {}; "szoveg fajl kep pdf db arany kesz hiba vege".split(" ").forEach(function (k) { h[k] = function () { return h; }; }); return h; }
+  if (window.Feltoltes) Feltoltes.zona($("ku-kep"), { input: $("ku-kep") });
   $("ku-kep").addEventListener("change", function () {
     IMG = ""; $("ku-prev").hidden = true;
     var f = this.files && this.files[0]; if (!f) return;
-    shrink(f).then(function (d) { IMG = d; $("ku-prev").src = d; $("ku-prev").hidden = false; })
-      .catch(function (e) { $("err").textContent = e.message; $("ku-kep").value = ""; });
+    var an = fta(f, { horgony: $("ku-kep"), gyors: true, szoveg: "Kép előkészítése" });
+    shrink(f).then(function (d) { an.kesz("Kép csatolva, a rendeléssel megy el"); IMG = d; $("ku-prev").src = d; $("ku-prev").hidden = false; })
+      .catch(function (e) { an.hiba(e.message); $("err").textContent = e.message; $("ku-kep").value = ""; });
   });
 
   function err(t) { $("err").textContent = t || ""; return false; }

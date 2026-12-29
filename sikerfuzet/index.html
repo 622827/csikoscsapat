@@ -11527,6 +11527,7 @@ window.sfH2C = function(){
     }));
 };
 </script>
+<script src="../feltoltes.js?v=1"></script>
 <script>
 // ===== STORAGE HELPERS =====
 const store = {
@@ -13339,6 +13340,11 @@ async function pziMentKep(c, nev){
     pziKepCache.set(id, url);
     return { t: 'kep', kepId: id, c: '', s: '', j: '' };
 }
+// Feltöltés-animáció (../feltoltes.js): csak látvány, a feltöltést nem érinti; ha nem tölt be, minden marad a régi.
+window.sfFelAnim = (f, o = {}) => {
+    try { if(window.Feltoltes) return Feltoltes.indit(f, { ...o, horgony: o.horgony && (o.horgony.closest('label') || o.horgony), tema: { bg: 'var(--card)', ink: 'var(--text)', muted: 'var(--muted)', accent: 'var(--blue)', track: 'var(--border)', ok: 'var(--green)', err: 'var(--red)', on: '#fff' } }); } catch(e){}
+    const h = {}; ['szoveg', 'fajl', 'kep', 'pdf', 'db', 'arany', 'kesz', 'hiba', 'vege'].forEach(k => { h[k] = () => h; }); return h;
+};
 async function pziFeltolt(files){
     files = [...(files || [])]; if(!files.length) return;
     if(!window.sfIsAdmin){ alert('Prezentációt csak az admin tölthet fel.'); return; }
@@ -13355,6 +13361,9 @@ async function pziFeltolt(files){
     ov.innerHTML = `<div class="modal sb-modal"><div class="modal-head">Feltöltés: ${esc(nev)}</div><div class="modal-body"><p class="pzi-fel-all">Előkészítés…</p><i class="pzi-fel-hal"><i></i></i></div></div>`;
     document.body.appendChild(ov);
     const all = (t, x) => { ov.querySelector('.pzi-fel-all').textContent = t; ov.querySelector('.pzi-fel-hal i').style.width = (x * 100) + '%'; };
+    // az ablak a háttérben marad (ezalatt nem kattintható a lap); a haladást az animáció mutatja
+    const ablak = ov.querySelector('.modal'), an = sfFelAnim(pdf || kepek, { egyseg: 'kép', szoveg: 'Előkészítés', mert: !!pdf, rejt: false, tartalek: () => { ablak.style.visibility = ''; } });
+    if(an.el) ablak.style.visibility = 'hidden';
     const diak = [];
     try {
         if(pdf){
@@ -13368,26 +13377,28 @@ async function pziFeltolt(files){
                 const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
                 const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
                 await page.render({ canvasContext: ctx, viewport: vp }).promise;
-                diak.push(await pziMentKep(c, `${nev} – ${i}. dia`));
+                if(i === 1) an.kep(c);
+                an.szoveg(`${i}. / ${n} oldal feldolgozása`);
+                diak.push(await pziMentKep(c, `${nev} – ${i}. dia`)); an.arany(i / n);
             }
         } else {
             for(let i = 0; i < kepek.length; i++){
-                all(`${i + 1}. / ${kepek.length} kép feldolgozása…`, i / kepek.length);
+                all(`${i + 1}. / ${kepek.length} kép feldolgozása…`, i / kepek.length); an.fajl(i); an.szoveg('Feldolgozás');
                 const url = URL.createObjectURL(kepek[i]);
                 const img = await new Promise((ok, hiba) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => hiba(new Error('Nem olvasható kép: ' + kepek[i].name)); im.src = url; });
                 const sk = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight * 16 / 9));
                 const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * sk); c.height = Math.round(img.naturalHeight * sk);
                 c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-                diak.push(await pziMentKep(c, `${nev} – ${i + 1}. dia`));
+                diak.push(await pziMentKep(c, `${nev} – ${i + 1}. dia`)); an.db(i + 1);
             }
         }
     } catch(e){
-        ov.remove();
+        ov.remove(); an.hiba('A feltöltés nem sikerült: ' + (e && e.message || e));
         if(diak.length) pziKepTakarit(diak.map(x => x.kepId), await pziAdat());
         alert('A feltöltés nem sikerült: ' + (e && e.message || e));
         return;
     }
-    ov.remove();
+    ov.remove(); an.kesz(`${diak.length} dia feltöltve`);
     const d = await pziAdat();
     // a feltöltött anyag rögtön közös: mindenki ugyanazt használja (a képei a kiadáskor a közös tárba másolódnak)
     const p = { id: 'tpl-u' + pziId(), n: nev, tema: PZI_TEMA, feltoltott: 1, diak };
@@ -14273,13 +14284,14 @@ const pziEdSotet = () => { const g = pziEdGyoker(); const m = g && String(getCom
 async function pziEdKep(file){
     if(!file || !/^image\//.test(file.type)) return;
     if(!window.sfNlKep){ alert('A kép feltöltéséhez be kell jelentkezni.'); return; }
+    const an = sfFelAnim(file, { horgony: document.querySelector('[data-pziedkep]'), szoveg: 'Kép feltöltése' });
     const url = URL.createObjectURL(file);
     const img = await new Promise((ok, hiba) => { const im = new Image(); im.onload = () => ok(im); im.onerror = hiba; im.src = url; }).catch(() => null);
-    if(!img){ alert('A kép nem olvasható.'); return; }
+    if(!img){ an.hiba('A kép nem olvasható.'); alert('A kép nem olvasható.'); return; }
     const sk = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
     const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * sk); c.height = Math.round(img.naturalHeight * sk);
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-    let mentett; try { mentett = await pziMentKep(c, file.name); } catch(e){ alert('A kép mentése nem sikerült: ' + (e.message || e)); return; }
+    let mentett; try { mentett = await pziMentKep(c, file.name); an.kesz('Kép a dián'); } catch(e){ an.hiba('A kép mentése nem sikerült: ' + (e.message || e)); alert('A kép mentése nem sikerült: ' + (e.message || e)); return; }
     const g = pziEdGyoker(); if(!g) return;
     pziEdElott();
     const ar = c.width / c.height, w = ar >= 1 ? 480 : Math.round(360 * ar), h = ar >= 1 ? Math.round(480 / ar) : 360;
@@ -15314,9 +15326,10 @@ function ttImport(){
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
     inp.onchange = async () => {
         const f = inp.files && inp.files[0]; if(!f) return;
-        let j; try { j = JSON.parse(await f.text()); } catch(e){ alert('Ez nem érvényes tudástár-fájl.'); return; }
+        const an = sfFelAnim(f, { gyors: true });
+        let j; try { j = JSON.parse(await f.text()); } catch(e){ an.hiba('Ez nem érvényes tudástár-fájl.'); alert('Ez nem érvényes tudástár-fájl.'); return; }
         const be = Array.isArray(j) ? j : (j && Array.isArray(j.sz) ? j.sz : null);
-        if(!be){ alert('Ez nem érvényes tudástár-fájl.'); return; }
+        if(!be){ an.hiba('Ez nem érvényes tudástár-fájl.'); alert('Ez nem érvényes tudástár-fájl.'); return; }
         const ids = new Set(TT_CSOP.flatMap(c => c.m.map(m => m[0])));
         const lista = ttLista().slice(); let uj = 0, fris = 0;
         be.forEach(x => {
@@ -15328,7 +15341,7 @@ function ttImport(){
             else { lista.push({ id: 'm' + Date.now().toString(36) + uj, ...adat, e }); uj++; }
         });
         PRV.tudastar.sz = lista; prvMent('tudastar'); renderTudastar();
-        alert(`Importálva: ${uj} új, ${fris} frissített munkatárs.`);
+        an.kesz(`${uj} új, ${fris} frissített munkatárs`); alert(`Importálva: ${uj} új, ${fris} frissített munkatárs.`);
     };
     inp.click();
 }
@@ -15587,15 +15600,16 @@ function ctImport(){
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
     inp.onchange = async () => {
         const f = inp.files && inp.files[0]; if(!f) return;
-        let j; try { j = JSON.parse(await f.text()); } catch(e){ alert('Ez nem érvényes csapatterv-fájl.'); return; }
-        if(!j || typeof j !== 'object' || (!Array.isArray(j.rekordok) && !j.honapok)){ alert('Ez nem érvényes csapatterv-fájl.'); return; }
+        const an = sfFelAnim(f, { gyors: true });
+        let j; try { j = JSON.parse(await f.text()); } catch(e){ an.hiba('Ez nem érvényes csapatterv-fájl.'); alert('Ez nem érvényes csapatterv-fájl.'); return; }
+        if(!j || typeof j !== 'object' || (!Array.isArray(j.rekordok) && !j.honapok)){ an.hiba('Ez nem érvényes csapatterv-fájl.'); alert('Ez nem érvényes csapatterv-fájl.'); return; }
         const d = ctAdat(); let rek = 0, ho = 0;
         (j.rekordok || []).forEach(r => { if(!r || !r.n) return; const meg = d.rekordok.find(x => String(x.n).toLowerCase() === String(r.n).toLowerCase());
             const adat = { n: String(r.n).slice(0, 60), csapat: !!r.csapat, darab: String(r.darab ?? ''), darabD: String(r.darabD ?? ''), es: String(r.es ?? ''), esD: String(r.esD ?? '') };
             if(meg) Object.assign(meg, adat); else d.rekordok.push({ id: 'r' + Date.now().toString(36) + rek, ...adat }); rek++; });
         Object.entries(j.honapok || {}).forEach(([k, v]) => { if(!/^\d{4}-\d{2}$/.test(k) || !v || typeof v !== 'object') return; const h = ctHonap(k);
             ['letszamMost', 'letszamCel', 'egysegTerv', 'infoTerv'].forEach(n => { if(ctVan(v[n])) h[n] = String(v[n]); }); ho++; });
-        prvMent('csapatterv'); renderCsapatterv(); alert(`Importálva: ${rek} rekord, ${ho} hónap.`);
+        prvMent('csapatterv'); renderCsapatterv(); an.kesz(`${rek} rekord, ${ho} hónap`); alert(`Importálva: ${rek} rekord, ${ho} hónap.`);
     };
     inp.click();
 }
@@ -18046,7 +18060,8 @@ async function pzSzolgKepFajlbol(f){
 const pzSzolgKepValaszt = () => new Promise(ok => {
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
     inp.onchange = async () => { const f = inp.files && inp.files[0]; if(!f) return ok(null);
-        try { ok(await pzSzolgKepFajlbol(f)); } catch(e){ alert(e.message || e); ok(null); } };
+        const an = sfFelAnim(f, { gyors: true, szoveg: 'Kép előkészítése' });
+        try { const d = await pzSzolgKepFajlbol(f); an.kesz('Kép beállítva'); ok(d); } catch(e){ an.hiba(e.message || String(e)); alert(e.message || e); ok(null); } };
     inp.click();
 });
 // Szolgáltatók kezelése: név, logó (kép vagy weboldal), törlés.
@@ -18528,18 +18543,21 @@ function pzTetelModal(letezo, elotolt){
     szRajz();
     ov.querySelector('#pzfSzF').addEventListener('change', async ev => {
         const fajlok = [...ev.target.files]; ev.target.value = '';
-        const hiba = ov.querySelector('#pzfHiba');
+        const hiba = ov.querySelector('#pzfHiba'), an = fajlok.length ? sfFelAnim(fajlok, { horgony: ev.target, szoveg: 'Feltöltés' }) : null; let anJo = 0, anRossz = 0, anHiba = '';
         for(const f of fajlok){
-            feltoltes++; szRajz();
+            feltoltes++; szRajz(); an.fajl(anJo + anRossz);
             try {
                 const d = await pzSzamlaFajlbol(f);
                 if(!window.sfPzSzamla) throw new Error('A tárhely nem érhető el.');
                 const id = await window.sfPzSzamla.add(d);
                 pzSzCache.set(id, d); ujFeltolt.push(id);
                 if(ov.isConnected) szamlak.push({ id, nev: d.nev, mime: d.mime }); else window.sfPzSzamla.del(id);
-            } catch(e){ if(hiba) hiba.textContent = 'A számla feltöltése nem sikerült: ' + (e.message || e); }
+                anJo++;
+            } catch(e){ anRossz++; anHiba = 'A számla feltöltése nem sikerült: ' + (e.message || e); if(hiba) hiba.textContent = 'A számla feltöltése nem sikerült: ' + (e.message || e); }
+            an.db(anJo, 0, anRossz);
             feltoltes--; if(ov.isConnected) szRajz();
         }
+        if(an){ if(anHiba) an.hiba((anJo ? `${anJo} feltöltve, ${anRossz} nem. ` : '') + anHiba); else an.kesz(anJo === 1 ? 'Csatolva' : `${anJo} fájl csatolva`); }
     });
     const megse = () => { ujFeltolt.forEach(id => window.sfPzSzamla && window.sfPzSzamla.del(id)); zar(); };
 
@@ -21136,17 +21154,19 @@ function pzReszletTorol(){
 }
 async function pzReszletSzamla(fajlok){
     const t = pzReszletTalal(); if(!t) return;
+    const an = sfFelAnim(fajlok, { horgony: document.querySelector('[data-pzrszf]'), szoveg: 'Feltöltés' }); let anJo = 0, anRossz = 0, anHiba = '';
     for(const f of fajlok){
-        pzReszletFeltolt++; renderPzNaplo();
+        pzReszletFeltolt++; renderPzNaplo(); an.fajl(anJo + anRossz);
         try {
             const d = await pzSzamlaFajlbol(f);
             if(!window.sfPzSzamla) throw new Error('A tárhely nem érhető el.');
             const id = await window.sfPzSzamla.add(d); pzSzCache.set(id, d);
             t.sz = [...(t.sz || []), { id, nev: d.nev, mime: d.mime }];
-            pzSaveTranz(String(t.d).slice(0, 7));
-        } catch(e){ alert('A számla feltöltése nem sikerült: ' + (e.message || e)); }
-        pzReszletFeltolt--; renderPzNaplo();
+            pzSaveTranz(String(t.d).slice(0, 7)); anJo++;
+        } catch(e){ anRossz++; anHiba = 'A számla feltöltése nem sikerült: ' + (e.message || e); alert('A számla feltöltése nem sikerült: ' + (e.message || e)); }
+        an.db(anJo, 0, anRossz); pzReszletFeltolt--; renderPzNaplo();
     }
+    if(anHiba) an.hiba((anJo ? `${anJo} feltöltve, ${anRossz} nem. ` : '') + anHiba); else an.kesz(anJo === 1 ? 'Csatolva' : `${anJo} fájl csatolva`);
 }
 document.addEventListener('change', e => {
     if(!e.target.closest || !e.target.closest('#pzNaplo .pz-reszlet')) return;
@@ -22878,11 +22898,13 @@ function pzOpenTranzImport(){
     ov.querySelector('#pzImFajl').addEventListener('change', async e => {
         const f = e.target.files[0]; if(!f) return;
         ov.querySelector('.pz-im-fajl span').textContent = f.name;
+        const an = sfFelAnim(f, { horgony: e.target, gyors: true });
         let szoveg = await f.text();
         // Régi magyar Excel-export: ha a UTF-8 olvasás cserekaraktert hoz, Windows-1250.
         if(szoveg.includes('�')){ try { szoveg = new TextDecoder('windows-1250').decode(await f.arrayBuffer()); } catch(_){} }
         const { sorok } = pzCsvSorok(szoveg);
-        if(sorok.length < 2){ ov.querySelector('#pzImTart').innerHTML = '<p class="pz-hibaszo">A fájlban nincs adatsor (legalább egy fejléc és egy sor kell).</p>'; return; }
+        if(sorok.length < 2){ an.hiba('A fájlban nincs adatsor (legalább egy fejléc és egy sor kell).'); ov.querySelector('#pzImTart').innerHTML = '<p class="pz-hibaszo">A fájlban nincs adatsor (legalább egy fejléc és egy sor kell).</p>'; return; }
+        an.kesz(`${sorok.length - 1} sor beolvasva`);
         fejlec = sorok[0].map(h => h.trim()); adat = sorok.slice(1);
         osz = pzOszlopTalal(fejlec);
         forma = pzDatumForma(adat.slice(0, 200).map(s => osz.d >= 0 ? s[osz.d] : ''));
@@ -25975,11 +25997,13 @@ async function regPdfImport(file, mod){
     const mt = mod === 'mt', kep = regKepE(file);
     let adat, varj = null;
     if(kep && typeof sfToast === 'function') sfToast('Kép beolvasása… (szövegfelismerés, ez fél percig is eltarthat)');
+    const an = sfFelAnim(file, { horgony: document.getElementById(mt ? 'ketPdfBtn' : 'regPdfBtn'), szoveg: kep ? 'Szövegfelismerés a képen' : 'PDF beolvasása' });
     try { adat = kep ? await regKepOlvas(file) : await regPdfOlvas(file); }
-    catch(e){ alert((kep ? 'A képet' : 'A PDF-et') + ' nem sikerült beolvasni: ' + (e && e.message || e)); return; }
-    if(!adat.lista.length){ alert(kep
+    catch(e){ an.hiba((kep ? 'A képet' : 'A PDF-et') + ' nem sikerült beolvasni: ' + (e && e.message || e)); alert((kep ? 'A képet' : 'A PDF-et') + ' nem sikerült beolvasni: ' + (e && e.message || e)); return; }
+    if(!adat.lista.length){ an.hiba(kep ? 'A képen nem találtam kitöltött személyt.' : 'Ebben a PDF-ben nem találtam kitöltött személyt.'); alert(kep
         ? 'A képen nem találtam kitöltött személyt. Éles, egyenesen fotózott, jól megvilágított (vagy képernyőképes) ajánlólappal működik a legjobban; kézírást nehezen ismer fel.'
         : 'Ebben a PDF-ben nem találtam kitöltött személyt. Az OVB ajánlólapját (Ajánlott személyek…) ismerem fel.'); return; }
+    an.kesz(`${adat.lista.length} személyt találtam`, { tart: 1600 });
     const owner = (typeof window.sfCurrentUser === 'object' && window.sfCurrentUser) || {};
     const telKulcs = v => String(v || '').replace(/\D/g, '').replace(/^36/, '').replace(/^06/, '');
     const nevKulcs = v => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -30902,6 +30926,7 @@ function kvImportModal(){
         if(!e.target.matches('[data-kvif]')) return;
         const f = e.target.files[0]; if(!f) return;
         hiba = ''; fej = []; sorok = []; mdk = new Map();
+        const an = sfFelAnim(f, { horgony: e.target, gyors: true });
         try {
             let csv = '';
             const buf = await f.arrayBuffer(), u = new Uint8Array(buf);
@@ -30929,8 +30954,8 @@ function kvImportModal(){
             par = {};
             const nf = fej.map(kvNorm);
             for(const [k, , re] of KV_OSZ){ const i = nf.findIndex((h, j) => re.test(h) && !Object.values(par).includes(j)); par[k] = i; }
-            if(par.c < 0) par.c = 0;
-        } catch(err){ hiba = 'Nem sikerült beolvasni: ' + (err.message || err); }
+            if(par.c < 0) par.c = 0; an.kesz(`${sorok.length} sor beolvasva`);
+        } catch(err){ hiba = 'Nem sikerült beolvasni: ' + (err.message || err); an.hiba(hiba); }
         rajz();
     });
     ov.addEventListener('click', async e => {
@@ -31210,9 +31235,10 @@ async function nlSzerk(id, alap){
     };
     async function kepFel(ev){
         const fajlok = [...ev.target.files]; ev.target.value = '';
+        const an = fajlok.length ? sfFelAnim(fajlok, { horgony: ev.target, egyseg: 'kép', szoveg: 'Feltöltés' }) : null; let anJo = 0, anRossz = 0, anHiba = '';
         olvas();
         for(const f of fajlok){
-            kepTolt++; rajz();
+            kepTolt++; rajz(); an.fajl(anJo + anRossz);
             try {
                 const d = await pzSzamlaFajlbol(f);
                 if(d.mime !== 'image/jpeg') throw new Error('Csak kép csatolható.');
@@ -31220,9 +31246,11 @@ async function nlSzerk(id, alap){
                 const kid = await window.sfNlKep.add({ mime: d.mime, data: d.data, nev: d.nev });
                 nlKepCache.set(kid, d); ujKep.push(kid);
                 if(ov.isConnected) x.kep.push(kid); else window.sfNlKep.del(kid);
-            } catch(err){ const h = ov.querySelector('[data-nlhiba]'); if(h) h.textContent = 'A fotó feltöltése nem sikerült: ' + (err.message || err); }
-            kepTolt--; if(ov.isConnected){ olvas(); rajz(); }
+                anJo++;
+            } catch(err){ anRossz++; anHiba = 'A fotó feltöltése nem sikerült: ' + (err.message || err); const h = ov.querySelector('[data-nlhiba]'); if(h) h.textContent = 'A fotó feltöltése nem sikerült: ' + (err.message || err); }
+            an.db(anJo, 0, anRossz); kepTolt--; if(ov.isConnected){ olvas(); rajz(); }
         }
+        if(an){ if(anHiba) an.hiba((anJo ? `${anJo} feltöltve, ${anRossz} nem. ` : '') + anHiba); else an.kesz(`${anJo} fotó csatolva`); }
     }
     rajz();
     document.body.appendChild(ov); document.body.classList.add('nlw-nyitva');
@@ -31669,6 +31697,7 @@ function nlImportModal(){
         if(e.target.matches('[data-nlcelford]')){ celTev[e.target.dataset.nlcelford].ford = e.target.checked; rajz(); return; }
         if(!e.target.matches('[data-nlimpf]')) return;
         const f = e.target.files[0]; if(!f) return;
+        const an = sfFelAnim(f, { horgony: e.target, gyors: true });
         rajz('<p class="pv-megj">Beolvasás…</p>');
         try {
             adat = await nlDaylioBont(f); if(!adat.bej.length && !adat.celok.length) throw new Error('A fájlban nem találtam bejegyzést.');
@@ -31678,9 +31707,9 @@ function nlImportModal(){
                 const tevek = [...new Set(adat.bej.flatMap(b => b.tev))];
                 celTev = {}; for(const h of szokL) celTev[h.id] = celTipp(h, tevek);
             }
-            rajz();
+            an.kesz('Beolvasva, nézd át, és importáld'); rajz();
         }
-        catch(err){ adat = null; rajz(`<p class="pz-hibaszo">Nem sikerült beolvasni: ${esc(err.message || String(err))}</p>`); }
+        catch(err){ adat = null; an.hiba(`Nem sikerült beolvasni: ${err.message || String(err)}`); rajz(`<p class="pz-hibaszo">Nem sikerült beolvasni: ${esc(err.message || String(err))}</p>`); }
     });
     ov.addEventListener('click', async e => {
         if(e.target === ov || e.target.closest('[data-nlx]')) return ov.remove();
@@ -40905,6 +40934,7 @@ Vállalkozás nyitásának átbeszélése`, '']
         const box = document.getElementById('clWallAdd');
         if(box) box.classList.add('busy');
         if(lbl) lbl.textContent = 'Feltöltés…';
+        const an = sfFelAnim(file, { horgony: box, szoveg: 'Kép feltöltése' });
         try {
             const k = await sfKepToB64(file, file.name);
             const imgId = await addCelImage({ ownerUid: uid, mime: k.mime, data: k.data,
@@ -40912,8 +40942,9 @@ Vállalkozás nyitásának átbeszélése`, '']
             clImgCache.set(imgId, `data:${k.mime};base64,${k.data}`);
             clData.celfal = clWall().concat([{ id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), imgId, caption:'' }]);
             clPersist(true);
-            clRender();
+            an.kesz('Kép a célfalon'); clRender();
         } catch(e){
+            an.hiba('Nem sikerült feltölteni a képet: ' + (e.message || e));
             alert('Nem sikerült feltölteni a képet: ' + (e.message || e)
                 + '\n\nHa jogosultsági hibát írt: a Firebase konzolban publikálni kell a firestore.rules-t.');
             if(box) box.classList.remove('busy');
@@ -41133,13 +41164,14 @@ Vállalkozás nyitásának átbeszélése`, '']
                 const f = t.files && t.files[0]; if(!f) return;
                 olvas();
                 const ku = ov.querySelector('#clmKepUz'); if(ku) ku.textContent = 'Feltöltés…';
+                const an = sfFelAnim(f, { horgony: t, szoveg: 'Borítókép feltöltése' });
                 try {
                     const k = await sfKepToB64(f, f.name);
                     const kid = 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
                     await savePrivat(clUid(), 'kep_' + kid, { mime: k.mime, data: k.data, nev: k.nev, created: clMost() });
                     clImgCache.set('p:' + kid, `data:${k.mime};base64,${k.data}`);
-                    eldob(); ujKep = kid; g.kep = kid; rajz();
-                } catch(err){ if(ku) ku.textContent = 'A kép feltöltése nem sikerült: ' + (err.message || err); }
+                    eldob(); ujKep = kid; g.kep = kid; an.kesz('Borítókép feltöltve'); rajz();
+                } catch(err){ an.hiba('A kép feltöltése nem sikerült: ' + (err.message || err)); if(ku) ku.textContent = 'A kép feltöltése nem sikerült: ' + (err.message || err); }
             }
         });
         ov.addEventListener('click', e => {
@@ -41273,6 +41305,7 @@ Vállalkozás nyitásának átbeszélése`, '']
         ov.querySelector('#clnZip').addEventListener('change', async e => {
             const f = e.target.files && e.target.files[0]; if(!f) return;
             go.disabled = true; info.textContent = 'Beolvasás…';
+            const an = sfFelAnim(f, { horgony: e.target, gyors: true });
             try {
                 if(typeof DecompressionStream === 'undefined') throw new Error('Ez a böngésző nem tud ZIP-et kibontani – próbáld másikban.');
                 talalt = clNotionParse(await jgUnzipDeep(await f.arrayBuffer(), 0));
@@ -41286,8 +41319,8 @@ Vállalkozás nyitásának átbeszélése`, '']
                     <ul><li><b>${celok.length - szakmai}</b> privát cél – csak te látod.</li>
                         <li><b>${szakmai}</b> Szakmai (OVB) cél – a vezetőd is látja a ránézéssel.</li>
                         <li>${db('fut')} folyamatban, ${db('nincs')} nincs elkezdve, ${db('kesz')} sikerült, ${db('arch')} archív.</li></ul>`;
-                go.disabled = false;
-            } catch(err){ info.innerHTML = `<span class="hiba">Nem sikerült: ${escM(err.message || err)}</span>`; }
+                go.disabled = false; an.kesz(`${celok.length} célt találtam`);
+            } catch(err){ an.hiba('Nem sikerült: ' + (err.message || err)); info.innerHTML = `<span class="hiba">Nem sikerült: ${escM(err.message || err)}</span>`; }
         });
         go.addEventListener('click', () => {
             const r = clNotionBeolvas(talalt);
@@ -42110,9 +42143,10 @@ Vállalkozás nyitásának átbeszélése`, '']
     }
     async function jgKepBeszur(fajlok, rte){
         const nt = jgById(jgOpenId); if(!nt) return;
-        const st = document.getElementById("jgState");
+        const st = document.getElementById("jgState"), anK = [...fajlok].filter(f => /^image\//.test(f.type || "")), an = anK.length ? sfFelAnim(anK, { egyseg: "kép", szoveg: "Kép feltöltése" }) : null; let anJo = 0, anRossz = 0, anHiba = "";
         for(const f of fajlok){
             if(!/^image\//.test(f.type || "")) continue;
+            an.fajl(anJo + anRossz);
             jgKepTolt++; if(st) st.textContent = "Kép feltöltése…";
             try {
                 const k = await sfKepToB64(f, f.name || "kep.jpg");
@@ -42121,9 +42155,11 @@ Vállalkozás nyitásának átbeszélése`, '']
                 const el = document.getElementById("jgRte");
                 if(el && jgOpenId === nt.id){ jgRteVissza(el); jgEx("insertHTML", `<p><img class="jg-img" data-noteimg="${id}" src="${url}" alt=""></p><p><br></p>`); jgRteValt(); }
                 else { nt.body = (nt.body ? nt.body + "\n\n" : "") + `![](noteimg:${id})`; nt.updated = jgNow(); jgDirty2(nt); jgDirty = true; jgFlush(); }
-            } catch(e){ alert("A kép beszúrása nem sikerült: " + (e.message || e)); }
-            jgKepTolt--;
+                anJo++;
+            } catch(e){ anRossz++; anHiba = "A kép beszúrása nem sikerült: " + (e.message || e); alert("A kép beszúrása nem sikerült: " + (e.message || e)); }
+            an.db(anJo, 0, anRossz); jgKepTolt--;
         }
+        if(an){ if(anHiba) an.hiba((anJo ? `${anJo} beszúrva, ${anRossz} nem. ` : "") + anHiba); else an.kesz(anJo === 1 ? "Kép beszúrva" : `${anJo} kép beszúrva`); }
         if(st && !jgKepTolt) st.textContent = jgDirty ? "Mentés…" : "Mentve";
     }
     function jgRteBekot(rte){
@@ -42679,7 +42715,8 @@ Vállalkozás nyitásának átbeszélése`, '']
         go.addEventListener("click", async () => {
             const f = file.files[0]; if(!f) return;
             go.disabled = true; file.disabled = true;
-            const say = t => { msg.innerHTML = t; };
+            const an = sfFelAnim(f, { horgony: file, szoveg: "Fájl beolvasása" });
+            const say = t => { msg.innerHTML = t; an.szoveg(msg.innerText.replace(/\s+/g, " ").trim()); };
             try {
                 if(typeof DecompressionStream === "undefined" && /\.zip$/i.test(f.name))
                     throw new Error("Ez a böngésző nem tud ZIP-et kibontani. Próbáld másik böngészőben, vagy tölts fel egyetlen .md fájlt.");
@@ -42691,9 +42728,10 @@ Vállalkozás nyitásának átbeszélése`, '']
                 await jgRunImport(entries, say, cel);
                 jgLoaded = false;
                 await window.sfShowJegyzetek();
-                go.textContent = "Kész";
+                go.textContent = "Kész"; an.kesz(msg.innerText.replace(/\s+/g, " ").trim() || "Kész");
                 setTimeout(close, 1500);
             } catch(e){
+                an.hiba("Nem sikerült: " + (e.message || e));
                 say(`<span style="color:var(--red);">Nem sikerült: ${escM(e.message || e)}</span>`);
                 go.disabled = false; file.disabled = false;
             }
@@ -43093,7 +43131,7 @@ Vállalkozás nyitásának átbeszélése`, '']
 
         const prev = document.getElementById('impPreview');
         let pending = [];
-        const impErr = msg => { prev.innerHTML = `<div style="color:var(--red);font-size:12px;">${msg}</div>`; };
+        const impErrAlap = msg => { prev.innerHTML = `<div style="color:var(--red);font-size:12px;">${msg}</div>`; }, impErr = impErrAlap;
 
         // Beolvasott sorok → előnézet + import gomb. A CSV és a JSON ág ugyanide fut be.
         // ---- ZIP: a Notion „Markdown & CSV” exportja – ügyféloldalak (md) + az adatbázis CSV-je ----
@@ -43340,12 +43378,13 @@ Vállalkozás nyitásának átbeszélése`, '']
         document.getElementById('impFile').addEventListener('change', async e => {
             const f = e.target.files && e.target.files[0];
             if(!f) return;
+            const an = sfFelAnim(f, { horgony: e.target, gyors: true }), impErr = msg => { impErrAlap(msg); an.hiba(prev.textContent.trim()); };
             if(/\.zip$/i.test(f.name || '')){
                 prev.innerHTML = '<div style="color:var(--muted);font-size:12px;">ZIP kibontása…</div>';
                 try {
                     if(typeof DecompressionStream === 'undefined') throw new Error('Ez a böngésző nem tud ZIP-et kibontani – próbáld Chrome-ban.');
                     const fajlok = await jgUnzipDeep(await f.arrayBuffer());
-                    impZipElonezet(impZipUgyfelek(fajlok));
+                    impZipElonezet(impZipUgyfelek(fajlok)); an.kesz('Beolvasva, nézd át, és importáld');
                 } catch(err){ impErr('A ZIP nem olvasható: ' + escM(err.message || err)); }
                 return;
             }
@@ -43375,7 +43414,7 @@ Vállalkozás nyitásának átbeszélése`, '']
                     all = rows.slice(1).map(r => notionRowToClient(k => (idx[k] === undefined ? '' : r[idx[k]])))
                               .filter(c => c.name);
                 }
-                impPreviewRows(all);
+                impPreviewRows(all); an.kesz('Beolvasva, nézd át, és importáld');
             };
             reader.readAsText(f, 'utf-8');
         });
@@ -44972,15 +45011,19 @@ async function tvLetolt(megnez){
 async function tvFajlok(files){
     files = [...files].filter(f => /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)); if(!files.length) return;
     tvHiba = ''; tvFut = 'Kalkuláció olvasása…'; renderTervezet();
+    const an = sfFelAnim(files, { horgony: document.getElementById('tvDrop'), egyseg: 'PDF', szoveg: 'Kalkuláció olvasása' }); let anJo = 0, anRossz = 0;
     for(const f of files){
+        an.fajl(anJo + anRossz);
         try { const a = await tvKalkOlvas(f); tvAj.push(a);
             if(a.tan.nev && !tvAlap.tan.nev) tvAlap.tan = { ...a.tan };
             else if(a.tan.nev === tvAlap.tan.nev) ['mnb', 'tel', 'email'].forEach(k => { if(!tvAlap.tan[k]) tvAlap.tan[k] = a.tan[k]; });
             if(!tvAlap.ugyfel && a.ugyfel) tvAlap.ugyfel = a.ugyfel;
             if(!tvCelKezi && tvAj.length === 1) tvAlap.cel = tvCelBecsles(a);
-            tvMent();
-        } catch(e){ tvHiba = `${f.name}: ${e.message || e}`; }
+            tvMent(); anJo++;
+        } catch(e){ anRossz++; tvHiba = `${f.name}: ${e.message || e}`; }
+        an.db(anJo, 0, anRossz);
     }
+    if(tvHiba) an.hiba(tvHiba); else an.kesz(anJo === 1 ? 'Kalkuláció beolvasva' : `${anJo} kalkuláció beolvasva`);
     tvFut = ''; renderTervezet();
 }
 window.sfShowTervezet = function(){ renderTervezet(); };
@@ -44988,10 +45031,11 @@ document.addEventListener('change', e => {
     if(e.target.id === 'tvFajl'){ tvFajlok(e.target.files); e.target.value = ''; return; }
     if(e.target.id === 'tvKepFajl'){ const f = e.target.files[0]; e.target.value = ''; if(!f) return;
         // a saját kép kicsinyítve (900 px), hogy elférjen a böngészőben és gyors legyen a PDF
-        const im = new Image(); im.onload = () => { const k = Math.min(1, 900 / Math.max(im.width, im.height)), cv = document.createElement('canvas');
+        const an = sfFelAnim(f, { horgony: e.target, gyors: true, szoveg: 'Kép előkészítése' });
+        const im = new Image(); im.onerror = () => an.hiba('A kép nem olvasható.'); im.onload = () => { const k = Math.min(1, 900 / Math.max(im.width, im.height)), cv = document.createElement('canvas');
             cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
             tvSajatKep = cv.toDataURL('image/jpeg', .85); try { localStorage.setItem('sf_tv_kep', tvSajatKep); } catch(err){}
-            URL.revokeObjectURL(im.src); tvAlap.cel = 'sajat'; tvCelKezi = true; tvMent(); renderTervezet(); };
+            URL.revokeObjectURL(im.src); tvAlap.cel = 'sajat'; tvCelKezi = true; tvMent(); an.kesz('Kép beállítva'); renderTervezet(); };
         im.src = URL.createObjectURL(f); return; }
     if(e.target.matches && e.target.matches('[data-tvopc]')){ tvAlap.opc[e.target.dataset.tvopc] = e.target.checked; tvMent(); renderTervezet(); }
 });

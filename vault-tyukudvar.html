@@ -603,6 +603,7 @@
 </div></section>
 </div>
 
+<script src="feltoltes.js?v=1"></script>
 <script>
 (function (FIOK) {
 "use strict";
@@ -3500,15 +3501,19 @@ function zNincsKi() { return Object.keys(Z.hova).every(function (k) { return Z.h
 function zAlapra() {   /* van saját zene, de sehová nincs beállítva, és kézzel sem választott: szóljanak sorban, mindenhol */
   if (!Z.lista.length || !zNincsKi()) return false; Object.keys(Z.hova).forEach(function (k) { Z.hova[k] = "sor"; }); return true;
 }
+function fta(f, o) { try { if (window.Feltoltes) return Feltoltes.indit(f, o); } catch (e) {} var h = {}; "szoveg fajl kep pdf db arany kesz hiba vege".split(" ").forEach(function (k) { h[k] = function () { return h; }; }); return h; }
+var FTA_TEMA = { bg: "var(--papir)", ink: "var(--ink)", muted: "var(--halv)", accent: "var(--piros)", track: "var(--papir3)", ok: "var(--zold)", on: "#fff6e0", err: "var(--piros)" };
 function zHozzaad(fajlok) {
+  var an = fta(fajlok, { horgony: $("zUj"), egyseg: "zene", szoveg: "Betöltöm", tema: FTA_TEMA });
   var ujak = [], jo = 0, rossz = [], megvan = [], ideig = 0, tele = false; txt("zUz", "Betöltöm…"); $("zUj").disabled = true;
   return fajlok.reduce(function (p, f) {
     return p.then(function () { return zProba(f); }).then(function (j) { return j ? zUgyanaz(f).then(function (m) { if (m) { megvan.push(m.nev); return null; } return true; }) : false; }).then(function (j) {
       if (j === null) return; if (!j) { rossz.push(f.name); return; } var t = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), nev: (f.name || "Névtelen").replace(/\.[a-z0-9]{2,5}$/i, "").slice(0, 80) || "Névtelen", at: Date.now() + jo, blob: f };
       return (Z.db ? zMuvelet("readwrite", function (s) { return s.put(t); }) : Promise.reject(new Error("nincs tár"))).then(function () { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) {} }).catch(function (e) { t.ideig = true; ideig++; if (e && e.name === "QuotaExceededError") tele = true; }).then(function () { Z.lista.push(t); ujak.push(t); jo++; });
-    });
+    }).then(function () { an.db(jo, megvan.length, rossz.length); an.fajl(fajlok.indexOf(f) + 1); });
   }, zBetolt()).then(function () {
     var m = []; if (jo) m.push(jo === 1 ? "Betöltöttem 1 zenét." : "Betöltöttem " + jo + " zenét."); var ki = zKioszt(ujak); if (ki.length) m.push("A nevük alapján beállítva: " + ki.join(", ") + "."); else if (ki.alap) m.push("Mostantól ezek szólnak, sorban."); if (megvan.length) m.push("Ez már megvan: " + megvan.slice(0, 2).join(", ") + "."); if (rossz.length) m.push("Ezt nem tudja lejátszani a böngésző: " + rossz.slice(0, 2).join(", ") + (rossz.length > 2 ? " és még " + (rossz.length - 2) : "") + ". MP3 vagy M4A biztosan jó."); if (ideig) m.push(tele ? "Megtelt a tárhely, ezért csak az oldal bezárásáig marad meg." : "Itt nem lehet tartósan menteni, ezért csak az oldal bezárásáig marad meg.");
+    if (jo || (megvan.length && !rossz.length)) an.kesz(m.join(" "), { cim: jo ? "Kész" : "Már megvan" }); else an.hiba(m.join(" "));
     txt("zUz", m.join(" ")); $("zUj").disabled = false; zRajz(); zeneFrissit(); felZene();
   });
 }
@@ -5355,12 +5360,14 @@ async function kzTolt(f, regi) {
   var ossz = KZ.lista.reduce(function (s, q) { return s + (q.id === h || q === regi ? 0 : q.meret); }, 0); if (ossz + f.size > KZ_OSSZ) return f.name + ": nem fér be a 40 MB-ba. Törölj előbb valamit.";
   var q = { id: h, nev: (f.name || "Névtelen").replace(/\.[a-z0-9]{2,5}$/i, "").slice(0, 80) || "Névtelen", meret: f.size, tipus: (f.type || "").slice(0, 60), db: Math.ceil(f.size / RESZ_M), kesz: false, sor: regi ? regi.sor : KZ.lista.reduce(function (m, o) { return Math.max(m, o.sor); }, 0) + 1, hova: regi ? regi.hova : zHova(f.name || "") || "mind", jogAt: kzJogAt };
   if (van) await fHat(F.deleteDoc(kzRef(h))); await fHat(F.setDoc(kzRef(h), kzLap(q))); KZ.lista = KZ.lista.filter(function (o) { return o.id !== h; }).concat(q).sort(function (a, b) { return a.sor - b.sor; }); kzRajz();
-  for (var n = 0; n < q.db; n++) { KZ.halad = { id: h, sz: Math.round(100 * n / q.db), fel: true }; kzSzoveg(); await fHat(F.setDoc(kzRef(h, "resz", String(n)), { b: F.Bytes.fromUint8Array(new Uint8Array(await f.slice(n * RESZ_M, (n + 1) * RESZ_M).arrayBuffer())) }), 90); }
+  for (var n = 0; n < q.db; n++) { KZ.halad = { id: h, sz: Math.round(100 * n / q.db), fel: true }; kzSzoveg(); await fHat(F.setDoc(kzRef(h, "resz", String(n)), { b: F.Bytes.fromUint8Array(new Uint8Array(await f.slice(n * RESZ_M, (n + 1) * RESZ_M).arrayBuffer())) }), 90); kzAnim.arany((n + 1) / q.db); }
   q.kesz = true; await fHat(F.setDoc(kzRef(h), kzLap(q))); KZ.halad = null; kzMent(); await kzTart(q, f.slice(0, f.size, f.type)); return "";
 }
+var kzAnim = null;
 async function kzFeltolt(l) {
-  if (KZ.fut) return txt("kzUz", "Egy pillanat, épp dolgozom rajta. Próbáld újra."); if (!kzJogAt || !$("kzJog").checked) return txt("kzUz", "Előbb jelöld be, hogy jogod van megosztani ezt a zenét."); KZ.fut = true; $("kzUj").disabled = true; txt("kzUz", "Feltöltöm…"); var regi = kzCsere, uz = [], jo = 0; kzCsere = null; await kzNyit();
-  try { await kzLista(); KZ.varj = 0; for (var i = 0; i < l.length; i++) { var m = await kzTolt(l[i], regi); if (m) uz.push(m); else jo++; } } catch (e) { kzBaj(e); uz = null; }
+  if (KZ.fut) return txt("kzUz", "Egy pillanat, épp dolgozom rajta. Próbáld újra."); if (!kzJogAt || !$("kzJog").checked) return txt("kzUz", "Előbb jelöld be, hogy jogod van megosztani ezt a zenét."); KZ.fut = true; $("kzUj").disabled = true; txt("kzUz", "Feltöltöm…"); var regi = kzCsere, uz = [], jo = 0; kzCsere = null; kzAnim = fta(l, { horgony: $("kzUj"), egyseg: "szám", szoveg: "Feltöltöm", mert: true, tema: FTA_TEMA }); await kzNyit();
+  try { await kzLista(); KZ.varj = 0; for (var i = 0; i < l.length; i++) { kzAnim.fajl(i); var m = await kzTolt(l[i], regi); if (m) uz.push(m); else jo++; kzAnim.db(jo, uz.length); } } catch (e) { kzBaj(e); uz = null; }
+  if (uz && jo) kzAnim.kesz("Feltöltve: " + jo + " szám. " + uz.join(" ")); else kzAnim.hiba(uz ? uz.join(" ") : $("kzUz").textContent);
   KZ.fut = false; KZ.halad = null; $("kzUj").disabled = false; $("kzJog").checked = false; kzJogAt = 0; if (uz) txt("kzUz", (jo ? "Feltöltve: " + jo + " szám. Mostantól mindenkinél szól. " : "") + uz.join(" ")); if (jo && regi) await kzTorol(regi); zRajz(); zeneFrissit();
 }
 kot_("kzUj", function () { kzValaszt(null); }); $("kzJog").addEventListener("change", function () { kzJogAt = this.checked ? Date.now() : 0; txt("kzUz", ""); kzRajz(); }); $("kzFajl").addEventListener("change", function () { var l = [].slice.call(this.files); this.value = ""; if (l.length) kzFeltolt(l); });
