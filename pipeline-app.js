@@ -238,7 +238,7 @@ export default function createApp(X) {
   function paintRow(d, r) {
     const h = headHtml(r); if (d._h !== h) { d._h = h; d.firstChild.innerHTML = h; }
     d.dataset.f = r.arch ? "" : X.stKey(cell(r, "fo")); d.classList.toggle("stk", !!X.stuckDays(r)); d.classList.toggle("arch", !!r.arch);
-    if (d.classList.contains("open")) paintBody(d, r);
+    if (d.classList.contains("open")) paintBody(d, r); if (X.LEAD) X.LEAD.app(d, r);   // a lead állapota az ügy alatt
   }
   const PRE = [["Ma", X.today], ["Holnap", () => X.addDays(1)], ["+3 nap", () => X.addDays(3)], ["Jövő hét", X.nextMonday]];
   function mkBody(d) {

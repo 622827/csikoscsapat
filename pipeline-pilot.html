@@ -146,10 +146,10 @@
   tr.arch td.ac, tr.arch td.ac * { text-decoration:none; opacity:1; }
   /* a sor színe a folyamaté (tr[data-f] → --row); minden második tétel ugyanabból egy hajszálnyit mélyebb. A ragadós első oszlop miatt tömör szín. */
   .tw tbody td { background:var(--row, var(--bg)); }
-  .tw tbody tr:nth-child(even) td { background:linear-gradient(var(--alt), var(--alt)), var(--row, var(--bg)); }
+  .tw tbody tr.pa td { background:linear-gradient(var(--alt), var(--alt)), var(--row, var(--bg)); }
   .tw tbody tr, .tw tbody tr:hover { background:none; transition:none; }   /* a kiemelés osztályból jön (.hv), csak valódi egérmozgásra: görgetéskor a mutató alatt elsuhanó sorok újrafestése akasztotta a görgetést */
   .tw tbody tr.hv td { background:linear-gradient(var(--hov), var(--hov)), var(--row, var(--bg)); }
-  .tw tbody tr.hv:nth-child(even) td { background:linear-gradient(var(--hov), var(--hov)), linear-gradient(var(--alt), var(--alt)), var(--row, var(--bg)); }
+  .tw tbody tr.hv.pa td { background:linear-gradient(var(--hov), var(--hov)), linear-gradient(var(--alt), var(--alt)), var(--row, var(--bg)); }
   .tw tbody tr .tk i.on, .tw tbody tr .tk i.nx { background:var(--tkg); }
   td.sticky, th.sticky { position:sticky; left:0; z-index:1; padding-left:12px; } th.sticky { z-index:3; }
   tr.stuck td.sticky { box-shadow:inset 2px 0 0 var(--gold); padding-left:12px; }
@@ -164,6 +164,25 @@
   .stc:hover .tk i.nx, .stc:focus-visible .tk i.nx { opacity:.8; }
   .done > .sl, .stc.done .sl { color:var(--ok); } .lost > .sl, .stc.lost .sl { color:var(--hot); } .lost .tk i { background:var(--track); }
   .stc:active .sl { opacity:.6; }
+
+  /* a lead állapota az ügy alatt (pipeline-lead.js): a sor színén, hajszálvonallal; az állapot színe a lead rendszeré (ugyanazok az árnyalatok, mint a leadek-pipeline.css --l-…) */
+  :root { --l-ip:#cfd6f4; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --l-ip:#2e3765; } } :root[data-theme="dark"] { --l-ip:#2e3765; }
+  .tw tbody tr.lz-v > td { border-bottom-color:transparent; } .tw tbody tr.lz-r > td { padding:0; max-width:none; overflow:visible; white-space:normal; text-overflow:clip; } .tw tbody tr.lz-r.stuck > td { box-shadow:inset 2px 0 0 var(--gold); }
+  .lz { font-size:.84rem; } td > .lz { position:sticky; left:0; contain:inline-size; max-width:var(--tww, 100%); padding:0 14px 6px 12px; }
+  .lz-d > summary { display:flex; align-items:center; gap:4px 10px; min-height:36px; cursor:pointer; list-style:none; position:relative; padding-left:16px; } .lz-d > summary::-webkit-details-marker { display:none; }
+  .lz-d > summary::before { content:""; position:absolute; left:1px; top:50%; width:6px; height:6px; margin-top:-4px; border-right:1.5px solid var(--goldt); border-bottom:1.5px solid var(--goldt); transform:rotate(-45deg); transition:transform .2s var(--ease); } .lz-d[open]:not(.csk-zar) > summary::before { transform:rotate(45deg); }
+  .lz-a { flex:none; padding:2px 8px; border:1px solid color-mix(in srgb, var(--ink) 45%, var(--lc, var(--bg))); border-radius:2px; background:var(--lc, var(--bg)); color:var(--ink); font-size:.8rem; font-weight:650; white-space:nowrap; }
+  .lz-a[data-a="hv"] { --lc:var(--f-el); } .lz-a[data-a="nvf"] { --lc:var(--f-ugy); } .lz-a[data-a="vh"] { --lc:var(--f-elsz); } .lz-a[data-a="ip"] { --lc:var(--l-ip); } .lz-a[data-a="seg"] { --lc:var(--f-sze); } .lz-a[data-a="el"] { --lc:var(--f-lost); } .lz-a[data-a="al"] { --lc:var(--f-ta); } .lz-a[data-a="sz"] { --lc:var(--f-kesz); } .lz-a[data-a="100"] { --lc:var(--f-lead); }
+  .lz-t { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink); } .lz-t > span + span::before { content:"·"; margin:0 .5em; color:var(--muted); font-weight:500; } .lz-m { color:var(--muted); }
+  .lz-ok { color:var(--ok); font-weight:650; } .lz-hot { color:var(--hot); font-weight:650; }
+  .lz-q { display:flex; flex-wrap:wrap; align-items:center; gap:0 18px; margin:0; min-height:36px; padding-left:16px; color:var(--muted); } .lz button[data-lz] { border:0; min-height:36px; padding:0; font-size:.84rem; font-weight:650; color:var(--goldt); text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:4px; }
+  .lz-b { padding:8px 0 10px 16px; border-top:1px solid var(--line); margin-top:2px; max-width:1100px; } .lz-b h4 { margin:14px 0 4px; font-family:var(--serif); font-weight:700; font-size:1.12rem; line-height:1.2; } .lz-b small { color:var(--muted); font-size:.78rem; }
+  .lz-b dl { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:0 24px; margin:0; } .lz-b dl > div { padding:7px 0; border-bottom:1px solid var(--line); min-width:0; } .lz-b dt { font-size:.66rem; font-weight:650; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); } .lz-b dd { margin:2px 0 0; overflow-wrap:anywhere; } .lz-b dd small { display:block; } .lz-b i, .lz-n { color:var(--muted); } .lz-b a { color:inherit; } .lz-l { white-space:pre-line; }
+  .lz-p { font-weight:650; } .lz-p[data-s="j"] { color:var(--ok); } .lz-p[data-s="v"] { color:var(--goldt); } .lz-p[data-s="r"] { color:var(--hot); }
+  .lz-b ul { list-style:none; margin:8px 0 0; padding:0; } .lz-h { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:0 24px; } .lz-h li { display:flex; justify-content:space-between; gap:12px; padding:6px 0; border-bottom:1px solid var(--line); color:var(--muted); } .lz-h li > span { color:var(--ink); }
+  .lz-e li { padding:6px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; } .lz-e small, .lz-e em { display:block; } .lz-e em { color:var(--muted); }
+  .lz-n { margin:8px 0 0; font-size:.8rem; } .lz-g { display:flex; flex-wrap:wrap; gap:0 22px; margin:8px 0 0; } .lz-f > summary { cursor:pointer; min-height:40px; display:flex; align-items:center; color:var(--goldt); font-weight:650; } .lz-f p { margin:0 0 8px; max-width:78ch; }
+  .lz-o button > span:first-child { min-width:0; } .lz-o button b { display:block; font-weight:700; overflow-wrap:anywhere; } .lz-o button small { display:block; font-weight:500; font-size:.8rem; color:var(--muted); } .lz-k { width:100%; margin:0 0 8px; }
 
   /* következő lépés */
   td.nx { max-width:240px; cursor:pointer; }
@@ -283,8 +302,9 @@
   }
   @media (max-width: 380px) { body { padding:14px 14px 104px; } .flt select { font-size:.88rem; } .views { gap:18px; } .qf, .seg { gap:18px; } .motm { padding:22px 18px; gap:6px 14px; } .dfc.hasrk { grid-template-columns:2.2rem minmax(0,1fr) auto; } .dn b { font-size:1.3rem; } }
 </style>
-<link rel="stylesheet" href="pipeline-app.css?v=6" media="(max-width: 760px)">
-<link rel="modulepreload" href="pipeline-app.js?v=6" media="(max-width: 760px)">
+<link rel="stylesheet" href="pipeline-app.css?v=7" media="(max-width: 760px)">
+<link rel="modulepreload" href="pipeline-app.js?v=7" media="(max-width: 760px)">
+<link rel="modulepreload" href="pipeline-lead.js?v=1">
 </head>
 <body>
 <main data-nz="-">
@@ -332,7 +352,7 @@
       <div class="fig"><div class="k">Sorok</div><div class="v" id="t3">–</div><div class="s" id="t3s"></div></div>
     </div>
     <details id="csap" hidden><summary>Csapatok teljesítménye <small>a struktúrafa szerint</small></summary><div id="csbody"></div></details>
-    <div class="stl"><div class="st" id="st">Betöltés…</div></div>
+    <div class="stl"><div class="st" id="st">Betöltés…</div><div class="st" id="lst" role="status"></div></div>
     <div class="months" id="mons" role="group" aria-label="Hónapfülek (a hónap neve mellett a kész ES)"></div>
     <div id="list"></div>
     </section>
@@ -346,6 +366,7 @@
 <dialog id="dCfg" style="width:min(900px, calc(100vw - 20px))"><div class="dlg cfg" id="bCfg"></div></dialog>
 
 <script src="struktura.js?v=5"></script>
+<script src="lead-kozos.js?v=1"></script>
 <script type="module">
   await new Promise(r => { (function w() { if (window.CSK && window.CSK.ready) r(); else setTimeout(w, 80); })(); });
   const C = await window.CSK.ready;
@@ -403,11 +424,15 @@
   const APPMQ = window.matchMedia("(max-width: 760px)"), appOn = () => !!(APP && APP.on);
   async function syncApp() {
     if (!APPREADY) return;
-    if (APPMQ.matches && !APP) { try { APP = (await import("./pipeline-app.js?v=6")).default(X); } catch (e) { console.warn("pipeline-app", e); return; } }
+    if (APPMQ.matches && !APP) { try { APP = (await import("./pipeline-app.js?v=7")).default(X); } catch (e) { console.warn("pipeline-app", e); return; } }
     if (APP && APP.on !== APPMQ.matches) APP.toggle(APPMQ.matches);
   }
   APPMQ.addEventListener("change", syncApp);
   const openDlg = d => { if (appOn()) APP.show(d); else d.showModal(); };   // telefonon alsó lap a menüsor fölött, gépen ablak
+
+  // ---- a lead állapota az ügy alatt (bankszámla): pipeline-lead.js. Ha nem töltődik be, a Pipeline nélküle ugyanúgy működik. ----
+  let LEAD = null;
+  const LEADT = import("./pipeline-lead.js?v=1").then(m => { LEAD = m.default(X); }).catch(e => console.warn("pipeline-lead", e));
 
   // ---- beállítható számok és horgok (egy helyen) ----
   const BERAGADT_NAP = 14;   // ennyi nap változatlan státusz után „beragadt” egy kilátásban lévő ügy
@@ -456,6 +481,8 @@
     [/tbsz|ertekpapir|befektet|alap(ok)?\b/, "ertekpapir"], [/nyugdij|onyp/, "nyugdij"], [/megtakar|egyosszeg|babakotveny|ltp|lakastakar|unit/, "megtak"],     // megtakarítás, befektetés: zöldek
     [/biztosit/, "bizt"], [/^egyeb/, "egyeb"]
   ];
+  /* Bankszámla termék-e (ezek alatt látszik a lead állapota): a név számlanyitás / bankszámla / „számla…” kezdetű, de nem értékpapírszámla vagy TBSZ */
+  const isBank = t => { const p = plain(String(t == null ? "" : t).replace(/(?:\p{Extended_Pictographic}|\uFE0F|\u200D)+/gu, "")); return /szamla ?nyit|bankszamla|^szamla/.test(p) && !/ertekpapir|tbsz/.test(p); };
   const prodKey = t => { const p = plain(t), m = TERMEK_SZIN.find(x => x[0].test(p)); if (m) return m[1]; let h = 0; for (const c of p.replace(/[^a-z0-9]/g, "")) h = (h * 31 + c.charCodeAt(0)) >>> 0; return "x" + h % 6; };
   const prodHtml = (t, tiszta) => "<span class='pr' data-p='" + prodKey(t) + "'>" + (tiszta ? esc(String(t).replace(/(?:\p{Extended_Pictographic}|\uFE0F|\u200D)+/gu, "").trim()) : emo(t)) + "</span>";
   const stKind = s => !String(s || "").trim() ? "none" : isLost(String(s)) ? "lost" : isDone(String(s)) ? "done" : "";
@@ -520,12 +547,14 @@
     order.forEach(t => fp.add(new Option(TABS[t].nev + (mine.indexOf(t) > -1 ? " (te)" : ""), t)));
     fp.value = order.length > 1 ? (mine[0] && !(ACC && ACC.vezeto) && !ADMIN ? mine[0] : "") : order[0];
     APPREADY = true; await syncApp(); if (appOn()) APP.start();
+    await Promise.race([LEADT, new Promise(r => setTimeout(r, 1500))]);   // hogy a lead-sorok az első rajzoláskor a helyükön legyenek
+    LEADT.then(() => { if (LOADED && LEAD) { render(); LEAD.indul(); } });
     let first = true, pending = order.length;
     order.forEach(t => {
       ROWS[t] = {};
       Fs.onSnapshot(Fs.collection(db, "pipeline_pilot", t, "sorok"), s => {
         const o = {}; s.docs.forEach(d => { o[d.id] = Object.assign({ id: d.id }, d.data()); }); ROWS[t] = o;
-        if (first && --pending > 0) return; first = false; LOADED = true; fillFilters(); render();
+        if (first && --pending > 0) return; first = false; LOADED = true; fillFilters(); render(); if (LEAD) LEAD.indul();
       }, e => { if (denied(e)) msg("err", RULES_MSG); else { $("st").textContent = "Hiba: " + (e.message || e); if (appOn()) toast("Hiba: " + (e.message || e)); } });
     });
     done();
@@ -664,7 +693,7 @@
     }
     if (!Object.keys(users).length) users[ME] = { name: C.name || ME };
     if (!ADMIN) (ACC && ACC.sajat || []).forEach(t => { if (!mail[t]) mail[t] = ME; });
-    PEOPLE = { users, mail };
+    PEOPLE = { users, mail }; if (LEAD) LEAD.rajzMind();
     if (VIEW === "df") renderDf();
     if (appOn()) APP.render();
     if (!Object.keys(K.childMap(users)).length) return;   // nincs beosztott a fában
@@ -716,6 +745,7 @@
 
   // ---- megjelenítés ----
   function render() {
+    if (LEAD) LEAD.ujRajz();
     if (VIEW === "df") renderDf();
     if ($("csap").open) renderTeams();
     if (appOn()) { APP.render(); if (!APP.table) return; }
@@ -735,18 +765,19 @@
       const T = TABS[selTabs()[0]], so = $("so").value, O = T.fej.map((_, i) => i).filter(i => i === 0 || !rejtett(T, i));
       tb.innerHTML = "<thead><tr>" + O.map(i => thSort(colKey(T, i), esc(T.fej[i]) + "<small>" + colL(i) + ((T.kep || [])[i] ? " · képlet" : "") + "</small>", so, (i === 0 ? "sticky " : "") + (i === T.idx.es ? "c-es " : "") + ((T.kep || [])[i] ? "k" : ""), (T.tip || [])[i] === "szam") + (i === 0 ? thSort("nx", "Következő lépés<small>pilot</small>", so) : "")).join("") + "<th></th></tr></thead>";
       const body = document.createElement("tbody");
-      L.slice(0, 1500).forEach(r => body.appendChild(rowTr(r, T, O)));
+      L.slice(0, 1500).forEach((r, n) => sorBe(body, rowTr(r, T, O), r, n));
       tb.appendChild(body);
     } else {
       const K = ["ugyfel", "termek", "es", "fo", "ho"], N = { ugyfel: "Ügyfél", termek: "Termék", es: "ES", fo: "Folyamat", ho: "Hónap" };
       tb.innerHTML = "<thead><tr>" + K.map((k, n) => thSort(k, N[k], $("so").value, n === 0 ? "sticky" : k === "es" ? "c-es" : "") + (n === 0 ? thSort("nx", "Következő lépés", $("so").value) + thSort("nev", "Munkatárs", $("so").value) : "")).join("") + "<th></th></tr></thead>";
       const body = document.createElement("tbody");
-      L.slice(0, 1500).forEach(r => { const T = TABS[r.tab]; const tr = rowTr(r, T, K.map(k => T.idx[k])); const td = document.createElement("td"); td.className = "who"; td.textContent = T.nev; tr.insertBefore(td, tr.children[2]); body.appendChild(tr); });
+      L.slice(0, 1500).forEach((r, n) => { const T = TABS[r.tab]; const tr = rowTr(r, T, K.map(k => T.idx[k])); const td = document.createElement("td"); td.className = "who"; td.textContent = T.nev; tr.insertBefore(td, tr.children[2]); sorBe(body, tr, r, n); });
       tb.appendChild(body);
     }
     tw.appendChild(tb); box.appendChild(tw); twFit();
   }
-  function twFit() { const tw = document.querySelector("#list .tw"); if (!tw || !tw.offsetParent) return; tw.classList.remove("fit"); tw.classList.toggle("fit", !appOn() && tw.scrollWidth <= tw.clientWidth + 1); }
+  function sorBe(body, tr, r, n) { if (n % 2) tr.classList.add("pa"); body.appendChild(tr); if (LEAD) LEAD.sor(tr, r); }   // pa: minden második ügy (a lead-sor az ügyéhez tartozik, nem számít külön)
+  function twFit() { const tw = document.querySelector("#list .tw"); if (!tw || !tw.offsetParent) return; tw.classList.remove("fit"); tw.classList.toggle("fit", !appOn() && tw.scrollWidth <= tw.clientWidth + 1); tw.style.setProperty("--tww", tw.clientWidth + "px"); }
   addEventListener("resize", twFit); if (document.fonts) document.fonts.ready.then(twFit);
   const colL = i => { let s = ""; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
   function nxTd(r) {   // a „Következő lépés” cella: szöveg + nap; jelzések: beragadt, specialista
@@ -913,20 +944,20 @@
     $("badd").hidden = v !== "ugy" || !Object.keys(ROWS).length;
     document.body.classList.toggle("ldon", v === "sp"); document.querySelector("main").classList.toggle("w", v !== "df");
     try { localStorage.setItem("pp_nezet", v); } catch (e) {}
-    if (v === "ugy") twFit();
+    if (v === "ugy") { twFit(); if (LEAD && LOADED) LEAD.nezet(); }
     if (v === "df") renderDf(); if (v === "sp") { if (!appOn()) window.scrollTo(0, 0); leadNyit(); }
   }
   $("views").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b && !b.hidden) setView(b.dataset.v); });
   // ================= SPECIALISTA = A LEAD RENDSZER (leadek.html beágyazva) =================
   /* Egy kódbázis: a leadek.html fut itt is, a ?pipeline=1 jelzőtől kap más stílust (leadek-pipeline.css). Az első megnyitáskor töltődik be, fülváltáskor él tovább.
      „Specialista kell” egy ügyön: a lead űrlapja nyílik meg az ügy adataival; csak a felhasználó „Lead leadása” gombja után kap a sor `spec` jelölést. */
-  let LF = null, LBE = 0, LSOR = null, LVISSZA = null;   // LBE: 0 = töltődik, 1 = kész, -1 = nincs jogosultság; LSOR: a betöltésre váró űrlapadat
+  let LF = null, LBE = 0, LSOR = null, LVISSZA = null, LMUT = "";   // LBE: 0 = töltődik, 1 = kész, -1 = nincs jogosultság; LSOR: a betöltésre váró űrlapadat, LMUT: a megmutatandó lead
   const LFUG = {};   // jel -> { tab, id, spec }: leadre váró ügyek
   { const d = document.createElement("div"); d.style.cssText = "position:absolute;visibility:hidden;width:60px;height:60px;overflow:scroll"; document.body.appendChild(d); document.documentElement.style.setProperty("--sbw", d.offsetWidth - d.clientWidth + "px"); d.remove(); }
   const leadW = () => { try { return LF && LF.contentWindow && LF.contentWindow.CSKLead || null; } catch (e) { return null; } };
   function leadNyit() {
     if (LF) return;
-    LF = document.createElement("iframe"); LF.className = "ldf"; LF.title = "Lead rendszer"; LF.src = "leadek.html?pipeline=1&c=5";
+    LF = document.createElement("iframe"); LF.className = "ldf"; LF.title = "Lead rendszer"; LF.src = "leadek.html?pipeline=1&c=6";
     $("vSp").textContent = ""; $("vSp").appendChild(LF); $("vSp").insertAdjacentHTML("beforeend", "<p class='ldt'>Betöltés…</p>");
     setTimeout(() => LF.classList.add("be"), 25000);   // ha a jelzés elmaradna, akkor is látszódjon, ami van
   }
@@ -934,7 +965,7 @@
   function leadIndit(r, spec) {
     const cl = k => { const T = TABS[r.tab], i = T.fej.findIndex(h => k.test(plain(h))), v = i < 0 ? "" : (r.c || [])[i]; return v == null || typeof v === "boolean" ? "" : String(v).trim(); };
     const tm = String(cell(r, "termek") || "").replace(/(?:\p{Extended_Pictographic}|\uFE0F|\u200D)+/gu, "").trim(), p = plain(tm), hitel = spec === "hitelspec";
-    const tipus = hitel ? "" : /szamla ?nyit|bankszamla|^szamla/.test(p) ? "Bankszámla" : /ertekpapir|tbsz/.test(p) ? "Értékpapírszámla" : "";   // a lead rendszerben csak ez a két típus van; amit nem tudunk, üresen marad
+    const tipus = hitel ? "" : isBank(tm) ? "Bankszámla" : /ertekpapir|tbsz/.test(p) ? "Értékpapírszámla" : "";   // a lead rendszerben csak ez a két típus van; amit nem tudunk, üresen marad
     const mail = ((PEOPLE || {}).mail || {})[r.tab] || "", ado = mail === ME ? "" : ((((PEOPLE || {}).users || {})[mail] || {}).name || TABS[r.tab].nev);
     const jel = "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     LFUG[jel] = { tab: r.tab, id: r.id, spec };
@@ -944,15 +975,18 @@
     if (appOn()) APP.go("sp"); else setView("sp");
     leadKuld();
   }
+  function leadMutat(id) { LMUT = String(id); if (appOn()) APP.go("sp"); else setView("sp"); mutatKuld(); }   // egy lead megnyitása a Specialista fülön (pipeline-lead.js)
+  function mutatKuld() { const w = leadW(), id = LMUT; if (!id || !LBE) return; LMUT = ""; if (!(LBE > 0 && w && w.mutat && w.mutat(id))) toast("Ezt a leadet a Specialista fülön nem látod."); }
   const ugyhoz = p => { const r = findRow(p.id, p.tab); if (appOn()) { if (r) APP.focusRow(r); else APP.go("ugy"); } else setView("ugy"); };
   window.addEventListener("message", async e => {
     if (e.origin !== location.origin || !LF || e.source !== LF.contentWindow || !e.data || !e.data.cskLead) return;
     const m = e.data, p = m.jel && LFUG[m.jel];
-    if (m.cskLead === "be") { LBE = m.ok ? 1 : -1; LF.classList.add("be"); if (LVISSZA && LBE > 0) leadW().vissza(LVISSZA); LVISSZA = null; leadKuld(); }
+    if (m.cskLead === "be") { LBE = m.ok ? 1 : -1; LF.classList.add("be"); if (LVISSZA && LBE > 0) leadW().vissza(LVISSZA); LVISSZA = null; leadKuld(); mutatKuld(); }
     else if (m.cskLead === "esedekes") { const n = Math.max(0, +m.n || 0), el = $("spcnt"); el.textContent = n; el.hidden = !n; el.title = "Esedékes utókövetés"; if (appOn()) APP.badges(); }
+    else if (m.cskLead === "valt") { if (LEAD) LEAD.valt(); }
     else if (m.cskLead === "megse" && p) { delete LFUG[m.jel]; if (!m.csere) ugyhoz(p); }
     else if (m.cskLead === "kesz" && p) {
-      delete LFUG[m.jel]; const r = findRow(p.id, p.tab);
+      delete LFUG[m.jel]; const r = findRow(p.id, p.tab); if (r && LEAD) LEAD.kotes(r, m.id);
       const ok = r && await setExtra(r, { spec: p.spec }, { tipus: "spec", fej: "Specialista", regi: r.spec ? SPECN[r.spec] : "", uj: SPECN[p.spec] + " (lead leadva)" });
       toast(ok ? "Lead leadva, az ügyön jelölve" : "A lead elment, de az ügyet nem sikerült megjelölni.", null, ["Vissza az ügyhöz", () => ugyhoz(p)]);
     }
@@ -1222,7 +1256,7 @@
   const lpCancel = () => clearTimeout(lpT);
   { const el = $("list");
     let hv = null; const hvBe = tr => { if (tr === hv) return; if (hv) hv.classList.remove("hv"); hv = tr; if (hv) hv.classList.add("hv"); };
-    el.addEventListener("pointermove", e => { if (e.pointerType === "mouse" && (e.movementX || e.movementY)) hvBe(e.target.closest("tbody tr")); }, { passive: true }); el.addEventListener("pointerleave", () => hvBe(null));
+    el.addEventListener("pointermove", e => { if (e.pointerType === "mouse" && (e.movementX || e.movementY)) hvBe(e.target.closest("tbody tr[data-id]")); }, { passive: true }); el.addEventListener("pointerleave", () => hvBe(null));
     el.addEventListener("click", listClick);
     el.addEventListener("pointerdown", listPress);
     ["pointerup", "pointerleave", "pointercancel", "scroll"].forEach(ev => el.addEventListener(ev, lpCancel, true));
@@ -1348,10 +1382,10 @@
   $("qf").addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (b) setQF(b.dataset.q); });
   [$("dEdit"), $("dStat"), $("dHist"), $("dCfg")].forEach(d => d.addEventListener("click", e => { if (e.target === d) d.close(); }));
   /* A telefonos nézet (pipeline-app.js) ezen át éri el az oldalt: minden mentés, jogosultság és szabály itt marad, az app csak rajzol és hív. */
-  const X = { $, esc, plain, nf, num, C, K, ME, ADMIN, TABS, ROWS, CUR, emo, roman, HU_HO, moName, addMonth, monthKey, monthSwitch, today, addDays, nextMonday, dayDiff, fmtDay, cell, stRank, stNext, stOpts, isOpen, isDone, isLost, isLead, stuckDays, isTodo, stKey, prodHtml, SPECN,
+  const X = { $, esc, plain, nf, num, C, K, ME, ADMIN, TABS, ROWS, CUR, emo, roman, HU_HO, moName, addMonth, monthKey, monthSwitch, today, addDays, nextMonday, dayDiff, fmtDay, cell, stRank, stNext, stOpts, isOpen, isDone, isLost, isLead, stuckDays, isTodo, stKey, prodHtml, SPECN, isBank, msOf, openDlg, leadIndit, leadMutat, get LEAD() { return LEAD; },
     selTabs, allRows, filtered, sortRows, totals, findRow, render, toast, setFields, saveStep, clearStep, openStatus, openStep, openHist, openCfg, openQuick, rowMenu, dfData, loadCel, setView, renderDf, setQF, spKoltoz,
     get QF() { return QF; }, get LOADED() { return LOADED; }, get VIEW() { return VIEW; }, get ACC() { return ACC; }, get PEOPLE() { return PEOPLE; }, get DFM() { return DFM; }, set DFM(v) { DFM = v; } };
-  window.__pp = { app: () => APP, TABS, ROWS, team: () => TEAM, render, curMonth, totals, filtered, selTabs };   // tesztekhez
+  window.__pp = { app: () => APP, lead: () => LEAD, TABS, ROWS, team: () => TEAM, render, curMonth, totals, filtered, selTabs };   // tesztekhez
 
   load();
 </script>
