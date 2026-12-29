@@ -304,7 +304,7 @@
 </style>
 <link rel="stylesheet" href="pipeline-app.css?v=7" media="(max-width: 760px)">
 <link rel="modulepreload" href="pipeline-app.js?v=7" media="(max-width: 760px)">
-<link rel="modulepreload" href="pipeline-lead.js?v=2">
+<link rel="modulepreload" href="pipeline-lead.js?v=3">
 </head>
 <body>
 <main data-nz="-">
@@ -432,7 +432,7 @@
 
   // ---- a lead állapota az ügy alatt (bankszámla): pipeline-lead.js. Ha nem töltődik be, a Pipeline nélküle ugyanúgy működik. ----
   let LEAD = null;
-  const LEADT = import("./pipeline-lead.js?v=2").then(m => { LEAD = m.default(X); }).catch(e => console.warn("pipeline-lead", e));
+  const LEADT = import("./pipeline-lead.js?v=3").then(m => { LEAD = m.default(X); }).catch(e => console.warn("pipeline-lead", e));
 
   // ---- beállítható számok és horgok (egy helyen) ----
   const BERAGADT_NAP = 14;   // ennyi nap változatlan státusz után „beragadt” egy kilátásban lévő ügy
@@ -465,6 +465,7 @@
     const L = stOpts(T, v).filter(o => stRank(o) !== null && stRank(o) > r).sort((a, b) => stRank(a) - stRank(b));
     return L[0] || null;
   }
+  const keszUgy = r => ["kesz", "lead", "elsz"].indexOf(stKey(cell(r, "fo"))) > -1;   // Szerződés kész, 100% Leadva, Elszámolt: ide már nem ajánlunk specialistát, leadet
   const isOpen = r => { const s = String(cell(r, "fo") || ""); return !r.arch && !!s.trim() && !isDone(s) && !isLost(s); };
   const stuckDays = r => { if (!isOpen(r)) return 0; const t = msOf(r.stAt) || msOf(r.at); if (!t) return 0; const d = Math.floor((Date.now() - t) / 864e5); return d >= BERAGADT_NAP ? d : 0; };
   const isTodo = r => !r.arch && !!r.kd && dayDiff(r.kd) <= 0;
@@ -1298,7 +1299,7 @@
     const b = $("bStat");
     b.innerHTML = '<h2>Specialista kell?</h2><p class="sub"></p><div class="opts"></div><div class="dact"><button type="button" data-x>Mégse</button></div>';
     b.querySelector(".sub").textContent = (cell(r, "ugyfel") || "") + " · új lead nyílik az ügy adataival, és csak akkor megy el, ha leadod.";
-    [["hitelspec", "Hitelspecialista"], ["szamlaspec", "Számlaspecialista"]].concat(r.spec ? [["", "Nem kell"]] : []).forEach(([k, t]) => {
+    (keszUgy(r) ? [] : [["hitelspec", "Hitelspecialista"], ["szamlaspec", "Számlaspecialista"]]).concat(r.spec ? [["", "Nem kell"]] : []).forEach(([k, t]) => {
       const x = document.createElement("button"); x.type = "button"; x.textContent = t; x.dataset.k = k;
       if (k && k === r.spec) x.setAttribute("aria-current", "true");
       x.onclick = () => { $("dStat").close(); if (k) leadIndit(r, k); else setExtra(r, { spec: "", specMegj: "" }, { tipus: "spec", fej: "Specialista", regi: SPECN[r.spec], uj: "" }, "Specialista jelölés levéve"); };
@@ -1359,7 +1360,7 @@
     const mine = mineRow(r);
     if (!r.arch) add("Következő lépés", () => openStep(r));
     if (!r.arch) add("Folyamat választása", () => openStatus(r));
-    if (!r.arch && mine) add(r.spec ? "Specialista: " + SPECN[r.spec] + " (módosítás)" : "Specialista kell…", () => openSpec(r));
+    if (!r.arch && mine && (r.spec || !keszUgy(r))) add(r.spec ? "Specialista: " + SPECN[r.spec] + " (módosítás)" : "Specialista kell…", () => openSpec(r));
     if (!r.arch && mine) add("Szerkesztés", () => openEdit(r));
     if (mine) add("Változástörténet", () => openHist(r));
     if (mine && r.arch) add("Visszaállítás", () => setArch(r, false));
@@ -1382,7 +1383,7 @@
   $("qf").addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (b) setQF(b.dataset.q); });
   [$("dEdit"), $("dStat"), $("dHist"), $("dCfg")].forEach(d => d.addEventListener("click", e => { if (e.target === d) d.close(); }));
   /* A telefonos nézet (pipeline-app.js) ezen át éri el az oldalt: minden mentés, jogosultság és szabály itt marad, az app csak rajzol és hív. */
-  const X = { $, esc, plain, nf, num, C, K, ME, ADMIN, TABS, ROWS, CUR, emo, roman, HU_HO, moName, addMonth, monthKey, monthSwitch, today, addDays, nextMonday, dayDiff, fmtDay, cell, stRank, stNext, stOpts, isOpen, isDone, isLost, isLead, stuckDays, isTodo, stKey, prodHtml, SPECN, isBank, msOf, openDlg, leadIndit, leadMutat, get LEAD() { return LEAD; },
+  const X = { $, esc, plain, nf, num, C, K, ME, ADMIN, TABS, ROWS, CUR, emo, roman, HU_HO, moName, addMonth, monthKey, monthSwitch, today, addDays, nextMonday, dayDiff, fmtDay, cell, stRank, stNext, stOpts, isOpen, isDone, isLost, keszUgy, isLead, stuckDays, isTodo, stKey, prodHtml, SPECN, isBank, msOf, openDlg, leadIndit, leadMutat, get LEAD() { return LEAD; },
     selTabs, allRows, filtered, sortRows, totals, findRow, render, toast, setFields, saveStep, clearStep, openStatus, openStep, openHist, openCfg, openQuick, rowMenu, dfData, loadCel, setView, renderDf, setQF, spKoltoz,
     get QF() { return QF; }, get LOADED() { return LOADED; }, get VIEW() { return VIEW; }, get ACC() { return ACC; }, get PEOPLE() { return PEOPLE; }, get DFM() { return DFM; }, set DFM(v) { DFM = v; } };
   window.__pp = { app: () => APP, lead: () => LEAD, TABS, ROWS, team: () => TEAM, render, curMonth, totals, filtered, selTabs };   // tesztekhez
