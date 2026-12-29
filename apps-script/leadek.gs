@@ -3,7 +3,7 @@
  * Védelem: Firebase (Google) azonosító + a Firestore "users" dokumentum (a felhasználó saját tokenjével olvasva).
  * Az adat egy külön, a szkript által létrehozott táblázatban van (a táblázat azonosítója a Script Properties-ben).
  */
-var LEAD_FEJ = ["id", "datum", "adoEmail", "adoNev", "ugyfel", "telefon", "leiras", "specialista", "tipus", "kezelo", "termek", "jovedelem", "allapot", "allapotValtas", "allapotNap", "allapotMegj"];
+var LEAD_FEJ = ["id", "datum", "adoEmail", "adoNev", "ugyfel", "telefon", "leiras", "specialista", "tipus", "kezelo", "termek", "jovedelem", "allapot", "allapotValtas", "allapotNap", "allapotMegj", "portalStatusz", "portalFolyamat", "portalDatum", "portalFrissitve"];
 var LEAD_ALLAPOT = ["Hívásra vár", "NVF", "VH", "Időpont", "Segítséget igényel", "Ügyfél elállt", "Aláírásra vár", "Szerződés kész", "100% Leadva"];
 var LEAD_SPEC = ["Csikós Máté", "Gulyás Anna", "Babinka Pál", "Ónodi Virág"];
 var LEAD_TIPUS = ["Bankszámla", "Értékpapírszámla"];
@@ -41,10 +41,13 @@ function leadLap_() {
   if (id) ss = SpreadsheetApp.openById(id);
   else {
     ss = SpreadsheetApp.create("Leadek (Claude)"); p.setProperty("LEAD_SS", ss.getId());
-    var l = ss.getSheets()[0]; l.setName("Leadek"); l.getRange("A:P").setNumberFormat("@"); l.getRange(1, 1, 1, LEAD_FEJ.length).setValues([LEAD_FEJ]); l.setFrozenRows(1);
+    var l = ss.getSheets()[0]; l.setName("Leadek"); l.getRange("A:T").setNumberFormat("@"); l.getRange(1, 1, 1, LEAD_FEJ.length).setValues([LEAD_FEJ]); l.setFrozenRows(1);
   }
   var lap = ss.getSheetByName("Leadek");
-  if (lap.getLastColumn() < LEAD_FEJ.length) { lap.getRange("A:P").setNumberFormat("@"); lap.getRange(1, 1, 1, LEAD_FEJ.length).setValues([LEAD_FEJ]); }
+  if (lap.getLastColumn() < LEAD_FEJ.length) {   // régebbi lap: az új oszlopok a végére kerülnek
+    if (lap.getMaxColumns() < LEAD_FEJ.length) lap.insertColumnsAfter(lap.getMaxColumns(), LEAD_FEJ.length - lap.getMaxColumns());
+    lap.getRange("A:T").setNumberFormat("@"); lap.getRange(1, 1, 1, LEAD_FEJ.length).setValues([LEAD_FEJ]);
+  }
   return lap;
 }
 function leadSor_(v) { var o = {}; LEAD_FEJ.forEach(function (k, i) { o[k] = v[i] == null ? "" : String(v[i]); }); if (!o.allapot) { o.allapot = LEAD_ALLAPOT[0]; o.allapotValtas = o.datum; } return o; }
@@ -219,6 +222,47 @@ function leadTelefon_(szerep, b) {
   } finally { lock.releaseLock(); }
   return { ok: false, error: "Nincs ilyen lead." };
 }
+/* Portál-státuszok (az OVB portál szerinti „Státusz” és „Utolsó kötési folyamat státusza”), naponta, csak admin.
+   b: [{ id, statusz, folyamat, datum } vagy { id, nincs: 1 }]. KIZÁRÓLAG a portal… oszlopokat (Q:T) írja: a lead állapota, az állapot dátuma (48 órás óra), a specialista
+   és minden más változatlan, levél és értesítés nem megy. Egy hibás tétel esetén semmit nem ír. Az azonos érték „változatlan”, de a frissítés ideje ekkor is friss lesz. */
+var LEAD_PORTAL_MAX = 500, LEAD_PORTAL_OSZLOP = LEAD_FEJ.indexOf("portalStatusz") + 1, LEAD_PORTAL_DB = 4;
+function leadPortal_(szerep, lista) {
+  if (!szerep.spec) return { ok: false, error: "A portál-státuszokat csak az admin töltheti be." };
+  if (!Array.isArray(lista) || !lista.length) return { ok: false, error: "Nincs betölthető sor." };
+  if (lista.length > LEAD_PORTAL_MAX) return { ok: false, error: "Egyszerre legfeljebb " + LEAD_PORTAL_MAX + " sor tölthető be." };
+  var tetelek = [], volt = {};
+  for (var i = 0; i < lista.length; i++) {
+    var x = lista[i] || {}, hiba = function (t) { return { ok: false, error: (i + 1) + ". tétel: " + t + " Semmi nem mentődött." }; };
+    var id = String(x.id == null ? "" : x.id);
+    if (!/^[A-Za-z0-9-]{1,40}$/.test(id)) return hiba("hibás lead azonosító.");
+    if (volt["#" + id]) return hiba("ugyanaz a lead kétszer szerepel (" + id + ").");
+    volt["#" + id] = 1;
+    var sz = function (v) { return String(v == null ? "" : v).replace(/\s+/g, " ").trim(); };
+    var st = sz(x.statusz), fo = sz(x.folyamat), datum = sz(x.datum), nincs = x.nincs === 1;
+    if (nincs) st = fo = datum = "";
+    else if (!st && !fo) return hiba("hiányzik a státusz.");
+    if (st.length > 100 || fo.length > 160) return hiba("túl hosszú szöveg.");
+    if (/^[=+]/.test(st) || /^[=+]/.test(fo)) return hiba("a szöveg nem kezdődhet = vagy + jellel.");
+    if (datum && !/^\d{4}-\d{2}-\d{2}$/.test(datum)) return hiba("hibás dátum (ÉÉÉÉ-HH-NN).");
+    tetelek.push({ id: id, uj: [st, fo, datum] });
+  }
+  var frissitett = 0, valtozatlan = 0, ismeretlen = 0;
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var l = leadLap_(), n = l.getLastRow();
+    var ids = n > 1 ? l.getRange(2, 1, n - 1, 1).getValues() : [], sorok = n > 1 ? l.getRange(2, LEAD_PORTAL_OSZLOP, n - 1, LEAD_PORTAL_DB).getValues() : [];
+    var hol = {}; ids.forEach(function (v, k) { hol["#" + String(v[0])] = k; });
+    var most = Utilities.formatDate(new Date(), "Europe/Budapest", "yyyy-MM-dd HH:mm");
+    tetelek.forEach(function (t) {
+      var k = hol["#" + t.id]; if (k === undefined) { ismeretlen++; return; }
+      var regi = sorok[k].map(function (v) { return v == null ? "" : String(v); });
+      if (regi[3] && regi[0] === t.uj[0] && regi[1] === t.uj[1] && regi[2] === t.uj[2]) valtozatlan++; else frissitett++;
+      sorok[k] = t.uj.concat(most);
+    });
+    if (frissitett + valtozatlan) l.getRange(2, LEAD_PORTAL_OSZLOP, n - 1, LEAD_PORTAL_DB).setValues(sorok);
+  } finally { lock.releaseLock(); }
+  return { ok: true, portal: { frissitett: frissitett, valtozatlan: valtozatlan, ismeretlen: ismeretlen } };
+}
 function leadLevelUzenet_(em, szerep, b) {
   var uz = String(b.uzenet || "").trim().slice(0, 3000);
   if (!uz) return { ok: false, error: "Írd meg az üzenetet." };
@@ -304,6 +348,8 @@ function leadKezel_(b, em) {
   if (sz.spec && (!b.action || b.action === "leadek_lista")) { try { if (!CacheService.getScriptCache().get("umapfr")) { leadUsersMap_(b.idToken, true); CacheService.getScriptCache().put("umapfr", "1", 1800); } } catch (e) {} }   // az admin listázáskor frissíti a név → cím térképet
   // a telefonszám pótlása is a listázó műveletet hívja (telefonUj): a webalkalmazás doPost-ján nem kell módosítani
   if (b.telefonUj && (!b.action || b.action === "leadek_lista")) return leadTelefon_(sz, b.telefonUj);
+  // a portál-státuszok betöltése is a listázó műveletet hívja (portal): a doPost itt sem változik
+  if (b.portal && (!b.action || b.action === "leadek_lista")) return leadPortal_(sz, b.portal);
   if (b.action === "leadek_uj") return leadUj_(em, sz, b);
   if (b.action === "leadek_level") return leadLevelUzenet_(em, sz, b);
   if (b.action === "leadek_spec") return leadSpec_(sz, b, em);

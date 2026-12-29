@@ -114,6 +114,21 @@ if (self !== top && /[?&]pipeline=1(&|$)/.test(location.search)) { window.CSK_PI
     .tw:not(.ed) td.st .sm { display: inline-block; margin-left: 8px; font-size: .78rem; color: var(--muted); vertical-align: middle; }   /* lead adó: látszik az utolsó lépés dátuma */
     .tw td.c-tip { margin-top: 2px; } .tw td.c-spe { margin-top: 8px; }
   }
+  /* Portál szerinti státusz (csak olvasható sáv az állapot alatt). Saját színek, hogy a sor színétől függetlenül olvasható legyen. contain: a hosszú szöveg tördel, nem szélesíti az oszlopot. */
+  :root { --pt-l:#2b5580; --pt-j:#3f5b14; --pt-jb:#eef6dd; --pt-v:#744800; --pt-vb:#fdf0d2; --pt-r:#8e1a4d; --pt-rb:#fbe4ee; --pt-n:#2c3a52; --pt-nb:#f7f8fa; }
+  @media (prefers-color-scheme: dark) { :root { --pt-l:#b4cceb; --pt-j:#cfe8a6; --pt-jb:#1f3d1c; --pt-v:#ffd98a; --pt-vb:#46340b; --pt-r:#ffc4dc; --pt-rb:#4f1532; --pt-n:#e0e9f6; --pt-nb:#1c3a5c; } }
+  .pt { contain: inline-size; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); text-align: left; white-space: normal; }
+  .pt .ptf { font-size: .72rem; font-weight: 700; color: var(--pt-l); }
+  .pt .pp { display: block; width: fit-content; max-width: 100%; margin-top: 4px; padding: 3px 9px; border-radius: 10px; font-size: .78rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; color: var(--pt-n); background: var(--pt-nb); }
+  .pp[data-s="j"] { color: var(--pt-j) !important; background: var(--pt-jb) !important; } .pp[data-s="v"] { color: var(--pt-v) !important; background: var(--pt-vb) !important; } .pp[data-s="r"] { color: var(--pt-r) !important; background: var(--pt-rb) !important; }
+  .pt.pt0 { font-size: .76rem; font-weight: 600; color: var(--pt-l); }
+  /* Portál-státuszok betöltése (csak admin) */
+  .pb { margin: 0 0 14px; } .pb summary { cursor: pointer; font-weight: 700; font-size: .88rem; color: var(--pt-l); padding: 4px 0; }
+  .pb p { font-size: .86rem; margin: 8px 0; } .pb code { overflow-wrap: anywhere; }
+  .pb pre { max-height: 180px; overflow: auto; margin: 4px 0 12px; padding: 8px 10px; border: 2px solid var(--track); border-radius: 10px; background: var(--bg); font-size: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
+  .pb textarea { font-size: .86rem; font-family: ui-monospace, Menlo, monospace; }
+  .pb .go { margin: 8px 8px 0 0; } .pb ul { list-style: none; padding: 0; margin: 10px 0 0; max-height: 320px; overflow: auto; font-size: .86rem; }
+  .pb li { padding: 6px 0; border-top: 1px solid var(--track); } .pb li .pp { display: inline-block; margin: 2px 6px 0 0; padding: 2px 8px; border-radius: 10px; color: var(--pt-n); background: var(--pt-nb); font-weight: 700; font-size: .78rem; } .pb li.h, .pb li.f { font-weight: 700; } .pb li.h { color: var(--pt-r); } .pb li.f { color: var(--pt-v); }
   /* Statisztika-sáv (#szs): a számok érkezése nem mozdít el semmit (a helyük előre megvan) */
   .szs { display: grid; grid-template-columns: max-content max-content; gap: 0 40px; margin: 0 0 16px; }
   .szs .szl { display: block; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); line-height: 1.5; }
@@ -153,7 +168,7 @@ if (self !== top && /[?&]pipeline=1(&|$)/.test(location.search)) { window.CSK_PI
   .uk.kesz { opacity: 1; } .uk.kesz > :not(.ukmc) { opacity: .78; }
   @media (max-width: 640px) { .ukl { grid-template-columns: 1fr; } }
 </style>
-<script>if (window.CSK_PIPE) document.write('<link rel="stylesheet" href="leadek-pipeline.css?v=3">');</script>
+<script>if (window.CSK_PIPE) document.write('<link rel="stylesheet" href="leadek-pipeline.css?v=4">');</script>
 </head>
 <body>
 <nav class="topnav" aria-label="Főmenü"><div class="in"><a class="brand" href="index.html">Csikós BL csapat</a><ul><li><a href="index.html">Kezdőlap</a></li><li><a href="negyedev.html">Negyedéves cél</a></li><li><a href="verseny.html">Versenyek és utazások</a></li><li><a href="elemzo.html">Elemző füzet</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Teljesítmény 🔒</a></li><li><a href="vizsga.html">Vizsga gyakorló</a></li><li><a href="kampanynaptar.html">Kampánynaptár</a></li><li><a href="ppt.html">Tanácsadó PPT</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Vezetőjelölti 🔒</a></li></ul></div></nav>
@@ -194,6 +209,13 @@ if (self !== top && /[?&]pipeline=1(&|$)/.test(location.search)) { window.CSK_PI
     <section class="card" id="lc">
       <h2 id="lt">Leadjeim</h2>
       <button type="button" class="hsz" id="hsz" aria-pressed="false" data-nz="hianyzo-specialista" hidden></button>
+      <details class="pb" id="pb" hidden><summary>Portál-státuszok betöltése</summary>
+        <p>Soronként egy lead: <code>lead azonosító | státusz | folyamat | dátum</code> vagy <code>lead azonosító | nincs</code> (tabbal elválasztva is jó). A lead saját állapota nem változik.</p>
+        <label for="pbl">Leadek: azonosító | ügyfél | lead adó | típus</label><pre id="pbl" tabindex="0"></pre>
+        <label for="pbt">Betöltendő sorok</label><textarea id="pbt" rows="6" spellcheck="false"></textarea>
+        <button type="button" class="go" id="pbe">Ellenőrzés</button><button type="button" class="go" id="pbs" disabled>Mentés</button>
+        <div class="msg" id="pbm" role="status"></div><ul id="pbp"></ul>
+      </details>
       <div class="fl" id="filt" hidden>
         <label>Lead adó<select id="fa"><option value="">Mindenki</option></select></label>
         <label>Specialista<select id="fs"><option value="">Mindenki</option></select></label>
@@ -245,11 +267,28 @@ if (self !== top && /[?&]pipeline=1(&|$)/.test(location.search)) { window.CSK_PI
     var x = r.allapot === "VH" || r.allapot === "Időpont" ? " · " + esc(r.allapotNap) : "";
     return "<div class='sm'>Változás: " + esc((r.allapotValtas || "").slice(0, 10)) + x + (r.allapotMegj ? "<br>" + esc(r.allapotMegj) : "") + "</div>";
   }
+  /* ===== Portál szerinti státusz: csak olvasható, a betöltése az admin „Portál-státuszok betöltése” dobozából (leadek.gs leadPortal_) =====
+     Szín a jelentés szerint: r = gond / nyitott, v = vár / ellenőrzés alatt, j = rendben, n = ismeretlen (semleges). A sorrend számít („még nem igazolt” nem „igazolt”). */
+  function portalSzin(t) {
+    var s = nrm(t);
+    if (/elutasit|sikertelen|torol|sztorn|visszavon|meghiusul|lejart|hiba/.test(s)) return "r";
+    if (/\bnem\b|\bnincs\b|ellenorzes|folyamatban|varakoz|fuggo/.test(s)) return "v";
+    if (/^nyitott/.test(s)) return "r";
+    return /megerositve|jovahagyva|teljesult|kifizetve|elszamolva|beerkezett|lezart|igazolt/.test(s) ? "j" : "n";
+  }
+  function pill(t, nev) { return t ? "<span class='pp' data-s='" + portalSzin(t) + "' title='" + nev + "'>" + esc(t) + "</span>" : ""; }
+  function hoNap(t) { var m = /^\d{4}-(\d\d)-(\d\d)/.exec(t || ""); return m ? m[1] + "." + m[2] + "." : ""; }
+  function portalHtml(r) {
+    if (!r.portalFrissitve) return "";   // még soha nem néztük meg
+    var d = hoNap(r.portalFrissitve);
+    if (!r.portalStatusz && !r.portalFolyamat) return "<div class='pt pt0' title='frissítve: " + d + "'>Portál: nincs kalkuláció</div>";
+    return "<div class='pt'" + (r.portalDatum ? " title='Kalkuláció: " + esc(r.portalDatum) + "'" : "") + "><div class='ptf'>Portál · frissítve: " + d + "</div>" + pill(r.portalStatusz, "Státusz") + pill(r.portalFolyamat, "Utolsó kötési folyamat státusza") + "</div>";
+  }
   function stCell(r) {
-    if (!SPEC && !r.sajat) return "<span class='chip' data-a='" + esc(r.allapot) + "'>" + esc(r.allapot) + "</span>" + stInfo(r);
+    if (!SPEC && !r.sajat) return "<span class='chip' data-a='" + esc(r.allapot) + "'>" + esc(r.allapot) + "</span>" + stInfo(r) + portalHtml(r);
     return "<select class='sa'>" + ALL.filter(function (v) { return v !== "Aláírásra vár" || r.tipus === "Értékpapírszámla"; }).map(function (v) { return "<option" + (v === r.allapot ? " selected" : "") + ">" + esc(v) + "</option>"; }).join("") + "</select>" +
       "<input type='date' class='sn' value='" + esc(r.allapotNap) + "'><textarea class='sg' placeholder='Miben kér segítséget?'>" + esc(r.allapotMegj) + "</textarea>" +
-      "<div class='sm'>Változás: " + esc((r.allapotValtas || "").slice(0, 10)) + "</div><div class='sm sr'></div><button type='button' class='em'>" + fel("✉ Email a lead adónak") + "</button>";
+      "<div class='sm'>Változás: " + esc((r.allapotValtas || "").slice(0, 10)) + "</div><div class='sm sr'></div>" + portalHtml(r) + "<button type='button' class='em'>" + fel("✉ Email a lead adónak") + "</button>";
   }
   function stShow(tr) { var v = tr.querySelector(".sa").value; tr.querySelector(".sn").hidden = !(v === "VH" || v === "Időpont"); tr.querySelector(".sg").hidden = v !== "Segítséget igényel"; }
   /* Bankszínek (csak Pipeline-módban, a színek a leadek-pipeline.css-ben): CIB narancs, UniCredit piros, Erste kék, Raiffeisen sárga. Ismeretlen termék: sima szöveg. */
@@ -381,12 +420,78 @@ if (self !== top && /[?&]pipeline=1(&|$)/.test(location.search)) { window.CSK_PI
         fill($("fl"), ALL, "Mind"); fill($("fa"), u("adoNev"), "Mindenki"); fill($("fs"), u("specialista"), "Mindenki");
       }
       $("hl").hidden = !SPEC; $("ufsl").hidden = !SPEC; if (SPEC) fill($("ufs"), ukRows().map(function (r) { return r.specialista; }).filter(function (v, i, x) { return v && x.indexOf(v) === i; }).sort(), "Mindenki");
+      pbLista();
       $("gate").style.display = "none"; $("app").hidden = false; draw(); rel();
       var ul = UKOK ? null : ukLoad(); if (UKOK) { ukBadge(); if (TAB === "u") ukDraw(); }
       if (PIPE && !BE) { setTimeout(function () { be(true); }, 4000); Promise.resolve(ul).then(function () { be(true); }); }   // beágyazva az utókövetés sávjával együtt jelenik meg, így utólag semmi nem tolódik lejjebb
       if (location.hash === "#utokovetes" && TAB !== "u") tab("u");
     });
   }
+
+  /* ===== Portál-státuszok betöltése (csak admin): soronként egy lead, előnézet, egy mentés ===== */
+  var PBT = null;   // az ellenőrzött, menthető tételek
+  function pbLista() {
+    $("pb").hidden = !SPEC;
+    var f = function (x) { return String(x || "").replace(/[|\s]+/g, " ").trim(); };
+    $("pbl").textContent = SPEC ? ROWS.map(function (r) { return [r.id, f(r.ugyfel), f(r.adoNev), f(r.tipus)].join(" | "); }).join("\n") : "";
+  }
+  function pbDatum(t) {
+    if (!t) return "";
+    var m = /^(\d{4})[.\-]\s*(\d{1,2})[.\-]\s*(\d{1,2})\.?$/.exec(t); if (!m) return null;
+    var d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3])); if (d.getUTCMonth() !== m[2] - 1 || d.getUTCDate() !== +m[3]) return null;
+    return d.toISOString().slice(0, 10);
+  }
+  function pbOlvas(szoveg) {   // -> { tetelek, sorok: [{ h: hiba } | { x: tétel, r: lead }] }
+    var tetelek = [], sorok = [], volt = {}, ism = {};
+    ROWS.forEach(function (r) { ism["#" + r.id] = r; });
+    String(szoveg).split(/\r?\n/).forEach(function (l, i) {
+      if (!l.trim()) return;
+      var p = l.split(l.indexOf("\t") >= 0 ? "\t" : "|").map(function (v) { return v.replace(/\s+/g, " ").trim(); }), id = p[0], x = null, h = "";
+      if (p.length === 2 && p[1].toLowerCase() === "nincs") x = { id: id, nincs: 1 };
+      else if (p.length !== 4) h = "4 mező kell (azonosító | státusz | folyamat | dátum), vagy: azonosító | nincs.";
+      else {
+        var d = pbDatum(p[3]);
+        if (!p[1] && !p[2]) h = "hiányzik a státusz (ha nincs kalkuláció: azonosító | nincs).";
+        else if (p[1].length > 100 || p[2].length > 160) h = "túl hosszú szöveg.";
+        else if (/^[=+]/.test(p[1]) || /^[=+]/.test(p[2])) h = "a szöveg nem kezdődhet = vagy + jellel.";
+        else if (d === null) h = "hibás dátum (ÉÉÉÉ-HH-NN).";
+        else x = { id: id, statusz: p[1], folyamat: p[2], datum: d };
+      }
+      if (!h && !/^[A-Za-z0-9-]{1,40}$/.test(id)) { h = "hibás lead azonosító."; x = null; }
+      if (!h && volt["#" + id]) { h = "ez a lead már szerepelt fentebb (" + id + ")."; x = null; }
+      if (h) return sorok.push({ h: (i + 1) + ". sor: " + h });
+      volt["#" + id] = 1; tetelek.push(x); sorok.push({ x: x, r: ism["#" + id] });
+    });
+    return { tetelek: tetelek, sorok: sorok };
+  }
+  function pbUz(t, k) { $("pbm").className = "msg" + (k ? " " + k : ""); $("pbm").textContent = t; }
+  function pbAlap() { PBT = null; $("pbs").disabled = true; $("pbp").innerHTML = ""; pbUz(""); }
+  $("pbt").oninput = pbAlap;
+  $("pbe").onclick = function () {
+    pbAlap();
+    var o = pbOlvas($("pbt").value), hibak = o.sorok.filter(function (s) { return s.h; }).length, ism = o.sorok.filter(function (s) { return s.x && !s.r; }).length;
+    $("pbp").innerHTML = o.sorok.map(function (s) {
+      if (s.h) return "<li class='h'>" + esc(s.h) + "</li>";
+      if (!s.r) return "<li class='f'>Ismeretlen azonosító: " + esc(s.x.id) + " (nem mentődik)</li>";
+      return "<li><b>" + esc(s.r.ugyfel) + "</b> · " + esc(s.r.adoNev) + "<br>" + (s.x.nincs ? "nincs kalkuláció" : pill(s.x.statusz, "Státusz") + pill(s.x.folyamat, "Utolsó kötési folyamat státusza") + esc(s.x.datum)) + "</li>";
+    }).join("");
+    if (!o.sorok.length) return pbUz("Nincs betölthető sor.", "err");
+    if (hibak) return pbUz(hibak + " hibás sor – javítsd, addig semmi nem menthető.", "err");
+    if (o.tetelek.length > 500) return pbUz("Egyszerre legfeljebb 500 sor tölthető be.", "err");
+    PBT = o.tetelek; $("pbs").disabled = false;
+    pbUz((o.tetelek.length - ism) + " lead menthető" + (ism ? ", " + ism + " ismeretlen" : "") + ". Nézd át, majd: Mentés.");
+  };
+  $("pbs").onclick = function () {
+    if (!PBT) return;
+    var t = PBT; PBT = null; $("pbs").disabled = $("pbe").disabled = $("pbt").disabled = true; pbUz("Mentés…");
+    call({ action: "leadek_lista", portal: t }).then(function (d) {
+      var p = d.portal; if (!p) throw new Error("A háttér még a régi, semmi nem mentődött.");
+      var uz = "Mentve: " + p.frissitett + " frissült, " + p.valtozatlan + " változatlan, " + p.ismeretlen + " ismeretlen.";
+      try { window.CSK.naplo && window.CSK.naplo("lead", "Portál-státuszok betöltve", p); } catch (e) {}
+      pbUz(uz, "ok"); $("pbt").value = ""; $("pbp").innerHTML = "";
+      return load().catch(function () { pbUz(uz + " A lista frissítése nem sikerült, töltsd újra az oldalt.", "ok"); });
+    }).catch(function (er) { PBT = t; $("pbs").disabled = false; pbUz(er.message, "err"); }).then(function () { $("pbe").disabled = $("pbt").disabled = false; });
+  };
 
   /* ===================== Utókövetés =====================
      A 100% Leadva bankszámla-leadek feltételeinek követése (OVB Portal „Bankszámla összefoglaló”, 2026-12).
