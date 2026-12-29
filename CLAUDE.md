@@ -32,6 +32,7 @@ Statikus oldal (GitHub Pages, `main` → éles, kb. 1–2 perc), build nincs. Mi
 - További verziószámok:
   - `struktura.js`: `?v=` (felhasznalok-szerk, pipeline-pilot).
   - `leadek.html`: a `pipeline-pilot.html`-ben a `&c=`; `leadek-pipeline.css`: `?v=`.
+  - `lead-kozos.js`: `?v=` a `leadek.html`-ben ÉS a `pipeline-pilot.html`-ben; `pipeline-lead.js`: `?v=` a `pipeline-pilot.html` két helyén (modulepreload, import).
   - `pipeline-app.js` / `.css`: `?v=` a `pipeline-pilot.html` mindhárom helyén (link, modulepreload, import).
   - `nezet.js`: `?v=` az `anim.js`-ben ÉS az `sw.js` CORE-ban; `ertesites-sw.js`: `?v=` a `sw.js`-ben + `VERSION`.
   - `sw.js`: a `VERSION` nő, ha a CORE lista változik; az `anim.js?v=`/`toltes.js?v=` számát a CORE-ban is.
@@ -46,7 +47,7 @@ Statikus oldal (GitHub Pages, `main` → éles, kb. 1–2 perc), build nincs. Mi
 | `struktura.js`, `felhasznalok-szerk.html`, pozíciók, címkék, ki mit lát | `docs/claude/struktura.md` |
 | `negyedev.html`, `index.html` negyedéves szám, `verseny.html`, havi zárás | `docs/claude/negyedev.md` |
 | `csapatkassza.html` flotta, `flotta-fizetes.html` | `docs/claude/flotta.md` |
-| `leadek.html`, `leadek-pipeline.css`, `apps-script/leadek.gs`, Utókövetés, ES-táblák | `docs/claude/leadek.md` |
+| `leadek.html`, `lead-kozos.js`, `leadek-pipeline.css`, `apps-script/leadek.gs`, Utókövetés, ES-táblák | `docs/claude/leadek.md` |
 | `kulonbozet*.{html,js}` | `docs/claude/kulonbozet.md` |
 | `kepek*.html`, térkép-JSON-ok | `docs/claude/kepek.md` |
 | `vizsga*`, `szakmai-szombat-vizsga.html` | `docs/claude/vizsga.md` |
@@ -54,4 +55,4 @@ Statikus oldal (GitHub Pages, `main` → éles, kb. 1–2 perc), build nincs. Mi
 | Háttérprojektek és verzióik, jelszavak, Firestore-szabályok, hibafigyelő, változásnapló, kivonat-feldolgozás, kifogáskezelő | `docs/claude/hatterek.md` |
 | `ertesites*.js`, `apps-script/ertesitesek.gs`, push, gratulálás | `docs/claude/ertesitesek.md` (+ `struktura.md`: felettes-értesítés) |
 | `nezet.js`, `nezettseg.html` | `docs/claude/nezettseg.md` |
-| `pipeline-pilot.html`, `pipeline-app.*`, `pipeline-pilot.gs` | `docs/claude/pipeline-pilot.md` (+ `leadek.md`: Specialista fül) |
+| `pipeline-pilot.html`, `pipeline-app.*`, `pipeline-lead.js`, `pipeline-pilot.gs` | `docs/claude/pipeline-pilot.md` (+ `leadek.md`: Specialista fül) |

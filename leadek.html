@@ -168,7 +168,7 @@ if (self !== top && /[?&]pipeline=1(&|$)/.test(location.search)) { window.CSK_PI
   .uk.kesz { opacity: 1; } .uk.kesz > :not(.ukmc) { opacity: .78; }
   @media (max-width: 640px) { .ukl { grid-template-columns: 1fr; } }
 </style>
-<script>if (window.CSK_PIPE) document.write('<link rel="stylesheet" href="leadek-pipeline.css?v=4">');</script>
+<script>if (window.CSK_PIPE) document.write('<link rel="stylesheet" href="leadek-pipeline.css?v=5">');</script>
 </head>
 <body>
 <nav class="topnav" aria-label="Főmenü"><div class="in"><a class="brand" href="index.html">Csikós BL csapat</a><ul><li><a href="index.html">Kezdőlap</a></li><li><a href="negyedev.html">Negyedéves cél</a></li><li><a href="verseny.html">Versenyek és utazások</a></li><li><a href="elemzo.html">Elemző füzet</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Teljesítmény 🔒</a></li><li><a href="vizsga.html">Vizsga gyakorló</a></li><li><a href="kampanynaptar.html">Kampánynaptár</a></li><li><a href="ppt.html">Tanácsadó PPT</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Vezetőjelölti 🔒</a></li></ul></div></nav>
@@ -226,9 +226,10 @@ if (self !== top && /[?&]pipeline=1(&|$)/.test(location.search)) { window.CSK_PI
     </section>
   </div>
 </main>
+<script src="lead-kozos.js?v=1"></script>
 <script>
 (function () {
-  var API = "https://script.google.com/macros/s/AKfycbwWtz9MLLoc0NGajlXIyUm67yGKyib1M21-hj2gviek47bqXrj6sq7ZdIh2CCnI4i-e/exec";
+  var LK = window.CSKLeadKozos, API = LK.API;   // lead-kozos.js: a háttér címe, a bankok feltételei, az egységek
   var ALL = ["Hívásra vár", "NVF", "VH", "Időpont", "Segítséget igényel", "Ügyfél elállt", "Aláírásra vár", "Szerződés kész", "100% Leadva"];
   var BANK = ["Unicredit - Partner Aktív 0", "Unicredit Partner Prestige", "Erste Privilégium", "CIB Eco", "Raiffeisen Aktív", "Raiffeisen Prémium", "Raiffeisen Prémium Plus"];
   var $ = function (i) { return document.getElementById(i); }, ROWS = [], SPEC = false, ME = "";
@@ -250,6 +251,7 @@ if (self !== top && /[?&]pipeline=1(&|$)/.test(location.search)) { window.CSK_PI
         var N = { leadek_uj: "Új lead: " + (body.ugyfel || ""), leadek_allapot: "Lead állapota: " + (body.allapot || ""), leadek_leiras: "Lead leírása módosítva", leadek_spec: "Lead specialistája: " + (body.specialista || ""), leadek_level: "Levél a lead adónak" }[body.action];
         if (N && c.naplo) { var r = Object.assign({}, body); delete r.idToken; delete r.action; c.naplo("lead", N, r); }
       } catch (e) {}
+      if ((body.action !== "leadek_lista" && body.action !== "leadek_level") || body.telefonUj || body.portal) szol("valt");   // a Pipeline ügyei alatti lead-sor azonnal frissüljön
       return d;
     });
   }
@@ -267,15 +269,8 @@ if (self !== top && /[?&]pipeline=1(&|$)/.test(location.search)) { window.CSK_PI
     var x = r.allapot === "VH" || r.allapot === "Időpont" ? " · " + esc(r.allapotNap) : "";
     return "<div class='sm'>Változás: " + esc((r.allapotValtas || "").slice(0, 10)) + x + (r.allapotMegj ? "<br>" + esc(r.allapotMegj) : "") + "</div>";
   }
-  /* ===== Portál szerinti státusz: csak olvasható, a betöltése az admin „Portál-státuszok betöltése” dobozából (leadek.gs leadPortal_) =====
-     Szín a jelentés szerint: r = gond / nyitott, v = vár / ellenőrzés alatt, j = rendben, n = ismeretlen (semleges). A sorrend számít („még nem igazolt” nem „igazolt”). */
-  function portalSzin(t) {
-    var s = nrm(t);
-    if (/elutasit|sikertelen|torol|sztorn|visszavon|meghiusul|lejart|hiba/.test(s)) return "r";
-    if (/\bnem\b|\bnincs\b|ellenorzes|folyamatban|varakoz|fuggo/.test(s)) return "v";
-    if (/^nyitott/.test(s)) return "r";
-    return /megerositve|jovahagyva|teljesult|kifizetve|elszamolva|beerkezett|lezart|igazolt/.test(s) ? "j" : "n";
-  }
+  /* ===== Portál szerinti státusz: csak olvasható, a betöltése az admin „Portál-státuszok betöltése” dobozából (leadek.gs leadPortal_); a szín: lead-kozos.js ===== */
+  var portalSzin = LK.portalSzin;
   function pill(t, nev) { return t ? "<span class='pp' data-s='" + portalSzin(t) + "' title='" + nev + "'>" + esc(t) + "</span>" : ""; }
   function hoNap(t) { var m = /^\d{4}-(\d\d)-(\d\d)/.exec(t || ""); return m ? m[1] + "." + m[2] + "." : ""; }
   function portalHtml(r) {
@@ -497,89 +492,18 @@ if (self !== top && /[?&]pipeline=1(&|$)/.test(location.search)) { window.CSK_PI
      A 100% Leadva bankszámla-leadek feltételeinek követése (OVB Portal „Bankszámla összefoglaló”, 2026-12).
      Adat: Firestore perf/<PERF_ID>/lead_uk/<lead id> { nyit: számlanyitás napja, h: { "ÉÉÉÉ-HH": "ok"|"250"|"450"|"no" } (a nyitást követő hónapok jóváírása),
      f: { <egyéb feltétel>: "ÉÉÉÉ-HH-NN" }, hivas, jz: [{ d, ki, t }], upd, by }. A listát (ki mit lát) az Apps Script adja, mint a Leadek fülön.
-     BANKF: bankonként hány hónapot vizsgál a bank (ho), ebből hányban kell megjönnie (kell), mennyinek, és mi nem számít bele. */
-  var PERF_ID = "ca70b166b499782d23c9473fc913ab64d308ef617587ed029162825992ebf8d8";
-  var NEM_SZAMIT = "Saját számlák közti átvezetés és készpénzbefizetés nem számít. Az üzletkötő NEM utalhat az ügyfélnek!";
-  var BANKF = {
-    "CIB Eco": { ho: 5, kell: 3, min: "legalább 250 000 Ft/hó (3× 450 000 Ft-tól +25 ES követési jutalék)", cib: 1,
-      megj: "A nyitást követő 5 hónapból bármelyik 3-ban kell megjönnie, akár több tételben, átutalással. Ha nem jön meg 3×, a 25 ES-t visszaírják. " + NEM_SZAMIT },
-    "Erste Privilégium": { ho: 6, kell: 3, min: "legalább 225 000 Ft/hó, egy összegben", nap: 14, extra: ["Bankkártya digitalizálva (George App)"], opc: ["Kerekítő funkció beállítva", "Devizaszámla megnyitva"],
-      megj: "A bank 15-étől a következő hónap 14-éig tartó időszakokat vizsgál: az első jóváírásnak a nyitást követő hónap 14-éig kell megjönnie (ha a 14-e hétvége vagy ünnep, az előtte lévő munkanapig). 6 hónapon belül 3× kell. Az első 2 utalásnál az utalót nem nézik, de legkésőbb a 3. hónaptól bankon kívülről kell jönnie, és az utaló nem lehet maga az ügyfél (EV kivétel). Jövedelem és egyéb jóváírás is jó, de törekedjünk a jövedelemre. Bankon belüli átvezetés és készpénz nem számít. Az üzletkötő NEM utalhat az ügyfélnek! Ha 6 hónapon belül megszünteti, vagy nem jön meg 3×, a jutalékot visszaírják. Jutalékfeltétel még: e-kivonat, bankkártya igénylése és digitalizálása, George csatornaszerződés. Az első jóváírásnak a vállalt sáv összegében kell megjönnie (különben kevesebb ES jár). Devizaszámla: 5 napon belül meg kell nyílnia, és legalább 225 000 Ft bérnek/nyugdíjnak kell egy összegben beérkeznie. Kerekítő funkció: a cashbackhez kell (bekapcsolás + legalább 1 lekönyvelt kerekítés a Célbetéten)." },
-    "Raiffeisen Aktív": { ho: 3, kell: 3, min: "legalább 214 662 Ft/hó, max. 2 tételben", elso: 19,
-      megj: "A nyitást követő hónap 19-éig kell először megjönnie, utána 3 hónapon át folyamatosan, bankon kívülről (nem a saját számláról). Visszaírás nincs, de a jutalék csak teljesülés után jár." },
-    "Raiffeisen Prémium": { ho: 3, kell: 3, min: "legalább 400 000 Ft/hó, egy összegben", elso: 19,
-      megj: "A nyitást követő hónap 19-éig kell először megjönnie, utána 3 hónapon át folyamatosan, bankon kívülről. Visszaírás nincs, de a jutalék csak teljesülés után jár." },
-    "Raiffeisen Prémium Plus": { ho: 3, kell: 3, min: "legalább 700 000 Ft/hó, egy összegben", elso: 19,
-      megj: "A nyitást követő hónap 19-éig kell először megjönnie, utána 3 hónapon át folyamatosan, bankon kívülről. Visszaírás nincs, de a jutalék csak teljesülés után jár." },
-    "Unicredit - Partner Aktív 0": { ho: 3, kell: 2, min: "legalább 214 662 Ft/hó (több tételben is)", extra: ["Bankkártya aktiválva", "Mobil App aktiválva"],
-      megj: "A nyitást követő 3 hónapból legalább 2-ben kell megjönnie, átutalással (jóváírás is jó, de törekedjünk a jövedelemre). A jövedelem-táblázat 214 600 Ft-ot ír, a jutaléktáblázat 214 662 Ft-ot: a biztonság kedvéért legalább 214 662 Ft jöjjön. Ha nem jön meg, vagy ha a kártya és a Mobil App nincs aktiválva, a 4. hónapban visszaírnak (20 ES). A díjkedvezménynél a bank a nyitás hónapját és az azt követő hónapot még nem vizsgálja, ezekben nincs zárlati díj. " + NEM_SZAMIT },
-    "Unicredit Partner Prestige": { ho: 3, kell: 2, min: "legalább 600 000 Ft/hó (több tételben is)", extra: ["Bankkártya aktiválva", "Mobil App aktiválva"],
-      megj: "Csak 2027. február 28-ig nyitható. A nyitást követő 3 hónapból legalább 2-ben kell megjönnie, átutalással (jóváírás is jó, de törekedjünk a jövedelemre). Ha nem jön meg, vagy ha a kártya és a Mobil App nincs aktiválva, a 4. hónapban visszaírnak (20 ES). A díjkedvezménynél a bank a nyitás hónapját és az azt követő hónapot még nem vizsgálja, ezekben nincs zárlati díj. " + NEM_SZAMIT }
-  };
-  /* Egység (ES) termékenként, OVB Portal „Bankszámla összefoglaló” (2026-12). Ahol a vállalt jóváírástól függ, ott sávok (SAV), különben fix ES.
-     - CIB ECO: a nyitás után 25 ES jár, +25 ES követési jutalék, ha 5 hónapon belül 3× jön legalább 450 000 Ft; ha 3× sem jön 250 000 Ft, a 25 ES-t visszaírják.
-     - Erste: sávonként; ha 6 hónapon belül nem jön meg 3×, visszaírják.  - Raiffeisen: csak teljesülés után fizet (visszaírás nincs).
-     - UniCredit: ha nem jön meg 2×, visszaírják; ha a kártya és a Mobil App nincs aktiválva, a 4. hónapban 20 ES-t visszaírnak. */
-  /* FIGYELEM: SAV, ESFIX és savTipp másolata él az apps-script/leadek.gs-ben (LEAD_SAV, LEAD_ESFIX, leadSavTipp_: a statisztika-sáv). Mindkettőt együtt módosítsd. */
-  var SAV = {
-    "CIB Eco": [["250", "250 000 – 449 999 Ft", 25], ["450", "450 000 Ft felett", 50], ["0", "250 000 Ft alatt (nem jutalékolható)", 0]],
-    "Erste Privilégium": [["225", "225 000 – 299 999 Ft", 16.7], ["300", "300 000 – 499 999 Ft", 41.7], ["500", "500 000 Ft felett", 60]]
-  };
-  var ESFIX = { "Raiffeisen Aktív": 20, "Raiffeisen Prémium": 33.33, "Raiffeisen Prémium Plus": 46.7, "Unicredit - Partner Aktív 0": 46.67, "Unicredit Partner Prestige": 60 };
-  function savTipp(r) {   // a lead jövedelméből javasolt sáv (amíg a specialista meg nem adja)
-    var j = +r.jovedelem || 0, t = r.termek;
-    if (t === "CIB Eco") return j >= 450000 ? "450" : j >= 250000 ? "250" : j ? "0" : "";
-    if (t === "Erste Privilégium") return j >= 500000 ? "500" : j >= 300000 ? "300" : j >= 225000 ? "225" : "";
-    return "";
-  }
+     BANKF (lead-kozos.js): bankonként hány hónapot vizsgál a bank (ho), ebből hányban kell megjönnie (kell), mennyinek, és mi nem számít bele. */
+  var PERF_ID = LK.PERF_ID;
+  /* A feltételek és az egységek (BANKF, SAV, ESFIX) és a belőlük számolt állapot: lead-kozos.js; a Pipeline ügyei alatt ugyanez látszik. */
+  var SAV = LK.SAV, savTipp = LK.savTipp, savRow = LK.savRow, bf = LK.bf, fes = LK.fes, ma = LK.ma;
   function savOf(r) { var u = UK[r.id] || {}; return u.sav || ""; }
-  function savRow(r, k) { return (SAV[r.termek] || []).filter(function (x) { return x[0] === k; })[0] || null; }
-  function esOf(r) {   // { var: várható (vállalt) ES, most: ennyi jár most, all: "fuggo"|"biztos"|"elveszett"|"nincs", megj }
-    var A = ukAll(r), u = UK[r.id] || {}, h = u.h || {}, t = r.termek, k = savOf(r) || savTipp(r), sr = savRow(r, k);
-    if (SAV[t]) {
-      if (!sr) return { v: null, most: 0, all: "nincs", megj: "Add meg, milyen jóváírású számlát nyitott." };
-      if (t === "CIB Eco") {
-        var n450 = Object.keys(h).filter(function (x) { return h[x] === "450"; }).length, alap = sr[2] ? 25 : 0;
-        if (!alap) return { v: 0, most: 0, all: "elveszett", megj: "250 000 Ft alatti vállalás nem jutalékolható." };
-        if (A.bukott) return { v: sr[2], most: 0, all: "elveszett", megj: "Nem jött meg 3× legalább 250 000 Ft: a 25 ES-t visszaírják." };
-        var most = alap + (n450 >= 3 ? 25 : 0);
-        return { v: Math.max(sr[2], most), most: most, all: A.jov && (n450 >= 3 || sr[2] === 25) ? "biztos" : "fuggo", megj: n450 >= 3 ? "3× 450 000 Ft felett: +25 ES követési jutalék." : "25 ES jár; +25 ES, ha 3× legalább 450 000 Ft jön." };
-      }
-      if (A.bukott) return { v: sr[2], most: 0, all: "elveszett", megj: "Nem teljesült: visszaírják." };
-      return { v: sr[2], most: sr[2], all: A.jov ? "biztos" : "fuggo", megj: "" };
-    }
-    var es = ESFIX[t]; if (es == null) return { v: null, most: 0, all: "nincs", megj: "Ismeretlen termék." };
-    if (A.bukott) return { v: es, most: 0, all: "elveszett", megj: /Raiffeisen/.test(t) ? "Nem teljesült: a jutalék nem jár." : "Nem teljesült: visszaírják." };
-    if (/Unicredit/.test(t) && A.jov && !A.kesz) return { v: es, most: es, all: "fuggo", megj: "Ha a kártya és a Mobil App nincs aktiválva, a 4. hónapban 20 ES-t visszaírnak." };
-    return { v: es, most: /Raiffeisen/.test(t) && !A.jov ? 0 : es, all: A.kesz ? "biztos" : "fuggo", megj: /Raiffeisen/.test(t) && !A.jov ? "A Raiffeisen csak teljesülés után fizet." : "" };
-  }
-  function fes(x) { return x == null ? "–" : (Math.round(x * 10) / 10).toLocaleString("hu-HU") + " ES"; }
-  var BANKF_ALAP = { ho: 3, kell: 3, min: "a bank feltétele szerint", megj: "Ennél a leadnél nincs megadva (vagy ismeretlen) a bankszámla terméke, ezért az általános 3 hónapos követés látszik. Állítsd be a terméket a leadnél." };
-  var HON = ["jan.", "febr.", "márc.", "ápr.", "máj.", "jún.", "júl.", "aug.", "szept.", "okt.", "nov.", "dec."];
+  function esOf(r) { return LK.esOf(r, UK[r.id]); }
+  function nyit(r) { return LK.nyit(r, UK[r.id]); }
+  function ukAll(r) { return LK.ukAll(r, UK[r.id]); }
+  function ukDue(r) { return LK.ukDue(r, UK[r.id]); }
   var UK = {}, UKOK = false, TAB = "l";
-  function bf(r) { return BANKF[r.termek] || BANKF_ALAP; }
-  function ma() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   function ukRows() { return ROWS.filter(function (r) { return r.allapot === "100% Leadva" && r.tipus === "Bankszámla"; }); }
-  function nyit(r) { var u = UK[r.id] || {}; return u.nyit || String(r.allapotValtas || r.datum || "").slice(0, 10) || ma(); }
-  function honapok(r) {   // a nyitást követő vizsgált hónapok: [{ k: "ÉÉÉÉ-HH", n: "2027. jan.", le: a hónap utolsó napja, hat: ellenőrzési határidő }]
-    var p = nyit(r).split("-"), y = +p[0], m = +p[1] - 1, F = bf(r), out = [];
-    for (var i = 1; i <= F.ho; i++) {
-      var d = new Date(y, m + i, 1), yy = d.getFullYear(), mm = d.getMonth(), last = new Date(yy, mm + 1, 0).getDate();
-      var k = yy + "-" + ("0" + (mm + 1)).slice(-2);
-      var vege = F.nap ? k + "-" + ("0" + F.nap).slice(-2) : k + "-" + ("0" + last).slice(-2);   // Erste: minden időszak 15-étől 14-éig tart
-      out.push({ k: k, n: yy + ". " + HON[mm], le: vege, hat: i === 1 && F.elso ? k + "-" + ("0" + F.elso).slice(-2) : vege, ig: !!(F.nap || (i === 1 && F.elso)) });
-    }
-    return out;
-  }
-  function ukAll(r) {   // állapot: { got, kell, nyitott (még eldöntetlen hónapok), kesz, bukott, esed (ellenőrizendő hónap, ha a határideje elmúlt) }
-    var u = UK[r.id] || {}, h = u.h || {}, F = bf(r), hs = honapok(r), t = ma(), got = 0, und = 0, esed = null;
-    hs.forEach(function (x) { var v = h[x.k]; if (v && v !== "no") got++; else if (!v) { und++; if (!esed && x.hat < t) esed = x; } });
-    var exOk = (F.extra || []).every(function (x) { return (u.f || {})[x]; });
-    var jov = got >= F.kell, bukott = !jov && got + und < F.kell;
-    return { got: got, kell: F.kell, jov: jov, kesz: jov && exOk, bukott: bukott, esed: jov || bukott ? null : esed, hs: hs };
-  }
   function ukKesz(r) { return ukAll(r).kesz; }
-  function ukDue(r) { var a = ukAll(r), u = UK[r.id] || {}; if (a.kesz || a.bukott) return false; return !!a.esed || !!(u.hivas && u.hivas <= ma()); }
   function ukSzerk(r) { return SPEC || r.sajat; }
   function ukMine(r) { return r.sajat || (ME && r.specialista === ME); }
   function ukRef(id) { var c = window.CSK; return c.Fs.doc(c.db, "perf", PERF_ID, "lead_uk", String(id)); }
@@ -805,12 +729,12 @@ if (self !== top && /[?&]pipeline=1(&|$)/.test(location.search)) { window.CSK_PI
     var body = { action: "leadek_uj", ado: $("ado").value, ugyfel: $("ugyfel").value, telefon: $("telefon").value, specialista: $("specialista").value, tipus: tip, kezelo: $("kezelo").value, termek: tip === "Bankszámla" ? $("termekS").value : $("termekT").value, jovedelem: $("jovedelem").value || 0, leiras: $("leiras").value };
     if (SPEC && $("hianyos").checked) body.hianyos = 1;
     m.className = "msg"; m.textContent = "Küldés…"; $("send").disabled = true; if (PM) PM.kuldes(true);
-    call(body).then(function () { if (PM) PM.kesz(); m.className = "msg ok"; m.textContent = "A lead rögzítve."; $("f").hidden = true; $("nb").setAttribute("aria-expanded", "false"); $("nb").textContent = fel("＋ Új lead"); urlapUres(); $("ado").value = ME; KEZ_SAJAT = false; syncKez(); $("tipus").onchange(); return load(); })
+    call(body).then(function (d) { if (PM) PM.kesz(d.id); m.className = "msg ok"; m.textContent = "A lead rögzítve."; $("f").hidden = true; $("nb").setAttribute("aria-expanded", "false"); $("nb").textContent = fel("＋ Új lead"); urlapUres(); $("ado").value = ME; KEZ_SAJAT = false; syncKez(); $("tipus").onchange(); return load(); })
       .catch(function (er) { m.className = "msg err"; m.textContent = er.message; }).then(function () { $("send").disabled = false; if (PM) PM.kuldes(false); });
   };
   /* ===================== Pipeline-mód: „Specialista kell” egy ügyről =====================
      A pipeline-pilot.html hívja (azonos eredet): CSKLead.uj(adat) kitölti az új lead űrlapját, de SEMMIT nem küld el; a lead csak a „Lead leadása” gombbal megy el.
-     Jelzések vissza (postMessage, cskLead): be { ok } = betöltött, esedekes { n }, kesz { jel } = sikeresen leadva, megse { jel }. */
+     Jelzések vissza (postMessage, cskLead): be { ok } = betöltött, esedekes { n }, kesz { jel, id } = sikeresen leadva, megse { jel }, valt = egy lead adata megváltozott. */
   var PM = null;
   if (PIPE) (function () {
     var MEZO = ["ado", "ugyfel", "telefon", "specialista", "tipus", "kezelo", "termekS", "termekT", "jovedelem", "leiras"];
@@ -821,7 +745,7 @@ if (self !== top && /[?&]pipeline=1(&|$)/.test(location.search)) { window.CSK_PI
     var jelol = function (j, t) { JEL = j; $("pn").hidden = $("pm").hidden = !j; $("pn").textContent = t || ""; };
     PM = {
       megse: function () { var j = JEL; if (!j || $("send").disabled) return; jelol(""); tiszta(); urlap(false); szol("megse", { jel: j }); },
-      kesz: function () { var j = JEL; jelol(""); if (j) szol("kesz", { jel: j }); },
+      kesz: function (id) { var j = JEL; jelol(""); if (j) szol("kesz", { jel: j, id: id || "" }); },
       kuldes: function (k) { $("pm").disabled = $("nb").disabled = k; }
     };
     $("pm").onclick = PM.megse;
@@ -835,6 +759,13 @@ if (self !== top && /[?&]pipeline=1(&|$)/.test(location.search)) { window.CSK_PI
         if (a.tipus) { $("tipus").value = a.tipus; $("tipus").onchange(); }
         jelol(a.jel, a.jegyzet); urlap(true); window.scrollTo(0, 0);
         if (matchMedia("(min-width: 761px)").matches) $(a.telefon ? "specialista" : "telefon").focus({ preventScroll: true });
+      },
+      /* egy lead megmutatása (a Pipeline ügye alól); hamis, ha ez a fiók itt nem látja */
+      mutat: function (id) {
+        var van = ROWS.some(function (r) { return String(r.id) === String(id); }); if (!van) return false;
+        if (TAB !== "l") tab("l"); HSZ = false; $("fa").value = $("fs").value = $("fl").value = ""; draw();
+        var tr = Array.prototype.filter.call($("tb").querySelectorAll("tr"), function (x) { return x.dataset.id === String(id); })[0];
+        tr.scrollIntoView({ block: "center" }); tr.classList.add("mutat"); setTimeout(function () { tr.classList.remove("mutat"); }, 2600); return true;
       },
       /* a gépi és a telefonos váz közti költözéskor (760 px átlépése) az iframe újratöltődhet: a félkész űrlap így megmarad */
       allapot: function () { var o = {}; MEZO.forEach(function (i) { o[i] = $(i).value; }); return { tab: TAB, nyitva: !$("f").hidden, jel: JEL, jegyzet: $("pn").textContent, kez: KEZ_SAJAT, hi: $("hianyos").checked, m: o }; },
