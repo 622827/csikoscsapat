@@ -59,10 +59,10 @@ export default function createLead(X) {
   ["pointerdown", "keydown"].forEach(e => addEventListener(e, () => { const t = Date.now() - KEZ; KEZ = Date.now(); if (t > TETLEN) vissza(PERC); }, { passive: true, capture: true }));
 
   // ---- utókövetés: élő Firestore-figyelő, csak a kirajzolt, 100% Leadva leadeknél ----
-  const UK = {}, UKF = {};
+  const UK = {}, UKF = {}; let UKT = 0; const ukJott = () => { clearTimeout(UKT); UKT = setTimeout(rajzMind, 60); };   // sok egyszerre érkező adat: egy rajz
   function ukKell(l) {
     if (l.allapot !== KESZ || UKF[l.id]) return; UKF[l.id] = 1;
-    Fs.onSnapshot(Fs.doc(db, "perf", K.PERF_ID, "lead_uk", String(l.id)), s => { UK[l.id] = s.exists() ? s.data() : {}; rajzMind(); }, () => { UK[l.id] = { _hiba: 1 }; rajzMind(); });
+    Fs.onSnapshot(Fs.doc(db, "perf", K.PERF_ID, "lead_uk", String(l.id)), s => { UK[l.id] = s.exists() ? s.data() : {}; ukJott(); }, () => { UK[l.id] = { _hiba: 1 }; ukJott(); });
   }
 
   // ---- melyik lead melyik ügyé ----
