@@ -352,7 +352,7 @@
 </style>
 <script>try{if(self!==top)document.documentElement.classList.add("emb")}catch(e){}</script><style>html.emb .topnav,html.emb .ldbar{display:none!important}html.emb,html.emb body{background:transparent!important}html.emb body::before{display:none!important}html.emb body{overflow:hidden!important;min-height:0!important}.emb .kgate{min-height:0;padding-top:24px}</style>
 <script>(function(){if(self===top)return;function s(){try{parent.postMessage({embh:document.documentElement.scrollHeight},location.origin)}catch(e){}}if(window.ResizeObserver)new ResizeObserver(s).observe(document.documentElement);window.addEventListener("load",s);setInterval(s,1200)})();</script>
-<style>html.emb{color-scheme:normal!important}</style><script src="fb-auth.js?v=4"></script>
+<style>html.emb{color-scheme:normal!important}</style><script src="fb-auth.js?v=4"></script><script src="nevsor.js?v=1"></script>
 <link rel="stylesheet" href="mappafulek.css?v=1">
 <style>#itabs.mf,.ipane.mf-lap{--mf-lap:color-mix(in srgb,var(--card) 55%,var(--bg))} .ipane.mf-lap{padding:18px 22px 22px;margin-bottom:20px} .ipane.mf-lap>h2:first-child{margin-top:0} @media (max-width:640px){.ipane.mf-lap{padding:14px 12px 18px}}</style>
 </head>
@@ -767,16 +767,19 @@
   var FST = null, FUNSUB = [], FMODE = "", PK = null;
   function fid() { try { return localStorage.getItem("kassza_fid") || ""; } catch (e) { return ""; } }
   function fsha(s) { return crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); }); }
+  var FBP = null;
   function fb() {
     if (FST) return Promise.resolve(FST);
-    return fetch("firebase-config.json").then(function (r) { return r.json(); }).then(function (cfg) {
+    if (FBP) return FBP;
+    FBP = fetch("firebase-config.json").then(function (r) { return r.json(); }).then(function (cfg) {
       var V = "https://www.gstatic.com/firebasejs/10.14.1/";
       return cskFire(cfg).then(function (m) {
         var app = m[0].initializeApp(cfg), F = m[1], db;
         try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache() }); } catch (e) { db = F.getFirestore(app); }
-        FST = { F: F, db: db }; return FST;
+        FST = { F: F, db: db }; if (window.fxNev) window.fxNev(); return FST;
       });
-    });
+    }).catch(function (e) { FBP = null; throw e; });
+    return FBP;
   }
   function fnum(v) { var n = Number(v); return isFinite(n) ? n : 0; }
   function fnorm(r) {
@@ -1909,7 +1912,7 @@
       row.appendChild(inp); row.appendChild(sv); row.appendChild(lb); tw.appendChild(row);
     }
     function wsLoad() {
-      if (busyW) return; busyW = true; wsMsg("Betöltés…");
+      if (busyW) return; busyW = true; wsMsg("Betöltés…"); if (window.fxConnect) window.fxConnect();
       var L = null; try { L = window.CSKLP || (parent !== window && parent.CSKLP) || null; } catch (e) {}   // az admin teljes ablakos betöltője (iframe-ben a szülő oldalé)
       if (L) { L.open("Irodák", "Webshop rendelések"); L.step("Rendelések lekérése"); }
       fetch(IRODA_API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ webshoplist: 1, t: token(), kt: kt() }) })
@@ -1999,11 +2002,21 @@
     function fmtDt(iso) { try { return new Date(iso).toLocaleDateString("hu-HU", { month: "short", day: "numeric" }); } catch (e) { return iso; } }
     function fill() {
       var k = checked()[0], o = (window.WSO || []).filter(function (x) { return x.k === k; })[0];
-      /* a pipálás nem tölti ki a címkét: a címzett mindig Eszter (alapérték), a telefonját megjegyzi a böngésző */
+      /* a pipálás nem tölti ki a címkét: a címzett alapértéke a névsorból jön */
     }
-    var FXD = { nev: "Kollmann Eszter", mail: "kollmann.eszter.ovb@gmail.com", tel: "+36203910612" };
-    function fxDef() { var t = FXD.tel; $("fx-nev").value = FXD.nev; $("fx-mail").value = FXD.mail; $("fx-tel").value = t; }
-    fxDef();
+    /* Az alapértelmezett címzett a védett névsorból (nevsor.js) jön; csak a még üres mezőket tölti ki. */
+    var FXD = {}, fxAsked = false, NEV_ID = "ca70b166b499782d23c9473fc913ab64d308ef617587ed029162825992ebf8d8";
+    function fxDef() { [["fx-nev", "nev"], ["fx-mail", "mail"], ["fx-tel", "tel"]].forEach(function (p) { if (!$(p[0]).value && FXD[p[1]]) $(p[0]).value = FXD[p[1]]; }); }
+    window.fxNev = function () {
+      if (fxAsked || !FST || !window.cskNevsor) return; fxAsked = true;
+      cskNevsor(FST.F, FST.db, NEV_ID, { foxpost: FXD }, fxDef).then(function (d) { if (d) fxDef(); });
+    };
+    /* a Flotta fül megnyitása nélkül is: ha már be vagy lépve Google-lel, itt kapcsolódik (belépő ablakot nem nyit) */
+    window.fxConnect = function () {
+      if (FST) return window.fxNev();
+      var C = window.CSK; if (C && C.ready) Promise.resolve(C.ready).then(function () { if (C.user) return fb(); }).catch(function () {});
+    };
+    window.fxNev();
     $("fx-go").addEventListener("click", function () {
       if (busy) return; $("fx-cand").innerHTML = "";
       var nev = $("fx-nev").value.trim(), tel = phone($("fx-tel").value), mail = $("fx-mail").value.trim(), aut = apmSel;
