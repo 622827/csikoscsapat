@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Szakmai szombat vizsga – Csikós BL csapat</title>
+<script src="stilus.js?v=5"></script>
 <script src="toltes.js?v=20"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-32.png?v=2" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-dark-32.png?v=2" media="(prefers-color-scheme: dark)">
@@ -13,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<style>
+<style data-regi>
   :root { --bg:#ffffff; --ink:#003366; --muted:#336699; --accent:#003366; --on-accent:#fff; --soft:#6699cc; --track:#e5e5e5; --card:#e5e5e5; --line:#6699cc; --hl:#f2b134; }
   @media (prefers-color-scheme: dark) { :root { --bg:#001f3d; --ink:#ffffff; --muted:#6699cc; --accent:#ff99cc; --on-accent:#001f3d; --soft:#336699; --track:#00305a; --card:#003366; --line:#336699; } }
   * { box-sizing: border-box; }
@@ -65,12 +66,44 @@
   table.det td { padding: 6px 4px; border-bottom: 1px solid var(--track); vertical-align: top; } table.det td:nth-child(2) { white-space: nowrap; font-weight: 700; text-align: right; }
   .names { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .names span { background: var(--bg); border-radius: 999px; padding: 6px 14px; font-weight: 700; }
 </style>
+<style>
+  /* Új kinézet (stilus.css): csak ennek az oldalnak az elrendezése */
+  :root[data-stilus] main { max-width:980px; }
+  :root[data-stilus] .facts { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); margin:26px 0 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  :root[data-stilus] .fact { padding:18px 12px 16px 20px; border-left:1px solid var(--line); } :root[data-stilus] .fact:first-child { padding-left:0; border-left:0; }
+  :root[data-stilus] .fact span { display:block; margin-bottom:8px; color:var(--muted); font-size:.82rem; } :root[data-stilus] .fact b { display:block; font-family:var(--serif); font-weight:700; font-size:1.8rem; line-height:1; font-variant-numeric:lining-nums; } :root[data-stilus] .fact small { display:block; margin-top:7px; color:var(--muted); font-size:.84rem; line-height:1.4; }
+  @media (max-width:760px) { :root[data-stilus] .facts { grid-template-columns:repeat(2, minmax(0,1fr)); } :root[data-stilus] .fact { padding:16px 8px 14px 16px; } :root[data-stilus] .fact:nth-child(odd) { padding-left:0; border-left:0; } :root[data-stilus] .fact:nth-child(n+3) { border-top:1px solid var(--line); } :root[data-stilus] .fact b { font-size:1.6rem; } }
+  :root[data-stilus]:not(.pl) .card { padding:0; border:0; } :root[data-stilus] .card h2 { margin:0 0 6px; font-size:1.7rem; }
+  /* az online vizsga: az oldal egyetlen kiemelt lapja */
+  :root[data-stilus]:not(.pl) .card.vz { margin:34px 0 0; padding:24px 26px 26px; background:var(--sheet); border:1px solid var(--line); border-top:3px solid var(--gold); }
+  :root[data-stilus] .vz-h { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:6px 16px; } :root[data-stilus] .vz-h h2 { margin:0; font-size:clamp(1.9rem,6vw,2.3rem); }
+  :root[data-stilus] .vz-st { padding:2px 10px; border:1px solid var(--bd); border-radius:2px; font-size:.84rem; font-weight:650; } :root[data-stilus] .vz-st:empty { visibility:hidden; } :root[data-stilus] .vz-st.open { border-color:var(--ok); color:var(--ok); } :root[data-stilus] .vz-st.closed { border-color:var(--hot); color:var(--hot); }
+  :root[data-stilus] .vz p { margin:12px 0 0; line-height:1.55; }
+  :root[data-stilus] .vz-a { display:flex; flex-wrap:wrap; gap:12px; margin-top:16px; } :root[data-stilus] .vz-a:empty { display:none; } :root[data-stilus] .vz-h:has(.vz-st:empty) ~ .vz-a:empty { display:flex; min-height:52px; }
+  :root[data-stilus] .vbtn { display:inline-flex; align-items:center; justify-content:center; min-height:52px; padding:12px 26px; border:1px solid var(--plate); border-radius:2px; background:var(--plate); color:var(--onplate); font-weight:650; font-size:1rem; text-align:center; text-decoration:none; } :root[data-stilus] .vbtn.ghost { border-color:var(--bd); background:none; color:var(--ink); }
+  @media (hover:hover) { :root[data-stilus] .vbtn:hover { border-color:var(--gold); background:color-mix(in srgb, var(--plate) 88%, var(--gold)); } :root[data-stilus] .vbtn.ghost:hover { border-color:var(--ink); background:var(--wash); } }
+  @media (max-width:560px) { :root[data-stilus]:not(.pl) .card.vz { padding:20px 18px 22px; } :root[data-stilus] .vz-a > * { flex:1 1 100%; } }
+  :root[data-stilus] .vid { margin:40px 0 0; aspect-ratio:16 / 9; background:#0e1b2c; border-top:2px solid var(--ink); } :root[data-stilus] .vid video { display:block; width:100%; height:100%; }
+  /* eredmények */
+  :root[data-stilus]:not(.pl) .card.res { margin:44px 0 0; padding:0 0 6px; } :root[data-stilus] .res h2 { padding-bottom:12px; border-bottom:2px solid var(--ink); font-size:clamp(1.8rem,5.4vw,2.2rem); } :root[data-stilus] #er-p { margin:16px 0 0; color:var(--muted); }
+  :root[data-stilus] .me { display:flex; flex-wrap:wrap; align-items:baseline; gap:8px 22px; margin:22px 0 14px; } :root[data-stilus] .me .big { font-family:var(--serif); font-weight:650; font-size:clamp(2.4rem,10vw,3.6rem); line-height:1; font-variant-numeric:lining-nums tabular-nums; } :root[data-stilus] .me > span:nth-child(2) { font-family:var(--serif); font-weight:700; font-size:1.6rem; color:var(--muted); font-variant-numeric:lining-nums; } :root[data-stilus] .me :is(.ok, .no) { flex-basis:100%; font-size:1.08rem; }
+  :root[data-stilus] .ok { color:var(--ok); font-weight:650; } :root[data-stilus] .no { color:var(--hot); font-weight:650; }
+  :root[data-stilus] #er-me details { border-top:1px solid var(--line); }
+  :root[data-stilus] table.det { font-size:.95rem; } :root[data-stilus] table.det td { padding:10px 16px 10px 0; vertical-align:baseline; line-height:1.5; } :root[data-stilus] table.det tr:last-child td { border-bottom:0; } :root[data-stilus] table.det td:nth-child(2) { width:1%; padding-right:0; text-align:right; white-space:nowrap; font-family:var(--serif); font-weight:700; font-size:1.15rem; font-variant-numeric:lining-nums tabular-nums; }
+  :root[data-stilus] #er-list { margin-top:26px; } :root[data-stilus] #er-list > b { font-family:var(--serif); font-weight:700; font-size:1.3rem; }
+  :root[data-stilus] .names { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap:0 40px; margin-top:6px; } :root[data-stilus] .names > span { padding:11px 0; border-bottom:1px solid var(--line); font-weight:600; overflow-wrap:anywhere; } :root[data-stilus] .names .em { margin:0 .35em 0 0; }
+  /* tudnivalók */
+  :root[data-stilus] .grid2 { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:44px 56px; margin:52px 0 0; } @media (max-width:760px) { :root[data-stilus] .grid2 { grid-template-columns:minmax(0,1fr); } }
+  :root[data-stilus] .grid2 .card h2 { padding-bottom:10px; border-bottom:1px solid var(--gold); } :root[data-stilus] .grid2 h2.mt { margin-top:36px; }
+  :root[data-stilus] .grid2 .who { margin:18px 0 0; font-family:var(--serif); font-weight:700; font-size:1.18rem; }
+  :root[data-stilus] ul.l { list-style:none; margin:0; padding:0; } :root[data-stilus] ul.l li { padding:10px 0; border-bottom:1px solid var(--line); line-height:1.5; } :root[data-stilus] .grid2 .card > p { margin:14px 0 0 !important; font-weight:500 !important; line-height:1.55; } :root[data-stilus] .grid2 .card > p a { font-weight:650; }
+</style>
 </head>
 <body>
 <nav class="topnav" aria-label="Főmenü"><div class="in"><a class="brand" href="index.html">Csikós BL csapat</a><ul><li><a href="index.html">Kezdőlap</a></li><li><a href="negyedev.html">Negyedéves cél</a></li><li><a href="verseny.html">Versenyek és utazások</a></li><li><a href="elemzo.html">Elemző füzet</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Teljesítmény 🔒</a></li><li><a href="vizsga.html">Vizsga gyakorló</a></li><li><a href="kampanynaptar.html">Kampánynaptár</a></li><li><a href="ppt.html">Tanácsadó PPT</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Vezetőjelölti 🔒</a></li></ul></div></nav>
 <main>
   <h1>Szakmai szombat vizsga</h1>
-  <p class="sub">Tanácsadói vizsga az őszi szakmai szombatok anyagából. A vizsgaeredményeket is itt hirdetjük ki.</p>
+  <p class="sub lead">Tanácsadói vizsga az őszi szakmai szombatok anyagából. A vizsgaeredményeket is itt hirdetjük ki.</p>
 
   <div class="facts">
     <div class="fact"><span>Dátum</span><b>December 18.</b><small>péntek</small></div>
@@ -147,7 +180,7 @@
 <script src="vizsga-modul.js?v=4"></script>
 <script>
 (function () {
-  var $ = function (id) { return document.getElementById(id); }, VID = VZ.id();
+  var UJ = document.documentElement.hasAttribute("data-stilus"), $ = function (id) { return document.getElementById(id); }, VID = VZ.id();
   function btn(t, href, ghost) { var a = document.createElement("a"); a.className = "vbtn" + (ghost ? " ghost" : ""); a.textContent = t; a.href = href; return a; }
   VZ.waitCSK().then(function (C) {
     var Fs = C.Fs, db = C.db, A = $("vz-a"), P = $("vz-p"), S = $("vz-st");
@@ -176,14 +209,14 @@
       p.hidden = true; li.hidden = false;
       li.innerHTML = "<b>Sikeres vizsgát tettek:</b>";
       var n = document.createElement("div"); n.className = "names";
-      (meta.sikeresek || []).forEach(function (x) { var s = document.createElement("span"); s.textContent = "🎓 " + x; n.appendChild(s); });
+      (meta.sikeresek || []).forEach(function (x) { var s = document.createElement("span"); if (UJ) { var em = document.createElement("span"); em.className = "em"; em.setAttribute("aria-hidden", "true"); em.textContent = "🎓 "; s.appendChild(em); s.appendChild(document.createTextNode(x)); } else s.textContent = "🎓 " + x; n.appendChild(s); });
       if (!(meta.sikeresek || []).length) n.textContent = "–"; li.appendChild(n);
       if (r) {
         me.hidden = false; me.innerHTML = "";
         var h = document.createElement("div"); h.className = "me";
         h.innerHTML = "<span class='big'>" + VZ.fmtPts(r.total) + " / " + r.max + " pont</span><span>" + VZ.fmtPts(r.pct) + "%</span>" + (r.passed ? "<span class='ok'>✓ Sikeres vizsga, gratulálunk!</span>" : "<span class='no'>" + ((r.attempt || 1) >= 2 ? "Most sem sikerült – újra kell járnod az oktatásokat." : "Most nem sikerült – még egy próbálkozásod van.") + "</span>");
         me.appendChild(h);
-        var d = document.createElement("details"); d.innerHTML = "<summary style='cursor:pointer;font-weight:700'>Részletes pontozás</summary>";
+        var d = document.createElement("details"); if (UJ) d.className = "nyilo"; d.innerHTML = "<summary style='cursor:pointer;font-weight:700'>Részletes pontozás</summary>";
         var t = document.createElement("table"); t.className = "det";
         (r.items || []).forEach(function (it) { if (it.o && !it.p) return; var tr = document.createElement("tr"); tr.innerHTML = "<td>" + VZ.esc(it.l) + (it.c ? "<br><i style='color:var(--muted)'>" + VZ.esc(it.c) + "</i>" : "") + "</td><td>" + VZ.fmtPts(it.p) + " / " + VZ.fmtPts(it.m) + "</td>"; t.appendChild(tr); });
         d.appendChild(t); me.appendChild(d);
