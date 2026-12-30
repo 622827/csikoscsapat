@@ -539,6 +539,11 @@
     } else {
       $("line-pace").textContent = "";
     }
+    if (UJ) {   // új kinézet: a szám alatti felirat önmagában is olvasható (nincs kettőspont, mondatvég)
+      if (leftCommit > 0) $("line-commit").innerHTML = "<b>" + nf.format(leftCommit) + " " + LABEL + "</b> <span>hiányzik a vállalásig</span>";
+      if (leftGoal > 0) $("line-goal").innerHTML = "<b>" + nf.format(leftGoal) + " " + LABEL + "</b> <span>hiányzik a célig</span>";
+      if (daysLeft > 0 && leftGoal > 0) $("line-pace").innerHTML = "<b>" + nf.format(Math.ceil((leftCommit || leftGoal) / daysLeft)) + " " + LABEL + "</b> <span>kell naponta " + (leftCommit > 0 ? "a vállaláshoz" : "a célhoz") + "</span>";
+    }
   }
 
   var numEl = $("number");
