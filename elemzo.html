@@ -2,6 +2,7 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
+<script src="stilus.js?v=3"></script>
 <script src="toltes.js?v=20"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- BELÉPÉS: jelszó a Google Apps Scriptben (nem az oldalon) -->
@@ -89,7 +90,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<style>
+<style data-regi>
   :root { --bg:#ffffff; --ink:#003366; --muted:#336699; --accent:#003366; --csk:#006666; --frk:#cc0066; --on-accent:#ffffff; --time:#6699cc; --track:#e5e5e5; --card:#e5e5e5; }
   @media (prefers-color-scheme: dark) { :root { --bg:#001f3d; --ink:#ffffff; --muted:#6699cc; --accent:#ff99cc; --csk:#66cccc; --frk:#ff99cc; --on-accent:#001f3d; --time:#336699; --track:#00305a; --card:#003366; } }
   /* témaszínek fülenként: lakás zöldeskék, gyermek sárga, nyugdíj világoskék, egészség piros, befektetés rózsaszín/bordó, ajánláskérés piros (összegzés, zárás: alap kék) */
@@ -309,6 +310,223 @@
   .pdfin table.t td, .pdfin table.t th { white-space: normal; }
   .pdfin .chips { grid-template-columns: repeat(2, minmax(0,1fr)); }
 </style>
+<style media="screen">
+  /* Új kinézet (stilus.css): csak ennek az oldalnak az elrendezése, csak képernyőn. A számítás, a mezők, a mentés ugyanaz.
+     A nyomtatás és a Drive-PDF továbbra is a fenti data-regi blokkból él: azt itt az élesítés után SEM szabad törölni. */
+  :root[data-stilus] { --fej:var(--csk-hh, 57px); interpolate-size:allow-keywords; }
+  :root[data-stilus] main { container:lap / inline-size; }
+  :root[data-stilus] .pr-h, :root[data-stilus] .kpi .k:empty, :root[data-stilus] .eq:empty { display:none; }
+  :root[data-stilus] .muted { color:var(--muted); }
+  :root[data-stilus] .note { font-size:.84rem; line-height:1.55; color:var(--muted); margin:14px 0 0; max-width:74ch; }
+  :root[data-stilus] .note:empty { display:none; }
+  :root[data-stilus] a.dlink { color:var(--goldt); font-weight:650; display:inline-block; padding:12px 0; margin:-12px 0; }
+
+  /* fejléc: cím, ügyfél, műveletek */
+  :root[data-stilus] main > .bar0:first-child { display:block; }
+  :root[data-stilus] .bar0 { display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px; }
+  :root[data-stilus] h1 + .muted { margin-top:20px; font-size:.95rem; overflow-wrap:anywhere; } :root[data-stilus] #pn { color:var(--ink); font-weight:650; }
+  :root[data-stilus] .tl { display:flex; flex-wrap:wrap; align-items:center; gap:4px 19px; margin-top:10px; }
+  :root[data-stilus] .tl select { width:200px; margin-right:2px; font-weight:600; }
+  :root[data-stilus] .tl .btn:not(.pri) { padding:0; min-height:46px; border:0; background:none; font-size:.9rem; font-weight:600; position:relative; }
+  :root[data-stilus] .tl .btn:not(.pri, :disabled)::after { content:""; position:absolute; left:0; right:0; bottom:9px; height:1px; background:var(--gold); }
+  @media (hover:hover) { :root[data-stilus] .tl .btn:not(.pri, :disabled):hover { background:none; color:var(--goldt); } }
+  :root[data-stilus] .tl .btn.bad { color:var(--hot); } :root[data-stilus] .tl .btn.bad::after { background:var(--hot) !important; }
+  :root[data-stilus] .btn.btn-lock:disabled { opacity:1; color:var(--muted); }
+  :root[data-stilus] #dst { --frk:var(--hot); margin:6px 0 0 !important; font-weight:600; font-size:.9rem; min-height:1.55em; display:block; }
+
+  /* lapok: sorszámozott fülek, arany aláhúzás; a kitöltött lap száma mellett rombusz */
+  :root[data-stilus] .steps { position:sticky; z-index:30; display:flex; justify-content:space-between; gap:0 14px; margin:6px 0 0; padding:0; background:var(--bg); border-bottom:1px solid var(--line); overflow-x:auto; scrollbar-width:none; scroll-padding:0 40px; }
+  :root[data-stilus] .steps::-webkit-scrollbar { display:none; }
+  :root[data-stilus] .steps button { flex:none; position:relative; display:inline-flex; align-items:baseline; gap:5px; min-height:50px; padding:14px 0 12px; border:0; background:none; color:var(--muted); font-size:.9rem; font-weight:600; letter-spacing:0; white-space:nowrap; }
+  :root[data-stilus] .steps button::after { content:""; position:absolute; left:0; right:0; bottom:0; height:2px; background:var(--gold); transform:scaleX(0); transform-origin:left; transition:transform .28s var(--ease); }
+  :root[data-stilus] .steps button.on { color:var(--ink); } :root[data-stilus] .steps button.on::after { transform:none; }
+  :root[data-stilus] .steps button:focus-visible { outline-offset:-3px; }
+  :root[data-stilus] .steps .n { position:relative; font-family:var(--serif); font-weight:700; font-size:1.14rem; line-height:1; font-variant-numeric:lining-nums; padding-right:7px; }
+  :root[data-stilus] .steps .has .n { color:var(--goldt); } :root[data-stilus] .steps .has .n::after { content:""; position:absolute; right:0; top:1px; width:5px; height:5px; background:var(--gold); transform:rotate(45deg); }
+  @media (hover:hover) { :root[data-stilus] .steps button:hover { background:none; color:var(--ink); } }
+
+  :root[data-stilus] .sheet { display:none; } :root[data-stilus] .sheet.on { display:block; animation:ef-be .22s ease-out; }
+  @keyframes ef-be { from { opacity:0; } }
+  :root[data-stilus] .sheet > h2 { font-size:clamp(2rem, 6vw, 2.7rem); margin:40px 0 0; }
+  :root[data-stilus] .sheet > .lead { margin:10px 0 26px; font-size:.95rem; }
+  :root[data-stilus] .sheet > .bar0 { margin:-8px 0 22px !important; }
+
+  /* beszélgetésvezető: zárolt sor */
+  :root[data-stilus] details.guide { border-top:1px solid var(--line); }
+  :root[data-stilus] details.guide > summary { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:50px; list-style:none; pointer-events:none; color:var(--muted); font-weight:600; font-size:.9rem; }
+  :root[data-stilus] details.guide > summary::-webkit-details-marker { display:none; }
+  :root[data-stilus] details.guide > summary::after { content:""; width:14px; height:14px; flex:none; background:currentColor; -webkit-mask:var(--lakat) center / contain no-repeat; mask:var(--lakat) center / contain no-repeat; }
+  :root[data-stilus] { --lakat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zm-7-2a2 2 0 0 1 4 0v2h-4V7z'/%3E%3C/svg%3E"); }
+  :root[data-stilus] details.guide > .gb { display:none; }
+
+  /* szakasz: cím a margón, tartalom mellette */
+  :root[data-stilus] .card { display:block; padding:22px 0 38px; border-top:1px solid var(--line); min-width:0; }
+  :root[data-stilus] .card > h3:first-child { margin:0 0 16px; font-size:1.5rem; line-height:1.12; }
+  :root[data-stilus] .card > h3:not(:first-child) { margin:30px 0 8px !important; font-size:1.22rem; }
+  @container lap (min-width:900px) {
+    :root[data-stilus] .card { display:grid; grid-template-columns:200px minmax(0, 1fr); column-gap:44px; align-items:start; padding:26px 0 44px; }
+    :root[data-stilus] .card > * { grid-column:2; min-width:0; }
+    :root[data-stilus] .card > h3:first-child { grid-column:1; grid-row:1 / span 24; margin:-4px 0 0; position:sticky; top:calc(var(--fej) + 74px); }
+    :root[data-stilus] .card > button.btn { justify-self:start; }
+    :root[data-stilus] .card:is(:has(> #cegf), :has(table[data-tk="aj"])) { display:block; } :root[data-stilus] .card:has(table[data-tk="aj"]) > h3:first-child { position:static; margin:0 0 14px; }
+  }
+  :root[data-stilus] #s_ceg .card { padding:0 !important; border-top:2px solid var(--ink); } :root[data-stilus] #s_ceg .card .bar0 { justify-content:space-between; margin:8px 0 !important; font-size:.9rem; } :root[data-stilus] #cegf { display:block; border-radius:0 !important; border:1px solid var(--line) !important; }
+
+  /* mezők: címke, mező és átváltás közös sorban, hogy a mezők akkor is egy vonalban legyenek, ha egy címke kétsoros */
+  :root[data-stilus] .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap:0 22px; }
+  :root[data-stilus] :is(.grid.g3, .grid.g4) { grid-template-columns:repeat(3, minmax(0, 1fr)); } :root[data-stilus] .grid.g4 { grid-template-columns:repeat(4, minmax(0, 1fr)); } :root[data-stilus] .grid.g2 { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  :root[data-stilus] .fl { display:block; min-width:0; margin:0 0 18px; }
+  :root[data-stilus] .grid > .kpi { grid-row:span 3; margin:0 0 18px; }
+  :root[data-stilus] .grid > :is(.fl:not(.full, :has(> input[type=checkbox])), [data-w]) { grid-row:span 3; display:grid; grid-template-rows:subgrid; row-gap:0; margin:0 0 18px; }
+  :root[data-stilus] .grid > [data-w] > .fl { grid-row:span 3; display:grid; grid-template-rows:subgrid; margin:0; }
+  :root[data-stilus] .fl > span:first-child { display:block; align-self:end; padding-bottom:7px; font-weight:600; font-size:.84rem; line-height:1.3; color:var(--muted); }
+  :root[data-stilus] .grid > .fl.full { grid-column:1 / -1; } :root[data-stilus] :is(.chips, .tw) ~ .fl.full, :root[data-stilus] .grid ~ .fl.full { margin-top:18px; margin-bottom:0; }
+  :root[data-stilus] .fl :is(input:not([type=checkbox]), select, textarea), :root[data-stilus] .nm input { width:100%; min-height:48px; font-size:1rem; font-weight:500; }
+  :root[data-stilus] .fl .inp { position:relative; display:block; } :root[data-stilus] .fl .inp:has(i) input { padding-right:58px; }
+  :root[data-stilus] :is(input.money, input.dm, input[inputmode]) { font-variant-numeric:tabular-nums; }
+  :root[data-stilus] .fl .inp i { position:absolute; right:12px; top:50%; transform:translateY(-50%); color:var(--muted); font-style:normal; font-size:.84rem; pointer-events:none; }
+  :root[data-stilus] .eq { display:block; margin-top:5px; font-size:.78rem; color:var(--muted); }
+  :root[data-stilus] .fl:has(> input[type=checkbox]) { display:flex; min-height:48px; margin:0; cursor:pointer; } :root[data-stilus] .fl > input[type=checkbox] { margin:0; } :root[data-stilus] .fl > input[type=checkbox] + span { font-size:.95rem; line-height:1.3; color:var(--ink); }
+  :root[data-stilus] .nm { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap:10px 22px; }
+  :root[data-stilus] #s_lakas .grid > [data-w="lk_hely2"] { order:1; } :root[data-stilus] #s_lakas .grid:has(> [data-w="lk_hely2"]) > :is(.full, .full ~ .fl) { order:2; }
+  :root[data-stilus] #s_alap :is(input, textarea):read-only, :root[data-stilus] #s_alap select:disabled { background-color:transparent; border-color:var(--line); opacity:1; color:var(--ink); }
+  /* önerő forrásai: az összeg mezőjének helye előre megvan, a pipa nem tol arrébb semmit */
+  @container lap (min-width:620px) { :root[data-stilus] #s_lakas [data-w^="lk_f"][data-w$="a"][hidden] { display:block !important; visibility:hidden; } }
+  :root[data-stilus] #s_lakas [data-w^="lk_f"][data-w$="a"] .fl { margin:0; }
+  :root[data-stilus] .ib { position:relative; display:inline-grid; place-items:center; width:20px; height:20px; margin:-2px 0 -2px 8px; border:1px solid var(--bd); border-radius:50%; color:var(--goldt); font:italic 700 .9rem/1 var(--serif); cursor:pointer; vertical-align:1px; }
+  :root[data-stilus] .ib::after { content:""; position:absolute; inset:-13px; } :root[data-stilus] .ib:is(.open, :hover) { background:var(--plate); border-color:var(--plate); color:var(--onplate); }
+
+  /* számolt értékek: a szakasz fő száma nagy, arany; a többi alatta, hajszálvonallal elválasztva */
+  :root[data-stilus] .kpi { border:0; padding:0; min-width:0; container-type:inline-size; display:flex; flex-direction:column; }
+  :root[data-stilus] .kpi .k { font-size:.84rem; font-weight:600; line-height:1.3; color:var(--muted); }
+  :root[data-stilus] .kpi .v { --nagy:1.9rem; font-family:var(--serif); font-weight:650; font-size:clamp(1.1rem, calc(100cqw / (var(--jel, 10) * .44 + .2)), var(--nagy)); line-height:1.05; min-height:calc(var(--nagy) * 1.05); margin-top:auto; padding-top:6px; box-sizing:content-box; font-variant-numeric:lining-nums tabular-nums; overflow-wrap:anywhere; }
+  :root[data-stilus] .kpi .v.in { color:var(--ok); } :root[data-stilus] .kpi .v.out { color:var(--hot); } :root[data-stilus] .kpi.hl .v { color:var(--goldt); } :root[data-stilus] .kpi .v.ures { color:var(--muted); }
+  :root[data-stilus] .kpi .v + .k { font-weight:500; margin-top:5px !important; max-width:60ch; min-height:1.3em; }
+  :root[data-stilus] .grid > .kpi { justify-content:flex-end; } :root[data-stilus] .grid > .kpi .k { padding-bottom:7px; } :root[data-stilus] .grid > .kpi .v { --nagy:1.7rem; margin:0; padding:0; box-sizing:border-box; min-height:48px; display:flex; align-items:center; border-bottom:1px solid var(--line); }
+  :root[data-stilus] .res { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 200px), 1fr)); margin:22px 0 0 !important; border-top:1px solid var(--line); border-bottom:1px solid var(--line); overflow:hidden; }
+  :root[data-stilus] .card > h3:first-child + .res { margin-top:-6px !important; border-top:0; } :root[data-stilus] .card > h3:first-child + h3 { margin-top:0 !important; } :root[data-stilus] :is(.chips, .note, .tw, .btn) + .grid { margin-top:20px !important; } :root[data-stilus] .grid:has(> :only-child) { max-width:430px; }
+  :root[data-stilus] .res > .kpi { padding:16px 14px 14px 18px; margin-left:-1px; border-left:1px solid var(--line); } :root[data-stilus] .res:not(:has(> .hl)) > .kpi:first-child { padding-left:1px; }
+  :root[data-stilus] .res > .kpi.hl, :root[data-stilus] [data-o="szja_out"] > .kpi { grid-column:1 / -1; order:-1; margin:0; padding:18px 0 16px; border-left:0; border-bottom:1px solid var(--line); }
+  :root[data-stilus] .res > .kpi.hl:only-child { border-bottom:0; } :root[data-stilus] .res > .kpi.hl + .kpi, :root[data-stilus] .res > .kpi:first-child { padding-left:1px; }
+  :root[data-stilus] .res > .kpi.hl .v { --nagy:clamp(2.7rem, 7vw, 4rem); line-height:.95; min-height:calc(var(--nagy) * .95); letter-spacing:-.01em; }
+  :root[data-stilus] [data-o="szja_out"] > .kpi { border-top:1px solid var(--line); } :root[data-stilus] [data-o="szja_out"] .v { --nagy:2.2rem; } :root[data-stilus] [data-o="szja_out"] li { padding:3px 0; max-width:74ch; }
+  @container lap (min-width:620px) {
+    :root[data-stilus] .res.r3 { grid-template-columns:repeat(6, minmax(0, 1fr)); } :root[data-stilus] .res.r3 > .kpi:not(.hl) { grid-column:span 2; } :root[data-stilus] .res.r3 > .kpi:is(:nth-child(1), :nth-child(2)) { grid-column:span 3; border-bottom:1px solid var(--line); }
+    :root[data-stilus] .res.r3 > .kpi:nth-child(4) { padding-left:1px; }
+    :root[data-stilus] .kcol { grid-column:3; grid-row:1 / span 12; display:flex; flex-direction:column; border-left:1px solid var(--line); padding-left:22px; margin-bottom:18px; } :root[data-stilus] .kcol > .kpi { padding:14px 0; border-bottom:1px solid var(--line); } :root[data-stilus] .kcol > .kpi:first-child { padding-top:0; } :root[data-stilus] .kcol > .kpi:last-child { border-bottom:0; }
+    :root[data-stilus] .kcol .hl .v { --nagy:2.4rem; }
+  }
+
+  @container lap (min-width:620px) {
+    :root[data-stilus] .res:not(.r3):has(> .hl):has(> :nth-child(4):last-child) { grid-template-columns:repeat(3, minmax(0, 1fr)); } :root[data-stilus] .res:not(.r3):has(> .hl):has(> :nth-child(3):last-child) { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    :root[data-stilus] .res:has(> .hl):has(> :nth-child(2):last-child) { grid-template-columns:minmax(0, 1.7fr) minmax(0, 1fr); } :root[data-stilus] .res:has(> :nth-child(2):last-child) > .kpi.hl { grid-column:auto; border-bottom:0; } :root[data-stilus] .res:has(> .hl):has(> :nth-child(2):last-child) > .kpi:not(.hl) { padding:18px 0 18px 22px; border-left:1px solid var(--line); }
+    :root[data-stilus] .names { columns:2; column-gap:44px; } :root[data-stilus] .names li { break-inside:avoid; }
+  }
+  :root[data-stilus] table[data-tk="aj"] td:nth-child(4) { width:74px; } :root[data-stilus] .note + .btn { margin-top:14px; }
+
+  /* figyelmeztetés */
+  :root[data-stilus] .warn:not(button) { margin:16px 0 0; padding:12px 16px; border-left:3px solid var(--gold); background:var(--wash); font-size:.92rem; line-height:1.5; max-width:74ch; }
+  :root[data-stilus] .warn.red:not(button) { border-left-color:var(--hot); background:var(--hotb); font-weight:600; } :root[data-stilus] h3 + .warn.red { margin:0 0 14px; }
+
+  /* választók */
+  :root[data-stilus] .seg2 { display:inline-flex; flex:none; } :root[data-stilus] .seg2 button { min-height:44px; padding:0 14px; font-size:.86rem; font-weight:600; white-space:nowrap; color:var(--muted); }
+  :root[data-stilus] .seg2 button.on { background:var(--plate); border-color:var(--plate); color:var(--onplate); }
+  :root[data-stilus] .seg2[data-rt] { display:flex; flex-wrap:wrap; gap:0 26px; width:100%; border-bottom:1px solid var(--line); } :root[data-stilus] .seg2[data-rt] button { position:relative; min-height:48px; padding:0; border:0; background:none; font-size:.95rem; }
+  :root[data-stilus] .seg2[data-rt] button.on { color:var(--ink); box-shadow:inset 0 -2px var(--gold); } :root[data-stilus] .seg2 button.seg-lock:disabled { opacity:1; cursor:not-allowed; text-align:left; }
+  @media (hover:hover) { :root[data-stilus] .seg2[data-rt] button:not(:disabled):hover { background:none; color:var(--ink); } :root[data-stilus] .seg2[data-ck] button.on:hover { background:var(--plate); } }
+  /* szempontok: egy sor egy szempont; a magyarázat helye gépen előre megvan, telefonon finoman nyílik */
+  :root[data-stilus] .chips { display:grid; border-top:1px solid var(--line); margin-top:0 !important; } :root[data-stilus] * + .chips { margin-top:16px !important; } :root[data-stilus] h3 + .chips { margin-top:0 !important; }
+  :root[data-stilus] .chip { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; column-gap:18px; padding:7px 0; border-bottom:1px solid var(--line); }
+  :root[data-stilus] .chip > span:first-child { font-weight:600; font-size:.95rem; line-height:1.3; } :root[data-stilus] .chip > .cx { font-size:.84rem; line-height:1.45; color:var(--muted); }
+  :root[data-stilus] td > .chip { border:0; justify-content:end; grid-template-columns:auto; } :root[data-stilus] td > .chip > span:empty { display:none; }
+  @container lap (min-width:620px) {
+    :root[data-stilus] .chip:has(> .cx) { grid-template-columns:13.5rem minmax(0, 1fr) auto; } :root[data-stilus] .chip > .cx { grid-column:2; grid-row:1; } :root[data-stilus] .chip > .cx + .seg2, :root[data-stilus] .chip:has(> .cx) > .seg2 { grid-column:3; grid-row:1; }
+    :root[data-stilus] .chip > .cx[hidden] { display:block !important; visibility:hidden; }
+    :root[data-stilus] .chips:not(:has(.cx)):has(> .chip + .chip) { grid-template-columns:repeat(2, minmax(0, 1fr)); column-gap:44px; }
+  }
+  @container lap (max-width:619.9px) {
+    :root[data-stilus] .chip > .cx { grid-column:1 / -1; height:auto; overflow:hidden; padding-bottom:5px; transition:height .25s var(--ease), padding .25s var(--ease), visibility .25s; }
+    :root[data-stilus] .chip > .cx[hidden] { display:block !important; height:0; padding:0; visibility:hidden; }
+  }
+  :root[data-stilus] .qrow { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 24px; padding:12px 0; border-bottom:1px solid var(--line); } :root[data-stilus] .qrow > div:first-child { flex:1 1 280px; font-weight:600; line-height:1.35; }
+  :root[data-stilus] .card > h3 + .qrow { border-top:1px solid var(--line); }
+  :root[data-stilus] .rate { display:grid; grid-template-columns:repeat(10, 44px); gap:1px; } :root[data-stilus] .rate button { min-width:0; min-height:44px; padding:0; border-color:transparent; font-family:var(--serif); font-weight:700; font-size:1.2rem; font-variant-numeric:lining-nums; color:var(--muted); }
+  :root[data-stilus] .rate button.on { background:var(--plate); border-color:var(--plate); color:var(--onplate); } :root[data-stilus] .rate button.low.on { background:var(--hot); border-color:var(--hot); color:var(--bg); }
+
+  /* táblázatok */
+  :root[data-stilus] .tw { overflow-x:auto; border-top:0; } :root[data-stilus] h3 + .tw { border-top:0; }
+  :root[data-stilus] table.t { min-width:560px; } :root[data-stilus] table.t th { font-size:.8rem; letter-spacing:0; text-transform:none; font-weight:600; padding:0 12px 8px 0; white-space:normal; vertical-align:bottom; }
+  :root[data-stilus] table.t td { padding:7px 12px 7px 0; } :root[data-stilus] table.t td.lb { font-weight:600; font-size:.95rem; line-height:1.3; } :root[data-stilus] table.t :is(td, th):last-child { padding-right:0; }
+  :root[data-stilus] table.t td :is(input, select) { width:100%; font-size:.95rem; padding-left:10px; padding-right:10px; } :root[data-stilus] table.t td select { padding-right:30px; min-width:120px; }
+  :root[data-stilus] :is(table.t td.o, table[data-tk="gy_cel"] th:nth-child(4)) { text-align:right; } :root[data-stilus] table.t td.o { font-family:var(--serif); font-weight:700; font-size:1.3rem; line-height:1.05; white-space:nowrap; font-variant-numeric:lining-nums tabular-nums; }
+  :root[data-stilus] table.t tr:has(+ .sum) td { border-bottom-color:var(--ink); } :root[data-stilus] table.t tr.sum td { border-bottom:0; padding-top:14px; font-weight:650; } :root[data-stilus] table.t tr.sum td.o { padding-right:12px; } :root[data-stilus] table.t tr.sum td.o { font-size:1.7rem; color:var(--goldt); }
+  :root[data-stilus] table.t td.x { width:44px; } :root[data-stilus] .xb { width:44px; height:44px; min-height:44px; padding:0; border:0; background:none; color:var(--hot); }
+  :root[data-stilus] table.dt { font-variant-numeric:lining-nums tabular-nums; } :root[data-stilus] table.dt :is(th, td) { text-align:right; padding:10px 0 10px 16px; } :root[data-stilus] table.dt :is(th, td):first-child { text-align:left; padding-left:0; }
+  :root[data-stilus] table.dt th { font-size:.8rem; letter-spacing:0; text-transform:none; font-weight:600; } :root[data-stilus] table.dt td:not(:first-child) { font-family:var(--serif); font-weight:700; font-size:1.22rem; line-height:1.1; white-space:nowrap; }
+  :root[data-stilus] table.dt:has([data-o="ny_osszeg1"]) tbody tr:first-child td { padding:16px 0 14px; } :root[data-stilus] [data-o="ny_osszeg1"] { font-size:clamp(1.9rem, 6.4vw, 3.1rem) !important; color:var(--goldt); }
+  :root[data-stilus] [data-o="gyujto"] table.dt { border-top:0; } :root[data-stilus] [data-o="gyujto"] table.dt :is(th, td) { text-align:left !important; } :root[data-stilus] [data-o="gyujto"] table.dt td { font-family:var(--sans); font-size:.9rem; font-weight:500; line-height:1.4; white-space:normal; overflow-wrap:anywhere; vertical-align:top; } :root[data-stilus] [data-o="gyujto"] table.dt td:first-child { color:var(--muted); } :root[data-stilus] [data-o="gyujto"] table.dt td:nth-child(2) { font-weight:650; min-width:8em; }
+  :root[data-stilus] .card details:not(.guide) { margin-top:14px !important; border-top:1px solid var(--line); border-bottom:1px solid var(--line); } :root[data-stilus] .card details:not(.guide) > summary { min-height:50px; display:flex; align-items:center; gap:12px; list-style:none; font-size:.95rem; }
+  :root[data-stilus] .card details:not(.guide) > summary::before { content:""; width:7px; height:7px; border-right:1.5px solid var(--gold); border-bottom:1.5px solid var(--gold); transform:rotate(-45deg); transition:transform .2s var(--ease); } :root[data-stilus] .card details[open]:not(.guide, .csk-zar) > summary::before { transform:rotate(45deg); }
+
+  /* egymás alatti sorok keskeny lapon: a fejléc felirata a mező fölé kerül (data-l, lásd a szkript végén) */
+  @container lap (max-width:699.9px) {
+    :root[data-stilus] table.t[data-tk], :root[data-stilus] table.t[data-tk] :is(tbody, tr, td) { display:block; min-width:0; width:auto; } :root[data-stilus] table.t[data-tk] thead { display:none; }
+    :root[data-stilus] table.t[data-tk] tbody tr { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px 14px; padding:16px 0; border-top:1px solid var(--line); position:relative; } :root[data-stilus] table.t[data-tk] tbody tr:last-child { border-bottom:1px solid var(--line); }
+    :root[data-stilus] table.t[data-tk] tbody td { padding:0; border:0; display:flex; flex-direction:column; justify-content:flex-end; } :root[data-stilus] table.t[data-tk] tbody td[data-l]::before { content:attr(data-l); padding-bottom:6px; font-family:var(--sans); font-size:.8rem; font-weight:600; line-height:1.3; color:var(--muted); }
+    :root[data-stilus] table.t[data-tk] td.lb { grid-column:1 / -1; font-family:var(--serif); font-weight:700; font-size:1.2rem; white-space:normal; } :root[data-stilus] table.t[data-tk] td.lb::before { content:none !important; }
+    :root[data-stilus] table.t[data-tk] tbody tr:has(td.x button) > td:first-child:not(.lb) { grid-column:1 / -1; padding-right:56px; } :root[data-stilus] table.t[data-tk] td.x { position:absolute; right:-8px; top:0; width:44px; } :root[data-stilus] table.t[data-tk] tbody tr:has(> td:first-child:not(.lb)) td.x { top:41px; } :root[data-stilus] table.t[data-tk] td:not(.x):empty, :root[data-stilus] table.t[data-tk] td.x:empty { display:none; }
+    :root[data-stilus] table.t[data-tk] td.o { min-height:46px; align-items:flex-start; text-align:left; } :root[data-stilus] table.t[data-tk] tr.sum { grid-template-columns:auto 1fr; align-items:baseline; } :root[data-stilus] table.t[data-tk] tr.sum td { border:0; } :root[data-stilus] table.t[data-tk] tr.sum td.o { align-items:flex-end; min-height:0; }
+    :root[data-stilus] table.t[data-tk="aj"] td:nth-child(8), :root[data-stilus] table.t[data-tk]:is([data-tk="gy_gyerek"], [data-tk="oz"], [data-tk="z_term"]) td:nth-child(3):not(.o), :root[data-stilus] table.t[data-tk="z_term"] td:nth-child(4), :root[data-stilus] table.t[data-tk="vhitel"] td:nth-child(3) { grid-column:1 / -1; } :root[data-stilus] table.t[data-tk="z_term"] td:nth-child(3) { grid-column:auto; }
+  }
+  :root[data-stilus] #s_gyermek table.t:not([data-tk]) { min-width:0 !important; } :root[data-stilus] #s_gyermek table.t:not([data-tk]) :is(th, td):last-child { text-align:right; width:1%; }
+
+  /* diagram: arany = ami gyarapszik, kék = ami fogy vagy tartozás, szürke szaggatott = befizetés; a Pipeline számolt palettájából */
+  :root[data-stilus] [data-chart] { --csk:var(--cs-csikos); --frk:var(--cs-farkas); margin-top:26px !important; } :root[data-stilus] [data-chart]:empty { margin:0 !important; }
+  :root[data-stilus] .svgc { display:block; width:100%; height:auto; background:none; overflow:visible; touch-action:pan-y; } :root[data-stilus] .svgc text { font-family:var(--sans); font-weight:500; font-variant-numeric:tabular-nums; }
+  :root[data-stilus] .svgc line { stroke-width:.8; } :root[data-stilus] .svgc polyline { stroke-width:2.6; } :root[data-stilus] .svgc polyline[stroke="var(--muted)"] { stroke-width:1.8; stroke-dasharray:5 4; }
+  :root[data-stilus] .lg { display:flex; flex-wrap:wrap; gap:4px 22px; margin-top:10px; font-size:.86rem; } :root[data-stilus] .lg i { display:inline-block; width:18px; height:4px; margin-right:8px; vertical-align:middle; } :root[data-stilus] .lg i[style*="--muted"] { background:repeating-linear-gradient(90deg, var(--muted) 0 5px, transparent 5px 8px) !important; height:2px; }
+  :root[data-stilus] .ctip { position:absolute; z-index:5; pointer-events:none; max-width:280px; padding:10px 14px; background:var(--bg); border:1px solid var(--line); border-top:3px solid var(--gold); font-size:.82rem; line-height:1.55; box-shadow:var(--arny); } :root[data-stilus] .ctip i { display:inline-block; width:8px; height:8px; margin-right:6px; }
+
+  :root[data-stilus] .names { list-style:none; padding:0 !important; } :root[data-stilus] .names li { padding:9px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; } :root[data-stilus] .names .tag { margin-left:10px; font-size:.82rem; color:var(--muted); }
+  :root[data-stilus] .nav2 { display:flex; justify-content:space-between; gap:12px; margin-top:0; padding-top:24px; border-top:2px solid var(--ink); } :root[data-stilus] .nav2 .btn { min-height:52px; min-width:0; } :root[data-stilus] .nav2 + .note { margin-top:26px; }
+
+  /* lebegő elemek */
+  :root[data-stilus] #bankpop { position:absolute; z-index:50; display:flex; flex-direction:column; max-height:320px; overflow:auto; background:var(--bg); border:1px solid var(--line); border-top:3px solid var(--gold); box-shadow:var(--arny); } :root[data-stilus] #bankpop button { min-height:44px; padding:0 14px; border:0; text-align:left; font-weight:600; font-size:.92rem; }
+  :root[data-stilus] .ibtip { position:absolute; z-index:60; max-width:min(340px, calc(100vw - 24px)); padding:14px 16px; background:var(--bg); border:1px solid var(--line); border-top:3px solid var(--gold); box-shadow:var(--arny); font-size:.9rem; line-height:1.5; opacity:0; visibility:hidden; transition:opacity .18s; pointer-events:none; } :root[data-stilus] .ibtip.on { opacity:1; visibility:visible; }
+  :root[data-stilus] .cur-btn { display:none; position:fixed; right:0; top:45%; z-index:32; min-height:44px; padding:0 14px; border:1px solid var(--barline); border-right:0; background:var(--bar); color:var(--onbar); font-size:.84rem; font-weight:650; font-variant-numeric:tabular-nums; } :root[data-stilus] body:is([data-sh="nyugdij"], [data-sh="befektetes"]) .cur-btn { display:block; } :root[data-stilus] .cur-btn.on { background:var(--barline); color:#001f3d; }
+  @media (hover:hover) { :root[data-stilus] .cur-btn:not(:disabled):hover { background:#17355a; border-color:var(--barline); } :root[data-stilus] .cur-btn.on:not(:disabled):hover { background:var(--barline); } }
+
+  @container lap (max-width:899.9px) { :root[data-stilus] .steps { justify-content:flex-start; gap:0 22px; } }
+  @container lap (max-width:619.9px) {
+    :root[data-stilus] :is(.grid.g2, .grid.g3, .grid.g4) { grid-template-columns:minmax(0, 1fr); }
+    :root[data-stilus] .tl { display:grid; grid-template-columns:1fr 1fr; gap:2px 14px; } :root[data-stilus] .tl :is(select, .btn.pri, .btn-lock) { grid-column:1 / -1; width:100%; margin:0; } :root[data-stilus] .tl .btn:not(.pri) { justify-self:start; justify-content:flex-start; text-align:left; }
+    :root[data-stilus] .svgc text { font-size:17px; }
+    :root[data-stilus] .res:not(.r3) > .kpi:not(.hl), :root[data-stilus] .res > .kpi:not(.hl), :root[data-stilus] .kcol > .kpi { grid-column:1 / -1; margin:0; padding:12px 0; border-left:0; border-top:1px solid var(--line); } :root[data-stilus] .res > .kpi:not(.hl):first-child, :root[data-stilus] .res > .kpi.hl:first-child + .kpi, :root[data-stilus] .kcol > .kpi:first-child { border-top:0; } :root[data-stilus] .kcol { margin-bottom:18px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+    :root[data-stilus] .rate { grid-template-columns:repeat(5, minmax(44px, 1fr)); width:100%; } :root[data-stilus] .rate button { border-color:var(--line); }
+    :root[data-stilus] .grid:has(> .fl > input[type=checkbox]) + .grid { margin-top:14px; }
+    :root[data-stilus] #s_lakas [data-w^="lk_f"][data-w$="a"] { max-width:none !important; flex-basis:100% !important; height:auto; overflow:hidden; transition:height .25s var(--ease), visibility .25s; } :root[data-stilus] #s_lakas [data-w^="lk_f"][data-w$="a"][hidden] { display:block !important; height:0; visibility:hidden; }
+    :root[data-stilus] .nav2 .btn { flex:0 1 auto; padding:0 14px; }
+    :root[data-stilus] .cur-btn { min-width:44px; padding:0 10px; }
+  }
+  @media (prefers-reduced-motion:reduce) { :root[data-stilus] .sheet.on { animation:none; } :root[data-stilus] .steps button::after, :root[data-stilus] .chip > .cx, :root[data-stilus] .card details > summary::before, :root[data-stilus] .ibtip { transition:none; } }
+</style>
+<style media="print">
+  /* Új kinézetben a nyomtatás a mai, régi elrendezés (data-regi), de mindig világos: sötét rendszeren is; a kijelölt válasz háttérgrafika nélkül is látszik */
+  :root[data-stilus][data-stilus] { --csk-mpl:0px !important; color-scheme:light; --bg:#ffffff; --ink:#003366; --muted:#336699; --accent:#003366; --csk:#006666; --frk:#cc0066; --hot:#cc0066; --on-accent:#ffffff; --time:#6699cc; --track:#e5e5e5; --card:#e5e5e5; }
+  :root[data-stilus] #s_lakas { --accent:#006666; --on-accent:#ffffff; } :root[data-stilus] #s_gyermek { --accent:#f2b705; --on-accent:#003366; } :root[data-stilus] #s_nyugdij { --accent:#6699cc; --on-accent:#003366; }
+  :root[data-stilus] :is(#s_egeszseg, #s_ajanlas) { --accent:#cc2222; --on-accent:#ffffff; } :root[data-stilus] #s_befektetes { --accent:#cc0066; --on-accent:#ffffff; }
+  :root[data-stilus] a.dlink { color:#006666; } :root[data-stilus] .warn.red { background:#fde8e8; border-left-color:#d00000; color:#b00000; }
+  :root[data-stilus] :is(.seg2, .rate) button.on, :root[data-stilus] .lg i, :root[data-stilus] .kpi.hl { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  :root[data-stilus] [data-rv] { opacity:1 !important; translate:none !important; } :root[data-stilus] .sheet { animation:none !important; } :root[data-stilus] :is(.cur-btn, .csk-elonezet) { display:none !important; }
+</style>
+<script>
+/* Új kinézetben: a képernyőé a stilus.css, a nyomtatásé (és a Drive-PDF-é) a régi stílusblokk marad, így az ügyfél ugyanazt kapja */
+(function () {
+  if (!document.documentElement.hasAttribute("data-stilus")) return;
+  var r = document.querySelector("style[data-regi]"), l = document.querySelector('link[href^="stilus.css"]');
+  r.media = "print"; if (l && l.sheet) l.sheet.media.mediaText = "screen";
+})();
+</script>
 </head>
 <body>
 <nav class="topnav" aria-label="Főmenü"><div class="in"><a class="brand" href="index.html">Csikós BL csapat</a><ul><li><a href="index.html">Kezdőlap</a></li><li><a href="negyedev.html">Negyedéves cél</a></li><li><a href="verseny.html">Versenyek és utazások</a></li><li><a href="elemzo.html" aria-current="page">Elemző füzet</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Teljesítmény 🔒</a></li><li><a href="vizsga.html">Vizsga gyakorló</a></li><li><a href="kampanynaptar.html">Kampánynaptár</a></li><li><a href="ppt.html">Tanácsadó PPT</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Vezetőjelölti 🔒</a></li></ul></div></nav>
@@ -326,6 +544,7 @@
 const AFT={"5": 3.68927916666667, "6": 4.792879166666666, "7": 5.9395, "8": 7.1308375, "9": 8.3686375, "10": 11.5, "11": 12, "12": 12.73145, "13": 14.187620833333334, "14": 15.700579166666667, "15": 17.791025, "16": 19.4444875, "17": 21.162429166666666, "18": 22.9473625, "19": 24.801908333333333, "20": 27.543895833333334, "21": 29.57765, "22": 31.690720833333334, "23": 33.886183333333335, "24": 36.167254166666666, "25": 40.8648125, "26": 43.417995833333336, "27": 46.07074583333333, "28": 48.82694583333333, "29": 51.6906125, "30": 58.71682083333334, "31": 61.966120833333335, "32": 65.34212083333334, "33": 68.84975, "34": 72.49416666666667, "35": 82.45666666666666, "36": 86.63245833333333, "37": 90.970275, "38": 95.4772375, "39": 100.15994166666667, "40": 113.92857916666667, "41": 119.33076666666666},RISK={"15": 0.070558, "16": 0.070558, "17": 0.070558, "18": 0.070558, "19": 0.070558, "20": 0.070558, "21": 0.076908, "22": 0.083825, "23": 0.091375, "24": 0.0996, "25": 0.108558, "26": 0.118333, "27": 0.128983, "28": 0.140592, "29": 0.153242, "30": 0.167033, "31": 0.182067, "32": 0.19845, "33": 0.216317, "34": 0.235783, "35": 0.257, "36": 0.280133, "37": 0.305342, "38": 0.332825, "39": 0.362783, "40": 0.395433, "41": 0.431017, "42": 0.469808, "43": 0.512092, "44": 0.558183, "45": 0.608417, "46": 0.663175, "47": 0.722858, "48": 0.787917, "49": 0.858833, "50": 0.936125, "51": 1.020375, "52": 1.112208, "53": 1.212308, "54": 1.321417, "55": 1.440342, "56": 1.569975, "57": 1.711275, "58": 1.865292, "59": 2.033167, "60": 2.21615, "61": 2.4156, "62": 2.633008, "63": 2.869975, "64": 3.128275, "65": 3.409825, "66": 3.716708, "67": 4.051208, "68": 4.415817, "69": 4.813242, "70": 5.246433, "71": 5.718617, "72": 6.233292, "73": 6.794283, "74": 7.405767, "75": 8.072292, "76": 8.798792, "77": 9.590683, "78": 10.45385, "79": 11.394692, "80": 12.420217},CRIT={"3": 1.06693, "4": 1.06693, "5": 1.06693, "6": 1.06693, "7": 1.06693, "8": 1.06693, "9": 1.06693, "10": 1.06693, "11": 1.06693, "12": 1.06693, "13": 1.06693, "14": 1.06693, "15": 1.06693, "16": 1.06693, "17": 1.06693, "18": 1.06693, "19": 1.06693, "20": 1.06693, "21": 1.16296, "22": 1.26762, "23": 1.38171, "24": 1.50606, "25": 1.64161, "26": 1.78935, "27": 1.95039, "28": 2.12593, "29": 2.31726, "30": 2.52581, "31": 2.75314, "32": 3.00092, "33": 3.271, "34": 3.56539, "35": 3.88628, "36": 4.23604, "37": 4.61729, "38": 5.03284, "39": 5.4858, "40": 5.97952, "41": 6.51768, "42": 7.10427, "43": 7.74365, "44": 8.44058, "45": 9.20024, "46": 10.02826, "47": 10.9308, "48": 11.91457, "49": 12.98688, "50": 14.1557, "51": 15.42972, "52": 16.81839, "53": 18.33205, "54": 19.98193, "55": 21.7803, "56": 23.74053, "57": 25.87718, "58": 28.20612, "59": 30.74468, "60": 33.5117, "61": 36.52775, "62": 39.81525, "63": 43.39862, "64": 47.3045, "65": 51.5619, "66": 56.20247, "67": 61.26069, "68": 66.77416, "69": 72.78383, "70": 79.33437};
 
 /* ---------- segédfüggvények ---------- */
+const UJ = document.documentElement.hasAttribute("data-stilus");   // új kinézet (stilus.css)
 const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const num = v => { if (typeof v === "number") return isFinite(v) ? v : 0; const x = parseFloat(String(v == null ? "" : v).replace(/[\s ]/g, "").replace(",", ".")); return isFinite(x) ? x : 0; };
@@ -1342,7 +1561,7 @@ function printClone(id) {
   document.body.appendChild(w); return w;
 }
 function nodeToCanvas(node, w, h, scale) {
-  const css = [...document.styleSheets].map(s => { try { return [...s.cssRules].map(r => r.cssText).join("\n"); } catch (e) { return ""; } }).join("\n");
+  const css = [...document.styleSheets].filter(s => !UJ || !/stilus\.css/.test(s.href || "")).map(s => { try { return [...s.cssRules].map(r => r.cssText).join("\n"); } catch (e) { return ""; } }).join("\n");
   const xml = new XMLSerializer().serializeToString(node);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml"><style>${css.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</style>${xml}</div></foreignObject></svg>`;
   return new Promise((ok, no) => {
@@ -1350,8 +1569,14 @@ function nodeToCanvas(node, w, h, scale) {
     img.onerror = () => no(new Error("A lap képpé alakítása nem sikerült.")); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
   });
 }
+/* új kinézetben a PDF lapját árnyék-DOM-ban, a régi stílusokkal mérjük: így a Drive-ra ugyanaz a kép kerül */
+function regiMeretben(w) {
+  const g = document.createElement("div"); g.style.cssText = "all:initial;position:fixed;left:-12000px;top:0";
+  const a = g.attachShadow({ mode: "open" }), st = document.createElement("style"); st.textContent = $("style[data-regi]").textContent;
+  a.append(st, w); document.body.appendChild(g); return g;
+}
 async function sheetPdf(id) {
-  const w = printClone(id), n = $(".pdfin", w);
+  const w = printClone(id), n = $(".pdfin", w), gazda = UJ ? regiMeretben(w) : null;
   try {
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
     const W = n.offsetWidth, H = n.offsetHeight, cv = await nodeToCanvas(n, W, H, 2);
@@ -1362,7 +1587,7 @@ async function sheetPdf(id) {
     let pw = aw, ph = aw * r; if (ph > ah) { ph = ah; pw = ah / r; }
     pg.drawImage(im, { x: (595.28 - pw) / 2, y: 841.89 - m - ph, width: pw, height: ph });
     return await pdf.saveAsBase64();
-  } finally { w.remove(); }
+  } finally { w.remove(); if (gazda) gazda.remove(); }
 }
 function post(body) {
   let t = ""; try { t = localStorage.getItem("csk_token") || ""; } catch (e) {}
@@ -1390,6 +1615,20 @@ async function driveSave() {
   finally { btns.forEach(b => b.disabled = false); }
 }
 document.addEventListener("click", e => { if (e.target.closest(".drv")) driveSave(); });
+/* ---------- új kinézet (data-stilus): csak megjelenés ---------- */
+if (UJ) {
+  /* a szám hossza (--jel) adja a betűméretet, hogy a nagyon nagy összeg se lógjon ki; az üres érték halvány */
+  const jel = v => { const t = v.textContent.trim(), n = Math.max(1, ...t.split(" ").map(x => x.length)); if (v.style.getPropertyValue("--jel") !== String(n)) v.style.setProperty("--jel", n); v.classList.toggle("ures", !t || t === "–"); };
+  const _renderTables = renderTables;
+  renderTables = function () {
+    _renderTables.apply(this, arguments);
+    $$("table.t[data-tk]").forEach(t => { const f = $$("th", t).map(x => x.textContent); $$("tbody tr:not(.sum)", t).forEach(r => [...r.children].forEach((c, i) => { if (f[i]) c.dataset.l = f[i]; })); });
+  };
+  document.addEventListener("DOMContentLoaded", () => {
+    $$(".kpi .v").forEach(jel);
+    new MutationObserver(ms => { const s = new Set(); ms.forEach(m => { const v = m.target.closest(".kpi .v"); if (v) s.add(v); m.addedNodes.forEach(n => { if (n.nodeType === 1) (n.matches(".v") ? [n] : $$(".kpi .v", n)).forEach(x => s.add(x)); }); }); s.forEach(jel); }).observe($("#sheets"), { childList: true, subtree: true });
+  });
+}
 document.addEventListener("DOMContentLoaded", init);
 
 </script>
