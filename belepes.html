@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#001f3d">
+<title>Belépés – Csikós csapat</title>
+<link rel="icon" href="ikon/favicon-32.png?v=2">
+<!-- Google-belépés a telefonra telepített appban: felugró ablak helyett ugyanabban az ablakban.
+     Az iPhone a kezdőképernyős app és a felugró ablak tárolóját elkülöníti, ezért ott a signInWithPopup eredménye elvész.
+     Hívás: belepes.html?vissza=<oldal>. A Google ide tér vissza (ez a cím a Google Cloud OAuth-ügyfél engedélyezett átirányítási címe). -->
+<style>
+  html, body { margin: 0; height: 100%; background: #001f3d; color: #fff; font-family: "Instrument Sans", system-ui, -apple-system, sans-serif; }
+  body { display: grid; place-items: center; padding: 20px; box-sizing: border-box; }
+  .bx { max-width: 420px; width: 100%; box-sizing: border-box; text-align: center; background: #003366; border: 3px solid #00305a; border-radius: 18px; padding: 28px 24px; }
+  h1 { margin: 0 0 10px; font-size: 1.45rem; } p { margin: 0; color: #b9d0e6; line-height: 1.45; min-height: 2.9em; }
+  button { font: inherit; font-weight: 700; margin-top: 18px; padding: 13px 24px; border: 0; border-radius: 999px; background: #ff99cc; color: #001f3d; cursor: pointer; }
+  a { display: block; margin-top: 16px; color: #b9d0e6; } .rejt { visibility: hidden; }
+</style>
+</head>
+<body>
+<main class="bx"><h1>Google-belépés</h1><p id="sz" role="status">Egy pillanat…</p><button id="b" type="button" class="rejt">Belépés Google-lel</button><a href="index.html" id="v" class="rejt">← Vissza a főoldalra</a></main>
+<script>
+(function () {
+  "use strict";
+  var UGYFEL = "837362333874-7emaovmmf7n75eq1gjr9j9fifp41bs5o.apps.googleusercontent.com";   // a Firebase-projekt webes OAuth-ügyfele (nyilvános azonosító)
+  var FB = "https://www.gstatic.com/firebasejs/10.14.1/", KULCS = "csk_belepes", ELET = 15 * 60 * 1000;
+  var $ = function (i) { return document.getElementById(i); };
+  function szoveg(t, gombok) { $("sz").textContent = t; $("b").className = $("v").className = gombok ? "" : "rejt"; }
+  function veletlen() { return Array.from(crypto.getRandomValues(new Uint8Array(24)), function (b) { return b.toString(16).padStart(2, "0"); }).join(""); }
+  function hova(v) {   // csak a saját oldalunkra térhet vissza
+    try { var u = new URL(v || "/index.html", location.origin); if (u.origin === location.origin && !/^\/belepes(\.html)?$/.test(u.pathname)) return u.pathname + u.search + u.hash; } catch (e) {}
+    return "/index.html";
+  }
+  function tarol(o) { localStorage.setItem(KULCS, JSON.stringify(o)); }
+  function elovesz() { var o = null; try { o = JSON.parse(localStorage.getItem(KULCS) || "null"); localStorage.removeItem(KULCS); } catch (e) {} return o && Date.now() - o.t < ELET ? o : null; }
+  var cel = hova(new URLSearchParams(location.search).get("vissza"));
+
+  function indul() {
+    var o = { state: veletlen(), nonce: veletlen(), vissza: cel, t: Date.now() };
+    try { tarol(o); } catch (e) { szoveg("A böngésző nem engedi menteni a belépést. Kapcsold ki a privát böngészést, és próbáld újra.", true); return; }
+    szoveg("Átirányítás a Google-höz…");
+    location.replace("https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({ client_id: UGYFEL, redirect_uri: location.origin + "/belepes.html", response_type: "id_token", scope: "openid email profile", state: o.state, nonce: o.nonce, prompt: "select_account" }));
+  }
+  function torzs(t) { return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); }))); }
+
+  function befejez(h) {
+    var o = elovesz();
+    history.replaceState(null, "", "/belepes.html");   // az azonosító ne maradjon a címsorban
+    if (o) cel = hova(o.vissza);
+    if (h.get("error")) { szoveg(h.get("error") === "access_denied" ? "A belépés félbemaradt. Próbáld újra!" : "A Google nem engedte a belépést (" + h.get("error").slice(0, 40) + ").", true); return; }
+    var jo = false; try { jo = !!o && h.get("state") === o.state && torzs(h.get("id_token")).nonce === o.nonce; } catch (e) {}
+    if (!jo) { szoveg("Ez a belépés lejárt. Indítsd el újra!", true); return; }
+    szoveg("Belépés folyamatban…");
+    Promise.all([import(FB + "firebase-app.js"), import(FB + "firebase-auth.js"), fetch("firebase-config.json").then(function (r) { return r.json(); })]).then(function (m) {
+      var au = m[1].getAuth(m[0].initializeApp(m[2]));
+      return m[1].signInWithCredential(au, m[1].GoogleAuthProvider.credential(h.get("id_token")));
+    }).then(function () { szoveg("Sikerült, máris megnyitjuk az oldalt."); location.replace(cel); })
+      .catch(function (e) { szoveg(/network/.test(e && e.code || "") || navigator.onLine === false ? "Nincs internetkapcsolat. Próbáld újra!" : "A belépés nem sikerült (" + (e && e.code || "hiba") + "). Próbáld újra!", true); });
+  }
+  $("b").onclick = indul;
+  var h = new URLSearchParams(location.hash.slice(1));
+  if (h.get("id_token") || h.get("error")) befejez(h);
+  else if (new URLSearchParams(location.search).has("vissza")) indul();
+  else szoveg("Lépj be a Google-fiókoddal.", true);
+})();
+</script>
+</body>
+</html>

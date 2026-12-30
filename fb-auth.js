@@ -30,6 +30,11 @@
       var b = o.querySelector("button"), er = o.querySelector(".er");
       b.addEventListener("click", function () {
         b.disabled = true; er.textContent = "";
+        var app = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+        if (app) {   // telepített app: felugró ablak helyett a belepes.html (lásd auth.js)
+          var w = window; try { if (top.location.origin === location.origin) w = top; } catch (e) {}
+          w.location.href = "/belepes.html?vissza=" + encodeURIComponent(w.location.pathname + w.location.search + w.location.hash); return;
+        }
         AU.signInWithPopup(AUTH, new AU.GoogleAuthProvider()).then(function () { location.reload(); }).catch(function (e) {
           b.disabled = false;
           var c = e && e.code || "";

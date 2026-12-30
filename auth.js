@@ -16,7 +16,14 @@ CSK.ready = (async function () {
   const app = A.getApps().length ? A.getApp() : A.initializeApp(cfg);
   const auth = Au.getAuth(app), db = Fs.getFirestore(app);
   Object.assign(CSK, { Au, Fs, auth, db, app });
-  CSK.signIn = () => Au.signInWithPopup(auth, new Au.GoogleAuthProvider());
+  // Telepített appban (kezdőképernyő) a felugró ablak eredménye elvész: ott ugyanabban az ablakban, a belepes.html-en át megy a belépés
+  const app_ = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  CSK.signIn = () => {
+    if (!app_) return Au.signInWithPopup(auth, new Au.GoogleAuthProvider());
+    let w = window; try { if (top.location.origin === location.origin) w = top; } catch (e) {}
+    w.location.href = "/belepes.html?vissza=" + encodeURIComponent(w.location.pathname + w.location.search + w.location.hash);
+    return new Promise(() => {});   // az oldal elnavigál
+  };
   CSK.signOut = () => Au.signOut(auth);
 
   let acc = {};
