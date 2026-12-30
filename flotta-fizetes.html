@@ -2,6 +2,7 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
+<script src="stilus.js?v=3"></script>
 <script src="toltes.js?v=20"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -13,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<style>
+<style data-regi>
   :root { --bg:#ffffff; --ink:#003366; --muted:#336699; --accent:#003366; --on-accent:#ffffff; --track:#e5e5e5; --card:#f0f3f7; --hot:#cc0066; --ok:#006666; }
   @media (prefers-color-scheme: dark) { :root { --bg:#001f3d; --ink:#ffffff; --muted:#6699cc; --accent:#ff99cc; --on-accent:#001f3d; --track:#00305a; --card:#00305a; --hot:#ff99cc; --ok:#66cccc; } }
   * { box-sizing: border-box; }
@@ -73,6 +74,58 @@
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body::before, :root:not([data-theme="light"]) #csk-gate::before { opacity: .09; } }
   :root[data-theme="dark"] body::before, :root[data-theme="dark"] #csk-gate::before { opacity: .09; }
 @media print { body::before { display: none; } }
+</style>
+<style>
+  /* Új kinézet (stilus.css): számlakivonat-szerű oldal – egy nagy összeg, hajszálvonalas tételek, arany szegélyű utalási lap */
+  :root[data-stilus] body { padding:0; }
+  :root[data-stilus] main { max-width:480px; margin:0 auto; padding:36px 18px 104px; }
+  :root[data-stilus] h1 { font-size:clamp(2.1rem,8vw,3rem); margin:0; }
+  :root[data-stilus] main > .lead { margin:22px 0 24px; font-size:.92rem; }
+  :root[data-stilus] form#f { display:flex; flex-direction:column; gap:12px; }
+  :root[data-stilus] form#f input { width:100%; min-height:52px; font-size:1.1rem; }
+  :root[data-stilus] form#f .tw { display:flex; align-items:stretch; overflow:hidden; border:1px solid var(--bd); border-radius:2px; background:var(--inp); }
+  :root[data-stilus] form#f .tw:focus-within { outline:2px solid var(--goldt); outline-offset:2px; }
+  :root[data-stilus] .tw .pre { display:flex; align-items:center; padding:0 4px 0 12px; font-size:1.1rem; font-weight:650; color:var(--muted); }
+  :root[data-stilus] form#f .tw input { border:0; border-radius:0; background:transparent; padding-left:8px; min-width:0; outline:0; }
+  :root[data-stilus] :is(button#go, button.go) { min-height:52px; font-size:1rem; background:var(--plate); border-color:var(--plate); color:var(--onplate); }
+  @media (hover:hover) { :root[data-stilus] :is(button#go, button.go):not(:disabled):hover { background:color-mix(in srgb, var(--plate) 88%, var(--gold)); border-color:var(--gold); } }
+  :root[data-stilus] #go:disabled, :root[data-stilus] button.busy:disabled { opacity:.75; cursor:progress; }
+  :root[data-stilus] .err { color:var(--hot); font-weight:600; min-height:1.4em; margin:10px 0 0; }
+  :root[data-stilus] .res { margin-top:18px; }
+  :root[data-stilus] .res > div:first-child:not(.side) { font-size:.72rem; font-weight:650; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  :root[data-stilus] .amount { font-family:var(--serif); font-weight:650; font-variant-numeric:lining-nums tabular-nums; font-size:clamp(3.2rem,15vw,5rem); line-height:1; margin:6px 0 14px; padding-bottom:14px; border-bottom:2px solid var(--ink); white-space:nowrap; }
+  :root[data-stilus] .amount.due { color:var(--hot); } :root[data-stilus] .amount.ok { color:var(--ok); }
+  :root[data-stilus] .small { color:var(--muted); font-size:.86rem; line-height:1.55; margin:14px 0 0; }
+  :root[data-stilus] .line { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:11px 0; border-bottom:1px solid var(--line); font-size:.92rem; }
+  :root[data-stilus] .line b { white-space:nowrap; font-family:var(--serif); font-weight:700; font-size:1.2rem; line-height:1.1; font-variant-numeric:lining-nums tabular-nums; }
+  :root[data-stilus] .item { margin-top:26px; }
+  :root[data-stilus] .item .who { margin:0 0 8px; font-size:.84rem; font-weight:600; color:var(--muted); }
+  :root[data-stilus] .ihd { display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding-bottom:9px; border-bottom:1px solid var(--gold); }
+  :root[data-stilus] .ihd b { font-family:var(--serif); font-weight:700; font-size:1.4rem; line-height:1.15; overflow-wrap:anywhere; }
+  :root[data-stilus] .pv { flex:none; font-size:.72rem; font-weight:650; padding:2px 8px; border:1px solid var(--line); border-radius:2px; color:var(--muted); }
+  :root[data-stilus] .line.sub span { color:var(--muted); } :root[data-stilus] .line.sub b { color:var(--hot); } :root[data-stilus] .line.sub.cr b { color:var(--ok); }
+  :root[data-stilus] .line.tot { display:flex; margin:22px 0 0; padding:14px 0; border-top:2px solid var(--ink); border-bottom:1px solid var(--line); font-size:1rem; font-weight:650; }
+  :root[data-stilus] .line.tot b { color:var(--hot); font-size:1.6rem; }
+  :root[data-stilus] .pay { margin-top:30px; background:var(--sheet); border:1px solid var(--line); border-top:3px solid var(--gold); border-radius:2px; padding:16px 16px 8px; }
+  :root[data-stilus] .pay h2 { margin:0 0 4px; font-size:1.5rem; line-height:1.15; }
+  :root[data-stilus] .row { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:4px 10px; min-height:58px; padding:6px 0; border-bottom:1px solid var(--line); }
+  :root[data-stilus] .row:last-child { border-bottom:0; }
+  :root[data-stilus] .row > span:first-child { color:var(--muted); font-size:.86rem; }
+  :root[data-stilus] .row > span:last-child:not(:first-child) { flex-wrap:wrap; justify-content:flex-end; margin-left:auto; }
+  :root[data-stilus] .row b { margin-left:auto; font-size:1.05rem; font-weight:650; text-align:right; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+  :root[data-stilus] button.copy { flex:none; min-width:92px; min-height:44px; padding:0 10px; font-size:.84rem; }
+  :root[data-stilus] .spn { display:inline-block; width:16px; height:16px; vertical-align:-3px; border-radius:50%; border:2px solid color-mix(in srgb, currentColor 35%, transparent); border-top-color:currentColor; animation:fspin .7s linear infinite; }
+  @keyframes fspin { to { transform:rotate(360deg); } }
+  :root[data-stilus] button.go.done { background:var(--ok); border-color:var(--ok); color:var(--bg); opacity:1; }
+  @media (min-width:900px) {
+    :root[data-stilus] main { max-width:1040px; padding-top:56px; }
+    :root[data-stilus] main > :is(h1, .lead, form, .err) { max-width:480px; }
+    :root[data-stilus] .res:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr) 400px; column-gap:56px; align-items:start; }
+    :root[data-stilus] .res > .side { grid-column:2; grid-row:1 / span 40; position:sticky; top:24px; }
+    :root[data-stilus] .res > :not(.side) { grid-column:1; }
+    :root[data-stilus] .side .pay { margin-top:0; }
+  }
+  @media (max-width:360px) { :root[data-stilus] main { padding-left:14px; padding-right:14px; } :root[data-stilus] .pay { padding-left:12px; padding-right:12px; } }
 </style>
 </head>
 <body>

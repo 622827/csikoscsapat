@@ -2,6 +2,7 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
+<script src="stilus.js?v=3"></script>
 <script src="toltes.js?v=20"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- BELÉPÉS: jelszó a Google Apps Scriptben (nem az oldalon) -->
@@ -90,7 +91,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<style>
+<style data-regi>
   :root {
     --bg: #ffffff;
     --ink: #003366;
@@ -339,6 +340,39 @@
   @media (prefers-reduced-motion: reduce) { .ldbar::before { animation-duration: 3s; } body.loading .ldp { animation: none !important; } }
   body.loading .number { animation: ldpulse 1.2s ease-in-out infinite; }
 </style>
+<style>
+  /* Új kinézet (stilus.css): csak ennek az oldalnak az elrendezése – gyűrűk kártya nélkül, a csapatszínek mint a többi oldalon */
+  :root[data-stilus] { --all:var(--ink); --zold:var(--cs-csikos); }
+  :root[data-stilus] h1 + .pl-m { color:var(--muted); margin:20px 0 0; font-size:.92rem; min-height:1.45em; }
+  :root[data-stilus] .teams h2 { margin:40px 0 0; padding-bottom:10px; border-bottom:2px solid var(--ink); }
+  :root[data-stilus] .pl-rings { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px,1fr)); column-gap:32px; }
+  :root[data-stilus] .pl-rc { --c:var(--all); padding:24px 0 20px; text-align:center; border-bottom:1px solid var(--line); min-width:0; }
+  :root[data-stilus] .pl-rc:empty { display:none; }
+  :root[data-stilus] .pl-rc.all { --c:var(--all); } :root[data-stilus] .pl-rc.csk { --c:var(--zold); } :root[data-stilus] .pl-rc.frk { --c:var(--cs-farkas); }
+  :root[data-stilus] .pl-rc .nm { display:block; font-family:var(--serif); font-weight:700; font-size:1.45rem; line-height:1.15; margin:10px 0 2px; }
+  :root[data-stilus] .pl-rc .val { display:block; color:var(--muted); font-size:.9rem; font-variant-numeric:tabular-nums; }
+  :root[data-stilus] .pl-rc .lg { display:flex; justify-content:center; flex-wrap:wrap; gap:4px 14px; margin-top:10px; font-size:.82rem; color:var(--muted); font-variant-numeric:tabular-nums; }
+  :root[data-stilus] .pl-rc .lg b { color:var(--ink); }
+  :root[data-stilus] .pl-rc .lg em { display:inline-block; width:12px; height:6px; margin-right:6px; vertical-align:1px; background:var(--c); }
+  :root[data-stilus] .pl-rc .lg em.o { opacity:.4; } :root[data-stilus] .pl-rc .lg em.m { background:var(--track); box-shadow:inset 0 0 0 1px var(--muted); }
+  :root[data-stilus] .pl-tiles { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); column-gap:24px; }
+  :root[data-stilus] .pl-tile { --c:var(--cs-farkas); padding:20px 0 16px; text-align:center; min-width:0; border-bottom:1px solid var(--line); }
+  :root[data-stilus] .pl-tile.csk { --c:var(--zold); }
+  :root[data-stilus] .pl-tile .nm { display:block; font-family:var(--serif); font-weight:700; font-size:1.2rem; line-height:1.15; margin:10px 0 3px; overflow-wrap:anywhere; }
+  :root[data-stilus] .pl-tile .ol { display:block; color:var(--muted); font-size:.82rem; font-variant-numeric:tabular-nums; }
+  :root[data-stilus] .pl-tile .ol b { color:var(--ink); }
+  @media (max-width:900px) { :root[data-stilus] .pl-tiles { grid-template-columns:repeat(2, minmax(0,1fr)); column-gap:16px; } }
+  :root[data-stilus] .pl-ring { display:block; width:100%; max-width:170px; margin:0 auto; }
+  :root[data-stilus] .pl-tile .pl-ring { max-width:120px; }
+  :root[data-stilus] .pl-ring circle { fill:none; stroke-linecap:butt; transform:rotate(-90deg); transform-origin:60px 60px; }
+  :root[data-stilus] .pl-ring .tr { stroke:var(--track); }
+  :root[data-stilus] .pl-ring .ot { stroke:var(--c, var(--ink)); opacity:.4; transition:stroke-dasharray 1s var(--ease); }
+  :root[data-stilus] .pl-ring .dn { stroke:var(--c, var(--ink)); transition:stroke-dasharray 1.1s var(--ease) .1s; }
+  :root[data-stilus] .pl-ring text { fill:var(--ink); font-family:var(--serif); font-weight:700; font-variant-numeric:lining-nums; text-anchor:middle; }
+  :root[data-stilus] .pl-ring .sm { fill:var(--muted); font-family:var(--sans); font-weight:600; }
+  :root[data-stilus] .status { color:var(--muted); font-size:.82rem; margin:16px 0 0; min-height:1.2em; }
+  @media (prefers-reduced-motion:reduce) { :root[data-stilus] .pl-ring :is(.ot, .dn) { transition:none; } }
+</style>
 </head>
 <body>
 <div class="ldbar" aria-hidden="true"></div>
@@ -365,7 +399,7 @@
 
   <p class="status" id="status" role="status"></p>
 </main>
-<style>
+<style data-regi>
   .pl-h { font-size: clamp(1.8rem, 6vw, 2.6rem); letter-spacing: -.02em; line-height: 1.05; margin: 0 0 4px; }
   .pl-m { color: var(--muted); margin: 0 0 22px; min-height: 1.3em; }
   .pl-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
