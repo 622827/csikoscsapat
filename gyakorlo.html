@@ -2,6 +2,7 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
+<script src="stilus.js?v=5"></script>
 <script src="toltes.js?v=20"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
@@ -19,7 +20,7 @@
   - Mechanika: ösvény (fejezet → téma → leckék), feleletválasztós / igaz-hamis / párosítás, XP, napi cél,
     sorozat (csak munkanapok számítanak), célzott ismétlés a hibákból. Nincs élet- vagy energiarendszer.
 -->
-<style>
+<style data-regi>
 :root {
   --bg: #f4f7fb; --surface: #ffffff; --ink: #003366; --muted: #4d6f94; --line: #dfe7f0;
   --brand: #003366; --on-brand: #fff; --hot: #cc0066; --hot-bg: #ffe6f2; --ok: #00806f; --ok-bg: #dff5f1;
@@ -205,7 +206,199 @@ table.t td.n { text-align: right; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 <link rel="stylesheet" href="mappafulek.css?v=1">
-<style>.tabs.mf,#ad-body.mf-lap{--mf-lap:var(--surface);--mf-hatter:var(--bg)} .tabs.mf+.mf-lap{box-shadow:var(--shadow)}</style>
+<style data-regi>.tabs.mf,#ad-body.mf-lap{--mf-lap:var(--surface);--mf-hatter:var(--bg)} .tabs.mf+.mf-lap{box-shadow:var(--shadow)}</style>
+<style>
+  /* Új kinézet (stilus.css): az alkalmazás saját elrendezése */
+  :root[data-stilus] { --surface:var(--sheet); --brand:var(--plate); --on-brand:var(--onplate); --sky:var(--fo-el); --hot-bg:var(--hotb); --ok-bg:color-mix(in srgb, var(--ok) 13%, var(--bg)); --safe-b:env(safe-area-inset-bottom, 0px); }
+  :root[data-stilus] * { -webkit-tap-highlight-color:transparent; }
+  :root[data-stilus] body { padding:0; line-height:1.45; min-height:100vh; }
+  :root[data-stilus] h1 { font-size:clamp(1.9rem, 7vw, 2.4rem); margin:6px 0 4px; padding:0; border:0; line-height:1.08; }
+  :root[data-stilus] h1::after { content:none; }
+  :root[data-stilus] h2 { font-size:1.55rem; margin:34px 0 12px; }
+  :root[data-stilus] .muted { color:var(--muted); }
+  :root[data-stilus] .small { font-size:.86rem; }
+  :root[data-stilus] .sp { flex:1; }
+  /* felső sáv */
+  :root[data-stilus] .top { position:sticky; top:0; z-index:20; background:var(--bg); border-bottom:1px solid var(--gold); }
+  :root[data-stilus] .top .in { display:flex; align-items:center; gap:10px; margin:0 auto; padding:6px 14px; min-height:57px; }
+  :root[data-stilus] .top h1 { margin:0 !important; font-size:1.45rem !important; min-width:0; }
+  :root[data-stilus] .iconbtn { flex:none; width:44px; height:44px; min-height:44px; padding:0; display:grid; place-items:center; border:1px solid var(--line); border-radius:50%; background:none; color:var(--ink); }
+  :root[data-stilus] .iconbtn svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+  :root[data-stilus] .chip { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; font-family:var(--serif); font-weight:700; font-size:1.2rem; line-height:1; font-variant-numeric:lining-nums tabular-nums; border:0; background:none; padding:0 4px; }
+  :root[data-stilus] .chip.off { opacity:.6; filter:grayscale(1); }
+  /* gombok */
+  :root[data-stilus] .btn { display:inline-flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:52px; padding:12px 20px; border:1px solid var(--plate); border-radius:2px; background:var(--plate); color:var(--onplate); font-weight:650; font-size:1rem; }
+  :root[data-stilus] .btn.ghost { border-color:var(--bd); background:none; color:var(--ink); }
+  :root[data-stilus] .btn.sm { width:auto; min-height:44px; padding:8px 14px; font-size:.88rem; }
+  :root[data-stilus] .btn.ok { border-color:var(--ok); background:var(--ok); color:var(--bg); }
+  :root[data-stilus] .btn.hot { border-color:var(--hot); background:var(--hot); color:var(--bg); }
+  :root[data-stilus] .btn[disabled] { opacity:.42; pointer-events:none; }
+  @media (hover:hover) {
+    :root[data-stilus] .btn:not(:disabled):not(.ghost):hover { color:var(--onplate); border-color:var(--gold); background:color-mix(in srgb, var(--plate) 88%, var(--gold)); }
+    :root[data-stilus] .btn.ok:not(:disabled):hover { color:var(--bg); border-color:var(--ok); background:color-mix(in srgb, var(--ok) 88%, var(--ink)); }
+    :root[data-stilus] .btn.hot:not(:disabled):hover { color:var(--bg); border-color:var(--hot); background:color-mix(in srgb, var(--hot) 88%, var(--ink)); }
+    :root[data-stilus] .btn.ghost:not(:disabled):hover { color:var(--ink); border-color:var(--ink); background:var(--wash); } }
+  :root[data-stilus] .card { padding:18px 0; border:0; border-top:1px solid var(--line); border-radius:0; background:none; box-shadow:none; }
+  :root[data-stilus] .card .btn + p { margin-top:14px; }
+  :root[data-stilus] .center { min-height:70vh; display:grid; place-items:center; text-align:center; }
+  :root[data-stilus] .center > .muted { font-family:var(--serif); font-style:italic; font-size:1.25rem; }
+  /* alsó menü: a kijelöltet arany vonal jelöli */
+  :root[data-stilus] .bnav { position:fixed; left:0; right:0; bottom:0; z-index:25; padding:0 0 var(--safe-b); background:var(--bg); border-top:1px solid var(--ink); }
+  :root[data-stilus] .bnav button { display:grid; justify-items:center; align-content:center; gap:3px; min-height:60px; padding:8px 2px 6px; border:0; border-radius:0; background:none; color:var(--muted); font-size:.74rem; font-weight:650; letter-spacing:.02em; position:relative; }
+  :root[data-stilus] .bnav button::before { content:""; position:absolute; left:18%; right:18%; top:-1px; height:3px; background:var(--gold); transform:scaleX(0); transition:transform .25s var(--ease); }
+  :root[data-stilus] .bnav button.on { color:var(--ink); } :root[data-stilus] .bnav button.on::before { transform:none; }
+  :root[data-stilus] .bnav button svg { width:23px; height:23px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  :root[data-stilus] body:has(.bnav:not([hidden])) .csk-elonezet { bottom:calc(70px + var(--safe-b)); }
+  :root[data-stilus] #fx { position:fixed; inset:0; pointer-events:none; z-index:90; }
+  :root[data-stilus] { --tc:var(--plate) !important; }   /* a pályák saját (rózsaszín, kék) színe helyett a közös tinta; a pályát a betűjele és a neve mondja meg */
+  :root[data-stilus] .wrap { max-width:600px; margin:0 auto; padding:14px 16px calc(36px + var(--safe-b)); }
+  :root[data-stilus] body.has-nav .wrap { padding-bottom:calc(104px + var(--safe-b)); }
+  :root[data-stilus] body.wide .wrap, :root[data-stilus] body.wide .top .in { max-width:1000px; }
+  :root[data-stilus] .top .in { max-width:600px; gap:8px; }
+  :root[data-stilus] .bnav .in { max-width:600px; margin:0 auto; display:flex; } :root[data-stilus] .bnav button { flex:1; min-width:0; }
+  :root[data-stilus] svg.i { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  :root[data-stilus] .iconbtn { text-decoration:none; }
+  :root[data-stilus] .chip.streak .i { stroke:var(--goldt); fill:var(--goldt); } :root[data-stilus] .chip.xp .i { stroke:var(--goldt); fill:none; }
+  :root[data-stilus] button.chip { min-height:44px; min-width:44px; }
+  /* skillválasztó */
+  :root[data-stilus] .sk { flex:none; display:inline-grid; place-items:center; width:32px; height:28px; border:1px solid var(--gold); border-radius:2px; background:none !important; color:var(--ink); font-family:var(--serif); font-weight:700; font-size:.92rem; letter-spacing:.03em; }
+  :root[data-stilus] .sk.big { width:46px; height:40px; font-size:1.15rem; }
+  :root[data-stilus] .sk.plus { border-style:dashed; border-color:var(--bd); color:var(--muted); font-size:1.5rem; }
+  :root[data-stilus] .skchip { max-width:58vw; min-width:0; font-family:var(--sans); font-size:.92rem; font-weight:650; }
+  :root[data-stilus] .skchip .skn { overflow:hidden; text-overflow:ellipsis; }
+  @media (max-width:420px) { :root[data-stilus] .skchip .skn { display:none; } }
+  :root[data-stilus] .skpop { position:fixed; z-index:50; top:58px; left:0; right:0; pointer-events:none; }
+  :root[data-stilus] .skpop .in { pointer-events:auto; max-width:360px; margin-left:max(12px, calc((100vw - 600px) / 2 + 12px)); margin-right:12px; padding:12px 14px 6px; background:var(--bg); border:1px solid var(--line); border-top:3px solid var(--gold); border-radius:2px; box-shadow:var(--arny); animation:gy-be .18s ease; }
+  :root[data-stilus] .skh { font-family:var(--serif); font-weight:700; font-size:1.25rem; margin:0 0 4px; }
+  :root[data-stilus] .skrow { font-weight:500; width:100%; display:flex; align-items:center; gap:14px; text-align:left; line-height:1.3; padding:10px 8px; border:0; border-bottom:1px solid var(--line); border-radius:0; background:none; }
+  :root[data-stilus] .skrow:last-child { border-bottom:0; }
+  :root[data-stilus] .skrow > span:nth-child(2) { flex:1; min-width:0; } :root[data-stilus] .skrow b { font-weight:650; }
+  :root[data-stilus] .skrow.on { background:var(--wash); box-shadow:inset 3px 0 0 var(--gold); }
+  :root[data-stilus] .skrow.add { margin:0; }
+  :root[data-stilus] .opts .skrow { padding:14px 12px; border:1px solid var(--bd); border-radius:2px; }
+  /* kezdőlap */
+  :root[data-stilus] .card.hero { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:16px; align-items:center; padding:4px 0 18px; border:0; border-bottom:2px solid var(--ink); position:relative; }
+  :root[data-stilus] .hero::after { content:""; position:absolute; left:0; right:0; bottom:-6px; height:1px; background:var(--gold); }
+  :root[data-stilus] .hero h1 { margin:2px 0 !important; font-size:clamp(1.7rem, 7vw, 2.2rem); }
+  :root[data-stilus] .ring { width:84px; height:84px; position:relative; }
+  :root[data-stilus] .ring svg { width:100%; height:100%; transform:rotate(-90deg); }
+  :root[data-stilus] .ring circle { fill:none; stroke-width:5; }
+  :root[data-stilus] .ring .bg { stroke:var(--track); } :root[data-stilus] .ring .fg { stroke:var(--gold); transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1); }
+  :root[data-stilus] .ring b { position:absolute; inset:0; display:grid; place-content:center; text-align:center; font-family:var(--serif); font-size:1.02rem; line-height:1.1; font-variant-numeric:lining-nums; }
+  :root[data-stilus] .quick { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:22px; }
+  :root[data-stilus] .qb { position:relative; display:grid; align-content:start; justify-items:start; gap:4px; min-width:0; padding:14px; text-align:left; border:1px solid var(--bd); border-radius:2px; background:var(--sheet); }
+  :root[data-stilus] .qb .i { width:24px; height:24px; stroke:var(--goldt); }
+  :root[data-stilus] .qb b { font-family:var(--serif); font-weight:700; font-size:1.3rem; line-height:1.15; } :root[data-stilus] .qb span { font-size:.82rem; font-weight:500; color:var(--muted); overflow-wrap:anywhere; }
+  :root[data-stilus] .qb .badge { position:absolute; top:10px; right:12px; font-style:normal; font-family:var(--serif); font-weight:700; font-size:1.35rem; line-height:1; color:var(--hot); }
+  /* ösvény */
+  :root[data-stilus] .sec { margin-top:32px; }
+  :root[data-stilus] .sec-h { position:sticky; top:58px; z-index:5; display:flex; align-items:center; gap:10px; padding:12px 0 10px; background:var(--bg); border-bottom:1px solid var(--gold); }
+  :root[data-stilus] .sec-h .i { color:var(--goldt); }
+  :root[data-stilus] .sec-h b { min-width:0; font-family:var(--serif); font-weight:700; font-size:1.25rem; line-height:1.15; overflow-wrap:anywhere; } :root[data-stilus] .sec-h span { white-space:nowrap; font-family:var(--serif); font-weight:700; font-size:1.05rem; color:var(--muted); font-variant-numeric:lining-nums; }
+  :root[data-stilus] .path { padding:10px 0 4px; }
+  :root[data-stilus] .node { --x:0px; position:relative; width:220px; margin:40px auto 18px; display:flex; flex-direction:column; align-items:center; transform:translateX(var(--x)); }
+  :root[data-stilus] .node button.nb { position:relative; width:68px; height:68px; min-height:0; padding:0; display:grid; place-items:center; border:1px solid var(--plate); border-radius:50%; background:var(--plate); color:var(--onplate); }
+  :root[data-stilus] .node button.nb .i { width:28px; height:28px; }
+  :root[data-stilus] .node.locked button.nb { border:1px dashed var(--bd); background:var(--bg); color:var(--muted); }
+  :root[data-stilus] .node.done button.nb { border-color:var(--gold); background:var(--bg); color:var(--goldt); box-shadow:inset 0 0 0 3px var(--bg), inset 0 0 0 4px var(--gold); }
+  :root[data-stilus] .node.next button.nb { box-shadow:0 0 0 4px var(--bg), 0 0 0 6px var(--gold); }
+  @media (hover:hover) { :root[data-stilus] .node button.nb:hover { background:color-mix(in srgb, var(--plate) 86%, var(--gold)); border-color:var(--gold); }
+    :root[data-stilus] .node:is(.locked, .done) button.nb:hover { background:var(--wash); } }
+  :root[data-stilus] .node .pr { position:absolute; inset:-9px; width:86px; height:86px; margin:auto; pointer-events:none; }
+  :root[data-stilus] .node .pr circle { fill:none; stroke-width:3; }
+  :root[data-stilus] .node small { margin-top:12px; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; text-align:center; font-size:.8rem; font-weight:600; line-height:1.3; color:var(--muted); }
+  :root[data-stilus] .node .start { position:absolute; top:-33px; white-space:nowrap; padding:2px 10px; border:1px solid var(--gold); border-radius:2px; background:var(--bg); color:var(--goldt); font-size:.7rem; font-weight:700; letter-spacing:.14em; }
+  @media (max-width:420px) { :root[data-stilus] .node { width:180px; transform:translateX(calc(var(--x) * .6)); } }
+  @media (max-width:360px) { :root[data-stilus] .top .in { gap:4px; padding-left:8px; padding-right:8px; } :root[data-stilus] .skchip { padding:0; } :root[data-stilus] .chip { font-size:1.05rem; gap:4px; padding:0 2px; } }
+  /* alsó lap */
+  :root[data-stilus] .sheet-bg { position:fixed; inset:0; z-index:40; display:none; background:var(--veil); } :root[data-stilus] .sheet-bg.show { display:block; }
+  :root[data-stilus] .sheet { position:fixed; left:0; right:0; bottom:0; z-index:41; transform:translateY(105%); visibility:hidden; transition:transform .25s var(--ease), visibility 0s .25s; }
+  :root[data-stilus] .sheet.show { transform:none; visibility:visible; transition:transform .25s var(--ease); }
+  :root[data-stilus] .sheet .in { max-width:600px; margin:0 auto; padding:20px 18px calc(20px + var(--safe-b)); background:var(--bg); border-top:3px solid var(--gold); box-shadow:var(--arny); max-height:88vh; overflow:auto; }
+  :root[data-stilus] .sheet h2 { margin-bottom:6px !important; }
+  :root[data-stilus] .sheet .bar { display:block; height:6px; margin:12px 0 10px; overflow:hidden; background:var(--track); } :root[data-stilus] .sheet .bar i { display:block; height:100%; background:var(--gold); }
+  :root[data-stilus] .sheet .row { display:flex; gap:10px; margin-top:14px; }
+  /* lecke */
+  :root[data-stilus] .prog { flex:1; height:6px; overflow:hidden; background:var(--track); }
+  :root[data-stilus] .prog i { display:block; height:100%; width:0; background:var(--gold); transition:width .5s cubic-bezier(.2,.8,.2,1); }
+  :root[data-stilus] .combo { white-space:nowrap; min-width:0; font-size:.78rem; font-weight:700; color:var(--goldt); }
+  :root[data-stilus] .lesson { min-height:calc(100vh - 160px); display:flex; flex-direction:column; padding-bottom:150px; }
+  :root[data-stilus] .kind { display:flex; gap:8px; align-items:center; margin:14px 0 8px; font-size:.72rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--goldt); }
+  :root[data-stilus] .qtext { margin:0 0 18px; font-size:1.18rem; font-weight:650; line-height:1.4; max-width:none; overflow-wrap:break-word; }
+  :root[data-stilus] .stmt { margin:0 0 16px; padding:14px 16px; background:var(--sheet); border:1px solid var(--line); border-left:3px solid var(--gold); overflow-wrap:break-word; }
+  :root[data-stilus] .opts { display:grid; gap:10px; }
+  :root[data-stilus] .opt { display:flex; gap:12px; align-items:flex-start; min-width:0; padding:13px 14px; text-align:left; line-height:1.4; font-weight:500; font-size:1rem; overflow-wrap:anywhere; border:1px solid var(--bd); border-radius:2px; background:var(--sheet); }
+  :root[data-stilus] .opt .k { flex:none; width:24px; height:24px; display:grid; place-items:center; border:1px solid var(--bd); border-radius:2px; font-family:var(--serif); font-weight:700; font-size:.95rem; line-height:1; color:var(--muted); }
+  @media (hover:hover) { :root[data-stilus] .opt:not(:disabled):hover { border-color:var(--ink); background:var(--wash); } }
+  :root[data-stilus] .opt.sel { border-color:var(--ink); background:var(--wash); box-shadow:inset 0 0 0 1px var(--ink); }
+  :root[data-stilus] .opt.sel .k { border-color:var(--ink); color:var(--ink); }
+  :root[data-stilus] .opt.right { border-color:var(--ok); background:var(--ok-bg); box-shadow:inset 0 0 0 1px var(--ok); }
+  :root[data-stilus] .opt.wrong { border-color:var(--hot); background:var(--hot-bg); box-shadow:inset 0 0 0 1px var(--hot); }
+  :root[data-stilus] .opt[disabled] { cursor:default; opacity:1; }
+  :root[data-stilus] .tf { grid-template-columns:1fr 1fr; } :root[data-stilus] .tf .opt { justify-content:center; align-items:center; font-weight:650; }
+  :root[data-stilus] .match { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }
+  :root[data-stilus] .match .col { display:grid; gap:10px; align-content:start; min-width:0; }
+  :root[data-stilus] .match .opt { min-height:64px; padding:10px 11px; font-size:.88rem; hyphens:auto; }
+  :root[data-stilus] .match .opt.gone { opacity:.4; pointer-events:none; border-color:var(--ok); box-shadow:none; }
+  :root[data-stilus] .match .opt.bad { border-color:var(--hot); animation:gy-razas .35s; }
+  @keyframes gy-razas { 25% { transform:translateX(-6px); } 75% { transform:translateX(6px); } }
+  :root[data-stilus] .foot { position:fixed; left:0; right:0; bottom:0; z-index:30; background:var(--bg); border-top:1px solid var(--ink); max-height:70vh; overflow:auto; }
+  :root[data-stilus] .foot .in { max-width:600px; margin:0 auto; padding:12px 16px calc(12px + var(--safe-b)); }
+  :root[data-stilus] .foot.good { background:var(--ok-bg); border-top:3px solid var(--ok); } :root[data-stilus] .foot.bad { background:var(--hot-bg); border-top:3px solid var(--hot); }
+  :root[data-stilus] .foot .fb { display:none; margin:0 0 10px; } :root[data-stilus] .foot:is(.good, .bad) .fb { display:block; }
+  :root[data-stilus] .fb b { display:flex; align-items:center; gap:8px; font-family:var(--serif); font-weight:700; font-size:1.4rem; } :root[data-stilus] .foot.good .fb b { color:var(--ok); } :root[data-stilus] .foot.bad .fb b { color:var(--hot); }
+  :root[data-stilus] .fb p { margin:4px 0 0; font-size:.95rem; }
+  :root[data-stilus] .fb .tools { display:flex; flex-wrap:wrap; gap:0 18px; margin-top:2px; }
+  :root[data-stilus] .link { min-height:44px; padding:0; border:0; background:none; color:var(--muted); font-size:.86rem; font-weight:600; text-decoration:underline; text-underline-offset:4px; }
+  :root[data-stilus] .foot:is(.good, .bad) .link { color:var(--ink); }
+  :root[data-stilus] body:has(#foot) .csk-elonezet { display:none; }
+  /* eredmény */
+  :root[data-stilus] .res { text-align:center; padding-top:20px; }
+  :root[data-stilus] .res > div:first-child { font-size:0 !important; height:44px; position:relative; }   /* a díj-emoji helyén arany rombusz */
+  :root[data-stilus] .res > div:first-child::before { content:""; position:absolute; left:calc(50% - 11px); top:11px; width:22px; height:22px; transform:rotate(45deg); border:1px solid var(--gold); box-shadow:inset 0 0 0 4px var(--bg), inset 0 0 0 12px var(--gold); }
+  :root[data-stilus] .res .big { font-family:var(--serif); font-weight:650; font-size:clamp(2.2rem, 9vw, 3rem); line-height:1.05; margin:14px 0 6px; }
+  :root[data-stilus] .stats3 { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); margin:24px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  :root[data-stilus] .stat { min-width:0; padding:12px 4px; } :root[data-stilus] .stat + .stat { border-left:1px solid var(--line); }
+  :root[data-stilus] .stat span { display:block; background:none !important; color:var(--muted); font-size:.66rem; font-weight:650; letter-spacing:.12em; text-transform:uppercase; }
+  :root[data-stilus] .stat b { display:block; margin-top:6px; font-family:var(--serif); font-weight:650; font-size:1.9rem; line-height:1; font-variant-numeric:lining-nums tabular-nums; }
+  :root[data-stilus] .res .card.card { border-top:0; border-bottom:1px solid var(--line); padding:0 0 12px; }
+  :root[data-stilus] .res .card .i { stroke:var(--goldt) !important; fill:var(--goldt) !important; }
+  /* profil, vezetői nézet */
+  :root[data-stilus] .kv { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:0 20px; }
+  :root[data-stilus] .kv .card b { display:block; font-family:var(--serif); font-weight:650; font-size:2.2rem; line-height:1; font-variant-numeric:lining-nums tabular-nums; } :root[data-stilus] .kv .card span { font-size:.82rem; color:var(--muted); }
+  :root[data-stilus] .goals { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+  :root[data-stilus] .goals button { min-height:44px; padding:8px 14px; border:1px solid var(--bd); border-radius:2px; font-weight:650; font-size:.9rem; }
+  :root[data-stilus] .goals button.on { border-color:var(--plate); background:var(--plate); color:var(--onplate); }
+  :root[data-stilus] .week { display:flex; gap:8px; align-items:flex-end; height:96px; }
+  :root[data-stilus] .week div { flex:1; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:4px; font-size:.74rem; color:var(--muted); }
+  :root[data-stilus] .week b { font-family:var(--serif); font-size:.95rem; font-variant-numeric:lining-nums; }
+  :root[data-stilus] .week i { display:block; width:100%; max-width:34px; min-height:2px; background:var(--bd); } :root[data-stilus] .week .today i { background:var(--gold); }
+  :root[data-stilus] .card label { min-height:44px; }
+  :root[data-stilus] .scroll { overflow-x:auto; border-top:2px solid var(--ink); }
+  :root[data-stilus] table.t td.n { white-space:nowrap; } :root[data-stilus] table.t td { vertical-align:top; }
+  :root[data-stilus] table.t td:first-child { min-width:120px; font-weight:650; }
+  :root[data-stilus] .tabs { display:flex; flex-wrap:wrap; margin:10px 0 0; }
+  :root[data-stilus] #ad-body.mf-lap { padding:0 0 8px !important; margin-bottom:16px; }
+  :root[data-stilus] #ad-body > .muted { padding:22px 0; }
+  :root[data-stilus] #ad-body .scroll { border-top:0; }
+  :root[data-stilus] #ad-menu .card { padding:16px 18px; margin-bottom:18px !important; background:var(--sheet); border:1px solid var(--line) !important; border-left:3px solid var(--gold) !important; }
+  :root[data-stilus] code { font-size:.9em; overflow-wrap:anywhere; }
+  /* ablak, értesítés */
+  :root[data-stilus] .modal { position:fixed; inset:0; z-index:60; display:none; place-items:center; padding:16px; background:var(--veil); } :root[data-stilus] .modal.show { display:grid; }
+  :root[data-stilus] .modal .box { width:100%; max-width:440px; max-height:86vh; overflow:auto; padding:22px 18px 18px; background:var(--bg); border-top:3px solid var(--gold); border-radius:2px; box-shadow:var(--arny); }
+  :root[data-stilus] .modal h2 { margin-top:0 !important; }
+  :root[data-stilus] .toast { opacity:0; visibility:hidden; pointer-events:none; bottom:100px; transform:translate(-50%, 12px); text-align:center; justify-content:center; transition:opacity .25s, transform .25s, visibility 0s .25s; }
+  :root[data-stilus] .toast.show { opacity:1; visibility:visible; transform:translateX(-50%); transition:opacity .25s, transform .25s; }
+  :root[data-stilus] .view { animation:gy-be .25s ease; }
+  @keyframes gy-be { from { opacity:0; } }
+  /* beágyazva (admin): a címet, a margót és a hátteret az admin adja */
+  :root[data-stilus].emb body { min-height:0; padding:0; }
+  :root[data-stilus].emb .wrap, :root[data-stilus].emb body.wide .wrap { max-width:none; padding:0 0 24px; }
+  :root[data-stilus].emb body.wide .top { position:static; background:none; border:0; }
+  :root[data-stilus].emb body.wide .top .in { max-width:none; padding:0 0 6px; min-height:0; }
+  :root[data-stilus].emb body.wide .top h1 { display:none; }
+  @media (prefers-reduced-motion: reduce) { :root[data-stilus] *, :root[data-stilus] *::before, :root[data-stilus] *::after { animation:none !important; transition:none !important; } }
+</style>
 </head>
 <body>
 <header class="top" id="top" hidden><div class="in" id="topin"></div></header>
@@ -223,6 +416,7 @@ table.t td.n { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* ===================== Beállítások ===================== */
 var FBV = "https://www.gstatic.com/firebasejs/10.14.1/";
+var UJ = document.documentElement.hasAttribute("data-stilus");   // új kinézet (stilus.js)
 var LESSON_LEN = 8;                // kérdés / lecke
 /* Skillek (mint a Duolingóban a nyelvek). Újat itt kell felvenni; a munkatárs maga adja hozzá a sajátjaihoz. */
 var TRACKS = [
@@ -351,7 +545,7 @@ function confetti() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   var c = $("#fx"), x = c.getContext("2d"), dpr = devicePixelRatio || 1, W = c.width = innerWidth * dpr, H = c.height = innerHeight * dpr;
   c.style.width = innerWidth + "px"; c.style.height = innerHeight + "px";
-  var cols = ["#003366", "#cc0066", "#00806f", "#6699cc", "#e0a100", "#ff99cc"], P = [];
+  var cols = UJ ? ["#b8923a", "#d6b04c", "#e3c67c", "#3d6bb0", "#2b6650", "#f4eedf"] : ["#003366", "#cc0066", "#00806f", "#6699cc", "#e0a100", "#ff99cc"], P = [];
   for (var i = 0; i < 140; i++) P.push({ x: W / 2 + (Math.random() - .5) * W * .3, y: H * .35, vx: (Math.random() - .5) * 26, vy: -Math.random() * 30 - 8, r: (Math.random() * 6 + 4) * dpr, c: cols[i % cols.length], a: Math.random() * 6, s: (Math.random() - .5) * .3 });
   var t0 = performance.now();
   (function fr(t) { x.clearRect(0, 0, W, H);
@@ -838,7 +1032,8 @@ var Admin = {
 
 /* Beágyazva (admin iframe): a magasságot a szülő állítja be az üzenetünk alapján. */
 var EMBED = window.parent !== window;
-function postH() { if (EMBED) setTimeout(function () { try { parent.postMessage({ embh: document.documentElement.scrollHeight }, location.origin); } catch (e) {} }, 60); }
+if (UJ && EMBED) document.documentElement.classList.add("emb");
+function postH() { if (EMBED) setTimeout(function () { try { parent.postMessage({ embh: UJ ? Math.ceil(document.body.getBoundingClientRect().height) : document.documentElement.scrollHeight }, location.origin); } catch (e) {} }, 60); }
 window.addEventListener("hashchange", function () { if (location.hash === "#admin" && S.admin) Admin.open(); });
 boot();
 })();
