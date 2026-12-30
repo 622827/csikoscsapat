@@ -526,7 +526,7 @@
 <template id="fz-css"><style>
   .fz { --ink:#0b2340; --muted:#4d5870; --gold:#b8923a; --goldt:#7a5a12; --line:#cfc6b1; --track:#d8d0be; --ok:#1f5a45; --hot:#8e2b25; --csk:#0b2340; --frk:#84631a;
     --serif:"Fuzet Serif","Iowan Old Style","Palatino Linotype",Georgia,serif; --sans:"Fuzet Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-    color:var(--ink); background:none; font:500 9.4pt/1.42 var(--sans); text-align:left; font-variant-numeric:lining-nums; color-scheme:light; -webkit-text-size-adjust:none; }
+    color:var(--ink); background:none; font:500 9.4pt/1.42 var(--sans); text-align:left; font-variant-numeric:lining-nums; color-scheme:light; -webkit-text-size-adjust:none; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   .fz, .fz * { box-sizing:border-box; }
   .fz :is(h1, h2, h3, p, ul) { margin:0; padding:0; }
   .fz :is(h1, h2, h3) { font-family:var(--serif); text-wrap:balance; overflow-wrap:break-word; break-after:avoid; break-inside:avoid; }
@@ -558,10 +558,13 @@
   .fz .pv { display:block; min-width:0; min-height:1.42em; font-weight:650; overflow-wrap:anywhere; white-space:pre-wrap; } .fz .inp .pv { flex:0 1 auto; }
   .fz .inp:has(.ures) .pv { flex:1 1 auto; } .fz .pv:empty::before { content:"\200b"; } .fz .pv.ures { font-weight:450; color:#6f788a; } .fz .pv.ta { min-height:2.9em; font-weight:550; }
   .fz .eq { font-size:7.6pt; line-height:1.35; color:var(--muted); padding-top:.5mm; } .fz .eq:empty { display:none; }
+  .fz .grid:has(.eq:not(:empty)) { row-gap:0; } .fz .grid:has(.eq:not(:empty)) > .fl { display:grid; grid-row:span 3; grid-template-rows:subgrid; margin-bottom:3mm; } .fz .grid:has(.eq:not(:empty)) > .kcol { grid-row:1 / span 12; }
   .fz .fl.pipa { flex-direction:row; align-items:center; gap:2.2mm; align-self:center; } .fz .fl.pipa > span { font-size:9.4pt !important; color:var(--ink) !important; font-weight:600; padding:0 !important; }
   .fz .nm { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:2.6mm 6mm; } .fz .nm .pv { min-height:6.2mm; padding-bottom:.8mm; border-bottom:.5pt solid var(--line); }
   .fz .forras { display:grid; grid-template-columns:42mm minmax(0, 1fr); gap:0 6mm; align-items:center; min-height:9.4mm; padding:1.4mm 0; border-bottom:.5pt solid var(--line); break-inside:avoid; } .fz .forrasok > .forras:first-child { border-top:.5pt solid var(--line); }
   .fz .forras .fl:not(.pipa) { flex-direction:row; align-items:baseline; justify-content:space-between; gap:6mm; } .fz .forras .fl:not(.pipa) > * { padding:0; margin:0; border:0; }
+
+  .fz :is(.grid, .res, .nm, .chips, .tw, [data-w]:not(.warn), [data-o="szja_out"]):not(:has(*)) { display:none; }
 
   /* kézzel rajzolt jelölés: üres vagy pipált négyzet, vonalból */
   .fz .jel { display:inline-block; flex:none; position:relative; width:3.1mm; height:3.1mm; border:.7pt solid var(--muted); vertical-align:-.45mm; }
@@ -585,11 +588,11 @@
   .fz [data-o="szja_out"] { margin-top:4mm; } .fz [data-o="szja_out"] .kpi { padding-bottom:2.4mm; } .fz [data-o="szja_out"] li { padding:.5mm 0; }
 
   /* táblázatok */
-  .fz table { width:100%; border-collapse:collapse; } .fz thead { display:table-header-group; } .fz tr { break-inside:avoid; } .fz tbody tr:first-child:not(:last-child) { break-after:avoid; } .fz tbody tr:last-child:not(:first-child) { break-before:avoid; } .fz table:not(:has(tr:nth-child(8))) { break-inside:avoid; } .fz table.folyt { break-before:column; }
+  .fz table { width:100%; border-collapse:collapse; } .fz thead { display:table-header-group; } .fz tr { break-inside:avoid; } .fz tbody tr:first-child:not(:last-child) { break-after:avoid; } .fz tbody tr:last-child:not(:first-child) { break-before:avoid; } .fz table:not(:has(tr:nth-child(15))) { break-inside:avoid; } .fz table.folyt { break-before:column; }
   .fz th { padding:0 3mm 1.3mm 0; text-align:left; vertical-align:bottom; font-size:7.8pt; line-height:1.25; font-weight:600; color:var(--muted); border-bottom:.8pt solid var(--ink); }
   .fz td { padding:1.5mm 3mm 1.5mm 0; vertical-align:baseline; border-bottom:.5pt solid var(--line); overflow-wrap:anywhere; } .fz :is(th, td):last-child { padding-right:0; }
   .fz td.lb { font-weight:600; overflow-wrap:break-word; } .fz td .pv { font-weight:500; min-height:1.42em; } .fz td .pv.szam { font-variant-numeric:lining-nums tabular-nums; white-space:nowrap; }
-  .fz :is(td, th).sz { text-align:right; padding-right:7mm; font-variant-numeric:lining-nums tabular-nums; } .fz :is(td.o, th.o) { text-align:right; white-space:nowrap; } .fz td.o { font-family:var(--serif); font-weight:700; font-size:12.5pt; line-height:1; font-variant-numeric:lining-nums tabular-nums; }
+  .fz :is(td, th).sz { text-align:right; padding-right:7mm; font-variant-numeric:lining-nums tabular-nums; } .fz :is(.sz, .rov) .pv { white-space:nowrap; overflow-wrap:normal; } .fz :is(td.o, th.o) { text-align:right; white-space:nowrap; } .fz td.o { font-family:var(--serif); font-weight:700; font-size:12.5pt; line-height:1; font-variant-numeric:lining-nums tabular-nums; }
   .fz tr.sum td { border-top:.8pt solid var(--ink); border-bottom:0; font-weight:650; } .fz tr.sum { break-before:avoid; }
   .fz table.dt :is(th, td) { text-align:right; } .fz table.dt :is(th, td):first-child, .fz .gyujto :is(th, td) { text-align:left !important; }
   .fz table.dt td { font-variant-numeric:lining-nums tabular-nums; } .fz table.dt:not(.gyujto table) td:not(:first-child) { font-family:var(--serif); font-weight:700; font-size:13pt; line-height:1; white-space:nowrap; }
@@ -621,7 +624,7 @@
   .fz ul:not(.names) { list-style:none; } .fz .muted { color:var(--muted); }
 
   /* sűrűbb sorok annak a témának, amelynek a végéről különben csak pár sor jutna új oldalra (lásd tomorit) */
-  .fz .suru .card { margin-top:5.4mm; } .fz .suru > .cimfej { margin-bottom:7mm; } .fz .suru .card > h3 { margin-bottom:2mm; } .fz .suru .chip { padding:1.15mm 0; } .fz .suru td { padding-top:1.1mm; padding-bottom:1.1mm; } .fz .suru .t8 td { height:auto; }
+  .fz .suru .card { margin-top:5.4mm; } .fz .suru > .cimfej { margin-bottom:7mm; } .fz .suru .card > h3 { margin-bottom:2mm; } .fz .suru .chips > .chip { padding:1.15mm 0; } .fz .suru td { padding-top:1.1mm; padding-bottom:1.1mm; } .fz .suru .t8 td { height:auto; }
   .fz .suru .grid { row-gap:2.4mm; } .fz .suru .qrow { padding:.8mm 0; } .fz .suru .pv.ta { min-height:1.42em; } .fz .suru .svgc { width:86%; margin:0 auto; } .fz .suru .res > .kpi { padding-bottom:1.6mm; } .fz .suru .names li { padding:.8mm 0; } .fz .suru .cx { line-height:1.3; }
 
   /* nyomtatás: témánként új oldal; Drive-PDF: ugyanaz a szövegtükör, hasábonként egy oldal */
@@ -1738,13 +1741,12 @@ if (UJ) {
     $$(".guide, .ctip, .ib, iframe, .pdfh, .pr-h", c).forEach(e => e.remove());
     $$('.svgc [style*="none"]', c).forEach(e => e.remove());
     $$(".lg i", c).forEach(i => { i.className = /--frk/.test(i.getAttribute("style")) ? "frk" : /--muted/.test(i.getAttribute("style")) ? "sz" : ""; });
-    $$("[data-w^=lk_f][data-w$=a]", c).forEach(e => { e.parentElement.className = "forras"; e.parentElement.parentElement.className = "forrasok"; });
-    $$(".fl", c).forEach(e => { if ($(".jel", e)) { e.classList.add("pipa"); if (e.parentElement.parentElement && e.parentElement.parentElement.classList.contains("forrasok")) e.parentElement.className = "forras"; } });
+    $$(".fl", c).forEach(e => { if ($(".jel", e)) { e.classList.add("pipa"); const p = e.parentElement.parentElement; if (!e.closest(".grid") && p) { p.className = "forras"; p.parentElement.className = "forrasok"; } } });
     $$('[data-o="gyujto"]', c).forEach(e => e.classList.add("gyujto"));
     $$("table.t", c).forEach(t => { if (t.dataset.tk === "aj") t.classList.add("t8"); const o = $("tbody tr:not(.sum) td.o", t); if (o) { const th = $$("thead th", t)[[...o.parentElement.children].indexOf(o)]; if (th) th.className = "o"; } });
     $$('table.t[data-add="1"]', c).forEach(t => $$("thead tr, tbody tr:not(.sum)", t).forEach(r => r.lastElementChild.remove()));   /* a sortörlő gomb oszlopa */
     $$("table.t[data-cols]", c).forEach(t => { const m = JSON.parse(t.dataset.cols).map(x => x[1]);   /* összegek jobbra, a végösszeg az oszlopuk alá */
-      m.forEach((x, i) => { if (/[mn]/.test(x)) $$("tr:not(.sum)", t).forEach(r => r.children[i] && r.children[i].classList.add("sz")); });
+      m.forEach((x, i) => { if (/[mn]/.test(x)) $$("tr:not(.sum)", t).forEach(r => r.children[i] && r.children[i].classList.add("sz")); if (x === "s") $$("tbody tr", t).forEach(r => r.children[i] && r.children[i].classList.add("rov")); });
       const s = $("tr.sum", t), i = m.indexOf("m"); if (s && !m.includes("o") && i > 0) { s.children[0].colSpan = i; s.children[1].classList.add("sz"); if (m.length > i + 1) { const u = tag("td"); u.colSpan = m.length - i - 1; s.append(u); } } });
     [c, ...$$("*", c)].forEach(e => { if (e.closest("svg")) return; e.removeAttribute("style"); e.removeAttribute("id"); e.removeAttribute("data-rv"); });
     $$(".kpi .v", c).forEach(v => { const t = v.textContent.trim(); v.style.setProperty("--jel", Math.max(1, ...(t.includes("€") ? [t] : t.split(" ")).map(x => x.length))); v.classList.toggle("ures", !t || t === "–"); });
@@ -1779,9 +1781,8 @@ if (UJ) {
   const cssSzoveg = s => '"' + s.replace(/["\\\n\r\f<]/g, x => "\\" + x.charCodeAt(0).toString(16) + " ") + '"', rovid = s => s.length > 64 ? s.slice(0, 63).trimEnd() + "…" : s;
   function keszit() {
     if (!S) return; vege(); compute();   /* a képernyőn épp pörgő számláló helyett a végleges szám */
-    const fz = tag("div", "fz ny"), ids = SHEETS.map(s => s[0]).filter(id => id !== "ceg");
-    ids.forEach((id, i) => { const l = lapMasolat(id); if (!i) l.prepend(cimfej()); const p = tag("div", "fz pdf"), h = rejtett(p); p.append(l); tomorit(p); h.remove(); l.style.page = "fz-" + id; fz.append(l); });
-    const z = $("main > .note:last-of-type"); if (z && fz.lastElementChild) fz.lastElementChild.append(tag("p", "note zaro", z.textContent));
+    const fz = tag("div", "fz ny"), ids = SHEETS.map(s => s[0]).filter(id => id !== "ceg"), z = $("main > .note:last-of-type");
+    ids.forEach((id, i) => { const l = lapMasolat(id); if (!i) l.prepend(cimfej()); if (i === ids.length - 1 && z) l.append(tag("p", "note zaro", z.textContent)); const p = tag("div", "fz pdf"), h = rejtett(p); p.append(l); tomorit(p); h.remove(); l.style.page = "fz-" + id; fz.append(l); });
     gazda = tag("div"); gazda.id = "fz-lap"; const a = gazda.attachShadow({ mode: "open" }); a.append(tag("style", "", FZ), fz); document.body.appendChild(gazda);
     const doboz = 'font:500 8pt/1.3 "Fuzet Sans",system-ui,sans-serif;color:#4d5870;';
     lapCss = add(`@page{size:A4;margin:21mm 18mm 19mm;@top-left{${doboz}content:${cssSzoveg("Pénzügyi elemző füzet – " + rovid(label(S)))}}@bottom-right{${doboz}content:counter(page) " / " counter(pages)}}` +
