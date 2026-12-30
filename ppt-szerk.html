@@ -2,11 +2,12 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
+<script src="stilus.js?v=5"></script>
 <script src="toltes.js?v=20"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PPT kategóriák</title>
 <meta name="robots" content="noindex">
-<style>
+<style data-regi>
   :root { --bg: #ffffff; --ink: #003366; --muted: #336699; --accent: #003366; --on-accent: #fff; --track: #e5e5e5; --card: #f1f4f8; --hot: #cc0066; --ok: #0a7a5a; }
   @media (prefers-color-scheme: dark) { :root { --bg: #001f3d; --ink: #fff; --muted: #8fb3d9; --accent: #ff99cc; --on-accent: #001f3d; --track: #0b3a66; --card: #022a52; --hot: #ff99cc; --ok: #66ccaa; } }
   * { box-sizing: border-box; }
@@ -82,11 +83,57 @@
   :root[data-theme="dark"] body::before, :root[data-theme="dark"] #csk-gate::before { opacity: .09; }
 @media print { body::before { display: none; } }
 </style>
-<script>try{if(self!==top)document.documentElement.classList.add("emb")}catch(e){}</script><style>html.emb,html.emb body{background:transparent!important}html.emb body::before{display:none!important}html.emb .bar{background:color-mix(in srgb,var(--bg) 55%,transparent)!important;backdrop-filter:blur(8px)}</style>
+<script>try{if(self!==top)document.documentElement.classList.add("emb")}catch(e){}</script><style data-regi>html.emb,html.emb body{background:transparent!important}html.emb body::before{display:none!important}html.emb .bar{background:color-mix(in srgb,var(--bg) 55%,transparent)!important;backdrop-filter:blur(8px)}</style>
 <style>html.emb{color-scheme:normal!important}</style><link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-32.png?v=2" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-dark-32.png?v=2" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" sizes="48x48" href="ikon/favicon-48.png?v=2">
 <link rel="apple-touch-icon" href="ikon/apple-touch-icon.png?v=2">
+<style>
+  /* új kinézet (stilus.css): csak data-stilus mellett él */
+  :root[data-stilus] body { padding:28px 18px 56px; } @media (min-width:900px) { :root[data-stilus] body { padding:36px 32px 56px; } } :root[data-stilus].emb body { padding:0 2px 16px; } :root[data-stilus].emb :is(#app h1, #app > .lead) { display:none; }
+  :root[data-stilus] #app > .lead { margin:20px 0 6px; max-width:76ch; }
+  :root[data-stilus] .bar { position:sticky; top:0; z-index:5; gap:8px; margin:0 0 18px; padding:12px 0; background:var(--bg); border-bottom:2px solid var(--ink); }
+  :root[data-stilus] .bar .sp { flex:1; }
+  :root[data-stilus]:not(.pl) body .msg.msg:not(#csk-push .msg) { margin:0; padding:0; border:0; background:none; color:var(--muted); font-size:.86rem; max-width:none; }
+  :root[data-stilus]:not(.pl) body .msg.msg.err:not(#csk-push .msg) { color:var(--hot); font-weight:600; } :root[data-stilus]:not(.pl) body .msg.msg.ok:not(#csk-push .msg) { color:var(--ok); }
+  :root[data-stilus] .btn.sm { min-height:36px; padding:3px 12px; font-size:.82rem; } @media (pointer:coarse) { :root[data-stilus] .btn.sm { min-height:44px; min-width:44px; } }
+  :root[data-stilus] .btn.x { color:var(--hot); }
+  :root[data-stilus] .lay { display:grid; grid-template-columns:minmax(0, 1fr) 330px; gap:28px; align-items:start; } @media (max-width:860px) { :root[data-stilus] .lay { grid-template-columns:minmax(0, 1fr); } }
+  :root[data-stilus] .cat { border-top:1px solid var(--bd); margin:0; padding:8px 0 20px; min-width:0; } :root[data-stilus] .cat:first-child { border-top:0; padding-top:0; } :root[data-stilus] .cat.closed { padding-bottom:8px; }
+  :root[data-stilus] .cat.dragging { opacity:.5; } :root[data-stilus] .cat.over-cat { box-shadow:0 0 0 2px var(--gold); } :root[data-stilus] .cat.closed.over-cat { background:var(--wash); }
+  :root[data-stilus] .cat-h { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
+  :root[data-stilus] .tg { flex:none; width:44px; height:44px; min-height:44px; padding:0; margin-left:-12px; border:0; background:none; font-size:0; position:relative; transition:transform .2s var(--ease); } :root[data-stilus] .tg::before { content:""; position:absolute; left:18px; top:17px; width:7px; height:7px; border-right:1.5px solid var(--gold); border-bottom:1.5px solid var(--gold); transform:rotate(45deg); } :root[data-stilus] .cat.closed .tg { transform:rotate(-90deg); } :root[data-stilus] .cat.closed .body { display:none; }
+  :root[data-stilus] :is(.grip) { cursor:grab; color:var(--muted); font-size:1.15rem; display:inline-flex; align-items:center; justify-content:center; min-width:24px; min-height:44px; margin-left:-8px; user-select:none; }
+  :root[data-stilus] .cat input.nm { flex:1 1 180px; min-width:0; min-height:44px; padding:2px 8px; border:1px solid transparent; background:none; font-family:var(--serif); font-size:1.4rem; font-weight:700; } :root[data-stilus] .cat input.nm:is(:hover, :focus) { border-color:var(--bd); background:var(--inp); } :root[data-stilus] .cat input.nm:focus { border-color:var(--gold); }
+  :root[data-stilus] .sub input.nm { font-size:1.15rem; }
+  @media (max-width:560px) { :root[data-stilus] .cat input.nm { flex-basis:calc(100% - 90px); font-size:1.2rem; } :root[data-stilus] .cat-h :is(.sum, .opt) { flex:1 1 100%; } }
+  :root[data-stilus] .sum { color:var(--muted); font-size:.8rem; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  :root[data-stilus] .opt { display:inline-flex; align-items:center; gap:8px; min-height:44px; color:var(--muted); font-size:.82rem; line-height:1.3; cursor:pointer; }
+  :root[data-stilus] .zl { margin:14px 0 0; color:var(--muted); font-size:.68rem; font-weight:650; letter-spacing:.14em; text-transform:uppercase; }
+  :root[data-stilus] .sub { margin:14px 0 0 4px; padding:0 0 0 14px; border-left:1px solid var(--gold); } :root[data-stilus] .sub .sub { margin-left:4px; border-left-color:var(--bd); }
+  :root[data-stilus] .cat-h > .zl { margin:0; }
+  :root[data-stilus] .zone { display:flex; flex-wrap:wrap; gap:8px; min-height:76px; margin-top:8px; padding:8px; border:1px dashed var(--bd); border-radius:2px; transition:border-color .15s, background-color .15s; } :root[data-stilus] .sub .zone { min-height:64px; }
+  :root[data-stilus] .zone.over { border-color:var(--gold); border-style:solid; background:var(--wash); } :root[data-stilus] .zone:empty::before { content:attr(data-empty); color:var(--muted); font-size:.82rem; margin:auto; text-align:center; }
+  :root[data-stilus] .sl { position:relative; width:128px; padding:4px; background:var(--sheet); border:1px solid var(--line); border-radius:2px; cursor:zoom-in; font-size:.68rem; line-height:1.25; -webkit-user-select:none; user-select:none; } :root[data-stilus] .sl.dragging { opacity:.35; }
+  @media (hover:hover) { :root[data-stilus] .sl:hover { border-color:var(--ink); } }
+  :root[data-stilus] .sl :is(img, .ph) { display:block; width:100%; aspect-ratio:16 / 9; object-fit:cover; background:var(--track); }
+  :root[data-stilus] .sl b { display:block; margin-top:4px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--muted); font-size:.62rem; letter-spacing:.06em; text-transform:uppercase; } :root[data-stilus] .sl span { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-weight:600; }
+  :root[data-stilus] .sl i { position:absolute; top:7px; left:7px; padding:0 5px; background:#0b2340; color:#f8efd4; font-style:normal; font-size:.62rem; font-weight:650; }
+  :root[data-stilus] .mk { flex:none; width:4px; align-self:stretch; min-height:60px; background:var(--gold); }
+  :root[data-stilus] .pool { position:sticky; top:84px; max-height:calc(100vh - 100px); overflow:auto; padding:14px 14px 16px; background:var(--sheet); border:1px solid var(--line); border-top:3px solid var(--gold); } @media (max-width:860px) { :root[data-stilus] .pool { position:static; max-height:none; } }
+  :root[data-stilus] .pool h2 { margin:0 0 4px; font-size:1.35rem; } :root[data-stilus] .pool .zone { min-height:200px; align-content:flex-start; }
+  :root[data-stilus] .lb { position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center; padding:24px 64px; background:rgba(0,14,30,.92); } :root[data-stilus] .lb figure { margin:0; display:grid; gap:12px; justify-items:center; max-width:min(1400px, 100%); min-width:0; }
+  :root[data-stilus] .lb img { width:min(1300px, calc(100vw - 140px), calc((100vh - 110px) * 16 / 9)); height:auto; background:#fff; border:1px solid #d6b04c; transition:filter .2s; } :root[data-stilus] .lb img.lo { filter:blur(3px); }
+  :root[data-stilus] .lb figcaption { color:#f8efd4; font-family:var(--serif); font-weight:700; font-size:1.2rem; text-align:center; }
+  :root[data-stilus] .lb :is(.lbx, .lbnav) { position:absolute; padding:0; border:1px solid rgba(214,176,76,.55); border-radius:2px; background:rgba(0,14,30,.5); color:#f8efd4; font-weight:400; } :root[data-stilus] .lb .lbx { top:14px; right:14px; width:44px; height:44px; font-size:1.2rem; } :root[data-stilus] .lb .lbnav { top:50%; transform:translateY(-50%); width:48px; height:64px; font-size:2rem; } :root[data-stilus] .lb .lbp { left:8px; } :root[data-stilus] .lb .lbn { right:8px; }
+  :root[data-stilus] .lb :is(.lbx, .lbnav):hover { border-color:#d6b04c; background:#17355a; } :root[data-stilus] .lb .lbnav:active { transform:translateY(-50%); }
+  @media (max-width:600px) { :root[data-stilus] .lb { padding:16px 8px 90px; } :root[data-stilus] .lb img { width:calc(100vw - 16px); } :root[data-stilus] .lb .lbnav { top:auto; bottom:16px; transform:none; } :root[data-stilus] .lb .lbp { left:16px; } :root[data-stilus] .lb .lbn { right:16px; } :root[data-stilus] .lb .lbnav:active { transform:none; } }
+  :root[data-stilus] .big { border:1px solid var(--gold); box-shadow:var(--arny); }
+  :root[data-stilus] .x:not(.btn) { color:var(--hot); }
+  :root[data-stilus] .cat-h, :root[data-stilus] .zl, :root[data-stilus] .opt, :root[data-stilus] .sum { -webkit-user-select:none; user-select:none; }
+  @media (prefers-reduced-motion:reduce) { :root[data-stilus] .tg, :root[data-stilus] .zone { transition:none; } }
+</style>
+<script>if(document.documentElement.hasAttribute("data-stilus")&&self!==top)document.documentElement.classList.add("emb")</script>
 </head>
 <body>
 <div class="gate" id="gate" hidden>
