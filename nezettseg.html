@@ -106,7 +106,7 @@
   :root[data-stilus]:not(.pl) main .card { min-width:0; border-top:2px solid var(--ink); padding-top:14px; } :root[data-stilus] .card.w { grid-column:1 / -1; }
   :root[data-stilus] p.h select, :root[data-stilus] p.h input { min-height:40px; margin-left:6px; padding-block:5px; font-size:.86rem; } @media (max-width:600px) { :root[data-stilus] p.h select, :root[data-stilus] p.h input { display:block; width:100%; margin:8px 0 0; min-height:44px; } }
   :root[data-stilus] .sc { overflow-x:auto; -webkit-overflow-scrolling:touch; }
-  :root[data-stilus] table { font-size:.84rem; } :root[data-stilus] :is(th, td) { padding:9px 14px 9px 0; vertical-align:middle; } :root[data-stilus] :is(th, td):last-child { padding-right:0; }
+  :root[data-stilus] table { font-size:.84rem; }
   :root[data-stilus] th.so { cursor:pointer; user-select:none; } :root[data-stilus] th.so:hover { color:var(--ink); } :root[data-stilus] th.so[aria-sort]::after { content:" ▾"; } :root[data-stilus] th.so[aria-sort=ascending]::after { content:" ▴"; } :root[data-stilus] th.so[aria-sort] { color:var(--ink); }
   :root[data-stilus] td.n, :root[data-stilus] th.n { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
   :root[data-stilus] main :is(td, th).num { font-family:inherit; font-weight:600; letter-spacing:0; }
@@ -114,7 +114,6 @@
   :root[data-stilus] tr.cl { cursor:pointer; } :root[data-stilus] tr.cl:focus-visible { outline:2px solid var(--goldt); outline-offset:-2px; }
   :root[data-stilus] td.nm { min-width:170px; } :root[data-stilus] .nm b { display:block; font-family:var(--serif); font-size:1.14rem; line-height:1.2; text-decoration:underline; text-decoration-color:var(--gold); text-decoration-thickness:1px; text-underline-offset:4px; } :root[data-stilus] .nm small { color:var(--muted); }
   :root[data-stilus] td.empty, :root[data-stilus] div.empty { padding:22px 4px; text-align:center; font-size:1.1rem; }
-  :root[data-stilus] .chip { display:inline-block; padding:0 8px; border:1px solid var(--bd); border-radius:2px; font-size:.74rem; font-weight:650; line-height:1.7; white-space:nowrap; } :root[data-stilus] .chip.y { border-color:var(--ok); color:var(--ok); } :root[data-stilus] .chip.x { border-color:var(--hot); background:var(--hotb); color:var(--hot); }
   :root[data-stilus] .rows { display:flex; flex-direction:column; gap:9px; }
   :root[data-stilus] .rw { display:grid; grid-template-columns:minmax(90px,36%) 1fr auto; gap:10px; align-items:center; font-size:.86rem; } @media (max-width:640px) { :root[data-stilus] .rw { grid-template-columns:minmax(80px,40%) 1fr auto; } }
   :root[data-stilus] .rw .l { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; } :root[data-stilus] .rw .t { height:8px; background:var(--track); } :root[data-stilus] .rw .t i { display:block; height:100%; min-width:2px; background:var(--s1); }
@@ -138,6 +137,7 @@
   :root[data-stilus] .tl { display:grid; grid-template-columns:54px minmax(0,1fr); gap:4px 12px; padding:0 0 14px 16px; font-size:.84rem; } :root[data-stilus] .tl .t { color:var(--muted); font-variant-numeric:tabular-nums; } :root[data-stilus] .tl .e { overflow-wrap:anywhere; } :root[data-stilus] .tl .pgr { font-weight:700; } :root[data-stilus] .tl .er { color:var(--hot); }
   :root[data-stilus] .ft { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:36px; padding-top:14px; border-top:1px solid var(--line); color:var(--muted); font-size:.82rem; } :root[data-stilus] #prune { color:var(--hot); }
   @media (prefers-reduced-motion:reduce) { :root[data-stilus] summary::before, :root[data-stilus] .busy { transition:none; } }
+  :root[data-stilus] main :is(#feat, #errs) td.n:last-child, :root[data-stilus] main #ppl td.n { font-family:var(--sans); font-size:.82rem; font-variant-numeric:proportional-nums; white-space:nowrap; }
 </style>
 <script>if(document.documentElement.hasAttribute("data-stilus")&&self!==top)document.documentElement.classList.add("emb")</script>
 </head>
@@ -147,7 +147,7 @@
   <div id="app" hidden>
     <h2>Nézettség és használat</h2>
     <p class="h">Ki mit nyit meg, mennyi ideig használja, milyen eszközön, és hol akad el. Név szerint, a belépett munkatársakról; a névtelen látogatók eszköz-azonosítóval szerepelnek.</p>
-    <div class="flt" role="group" aria-label="Szűrők">
+    <div class="flt eszkoz" role="group" aria-label="Szűrők">
       <button type="button" class="gh" data-r="0">Ma</button><button type="button" class="gh" data-r="6">7 nap</button><button type="button" class="gh" data-r="29" aria-pressed="true">30 nap</button><button type="button" class="gh" data-r="89">90 nap</button>
       <label>Tól <input type="date" id="df"></label><label>Ig <input type="date" id="dt"></label>
       <label><input type="checkbox" id="noadm"> Saját (admin) kihagyása</label>
@@ -165,10 +165,10 @@
         <section class="card w"><h3>Mikor használják?</h3><p class="h">Oldalmegtekintések a hét napja és a napszak szerint (budapesti idő).</p><div id="heat"></div></section>
         <section class="card"><h3>Belépő és kilépő oldalak</h3><p class="h">Hol kezdődik és hol ér véget a látogatás.</p><div id="enex"></div></section>
         <section class="card"><h3>Leggyakoribb útvonalak</h3><p class="h">Melyik oldalról melyikre lépnek tovább.</p><div id="paths" class="rows"></div></section>
-        <section class="card w"><h3>Funkció-használat</h3><p class="h">Kattintások és fontos események (leadváltás, utókövetés, vizsga, értesítés, letöltés…). <select id="fk" aria-label="Esemény típusa"></select></p><div class="sc"><table id="feat"></table></div></section>
-        <section class="card w"><h3>Hibák és lassúság</h3><p class="h">Böngészőhibák, sikertelen vagy 6 mp-nél lassabb Apps Script / Firestore hívások.</p><div class="sc"><table id="errs"></table></div></section>
-        <section class="card w"><h3>Leglassabban betöltődő oldalak</h3><p class="h">Betöltési idő és a fő tartalom megjelenése (LCP), a lassabbik negyed (p75) szerint.</p><div class="sc"><table id="slow"></table></div></section>
-        <section class="card w"><h3>Munkatársak</h3><p class="h">Kattints egy sorra a részletes idővonalért. <input id="pq" type="search" placeholder="Keresés névre vagy e-mailre" aria-label="Keresés"></p><div class="sc"><table id="ppl"></table></div></section>
+        <section class="card w"><h3>Funkció-használat</h3><p class="h">Kattintások és fontos események (leadváltás, utókövetés, vizsga, értesítés, letöltés…). <select id="fk" aria-label="Esemény típusa"></select></p><div class="sc tw"><table class="suru" id="feat"></table></div></section>
+        <section class="card w"><h3>Hibák és lassúság</h3><p class="h">Böngészőhibák, sikertelen vagy 6 mp-nél lassabb Apps Script / Firestore hívások.</p><div class="sc tw"><table class="suru" id="errs"></table></div></section>
+        <section class="card w"><h3>Leglassabban betöltődő oldalak</h3><p class="h">Betöltési idő és a fő tartalom megjelenése (LCP), a lassabbik negyed (p75) szerint.</p><div class="sc tw"><table class="suru" id="slow"></table></div></section>
+        <section class="card w"><h3>Munkatársak</h3><p class="h">Kattints egy sorra a részletes idővonalért. <input id="pq" type="search" placeholder="Keresés névre vagy e-mailre" aria-label="Keresés"></p><div class="sc tw"><table class="suru" id="ppl"></table></div></section>
       </div>
       <div class="ft"><span id="ftx"></span><span class="sp" style="flex:1"></span><button type="button" class="gh" id="prune">Régi adatok törlése (90 napnál régebbi)</button></div>
     </div>
@@ -295,7 +295,7 @@
         if (i % every === 0) mk("text", { x: x + w / 2, y: H - 6, "text-anchor": "middle" }, d.slice(5).replace("-", "."));
       });
       box.appendChild(svg);
-      const dt = el("details", "tb"), sm = el("summary", "", "Táblázat nézet"), sc = el("div", "sc"), t = el("table");
+      const dt = el("details", "tb"), sm = el("summary", "", "Táblázat nézet"), sc = el("div", "sc"), t = el("table", "suru");
       t.innerHTML = "<thead><tr><th>Nap</th><th class=n>Aktív felhasználó</th><th class=n>Munkamenet</th></tr></thead>";
       const tb = el("tbody"); days.forEach((d, i) => { const tr = el("tr"); tr.append(el("td", "", d), el("td", "n", vals[i]), el("td", "n", (A.daily.get(d) || { ses: 0 }).ses)); tb.appendChild(tr); }); t.appendChild(tb); sc.appendChild(t); dt.append(sm, sc); box.appendChild(dt);
     }
@@ -364,7 +364,7 @@
       t.innerHTML = "<thead><tr><th>Típus</th><th>Üzenet</th><th>Oldal</th><th class=n>Darab</th><th class=n>Érintett</th><th class=n>Leglassabb</th><th class=n>Utoljára</th></tr></thead>";
       const TY = { js: "JS-hiba", promise: "Ígéret-hiba", fetch: "Sikertelen hívás", slow: "Lassú hívás", res: "Hiányzó fájl" };
       const tb = el("tbody"); if (!rows.length) { const tr = el("tr"), td = el("td", "empty", "Nincs hiba ebben az időszakban."); td.colSpan = 7; tr.appendChild(td); tb.appendChild(tr); }
-      rows.forEach(f => { const tr = el("tr"), c = el("td", "", ""); c.appendChild(el("span", "chip " + (f.y === "slow" ? "" : "x"), TY[f.y] || f.y)); const m = el("td", "", f.m); m.style.overflowWrap = "anywhere"; m.style.minWidth = "200px"; tr.append(c, m, el("td", "", pl(f.p)), el("td", "n", num(f.n)), el("td", "n", f.us.size), el("td", "n", f.ms ? (f.ms / 1000).toFixed(1).replace(".", ",") + " mp" : "–"), el("td", "n", fdt(f.last))); tb.appendChild(tr); });
+      rows.forEach(f => { const tr = el("tr"), c = el("td", "", ""); c.appendChild(el("span", "chip cimke " + (f.y === "slow" ? "" : "x baj"), TY[f.y] || f.y)); const m = el("td", "", f.m); m.style.overflowWrap = "anywhere"; m.style.minWidth = "200px"; tr.append(c, m, el("td", "", pl(f.p)), el("td", "n", num(f.n)), el("td", "n", f.us.size), el("td", "n", f.ms ? (f.ms / 1000).toFixed(1).replace(".", ",") + " mp" : "–"), el("td", "n", fdt(f.last))); tb.appendChild(tr); });
       t.appendChild(tb);
     }
     function slowT(A) {
@@ -388,7 +388,7 @@
       rows.forEach(u => {
         const tr = el("tr", "cl"); tr.tabIndex = 0; const nm = el("td", "nm"); nm.append(el("b", "", u.n)); if (u.u && u.u !== u.n) nm.append(el("small", "", u.u));
         const top = [...u.pages.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(e => pl(e[0]) + " (" + e[1] + ")").join(", "), d = u.dev || {};
-        const app = el("td"), nt = el("td"); app.append(el("span", "chip " + (d.pwa ? "y" : ""), d.pwa ? "Igen" : "Nem")); nt.append(el("span", "chip " + (d.sub ? "y" : d.np === "denied" ? "x" : ""), d.sub ? "Be" : d.np === "denied" ? "Letiltva" : d.np === "na" ? "Nem támogatott" : "Ki"));
+        const app = el("td"), nt = el("td"); app.append(el("span", "chip cimke " + (d.pwa ? "y jo" : ""), d.pwa ? "Igen" : "Nem")); nt.append(el("span", "chip cimke " + (d.sub ? "y jo" : d.np === "denied" ? "x baj" : ""), d.sub ? "Be" : d.np === "denied" ? "Letiltva" : d.np === "na" ? "Nem támogatott" : "Ki"));
         tr.append(nm, el("td", "n", fdt(u.last)), el("td", "n", u.ses), el("td", "n", fd(u.a)), el("td", "n", u.pv), el("td", "", top), el("td", "", (DEVN[d.k] || "?") + " · " + (d.os || "?") + " · " + (d.br || "?")), app, nt);
         tr.onclick = () => detail(u); tr.onkeydown = e => { if (e.key === "Enter") detail(u); }; tb.appendChild(tr);
       });
@@ -450,6 +450,6 @@
   }
 </script>
 <script src="anim.js?v=93"></script>
-<script>(function(){if(self===top)return;function send(){try{parent.postMessage({embh:document.documentElement.scrollHeight},location.origin)}catch(e){}}if(window.ResizeObserver)new ResizeObserver(send).observe(document.documentElement);window.addEventListener("load",send);setInterval(send,1200)})();</script>
+<script>(function(){if(self===top)return;function send(){try{parent.postMessage({embh:document.documentElement.hasAttribute("data-stilus")&&document.body?(window.cskH=Math.max(window.cskH||0,Math.ceil(document.body.getBoundingClientRect().height),Math.round(parent.innerHeight*.85))):document.documentElement.scrollHeight},location.origin)}catch(e){}}if(window.ResizeObserver)new ResizeObserver(send).observe(document.documentElement);window.addEventListener("load",send);setInterval(send,1200)})();</script>
 </body>
 </html>

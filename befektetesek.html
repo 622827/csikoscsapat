@@ -41,7 +41,7 @@
   :root[data-stilus] .g { margin:0 0 48px; } :root[data-stilus] .g h2 { margin:0; padding-bottom:10px; border-bottom:2px solid var(--ink); }
   :root[data-stilus] .cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(46%, 170px), 1fr)); margin-bottom:22px; overflow:hidden; } :root[data-stilus] .cards div { margin-left:-1px; padding:14px 14px 13px; border-left:1px solid var(--line); border-bottom:1px solid var(--line); min-width:0; } :root[data-stilus] .cards small { display:block; color:var(--muted); font-size:.68rem; font-weight:650; letter-spacing:.1em; text-transform:uppercase; } :root[data-stilus] .cards b { display:block; margin-top:6px; font-family:var(--serif); font-weight:700; font-size:1.5rem; line-height:1.1; font-variant-numeric:lining-nums tabular-nums; }
   @media (max-width:380px) { :root[data-stilus] .cards { grid-template-columns:minmax(0, 1fr); } }
-  :root[data-stilus] .w { overflow-x:auto; border-top:0; } :root[data-stilus] table { min-width:560px; font-size:.88rem; } :root[data-stilus] :is(th, td) { padding:10px 8px; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; } :root[data-stilus] :is(th, td):first-child { padding-left:0; text-align:left; } :root[data-stilus] :is(th, td):last-child { padding-right:0; } :root[data-stilus] th { letter-spacing:.1em; }
+  :root[data-stilus] .w { overflow-x:auto; border-top:0; } :root[data-stilus] table { min-width:560px; font-size:.88rem; } :root[data-stilus] :is(th, td) { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; } :root[data-stilus] :is(th, td):first-child { text-align:left; } :root[data-stilus] th { letter-spacing:.1em; }
   :root[data-stilus] td:first-child { font-family:var(--serif); font-weight:700; font-size:1.12rem; }
   :root[data-stilus] tr.tot td { font-weight:700; border-top:2px solid var(--ink); border-bottom:0; }
   :root[data-stilus] .pos { color:var(--ok); } :root[data-stilus] .neg { color:var(--hot); }
@@ -73,7 +73,7 @@
       [["Befizetve összesen", ft(g.inv), ""], ["Költség", ft(g.cost), ""], ["Hozam", ft(g.yld), ""], ["Nettó hozam", sg(g.net), g.net >= 0 ? "pos" : "neg"], ["Jelenlegi érték", ft(g.val), ""]].forEach(function (x) { var c = mk("div"); c.appendChild(mk("small", "", x[0])); c.appendChild(mk("b", x[2], x[1])); cards.appendChild(c); });
       box.appendChild(cards);
       if (g.szemelyek.length) {
-        var w = mk("div", "w"), t = mk("table"), th = mk("thead"), hr = mk("tr");
+        var w = mk("div", "w tw"), t = mk("table", "suru"), th = mk("thead"), hr = mk("tr");
         ["Személy", "Befizetett", "Arány", "Költségrész", "Hozamrész", "Nettó", "Érték"].forEach(function (h) { hr.appendChild(mk("th", "", h)); }); th.appendChild(hr); t.appendChild(th);
         var tb = mk("tbody"); g.szemelyek.forEach(function (r) { var tr = mk("tr"); [r.nev, ft(r.inv), (r.sh * 100).toFixed(1).replace(".", ",") + " %", ft(r.cost), ft(r.yld), sg(r.net), ft(r.val)].forEach(function (v) { tr.appendChild(mk("td", "", v)); }); tb.appendChild(tr); });
         var tt = mk("tr", "tot"); ["Összesen", ft(g.inv), "100 %", ft(g.cost), ft(g.yld), sg(g.net), ft(g.val)].forEach(function (v) { tt.appendChild(mk("td", "", v)); }); tb.appendChild(tt);
