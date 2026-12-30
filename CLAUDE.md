@@ -38,6 +38,7 @@ Statikus oldal (GitHub Pages, `main` → éles, kb. 1–2 perc), build nincs. Mi
   - `sw.js`: a `VERSION` nő, ha a CORE lista változik; az `anim.js?v=`/`toltes.js?v=` számát a CORE-ban is.
   - `nevsor.js`: `?v=` a betöltő oldalakon.
   - `feltoltes.js` (feltöltés-animáció minden fájlválasztónál, részletek: `docs/claude/felulet.md`): `?v=` a 9 betöltő oldalon + az `EMB` számok.
+  - `stilus.css`: `?v=` a `stilus.js` `VER` értékében ÉS minden átállított oldalon (`data-stilus`); `stilus.js`: `?v=` az előnézetes oldalakon.
   - `toltes.js`: ha a váz készítése változik, a `csk_sk2:` kulcs száma nő; új felugró elem az `UGRO` listába.
 
 ## Ha ehhez nyúlsz → előbb olvasd el ezt
@@ -51,6 +52,7 @@ Statikus oldal (GitHub Pages, `main` → éles, kb. 1–2 perc), build nincs. Mi
 | `kulonbozet*.{html,js}` | `docs/claude/kulonbozet.md` |
 | `kepek*.html`, térkép-JSON-ok | `docs/claude/kepek.md` |
 | `vizsga*`, `szakmai-szombat-vizsga.html` | `docs/claude/vizsga.md` |
+| **Új kinézet** (`stilus.css`, `stilus.js`, `stilus-minta.html`, `data-stilus`): oldal átállítása | `docs/claude/felulet.md` („Új kinézet”) |
 | Közös felület: `anim.js`, `lenyilo.js`, `toltes.js`, `mappafulek.css`, `sw.js`, `mascot.js`, feladatok-oldalak, Blackjack | `docs/claude/felulet.md` |
 | Háttérprojektek és verzióik, jelszavak, Firestore-szabályok, hibafigyelő, változásnapló, kivonat-feldolgozás, kifogáskezelő | `docs/claude/hatterek.md` |
 | `ertesites*.js`, `apps-script/ertesitesek.gs`, push, gratulálás | `docs/claude/ertesitesek.md` (+ `struktura.md`: felettes-értesítés) |
