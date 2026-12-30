@@ -2,13 +2,14 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
+<script src="stilus.js?v=3"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-32.png?v=2" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-dark-32.png?v=2" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" sizes="48x48" href="ikon/favicon-48.png?v=2">
 <link rel="apple-touch-icon" href="ikon/apple-touch-icon.png?v=2">
 <title>Cégbemutató – Csikós BL csapat</title>
-<style>
+<style data-regi>
   :root { --bg: #ffffff; --ink: #003366; --muted: #336699; --accent: #003366; --on-accent: #ffffff; --track: #e5e5e5; --card: #e5e5e5; }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #001f3d; --ink: #ffffff; --muted: #6699cc; --accent: #ff99cc; --on-accent: #001f3d; --track: #00305a; --card: #003366; }
@@ -55,6 +56,32 @@
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body::before, :root:not([data-theme="light"]) #csk-gate::before { opacity: .09; } }
   :root[data-theme="dark"] body::before, :root[data-theme="dark"] #csk-gate::before { opacity: .09; }
 @media print { body::before { display: none; } }
+</style>
+<style>
+  /* Új kinézet (stilus.css): menü nélküli vetítés – arany keretes dia, csendes keret körülötte */
+  :root[data-stilus] body { display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; padding:0; }
+  :root[data-stilus] .bar { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:12px; padding:10px 16px; border-bottom:1px solid var(--line); min-height:66px; }
+  :root[data-stilus] .back { justify-self:start; display:inline-flex; align-items:center; min-height:44px; color:var(--ink); text-decoration:none; font-weight:600; font-size:.92rem; white-space:nowrap; }
+  @media (hover:hover) { :root[data-stilus] .back:hover { color:var(--goldt); } }
+  :root[data-stilus] .title { grid-column:2; margin:0; padding:0; border:0; font-size:clamp(1.35rem,3.4vw,1.9rem); font-weight:700; line-height:1.1; text-align:center; }
+  :root[data-stilus] .title::after { content:none; }
+  :root[data-stilus] #fs { grid-column:3; justify-self:end; }
+  :root[data-stilus] .stage { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:14px 16px 0; }
+  :root[data-stilus] .layers { display:grid; }
+  :root[data-stilus] .layers img { grid-area:1 / 1; justify-self:center; max-width:100%; max-height:calc(100vh - 210px); max-height:calc(100dvh - 210px); padding:3px; border:1px solid var(--gold); border-radius:0; background:var(--sheet); user-select:none; -webkit-user-drag:none; cursor:pointer; transition:opacity .35s ease; }
+  :root[data-stilus] .layers img.off { opacity:0; pointer-events:none; }
+  :root[data-stilus] .dots { display:flex; justify-content:center; gap:5px; padding:16px 12px 0; }
+  :root[data-stilus] .dots i { width:20px; max-width:6vw; height:2px; background:var(--track); }
+  :root[data-stilus] .dots i.on { background:var(--gold); }
+  :root[data-stilus] .nav { display:flex; align-items:center; justify-content:center; gap:14px; padding:10px 16px 18px; }
+  :root[data-stilus] .nav .btn { min-width:8.2em; }
+  :root[data-stilus] .count { min-width:4.6em; text-align:center; font-family:var(--serif); font-weight:700; font-size:1.25rem; font-variant-numeric:lining-nums tabular-nums; }
+  @media (max-width:560px) { :root[data-stilus] #fs { display:none; } :root[data-stilus] .nav { gap:8px; padding-left:10px; padding-right:10px; padding-bottom:74px; } :root[data-stilus] .nav .btn { min-width:0; flex:1; padding-left:8px; padding-right:8px; } }
+  :root[data-stilus] .ldbar { position:fixed; left:0; right:0; top:0; height:3px; z-index:1000; overflow:hidden; opacity:0; pointer-events:none; transition:opacity .4s; }
+  :root[data-stilus] body.loading .ldbar { opacity:1; }
+  :root[data-stilus] .ldbar::before { content:""; position:absolute; top:0; bottom:0; left:-40%; width:40%; background:var(--gold); animation:ldmove 1.15s ease-in-out infinite; }
+  @keyframes ldmove { 0% { left:-40%; } 100% { left:100%; } }
+  @media (prefers-reduced-motion:reduce) { :root[data-stilus] .layers img { transition:none; } :root[data-stilus] .ldbar::before { animation-duration:3s; } }
 </style>
 </head>
 <body class="loading">
