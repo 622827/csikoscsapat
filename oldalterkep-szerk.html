@@ -2,11 +2,12 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
+<script src="stilus.js?v=5"></script>
 <script src="toltes.js?v=20"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Oldaltérkép és jogosultságok</title>
-<style>
+<style data-regi>
   :root { --bg:#ffffff; --ink:#003366; --muted:#336699; --accent:#003366; --on-accent:#ffffff; --track:#e5e5e5; --card:#f0f3f7; --line:#c3cadb; --inp:#ffffff; --bd:#9aa3b8; --pub:#0b7a4a; --pubb:#dff3e8; --any:#1b5fc1; --anyb:#dce9fb; --rol:#6a2db0; --rolb:#ece1fa; --lk:#8a5a00; --lkb:#fbeccb; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#001f3d; --ink:#ffffff; --muted:#99bbdd; --accent:#ff99cc; --on-accent:#001f3d; --track:#00305a; --card:#003366; --line:#2b5686; --inp:#00284d; --bd:#4a76a8; --pub:#5bd69b; --pubb:#123a2a; --any:#7fb0ff; --anyb:#172f58; --rol:#c29bff; --rolb:#2b1f48; --lk:#f2b84b; --lkb:#46330c; color-scheme: dark; } }
   :root[data-theme="dark"] { --bg:#001f3d; --ink:#ffffff; --muted:#99bbdd; --accent:#ff99cc; --on-accent:#001f3d; --track:#00305a; --card:#003366; --line:#2b5686; --inp:#00284d; --bd:#4a76a8; --pub:#5bd69b; --pubb:#123a2a; --any:#7fb0ff; --anyb:#172f58; --rol:#c29bff; --rolb:#2b1f48; --lk:#f2b84b; --lkb:#46330c; color-scheme: dark; }
@@ -68,6 +69,50 @@
   .note { border-left:4px solid var(--lk); background:var(--lkb); padding:9px 12px; border-radius:8px; font-size:.9rem; margin:0 0 12px; }
   
 </style>
+<style>
+  /* új kinézet (stilus.css): csak data-stilus mellett él */
+  :root[data-stilus] body { padding:28px 18px 56px; } @media (min-width:900px) { :root[data-stilus] body { padding:40px 32px 72px; } } :root[data-stilus].emb body { padding:0 0 24px; }
+  :root[data-stilus] main { max-width:1100px; } :root[data-stilus].emb #app > h2 { display:none; }
+  :root[data-stilus] #app > h2 { margin:0 0 12px; padding-bottom:14px; border-bottom:2px solid var(--ink); }
+  :root[data-stilus] .h { color:var(--muted); font-size:.86rem; line-height:1.6; margin:0 0 20px; max-width:76ch; } :root[data-stilus] .h b { color:var(--ink); }
+  :root[data-stilus] .panel { margin:0 0 44px; min-width:0; }
+  :root[data-stilus] .bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:0 0 14px; }
+  :root[data-stilus] #modebar { gap:8px 26px; border-bottom:1px solid var(--line); }
+  :root[data-stilus] .seg { display:flex; flex-wrap:nowrap; } :root[data-stilus] .seg > button.on { color:var(--ink); font-weight:700; } :root[data-stilus] .seg > button.on::after { transform:none; }
+  :root[data-stilus] .st { color:var(--muted); font-size:.86rem; min-height:1.45em; } :root[data-stilus] label.st { min-height:46px; margin:2px 0; } :root[data-stilus] .st.err { color:var(--hot); font-weight:600; }
+  :root[data-stilus] #addbar input { flex:1 1 220px; min-width:0; } :root[data-stilus] #addbar input#nh { flex-basis:280px; }
+  :root[data-stilus] .note { margin:0 0 14px; padding:14px 18px; background:var(--sheet); border:1px solid var(--line); border-left:3px solid var(--gold); font-size:.9rem; }
+  :root[data-stilus] ul.t, :root[data-stilus] ul.t ul { list-style:none; margin:0; padding:0; } :root[data-stilus] ul.t ul { margin-left:14px; padding-left:18px; border-left:1px solid var(--bd); }
+  :root[data-stilus] ul.t li { position:relative; } :root[data-stilus] ul.t ul > li::before { content:""; position:absolute; left:-18px; top:30px; width:18px; border-top:1px solid var(--bd); }
+  :root[data-stilus] .row { display:grid; grid-template-columns:auto minmax(150px,1.15fr) minmax(200px,1fr) 372px auto; grid-template-areas:"g n h t a"; gap:6px 10px; align-items:center; margin:6px 0; padding:8px 10px; background:var(--sheet); border:1px solid var(--line); border-radius:2px; }
+  :root[data-stilus] .mv { grid-area:g; display:flex; align-items:center; gap:4px; } :root[data-stilus] .nm { grid-area:n; min-width:0; display:flex; align-items:center; gap:6px; } :root[data-stilus] .row .hrw { grid-area:h; min-width:0; position:relative; }
+  :root[data-stilus] .tags { grid-area:t; display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:flex-end; min-width:0; } :root[data-stilus] .row .tags { flex-wrap:nowrap; } :root[data-stilus] .row .act { grid-area:a; display:flex; gap:6px; }
+  :root[data-stilus] .mv button { width:30px; height:36px; min-height:36px; padding:0; border-color:var(--line); font-size:.8rem; line-height:1; } :root[data-stilus] .mv button:disabled { opacity:.25; }
+  :root[data-stilus] .row.dragging { opacity:.4; } :root[data-stilus] .row.in { border-color:var(--gold); background:var(--wash); } :root[data-stilus] .row.bf { box-shadow:0 -3px 0 var(--gold); } :root[data-stilus] .row.af { box-shadow:0 3px 0 var(--gold); }
+  :root[data-stilus] .grip { cursor:grab; color:var(--muted); font-size:1.15rem; min-width:22px; text-align:center; user-select:none; }
+  :root[data-stilus] .tgl { flex:none; min-width:40px; height:36px; min-height:36px; padding:0 6px; border-color:var(--line); color:var(--goldt); font-size:.82rem; white-space:nowrap; } :root[data-stilus] .tgsp { flex:none; width:40px; }
+  :root[data-stilus] .row .nm input.tt { flex:1; width:100%; min-width:0; min-height:40px; padding:2px 6px; border:1px solid transparent; background:none; font-family:var(--serif); font-size:1.16rem; font-weight:700; }
+  :root[data-stilus] .row .hrw input.hr { display:block; width:100%; min-height:40px; padding:2px 6px; border:1px solid transparent; background:none; color:var(--muted); font-family:ui-monospace,Menlo,monospace; font-size:.76rem; font-weight:500; } :root[data-stilus] .row .hrw.hk input.hr { padding-right:100px; }
+  :root[data-stilus] .row :is(.nm input.tt, .hrw input.hr):is(:hover, :focus) { border-color:var(--bd); background:var(--inp); } :root[data-stilus] .row :is(.nm input.tt, .hrw input.hr):focus { border-color:var(--gold); }
+  :root[data-stilus] .nm code { display:block; padding-left:6px; color:var(--muted); font-family:ui-monospace,Menlo,monospace; font-size:.74rem; overflow-wrap:anywhere; }
+  :root[data-stilus] .chip { display:inline-block; padding:1px 8px; border:1px solid var(--line); border-radius:2px; color:var(--muted); font-size:.74rem; font-weight:650; line-height:1.6; white-space:nowrap; }
+  :root[data-stilus] .row .hrw .chip { position:absolute; right:6px; top:50%; transform:translateY(-50%); background:var(--sheet); pointer-events:none; max-width:96px; overflow:hidden; text-overflow:ellipsis; }
+  :root[data-stilus] .row .tags select { min-height:40px; padding-block:4px; padding-left:10px; border-left-width:3px; border-left-color:var(--c, var(--bd)); color:var(--c, var(--ink)); font-size:.82rem; font-weight:650; min-width:0; } :root[data-stilus] .row .tags select option { color:var(--ink); }
+  :root[data-stilus] .a-public { --c:var(--ok); } :root[data-stilus] .a-any { --c:var(--fo-el); } :root[data-stilus] .a-roles { --c:var(--fo-ta); } :root[data-stilus] .m-locked { --c:var(--goldt); } :root[data-stilus] .row .tags select.m-hidden { border-style:dashed; border-left-style:solid; color:var(--muted); }
+  :root[data-stilus] .ib { min-width:38px; min-height:38px; padding:2px 8px; border-color:var(--line); font-size:1rem; } :root[data-stilus] .act .ib:last-child { color:var(--hot); }
+  @media (pointer:coarse) { :root[data-stilus] :is(.mv button, .tgl, .ib) { min-height:44px; height:44px; } :root[data-stilus] .mv button { width:34px; } }
+  :root[data-stilus] .roles { margin:0 0 6px; padding:6px 12px; border:1px solid var(--line); border-top:0; } :root[data-stilus] label.cb { display:inline-flex; align-items:center; gap:8px; min-height:44px; margin:0 16px 0 0; font-size:.86rem; white-space:nowrap; cursor:pointer; }
+  :root[data-stilus] .top { margin:18px 0 0; padding:10px 0; border-bottom:2px solid var(--ink); background:none !important; color:var(--ink) !important; font-family:var(--serif); font-weight:700; font-size:1.35rem; line-height:1.2; } :root[data-stilus] .top small { margin-left:12px; color:var(--muted); font-family:var(--sans); font-weight:500; font-size:.82rem; } :root[data-stilus] .top.in { background:var(--wash) !important; }
+  :root[data-stilus] .spine { margin-left:8px; padding-left:14px; border-left:1px solid var(--bd); }
+  :root[data-stilus] .bdg { grid-area:b; display:none; flex-wrap:wrap; gap:6px; align-items:center; justify-content:flex-end; min-width:0; } :root[data-stilus] .bdg .chip:is(.a-public, .a-any, .a-roles, .m-locked, .p-ok, .p-lock, .p-no) { border-color:currentColor; color:var(--c); } :root[data-stilus] .bdg .m-hidden { border-style:dashed; border-color:var(--bd); }
+  :root[data-stilus] .p-ok { --c:var(--ok); } :root[data-stilus] .p-lock { --c:var(--goldt); } :root[data-stilus] .p-no { --c:var(--hot); }
+  :root[data-stilus] .adm-ro .row { grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"n t"; background:none; border:0; border-bottom:1px solid var(--line); margin:0; padding:12px 0; } :root[data-stilus] .adm-ro .row .nm { display:block; } :root[data-stilus] .adm-ro .row .nm b { font-family:var(--serif); font-size:1.16rem; } :root[data-stilus] .adm-ro .row code { padding:2px 0 0; line-height:1.5; }
+  :root[data-stilus] #tree:is(.m-order, .m-prev) .row { grid-template-columns:auto minmax(0,1fr) auto; grid-template-areas:"g n b"; } :root[data-stilus] #tree.m-prev .row { grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"n b"; }
+  :root[data-stilus] #tree.m-prev .mv, :root[data-stilus] #tree:is(.m-order, .m-prev) :is(.hrw, .tags, .act, .roles), :root[data-stilus] #tree.m-prev .tgl { display:none; } :root[data-stilus] #tree:is(.m-order, .m-prev) .bdg { display:flex; } :root[data-stilus] #tree.m-prev .row:is(.p-hid, .p-no) { opacity:.6; } :root[data-stilus] #tree.m-prev .nm input.tt { pointer-events:none; }
+  @media (max-width:1180px) { :root[data-stilus] .row { grid-template-columns:auto minmax(0,1fr) auto; grid-template-areas:"g n a" "h h h" "t t t"; } :root[data-stilus] .row .tags { justify-content:flex-start; flex-wrap:wrap; } :root[data-stilus] .adm-ro .row { grid-template-areas:"n t"; grid-template-columns:minmax(0,1fr) auto; } }
+  @media (max-width:640px) { :root[data-stilus] #tree .row, :root[data-stilus] #tree:is(.m-order, .m-prev) .row { grid-template-columns:minmax(0,1fr); grid-template-areas:"g" "n" "h" "t" "a"; } :root[data-stilus] #tree:is(.m-order, .m-prev) .row { grid-template-areas:"g" "n" "b"; } :root[data-stilus] #tree.m-prev .row { grid-template-areas:"n" "b"; } :root[data-stilus] #tree .bdg { justify-content:flex-start; } :root[data-stilus] #tree .act { justify-content:flex-end; } :root[data-stilus] ul.t ul { margin-left:2px; padding-left:10px; } :root[data-stilus] ul.t ul > li::before { left:-10px; width:10px; } :root[data-stilus] .spine { margin-left:0; padding-left:8px; } :root[data-stilus] .row { padding:6px; } :root[data-stilus] .nm .tgsp { width:0; } :root[data-stilus] .adm-ro .row { grid-template-columns:minmax(0,1fr); grid-template-areas:"n" "t"; } :root[data-stilus] .adm-ro .tags { justify-content:flex-start; } }
+</style>
+<script>if(document.documentElement.hasAttribute("data-stilus")&&self!==top)document.documentElement.classList.add("emb")</script>
 </head>
 <body>
 <main>
@@ -84,7 +129,7 @@
       <div class="bar" id="addbar">
         <input id="nt" placeholder="Új menüpont neve" aria-label="Új menüpont neve">
         <input id="nh" placeholder="Oldal címe (pl. ujoldal.html), üres = csoport" aria-label="Oldal címe">
-        <button id="nadd" type="button">Hozzáad a főmenühöz</button>
+        <button id="nadd" type="button" class="pri">Hozzáad a főmenühöz</button>
         <button id="nexp" type="button" class="s">▾ Mind lenyit</button>
         <button id="ncol" type="button" class="s">▸ Mind összecsuk</button>
         <button id="nsave" type="button" class="s">Mentés most</button>
@@ -109,6 +154,9 @@
   else {
     $("app").hidden = false;
     const { db, Fs, ROLES } = C;
+    // új kinézetben a feliratok díszítő jelek (emoji) nélkül
+    const UJ = document.documentElement.hasAttribute("data-stilus"), E = s => UJ ? s.replace(/[\u{1F511}\u{1F441}\u{1F512}\u2699\u2195]\uFE0F?\s*/gu, "").trim() : s;
+    if (UJ) [...$("modeseg").children].forEach(b => b.textContent = E(b.textContent));
     const TAGS = [["gyakornok","Gyakornok"],["reprezentans","Reprezentáns"],["vezetojelolt","Vezetőjelölt"],["vj1","Modul I"],["vj2","Modul II"],["vj3","Modul III"],["gts","GST"],["bl","BL"],["asszisztens","Asszisztens"]];
     const LEGACY = { "negyedev.html":"portál","verseny.html":"portál","elemzo.html":"portál","vizsga.html":"portál","kampanynaptar.html":"portál","ppt.html":"portál","webshop.html":"portál / teljesítmény (vagy Google)","onodicsapat.html":"saját jelszó","teljesitmeny.html":"portál + teljesítmény" };
     const SEED = [
@@ -133,8 +181,8 @@
       const a = base.access, logged = viewAs !== "out", tg = tagsFor(viewAs);
       const acc = !hasPage || !a || a === "public" ? true : !logged ? false : a === "any" ? true : Array.isArray(a) && tg.some(t => a.indexOf(t) >= 0);
       if (it.parent === "out") return hasPage ? (acc ? ["p-ok", "Menün kívül, megnyitható"] : ["p-no", "Menün kívül, nincs jogosultsága"]) : ["p-hid", "csoport"];
-      if (it.menu === "hidden") return ["p-hid", "👁 rejtve a menüből"];
-      if (it.menu === "locked") return ["p-lock", "🔒 lakat a menüben"];
+      if (it.menu === "hidden") return ["p-hid", E("👁 rejtve a menüből")];
+      if (it.menu === "locked") return ["p-lock", E("🔒 lakat a menüben")];
       if (!hasPage) return ["p-ok", "csoport"];
       return acc ? ["p-ok", "✓ látja és megnyitja"] : ["p-no", "✕ látja, de nem nyílik meg (nincs jogosultsága)"];
     }
@@ -196,10 +244,10 @@
       nm.appendChild(ti); row.appendChild(nm); const hw = document.createElement("div"); hw.className = "hrw"; hw.appendChild(co); row.appendChild(hw);
       const tg = document.createElement("div"); tg.className = "tags";
       const file = (it.href || "").split("#")[0];
-      if (LEGACY[file]) { const c = document.createElement("span"); c.className = "chip"; c.textContent = "🔑 " + LEGACY[file]; c.title = "Jelszókapu: " + LEGACY[file] + " (az oldalba kódolt régi jelszókapu, a Google-belépés mellett működik)"; hw.appendChild(c); hw.classList.add("hk"); }   // a kulcs-jelvény az oldalcím mezőn belül, jobbra ül
+      if (LEGACY[file]) { const c = document.createElement("span"); c.className = "chip"; c.textContent = E("🔑 " + LEGACY[file]); c.title = "Jelszókapu: " + LEGACY[file] + " (az oldalba kódolt régi jelszókapu, a Google-belépés mellett működik)"; hw.appendChild(c); hw.classList.add("hk"); }   // a kulcs-jelvény az oldalcím mezőn belül, jobbra ül
       if (it.parent !== "out") {
         const ms = document.createElement("select"); ms.setAttribute("aria-label", "Menüben");
-        [["show","Menüben látszik"],["locked","Menüben lezárva 🔒"],["hidden","Menüben rejtve"]].forEach(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; ms.appendChild(o); });
+        [["show","Menüben látszik"],["locked",E("Menüben lezárva 🔒")],["hidden","Menüben rejtve"]].forEach(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; ms.appendChild(o); });
         ms.value = it.menu === "locked" || it.menu === "hidden" ? it.menu : "show"; ms.className = "m-" + ms.value; ms.onchange = () => { it.menu = ms.value; changed(); }; tg.appendChild(ms);
       }
       const isSub = (it.href || "").indexOf("#") >= 0;
@@ -217,10 +265,10 @@
       const bd = document.createElement("div"); bd.className = "bdg"; const bch = (cls, txt, ttl) => { const c = document.createElement("span"); c.className = "chip " + cls; c.textContent = txt; if (ttl) c.title = ttl; bd.appendChild(c); };
       if (viewAs) { const pv = previewFor(it); bch(pv[0], pv[1]); row.classList.add(pv[0]); }
       else {
-        if (it.parent !== "out" && it.menu === "locked") bch("m-locked", "🔒 lezárva", "A menüben lakattal látszik");
-        if (it.parent !== "out" && it.menu === "hidden") bch("m-hidden", "👁 rejtve", "A menüben nem látszik");
+        if (it.parent !== "out" && it.menu === "locked") bch("m-locked", E("🔒 lezárva"), "A menüben lakattal látszik");
+        if (it.parent !== "out" && it.menu === "hidden") bch("m-hidden", E("👁 rejtve"), "A menüben nem látszik");
         if (it.href && !isSub) { const al = accLabel(it.access); bch(al[0], al[1]); }
-        if (LEGACY[file]) bch("", "🔑 " + LEGACY[file], "Jelszókapu: " + LEGACY[file]);
+        if (LEGACY[file]) bch("", E("🔑 " + LEGACY[file]), "Jelszókapu: " + LEGACY[file]);
       }
       row.appendChild(bd);
       row.addEventListener("dragstart", e => { drag = it.id; row.classList.add("dragging"); try { e.dataTransfer.setData("text/plain", it.id); e.dataTransfer.effectAllowed = "move"; } catch (x) {} });
