@@ -38,7 +38,7 @@ Statikus oldal (GitHub Pages, `main` → éles, kb. 1–2 perc), build nincs. Mi
   - `sw.js`: a `VERSION` nő, ha a CORE lista változik; az `anim.js?v=`/`toltes.js?v=` számát a CORE-ban is.
   - `nevsor.js`: `?v=` a betöltő oldalakon.
   - `feltoltes.js` (feltöltés-animáció minden fájlválasztónál, részletek: `docs/claude/felulet.md`): `?v=` a 9 betöltő oldalon + az `EMB` számok.
-  - `stilus.css`: `?v=` a `stilus.js` `VER` értékében ÉS minden átállított oldalon (`data-stilus`); `stilus.js`: `?v=` az előnézetes oldalakon.
+  - `stilus.css`: `?v=` a `stilus.js` `VER` értékében ÉS a `stilus-minta.html`-ben; `stilus.js`: `?v=` minden oldalon, amely betölti (index, negyedev).
   - `toltes.js`: ha a váz készítése változik, a `csk_sk2:` kulcs száma nő; új felugró elem az `UGRO` listába.
 
 ## Ha ehhez nyúlsz → előbb olvasd el ezt
