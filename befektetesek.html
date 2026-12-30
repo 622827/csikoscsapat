@@ -2,11 +2,12 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
+<script src="stilus.js?v=5"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Befektetések állása</title>
 <script src="toltes.js?v=20"></script>
-<style>
+<style data-regi>
   :root { --bg:#ffffff; --ink:#003366; --muted:#336699; --accent:#003366; --on-accent:#ffffff; --track:#e5e5e5; --card:#f0f3f7; --ok:#0b7a4a; --err:#b3261e; }
   @media (prefers-color-scheme: dark) { :root { --bg:#001f3d; --ink:#ffffff; --muted:#99bbdd; --accent:#ff99cc; --on-accent:#001f3d; --track:#00305a; --card:#003366; --ok:#7fe0b0; --err:#ff8da1; } }
   * { box-sizing: border-box; }
@@ -30,12 +31,29 @@
 <link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-dark-32.png?v=2" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" sizes="48x48" href="ikon/favicon-48.png?v=2">
 <link rel="apple-touch-icon" href="ikon/apple-touch-icon.png?v=2">
+<style>
+  /* új kinézet (stilus.css): csak data-stilus mellett él */
+  :root[data-stilus] body { padding:28px 18px 56px; } @media (min-width:900px) { :root[data-stilus] body { padding:48px 32px 72px; } }
+  :root[data-stilus] main { max-width:980px; }
+  :root[data-stilus] h1 { margin:0; } :root[data-stilus] main > .sub { margin:20px 0 20px; color:var(--muted); font-size:.92rem; }
+  :root[data-stilus] form { display:flex; flex-wrap:wrap; gap:10px; max-width:460px; } :root[data-stilus] form[hidden] { display:none; } :root[data-stilus] form input { flex:1 1 200px; min-width:0; min-height:52px; } :root[data-stilus] form button { min-height:52px; }
+  :root[data-stilus] .err { min-height:1.45em; margin:12px 0 0; color:var(--hot); font-weight:600; }
+  :root[data-stilus] .g { margin:0 0 48px; } :root[data-stilus] .g h2 { margin:0; padding-bottom:10px; border-bottom:2px solid var(--ink); }
+  :root[data-stilus] .cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(46%, 170px), 1fr)); margin-bottom:22px; overflow:hidden; } :root[data-stilus] .cards div { margin-left:-1px; padding:14px 14px 13px; border-left:1px solid var(--line); border-bottom:1px solid var(--line); min-width:0; } :root[data-stilus] .cards small { display:block; color:var(--muted); font-size:.68rem; font-weight:650; letter-spacing:.1em; text-transform:uppercase; } :root[data-stilus] .cards b { display:block; margin-top:6px; font-family:var(--serif); font-weight:700; font-size:1.5rem; line-height:1.1; font-variant-numeric:lining-nums tabular-nums; }
+  @media (max-width:380px) { :root[data-stilus] .cards { grid-template-columns:minmax(0, 1fr); } }
+  :root[data-stilus] .w { overflow-x:auto; border-top:0; } :root[data-stilus] table { min-width:560px; font-size:.88rem; } :root[data-stilus] :is(th, td) { padding:10px 8px; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; } :root[data-stilus] :is(th, td):first-child { padding-left:0; text-align:left; } :root[data-stilus] :is(th, td):last-child { padding-right:0; } :root[data-stilus] th { letter-spacing:.1em; }
+  :root[data-stilus] td:first-child { font-family:var(--serif); font-weight:700; font-size:1.12rem; }
+  :root[data-stilus] tr.tot td { font-weight:700; border-top:2px solid var(--ink); border-bottom:0; }
+  :root[data-stilus] .pos { color:var(--ok); } :root[data-stilus] .neg { color:var(--hot); }
+  :root[data-stilus] .upd { margin-top:18px; color:var(--muted); font-size:.84rem; } :root[data-stilus] button.out { min-height:44px; padding:0 4px; border:0; background:none; color:var(--ink); text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:4px; }
+</style>
+<script>if(document.documentElement.hasAttribute("data-stilus")&&self!==top)document.documentElement.classList.add("emb")</script>
 </head>
 <body>
 <main>
   <h1>Befektetések állása</h1>
   <p class="sub" id="sub">A megtekintéshez add meg a jelszót.</p>
-  <form id="f" autocomplete="off"><input id="pw" type="password" placeholder="Jelszó" aria-label="Jelszó" autocomplete="current-password" required><button type="submit" id="go">Megnyitás</button></form>
+  <form id="f" autocomplete="off"><input id="pw" type="password" placeholder="Jelszó" aria-label="Jelszó" autocomplete="current-password" required><button type="submit" class="pri" id="go">Megnyitás</button></form>
   <p class="err" id="err" role="alert"></p>
   <div id="out"></div>
 </main>
