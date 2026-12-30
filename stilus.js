@@ -4,7 +4,7 @@
    Előnézet: az oldal ezt a fájlt tölti be, és a régi kinézettel nyílik; ?stilus=uj bekapcsolja, ?stilus=regi (vagy a „Vissza a régihez” gomb) kikapcsolja.
    A választás csak ezen a böngészőlapon él (sessionStorage): más látogatóhoz nem jut el, és a lap bezárásakor megszűnik. */
 (function () {
-  var VER = "2", de = document.documentElement, K = "csk_stilus", be = false;
+  var VER = "3", de = document.documentElement, K = "csk_stilus", be = false;
   var eles = de.hasAttribute("data-stilus");
   if (!eles) try {
     var m = /[?&]stilus=(uj|regi)(?=&|$)/.exec(location.search);

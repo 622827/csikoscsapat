@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Oktatási könyvtár – Csikós BL csapat</title>
+<script src="stilus.js?v=3"></script>
 <script src="toltes.js?v=20"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-32.png?v=2" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-dark-32.png?v=2" media="(prefers-color-scheme: dark)">
@@ -13,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<style>
+<style data-regi>
   :root { --bg:#ffffff; --ink:#003366; --muted:#336699; --accent:#003366; --on-accent:#fff; --soft:#6699cc; --track:#e5e5e5; --card:#e5e5e5; --line:#6699cc; --hl:#f2b134; }
   @media (prefers-color-scheme: dark) { :root { --bg:#001f3d; --ink:#ffffff; --muted:#6699cc; --accent:#ff99cc; --on-accent:#001f3d; --soft:#336699; --track:#00305a; --card:#003366; --line:#336699; } }
   * { box-sizing: border-box; }
@@ -55,16 +56,43 @@
   .more a { font-weight: 700; color: var(--ink); text-decoration: none; background: var(--card); padding: 10px 14px; border-radius: 12px; }
   @media (max-width: 640px) { .list { grid-template-columns: 1fr; } }
 </style>
+<style>
+  /* Új kinézet (stilus.css): csak ennek az oldalnak az elrendezése */
+  :root[data-stilus] .lead { margin-bottom:22px; }
+  :root[data-stilus] .bar input { flex:1; min-width:200px; }
+  :root[data-stilus] .chips { gap:0 24px; margin:12px 0 0; border-bottom:1px solid var(--line); }
+  :root[data-stilus] .chips.seg > button.chip { font-weight:600; min-height:46px; }   /* kiválasztva sem vastagszik: a többi fül nem csúszik el */
+  :root[data-stilus] .st { color:var(--muted); font-size:.84rem; margin:14px 0 0; min-height:1.45em; max-width:none; }
+  :root[data-stilus] .st.err { color:var(--hot); font-weight:600; font-size:.92rem; }
+  :root[data-stilus] .grp h2 { margin:36px 0 0; padding-bottom:10px; border-bottom:1px solid var(--gold); display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:2px 16px; overflow-wrap:anywhere; }
+  :root[data-stilus] .grp h2 small { font-family:var(--sans); font-size:.8rem; font-weight:500; color:var(--muted); }
+  :root[data-stilus] .list { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap:0 48px; }
+  :root[data-stilus] a.doc { display:grid; grid-template-columns:44px minmax(0,1fr); gap:0 14px; align-items:baseline; padding:14px 0 13px; border-bottom:1px solid var(--line); color:var(--ink); text-decoration:none; }
+  :root[data-stilus] a.doc:focus-visible { outline-offset:-2px; }
+  :root[data-stilus] a.doc .ic { font-size:.66rem; font-weight:700; letter-spacing:.12em; color:var(--c, var(--fo-egyeb)); border-top:2px solid currentColor; padding-top:4px; align-self:start; margin-top:4px; text-align:left; }
+  :root[data-stilus] .ic.ppt { --c:var(--fo-ugy); } :root[data-stilus] .ic.pdf { --c:var(--hot); } :root[data-stilus] .ic.doc { --c:var(--fo-el); } :root[data-stilus] .ic.xls { --c:var(--fo-lead); } :root[data-stilus] .ic.vid { --c:var(--fo-ta); } :root[data-stilus] .ic.img { --c:var(--fo-kesz); }
+  :root[data-stilus] a.doc b { display:block; font-family:var(--serif); font-weight:700; font-size:1.3rem; line-height:1.15; font-variant-numeric:lining-nums; overflow-wrap:anywhere; }
+  :root[data-stilus] a.doc small { display:block; color:var(--muted); font-size:.8rem; margin-top:4px; font-variant-numeric:tabular-nums; }
+  @media (hover:hover) { :root[data-stilus] a.doc:hover b { text-decoration:underline; text-decoration-color:var(--gold); text-decoration-thickness:1px; text-underline-offset:4px; } }
+  :root[data-stilus] .new { font-family:var(--sans); font-size:.62rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--goldt); border:1px solid var(--gold); padding:1px 6px; margin-left:10px; vertical-align:.2em; white-space:nowrap; }
+  :root[data-stilus] .var { display:grid; gap:10px; padding:18px 0; border-bottom:1px solid var(--line); } :root[data-stilus] .var i:last-child { width:45%; }
+  :root[data-stilus] .more { display:flex; flex-wrap:wrap; gap:0 28px; margin:44px 0 0; border-top:2px solid var(--ink); padding-top:6px; }
+  :root[data-stilus] .more a { display:inline-flex; align-items:center; gap:8px; min-height:46px; font-weight:650; font-size:.95rem; }
+  :root[data-stilus] .more a { text-decoration:none; } :root[data-stilus] .more a > span:last-child { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:4px; } :root[data-stilus] .more .em { margin:0; }
+  @media (max-width:560px) { :root[data-stilus] .bar input { flex-basis:100%; } :root[data-stilus] .bar .ref { margin-left:auto; } }
+  :root[data-stilus] .lock { margin-top:22px; padding:22px 0; border-top:2px solid var(--ink); border-bottom:1px solid var(--line); }
+  @media (prefers-reduced-motion:reduce) { :root[data-stilus] .var i { animation:none; } }
+</style>
 </head>
 <body>
 <nav class="topnav" aria-label="Főmenü"><div class="in"><a class="brand" href="index.html">Csikós BL csapat</a><ul><li><a href="index.html">Kezdőlap</a></li><li><a href="negyedev.html">Negyedéves cél</a></li><li><a href="verseny.html">Versenyek és utazások</a></li><li><a href="elemzo.html">Elemző füzet</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Teljesítmény 🔒</a></li><li><a href="vizsga.html">Vizsga gyakorló</a></li><li><a href="kampanynaptar.html">Kampánynaptár</a></li><li><a href="ppt.html">Tanácsadó PPT</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Vezetőjelölti 🔒</a></li></ul></div></nav>
 <main>
   <h1>Oktatási könyvtár</h1>
-  <p class="sub">A szombati oktatások anyagai témánként – mindig a legfrissebb, egyenesen a Drive-ról.</p>
+  <p class="sub lead">A szombati oktatások anyagai témánként – mindig a legfrissebb, egyenesen a Drive-ról.</p>
   <div id="lock" class="lock" hidden><p>A könyvtár a csapat regisztrált tagjainak érhető el. Lépj be a Google-fiókoddal.</p><button type="button" id="login">Belépés Google-lel</button></div>
   <div id="app" hidden>
     <div class="bar"><input id="q" type="search" placeholder="Keresés: pl. UL, nyugdíj, hitel, TBSZ…" aria-label="Keresés az anyagok között"><button type="button" class="ref" id="ref" title="Újraolvasás a Drive-ról">↻ Frissítés</button></div>
-    <div class="chips" id="chips" role="group" aria-label="Témák"></div>
+    <div class="chips seg" id="chips" role="group" aria-label="Témák"></div>
     <div class="st" id="st" role="status">Betöltés…</div>
     <div id="list"></div>
     <div class="more"><a href="vizsga.html">📝 Vizsga gyakorló</a><a href="gyakorlo.html">🎯 Skillek</a><a href="szakmai-szombat-vizsga.html">🎓 Szakmai szombat vizsga</a></div>
@@ -73,6 +101,7 @@
 <script>
 (function () {
   var API = "https://script.google.com/macros/s/AKfycbyeBUhK2P5wGl9YbQKG_MSewVomcXoqL9mxP5NioW91kUEsMH8VSV165YuIUqV0C3nU/exec";
+  var UJ = document.documentElement.hasAttribute("data-stilus");
   var $ = function (i) { return document.getElementById(i); }, ALL = [], TOPIC = "", NAP14 = Date.now() - 14 * 864e5;
   function kind(t, n) {
     n = (n || "").toLowerCase();
@@ -89,6 +118,7 @@
   function norm(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
   function render() {
     var q = norm($("q").value.trim()), box = $("list"); box.textContent = "";
+    if (UJ) { box.removeAttribute("aria-busy"); box.removeAttribute("aria-label"); }
     var rows = ALL.filter(function (f) { return (!TOPIC || topicOf(f) === TOPIC) && (!q || norm(f.n + " " + f.p.join(" ")).indexOf(q) > -1); });
     var groups = {}, order = [];
     rows.forEach(function (f) { var k = f.p.join(" › "); if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(f); });
@@ -117,12 +147,15 @@
     var box = $("chips"); box.textContent = "";
     [""].concat(list).forEach(function (t) {
       var c = document.createElement("button"); c.type = "button"; c.className = "chip" + (t === TOPIC ? " on" : ""); c.textContent = t || "Mind";
-      c.onclick = function () { TOPIC = t; chips(); render(); };
+      c.onclick = function () { TOPIC = t; var fk = UJ && document.activeElement === c; chips(); render(); if (fk) { var on = box.querySelector(".chip.on"); if (on) on.focus(); } };
+      if (UJ) c.setAttribute("aria-pressed", t === TOPIC ? "true" : "false");
       box.appendChild(c);
     });
   }
+  function vaz(be) { var box = $("list"); box.textContent = ""; if (be) { box.setAttribute("aria-busy", "true"); box.setAttribute("aria-label", "Betöltés…"); } else { box.removeAttribute("aria-busy"); box.removeAttribute("aria-label"); } if (be) for (var i = 0; i < 5; i++) { var d = document.createElement("div"); d.className = "var"; d.setAttribute("aria-hidden", "true"); d.innerHTML = '<i class="vaz"></i><i class="vaz"></i>'; box.appendChild(d); } }
   function load(friss) {
     var C = window.CSK; $("st").textContent = friss ? "Újraolvasás a Drive-ról…" : "Betöltés…";
+    if (UJ) { $("st").className = "st"; if (!ALL.length) { $("st").textContent = "\u00a0"; vaz(true); } }
     return C.auth.currentUser.getIdToken().then(function (t) {
       return fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ konyvtar: 1, idToken: t, friss: !!friss }) });
     }).then(function (r) { return r.json(); }).then(function (d) {
@@ -130,8 +163,9 @@
       ALL = (d.fajlok || []).filter(function (f) { return f && f.id; });
       try { sessionStorage.setItem("csk_konyvtar", JSON.stringify(ALL)); } catch (e) {}
       chips(); render();
-    }).catch(function (e) { $("st").textContent = "Nem sikerült betölteni: " + (e.message || e); });
+    }).catch(function (e) { $("st").textContent = "Nem sikerült betölteni: " + (e.message || e); if (UJ) { $("st").className = "st err"; if (!ALL.length) vaz(false); } });
   }
+  if (UJ) [].forEach.call(document.querySelectorAll(".more a"), function (a) { var p = a.textContent.split(" "), e = document.createElement("span"); e.className = "em"; e.setAttribute("aria-hidden", "true"); e.textContent = p.shift(); var x = document.createElement("span"); x.textContent = p.join(" "); a.textContent = ""; a.append(e, x); });
   $("q").addEventListener("input", render);
   $("ref").addEventListener("click", function () { load(true); });
   $("login").addEventListener("click", function () { window.CSK.signIn().then(function () { location.reload(); }).catch(function () {}); });
