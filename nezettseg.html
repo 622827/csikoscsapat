@@ -2,11 +2,12 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
+<script src="stilus.js?v=5"></script>
 <script src="toltes.js?v=20"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Nézettség</title>
-<style>
+<style data-regi>
   /* Admin oldal (admin.html → Nézettség). Adatforrás: Firestore nezet/ (nezet.js írja), csak az admin olvassa. A színek a dataviz-szabályok szerint validált kategória-/szekvenciális palettából jönnek. */
   :root { --bg:#ffffff; --ink:#003366; --muted:#336699; --accent:#003366; --on-accent:#ffffff; --track:#e5e5e5; --card:#f0f3f7; --line:#c3cadb; --inp:#ffffff; --bd:#9aa3b8;
     --s1:#257de0; --s2:#f47230; --s3:#00b894; --bad:#c8102e; --ok:#0b7a4a; --grid:#e3e7ee;
@@ -84,6 +85,61 @@
   @media (max-width: 860px) { .grid { grid-template-columns:1fr; } }
   @media (max-width: 640px) { .hm .c { aspect-ratio:1/1.6; } body { padding:14px 10px 30px; } .card { padding:12px; border-width:2px; } .kpi b { font-size:1.4rem; } .rw { grid-template-columns:minmax(80px,40%) 1fr auto; } .hm { gap:1px; } }
 </style>
+<style>
+  /* új kinézet (stilus.css): csak data-stilus mellett él */
+  /* a diagramok színei a közös palettából: s1–s3 kategória, h0–h5 egy szín erősödő sora */
+  :root[data-stilus] { --s1:var(--fo-el); --s2:var(--fo-ugy); --s3:var(--fo-bef); --bad:var(--hot); --grid:var(--line);
+    --h0:color-mix(in srgb, var(--track) 55%, var(--bg)); --h1:color-mix(in srgb, var(--fo-el) 24%, var(--bg)); --h2:color-mix(in srgb, var(--fo-el) 45%, var(--bg)); --h3:color-mix(in srgb, var(--fo-el) 68%, var(--bg)); --h4:var(--fo-el); --h5:color-mix(in srgb, var(--fo-el) 62%, var(--ink)); }
+  :root[data-stilus] body { padding:28px 18px 56px; } @media (min-width:900px) { :root[data-stilus] body { padding:40px 32px 72px; } } :root[data-stilus].emb body { padding:0 0 24px; }
+  :root[data-stilus] main { max-width:1180px; } :root[data-stilus].emb #app > h2 { display:none; }
+  :root[data-stilus] #app > h2 { margin:0 0 12px; padding-bottom:14px; border-bottom:2px solid var(--ink); }
+  :root[data-stilus] h2 { margin:0 0 6px; } :root[data-stilus] h3 { margin:0 0 4px; font-size:1.35rem; } :root[data-stilus] p.h { margin:0 0 14px; color:var(--muted); font-size:.84rem; line-height:1.55; max-width:76ch; }
+  :root[data-stilus] .flt { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:16px 0; padding-bottom:16px; border-bottom:1px solid var(--line); }
+  :root[data-stilus] .flt label { display:flex; gap:8px; align-items:center; min-height:46px; color:var(--muted); font-size:.86rem; } :root[data-stilus] .flt input[type=date] { width:160px; } :root[data-stilus] .flt .sp { flex:1; }
+  :root[data-stilus] .gh { min-height:44px; min-width:52px; padding:8px 14px; } :root[data-stilus] .gh[aria-pressed=true] { background:var(--plate); border-color:var(--plate); color:var(--onplate); } :root[data-stilus] .gh[aria-pressed=true]:hover { background:var(--plate); }
+  :root[data-stilus] #rel { font-weight:650; }
+  :root[data-stilus] .st { min-height:1.45em; margin:0 0 8px; color:var(--muted); font-size:.86rem; } :root[data-stilus] .busy { opacity:.55; transition:opacity .15s; }
+  :root[data-stilus] .kpis { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(46%, 168px), 1fr)); margin:0 0 36px; border-top:1px solid var(--line); overflow:hidden; }
+  :root[data-stilus]:not(.pl) main .kpi { margin-left:-1px; padding:16px 16px 14px; border:0; border-left:1px solid var(--line); border-bottom:1px solid var(--line); min-width:0; } :root[data-stilus] .kpi b { display:block; font-family:var(--serif); font-weight:650; font-size:2.2rem; line-height:1; font-variant-numeric:lining-nums tabular-nums; white-space:nowrap; }
+  :root[data-stilus] .kpi span { display:block; margin-top:8px; font-size:.84rem; font-weight:650; } :root[data-stilus] .kpi small { display:block; margin-top:2px; color:var(--muted); font-size:.75rem; line-height:1.4; }
+  :root[data-stilus] .grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:40px 36px; margin:0; } @media (max-width:860px) { :root[data-stilus] .grid { grid-template-columns:minmax(0,1fr); } }
+  :root[data-stilus]:not(.pl) main .card { min-width:0; border-top:2px solid var(--ink); padding-top:14px; } :root[data-stilus] .card.w { grid-column:1 / -1; }
+  :root[data-stilus] p.h select, :root[data-stilus] p.h input { min-height:40px; margin-left:6px; padding-block:5px; font-size:.86rem; } @media (max-width:600px) { :root[data-stilus] p.h select, :root[data-stilus] p.h input { display:block; width:100%; margin:8px 0 0; min-height:44px; } }
+  :root[data-stilus] .sc { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  :root[data-stilus] table { font-size:.84rem; } :root[data-stilus] :is(th, td) { padding:9px 14px 9px 0; vertical-align:middle; } :root[data-stilus] :is(th, td):last-child { padding-right:0; }
+  :root[data-stilus] th.so { cursor:pointer; user-select:none; } :root[data-stilus] th.so:hover { color:var(--ink); } :root[data-stilus] th.so[aria-sort]::after { content:" ▾"; } :root[data-stilus] th.so[aria-sort=ascending]::after { content:" ▴"; } :root[data-stilus] th.so[aria-sort] { color:var(--ink); }
+  :root[data-stilus] td.n, :root[data-stilus] th.n { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  :root[data-stilus] main :is(td, th).num { font-family:inherit; font-weight:600; letter-spacing:0; }
+  @media (min-width:1100px) { :root[data-stilus] .kpis { grid-template-columns:repeat(5, minmax(0,1fr)); } }
+  :root[data-stilus] tr.cl { cursor:pointer; } :root[data-stilus] tr.cl:focus-visible { outline:2px solid var(--goldt); outline-offset:-2px; }
+  :root[data-stilus] td.nm { min-width:170px; } :root[data-stilus] .nm b { display:block; font-family:var(--serif); font-size:1.14rem; line-height:1.2; text-decoration:underline; text-decoration-color:var(--gold); text-decoration-thickness:1px; text-underline-offset:4px; } :root[data-stilus] .nm small { color:var(--muted); }
+  :root[data-stilus] td.empty, :root[data-stilus] div.empty { padding:22px 4px; text-align:center; font-size:1.1rem; }
+  :root[data-stilus] .chip { display:inline-block; padding:0 8px; border:1px solid var(--bd); border-radius:2px; font-size:.74rem; font-weight:650; line-height:1.7; white-space:nowrap; } :root[data-stilus] .chip.y { border-color:var(--ok); color:var(--ok); } :root[data-stilus] .chip.x { border-color:var(--hot); background:var(--hotb); color:var(--hot); }
+  :root[data-stilus] .rows { display:flex; flex-direction:column; gap:9px; }
+  :root[data-stilus] .rw { display:grid; grid-template-columns:minmax(90px,36%) 1fr auto; gap:10px; align-items:center; font-size:.86rem; } @media (max-width:640px) { :root[data-stilus] .rw { grid-template-columns:minmax(80px,40%) 1fr auto; } }
+  :root[data-stilus] .rw .l { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; } :root[data-stilus] .rw .t { height:8px; background:var(--track); } :root[data-stilus] .rw .t i { display:block; height:100%; min-width:2px; background:var(--s1); }
+  :root[data-stilus] .rw .v { min-width:2.5ch; text-align:right; font-weight:700; font-variant-numeric:tabular-nums; } :root[data-stilus] .rw .v small { color:var(--muted); font-weight:500; }
+  :root[data-stilus] .rw:focus-visible { outline:2px solid var(--goldt); outline-offset:2px; }
+  :root[data-stilus] .seg { display:flex; flex-wrap:nowrap; gap:2px; height:16px; margin:8px 0; } :root[data-stilus] .seg i { display:block; height:100%; min-width:3px; }
+  :root[data-stilus] .lg { display:flex; flex-wrap:wrap; gap:4px 16px; margin:0 0 16px; font-size:.82rem; } :root[data-stilus] .lg span { display:inline-flex; gap:7px; align-items:center; } :root[data-stilus] .lg em { display:inline-block; width:10px; height:10px; }
+  :root[data-stilus] .sub { margin:16px 0 6px; color:var(--muted); font-size:.68rem; font-weight:650; letter-spacing:.14em; text-transform:uppercase; }
+  :root[data-stilus] svg text { fill:var(--muted); font-size:11px; font-family:inherit; font-variant-numeric:tabular-nums; } :root[data-stilus] svg .bar { fill:var(--s1); } :root[data-stilus] svg .bar:is(:hover, :focus) { fill:var(--h5); outline:none; } :root[data-stilus] svg .bar:focus-visible { stroke:var(--goldt); stroke-width:2; }
+  :root[data-stilus] .gl { stroke:var(--grid); stroke-width:1; } :root[data-stilus] .ax { stroke:var(--bd); stroke-width:1; }
+  :root[data-stilus] .hm { display:grid; grid-template-columns:30px repeat(24, minmax(0,1fr)); gap:2px; color:var(--muted); font-size:.68rem; } :root[data-stilus] .hm .c { aspect-ratio:2 / 1; min-height:12px; } :root[data-stilus] .hm .c:is(:hover, :focus) { outline:2px solid var(--ink); outline-offset:0; } :root[data-stilus] .hm .y { display:flex; align-items:center; } :root[data-stilus] .hm .xh { text-align:center; }
+  @media (max-width:640px) { :root[data-stilus] .hm { gap:1px; grid-template-columns:24px repeat(24, minmax(0,1fr)); } :root[data-stilus] .hm .c { aspect-ratio:1 / 1.6; } }
+  :root[data-stilus] .sclg { display:flex; align-items:center; gap:4px; margin-top:10px; color:var(--muted); font-size:.74rem; } :root[data-stilus] .sclg i { width:22px; height:10px; }
+  :root[data-stilus] #tip { position:fixed; z-index:50; display:none; pointer-events:none; max-width:260px; padding:8px 12px; background:var(--bar); color:var(--onbar); border:1px solid var(--barline); font-size:.8rem; line-height:1.4; box-shadow:0 14px 30px -16px rgba(0,10,25,.7); } :root[data-stilus] #tip b { display:block; font-size:.95rem; } :root[data-stilus] #tip span { opacity:.85; }
+  :root[data-stilus] details.tb { margin-top:6px; } :root[data-stilus] details.tb summary { display:inline-flex; align-items:center; gap:9px; min-height:44px; cursor:pointer; color:var(--muted); font-size:.82rem; font-weight:600; }
+  :root[data-stilus] summary { list-style:none; } :root[data-stilus] summary::-webkit-details-marker { display:none; }
+  :root[data-stilus] summary::before { content:""; display:inline-block; flex:none; width:6px; height:6px; margin-right:10px; border-right:1.5px solid var(--gold); border-bottom:1.5px solid var(--gold); transform:rotate(-45deg); vertical-align:2px; transition:transform .2s var(--ease); } :root[data-stilus] details[open]:not(.csk-zar) > summary::before { transform:rotate(45deg); } :root[data-stilus] details.tb summary::before { margin-right:0; }
+  :root[data-stilus] #det { margin:0 0 36px; padding:18px 0 4px; border-top:3px solid var(--gold); border-bottom:1px solid var(--line); } :root[data-stilus] #det[hidden] { display:none; }
+  :root[data-stilus] #det .hd { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-start; } :root[data-stilus] #det .hd > div { flex:1; min-width:200px; }
+  :root[data-stilus] .ses { border-top:1px solid var(--line); } :root[data-stilus] .ses > summary { min-height:46px; padding:12px 0; cursor:pointer; font-weight:650; font-size:.9rem; } :root[data-stilus] .ses > summary small { color:var(--muted); font-weight:500; }
+  :root[data-stilus] .tl { display:grid; grid-template-columns:54px minmax(0,1fr); gap:4px 12px; padding:0 0 14px 16px; font-size:.84rem; } :root[data-stilus] .tl .t { color:var(--muted); font-variant-numeric:tabular-nums; } :root[data-stilus] .tl .e { overflow-wrap:anywhere; } :root[data-stilus] .tl .pgr { font-weight:700; } :root[data-stilus] .tl .er { color:var(--hot); }
+  :root[data-stilus] .ft { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:36px; padding-top:14px; border-top:1px solid var(--line); color:var(--muted); font-size:.82rem; } :root[data-stilus] #prune { color:var(--hot); }
+  @media (prefers-reduced-motion:reduce) { :root[data-stilus] summary::before, :root[data-stilus] .busy { transition:none; } }
+</style>
+<script>if(document.documentElement.hasAttribute("data-stilus")&&self!==top)document.documentElement.classList.add("emb")</script>
 </head>
 <body>
 <main>
