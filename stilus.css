@@ -75,6 +75,7 @@
 :root[data-stilus] :is(input, select, textarea):focus { box-shadow:none; border-color:var(--gold); }
 :root[data-stilus] :is(input, select, textarea)[aria-invalid="true"] { border-color:var(--hot); box-shadow:inset 0 0 0 1px var(--hot); }
 :where(:root[data-stilus]) select { -webkit-appearance:none; appearance:none; padding-right:34px; text-overflow:ellipsis; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a8842f' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; }
+:where(:root[data-stilus]) select:not([multiple]) { padding-right:34px; }   /* az általános mezőszabály (padding:10px 12px) erősebb a fentinél: a nyíl helyét itt tartjuk fenn */
 :where(:root[data-stilus]:not(.pl)) input:is([type=date], [type=time], [type=month]) { height:46px; }
 :where(:root[data-stilus]) textarea { min-height:92px; resize:vertical; width:100%; }
 :root[data-stilus] :is(input[type=checkbox], input[type=radio]) { accent-color:var(--accent); }
@@ -400,6 +401,7 @@
 /* mentősáv: az űrlap alján tapad; balra az állapot (.meta), jobbra a gombok. Beágyazott (iframe) oldalon nem tapad, ott a lap végén áll */
 :where(:root[data-stilus]) .mentosav { position:sticky; bottom:0; z-index:20; display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:26px 0 0; padding:12px 0 calc(12px + env(safe-area-inset-bottom)); background:var(--bg); border-top:2px solid var(--ink); box-shadow:0 -3px 0 var(--bg), 0 -4px 0 var(--gold); } :where(:root[data-stilus]) .mentosav .meta { flex:1 1 180px; }
 :root[data-stilus].emb { color-scheme:normal; }   /* az iframe átlátszó marad */
+@media screen and (prefers-color-scheme: dark) { :root[data-stilus].emb:not([data-theme="light"]) :is(input, select, textarea) { color-scheme:dark; } }   /* a keretben is sötét natív mezők (naptárikon, lista) */
 /* ===== 14. vége ===== */
 
 @media (prefers-reduced-motion: reduce) { :root[data-stilus] :is(.views, .seg, .zm) > button::after, :root[data-stilus] .csk-sidebar a::before, :root[data-stilus] details.nyilo > summary::before { transition:none; } :root[data-stilus] .vaz { animation:none; } }
