@@ -360,6 +360,7 @@
   /* új kinézet: csak ennek az oldalnak az elrendezése (a közös elemek: stilus.css). Mindig az adminba ágyazva látszik: a cím és a margó az adminé */
   :root[data-stilus].emb .eyebrow { display:none; } :root[data-stilus].emb #v-iroda > .eyebrow { display:block; margin:0 0 14px; color:var(--muted); font-size:.74rem; font-weight:650; letter-spacing:.14em; text-transform:uppercase; }
   :root[data-stilus] main { max-width:none; } :root[data-stilus] section { margin-top:46px; } :root[data-stilus] h2 { margin:0 0 14px; } :root[data-stilus] .sh { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 20px; margin-bottom:14px; } :root[data-stilus] .sh h2 { margin:0; } :root[data-stilus] .tools { display:flex; flex-wrap:wrap; align-items:center; gap:10px; } :root[data-stilus] .tools .seg { margin-right:18px; }
+  :root[data-stilus][data-stilus][data-stilus][data-stilus] :is(.views, .seg) > button { font-weight:650; }   /* kijelöléskor a felirat szélessége nem változik */
   /* egyenleg */
   :root[data-stilus] h1.bal { margin:14px 0 0; padding:0; border:0; font-weight:650; font-size:clamp(2.7rem,12vw,7rem); line-height:.95; letter-spacing:-.015em; color:var(--goldt); white-space:nowrap; font-variant-numeric:lining-nums tabular-nums; } :root[data-stilus] h1.bal::after { content:none; } :root[data-stilus] h1.bal.neg { color:var(--hot); }
   :root[data-stilus] .balsub { max-width:78ch; margin:12px 0 0; color:var(--muted); font-size:.88rem; line-height:1.55; }
@@ -773,8 +774,8 @@
   function placeDlg() {
     try {
       if (self === top || !window.frameElement) return;
-      var fr = window.frameElement.getBoundingClientRect(), ph = window.parent.innerHeight, st = dlg.style;
-      st.top = (Math.max(0, -fr.top) + 80) + "px"; st.bottom = "auto"; st.margin = "0 auto"; st.maxHeight = Math.max(260, ph - 110) + "px"; st.overflowY = "auto";
+      var fr = window.frameElement.getBoundingClientRect(), ph = window.parent.innerHeight, st = dlg.style, fe = UJ && window.parent.innerWidth < 641 ? 106 : 80;   // új kinézetben a telefonos fejléc két soros
+      st.top = (Math.max(0, -fr.top) + fe) + "px"; st.bottom = "auto"; st.margin = "0 auto"; st.maxHeight = Math.max(260, ph - fe - 30) + "px"; st.overflowY = "auto";
     } catch (e) {}
   }
   // Amíg az ablak nyitva van, a szülő (admin) oldal görgetése zárolva van: az ablak a megnyitáskor a látható területre kerül, és helyben marad (a görgetést követő igazítás késve ér utol, villódzik)
