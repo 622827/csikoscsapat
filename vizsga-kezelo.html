@@ -2,6 +2,7 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
+<script src="stilus.js?v=5"></script>
 <script src="toltes.js?v=20"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
@@ -11,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<style>
+<style data-regi>
   :root { --bg:#ffffff; --ink:#003366; --muted:#336699; --accent:#003366; --on-accent:#fff; --track:#e5e5e5; --card:#f1f3f6; --line:#c9d6e6; --ok:#1f9d55; --warn:#e67e22; --bad:#cc0066; --hl:#f2b134; --sel:#e3eefb; }
   @media (prefers-color-scheme: dark) { :root { --bg:#001f3d; --ink:#ffffff; --muted:#99bbdd; --accent:#ff99cc; --on-accent:#001f3d; --track:#00305a; --card:#002a52; --line:#1c4a78; --sel:#0b3b6b; } }
   * { box-sizing: border-box; }
@@ -101,7 +102,73 @@
   .code.new { color: var(--muted); font-size: .85rem; letter-spacing: 0; font-family: inherit; }
 </style>
 <link rel="stylesheet" href="mappafulek.css?v=1">
-<style>header{background:var(--card);border-bottom:0} header .in{align-items:flex-end;padding-bottom:0} header .in>h1,header .in>a{align-self:center;padding-bottom:10px} #tabs.mf{--mf-lap:var(--bg);--mf-hatter:var(--card)}</style>
+<style data-regi>header{background:var(--card);border-bottom:0} header .in{align-items:flex-end;padding-bottom:0} header .in>h1,header .in>a{align-self:center;padding-bottom:10px} #tabs.mf{--mf-lap:var(--bg);--mf-hatter:var(--card)}</style>
+<style>
+  /* Új kinézet (stilus.css): csak ennek az oldalnak az elrendezése */
+  :root[data-stilus][data-stilus] { --bad:var(--hot); --soft:var(--bd); }   /* a JS-ből írt színnevek */
+  :root[data-stilus] body { padding:0; } :root[data-stilus] main { max-width:1280px; margin:0 auto; padding:30px 24px 110px; }
+  /* fejléc: cím, állapot, fülek */
+  :root[data-stilus] header { position:sticky; top:0; z-index:20; background:var(--bg); border-bottom:1px solid var(--gold); }
+  :root[data-stilus] header .in { max-width:1280px; margin:0 auto; padding:12px 24px 0; display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:0 40px; align-items:end; }
+  :root[data-stilus] header h1 { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; margin:0; padding:0 0 12px; border:0; font-size:1.9rem; line-height:1.1; } :root[data-stilus] header h1::after { content:none; }
+  :root[data-stilus] header a { display:inline-flex; align-items:center; min-height:44px; margin-bottom:4px; font-weight:600; font-size:.92rem; text-decoration:none; } @media (hover:hover) { :root[data-stilus] header a:hover { text-decoration:underline; text-decoration-color:var(--gold); } }
+  :root[data-stilus]:not(.pl) #tabs.mf { gap:28px !important; } :root[data-stilus]:not(.pl) #tabs.mf > button { position:relative; min-height:50px; padding:0 !important; border:0 !important; background:none !important; font-size:.98rem; font-weight:650 !important; }
+  :root[data-stilus]:not(.pl) #tabs.mf > button[aria-pressed="true"] { background:none !important; color:var(--ink) !important; } :root[data-stilus]:not(.pl) #tabs.mf > button[aria-pressed="true"]::after { content:"" !important; position:absolute; inset:auto 0 0 0; width:auto; height:3px; background:var(--gold); } :root[data-stilus]:not(.pl) #tabs.mf > button:focus-visible { outline-color:var(--goldt); outline-offset:-3px; }
+  @media (max-width:1060px) { :root[data-stilus] header { position:static; } :root[data-stilus] header .in { grid-template-columns:minmax(0,1fr) auto; gap:0 14px; } :root[data-stilus] header #tabs { grid-row:2; grid-column:1 / -1; } }
+  @media (max-width:640px) { :root[data-stilus] main { padding:24px 18px 110px; } :root[data-stilus] header .in { padding:12px 18px 0; } :root[data-stilus]:not(.pl) #tabs.mf { gap:clamp(6px,2.9vw,22px) !important; } :root[data-stilus]:not(.pl) #tabs.mf > button { font-size:clamp(.7rem,3.4vw,.95rem); min-width:44px; justify-content:center; } }
+  /* állapotok */
+  :root[data-stilus] :is(.pill, .tag) { display:inline-block; padding:1px 8px; border:1px solid var(--bd); border-radius:2px; background:none; color:var(--ink); font-family:var(--sans); font-size:.78rem; font-weight:650; line-height:1.55; letter-spacing:0; white-space:nowrap; } :root[data-stilus] header .pill { font-size:.82rem; padding:2px 10px; }
+  :root[data-stilus] :is(.pill.open, .t-sub) { border-color:var(--ok); color:var(--ok); } :root[data-stilus] :is(.pill.closed, .t-bad) { border-color:var(--hot); background:var(--hotb); color:var(--hot); } :root[data-stilus] :is(.pill.draft, .t-run) { border-color:var(--gold); color:var(--goldt); } :root[data-stilus] :is(.t-auto, .t-wait) { color:var(--muted); } :root[data-stilus] .warnc { color:var(--hot); font-weight:650; }
+  /* gombok: egy telt gomb egy szakaszban, a többi vonalas */
+  :root[data-stilus] .btn:not(.ghost, .sm, .bad) { background:var(--plate); border-color:var(--plate); color:var(--onplate); } :root[data-stilus] .btn.bad { border-color:var(--hot); color:var(--hot); } :root[data-stilus] .btn.sm { min-height:44px; padding:7px 14px; font-size:.88rem; } :root[data-stilus] .btn.sm:not(.ghost) { border-color:var(--gold); }
+  @media (hover:hover) { :root[data-stilus] .btn:not(.ghost, .sm, .bad):not(:disabled):hover { background:color-mix(in srgb, var(--plate) 88%, var(--gold)); border-color:var(--gold); } :root[data-stilus] .btn.bad:not(:disabled):hover { border-color:var(--hot); background:var(--hotb); } }
+  :root[data-stilus] .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:18px 0 0; }
+  /* szakaszok kártya nélkül */
+  :root[data-stilus]:not(.pl) .card { padding:0; margin:0 0 46px; border:0; } :root[data-stilus] .card h2 { margin:0 0 4px; font-size:clamp(1.7rem,5.4vw,2.1rem); } :root[data-stilus] .card > p { max-width:80ch; margin:12px 0 0 !important; font-weight:500 !important; font-size:.94rem !important; line-height:1.55; }
+  :root[data-stilus]:not(.pl) .msg:not(#csk-push .msg) { min-height:1.5em; margin:12px 0 0; padding:0; background:none; border:0; color:var(--ink); font-weight:600; font-size:.94rem; line-height:1.5; } :root[data-stilus]:not(.pl) .msg.err:not(#csk-push .msg) { background:none; color:var(--hot); } :root[data-stilus]:not(.pl) .msg.ok:not(#csk-push .msg) { color:var(--ok); }
+  @media (max-width:640px) { :root[data-stilus]:not(.pl) #v-m.msg:not(#csk-push .msg) { min-height:3em; } }   /* a lista ne csússzon le, amikor az üzenet megjelenik */
+  :root[data-stilus] .stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(42%, 160px), 1fr)); gap:0 24px; margin:18px 0 0; } :root[data-stilus] .stats div { padding:14px 0 13px; border-top:1px solid var(--line); display:flex; flex-direction:column-reverse; justify-content:flex-end; gap:5px; } :root[data-stilus] .stats span { color:var(--muted); font-size:.82rem; } :root[data-stilus] .stats b { font-family:var(--serif); font-weight:700; font-size:1.75rem; line-height:1; font-variant-numeric:lining-nums tabular-nums; }
+  /* mezők */
+  :root[data-stilus] .fg { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap:16px 20px; margin:18px 0; align-items:start; } :root[data-stilus] .fg > label, :root[data-stilus] :is(.aibox, .aiq) > label { display:block; color:var(--muted); font-weight:600; font-size:.88rem; } :root[data-stilus] :is(.fg, .aibox) :is(input:not([type=checkbox], [type=radio]), textarea) { width:100%; margin-top:6px; }
+  :root[data-stilus] #c-q textarea { min-height:140px; font-family:ui-monospace, Menlo, Consolas, monospace; font-size:.84rem; line-height:1.5; } :root[data-stilus] #c-q input[type=file] { min-height:46px; padding:9px; border:1px dashed var(--bd); font-size:.86rem; } :root[data-stilus] .fg > label:has(> #q-merge) { grid-column:1 / -1; min-height:44px; color:var(--ink); line-height:1.45; } :root[data-stilus] #q-merge { width:20px !important; }
+  :root[data-stilus] #c-q details { margin-top:18px; border-top:1px solid var(--line); }
+  /* vizsgázók listája */
+  :root[data-stilus] .vgrp { margin:28px 0 0; padding-bottom:8px; border-bottom:1px solid var(--gold); font-family:var(--serif); font-weight:700; font-size:1.35rem; line-height:1.15; } :root[data-stilus] .vgrp:first-child { margin-top:10px; }
+  :root[data-stilus] .vrow { display:grid; grid-template-columns:24px minmax(0,1fr) 236px 76px; gap:4px 16px; align-items:center; min-height:66px; padding:9px 0; border-bottom:1px solid var(--line); cursor:pointer; } :root[data-stilus] .vrow input { width:22px !important; height:22px; } :root[data-stilus] .vrow b { font-family:var(--serif); font-weight:700; font-size:1.2rem; line-height:1.15; overflow-wrap:anywhere; } :root[data-stilus] .vrow small { color:var(--muted); font-size:.84rem; overflow-wrap:anywhere; } :root[data-stilus] .vrow > small { text-align:right; }
+  :root[data-stilus] .code { font-family:var(--sans); font-weight:650; font-size:1.12rem; letter-spacing:.14em; font-variant-numeric:tabular-nums; } :root[data-stilus] .code.new { color:var(--goldt); font-size:.86rem; font-weight:600; letter-spacing:0; }
+  @media (max-width:640px) { :root[data-stilus] #v-list .vrow { grid-template-columns:24px minmax(0,1fr) auto; grid-template-rows:auto 1.7em; } :root[data-stilus] #v-list .vrow > input { grid-row:1; } :root[data-stilus] #v-list .vrow > span:nth-of-type(2) { grid-row:2; grid-column:2 / -1; } :root[data-stilus] #v-list .vrow > small { grid-row:1; grid-column:3; } }
+  /* táblázatok */
+  :root[data-stilus]:not(.pl) .card.tw { border-top:2px solid var(--ink); overflow-x:auto; } :root[data-stilus] .tw :is(th, td) { padding:12px 18px 12px 0; } :root[data-stilus] .tw td { font-variant-numeric:tabular-nums; } :root[data-stilus] .tw td:first-child { min-width:190px; } :root[data-stilus] .tw td:first-child b { font-family:var(--serif); font-weight:700; font-size:1.18rem; line-height:1.15; } :root[data-stilus] .tw td small { font-size:.82rem; } :root[data-stilus] .tw td .btn, :root[data-stilus] #r-tb td:nth-child(2) { white-space:nowrap; } :root[data-stilus] .tw th { padding-top:14px; }
+  /* javítás */
+  :root[data-stilus] .gl { display:grid; grid-template-columns:260px minmax(0,1fr); gap:44px; align-items:start; }
+  :root[data-stilus] .plist { position:sticky; top:100px; max-height:calc(100vh - 124px); overflow:auto; border-top:2px solid var(--ink); } :root[data-stilus] .plist > p { padding:14px 0 !important; }
+  :root[data-stilus] .plist button { display:flex; justify-content:space-between; align-items:center; gap:10px; width:100%; min-height:52px; padding:8px 12px; border:0; border-bottom:1px solid var(--line); background:none; text-align:left; font-weight:600; font-size:.98rem; letter-spacing:0; } :root[data-stilus] .plist button > span { min-width:0; overflow-wrap:anywhere; } :root[data-stilus] .plist small { flex:none; color:var(--muted); font-size:.82rem; font-weight:600; font-variant-numeric:tabular-nums; } :root[data-stilus] .plist button[aria-current="true"], :root[data-stilus] .plist button[aria-current="true"]:hover { background:var(--wash); box-shadow:inset 3px 0 0 var(--gold); } :root[data-stilus] .plist button:focus-visible { outline-offset:-3px; }
+  @media (max-width:860px) { :root[data-stilus] .gl { grid-template-columns:minmax(0,1fr); gap:32px; } :root[data-stilus] .plist { position:static; max-height:none; } }
+  :root[data-stilus]:not(.pl) #j-main > .card { margin-bottom:26px; padding-bottom:22px; border-bottom:1px solid var(--line); } :root[data-stilus] #j-main > .card > div { overflow-wrap:anywhere; } :root[data-stilus] #j-main > .card > label { min-height:44px; color:var(--ink); } :root[data-stilus] #j-main > .card > label input { width:20px !important; } :root[data-stilus] #j-main > .card > .btn { margin:10px 10px 0 0 !important; } :root[data-stilus] #j-main > .card .aiprog { margin-top:18px; }
+  :root[data-stilus] #j-main h3 { margin:34px 0 0 !important; padding-bottom:8px; border-bottom:1px solid var(--gold); font-size:1.5rem; }
+  :root[data-stilus] .gq { display:grid; grid-template-columns:minmax(0,1fr) 222px; gap:16px 34px; padding:22px 0 24px 18px; border-bottom:1px solid var(--line); box-shadow:inset 3px 0 0 transparent; } :root[data-stilus] .gq.todo { box-shadow:inset 3px 0 0 var(--gold); } :root[data-stilus] .gq > * { min-width:0; } @media (max-width:760px) { :root[data-stilus] .gq { grid-template-columns:minmax(0,1fr); padding-left:14px; } }
+  :root[data-stilus] .ql { font-family:var(--serif); font-weight:700; font-size:1.2rem; line-height:1.2; color:var(--goldt); font-variant-numeric:lining-nums; } :root[data-stilus] .gq .qt { margin:6px 0 12px; font-size:1.02rem; line-height:1.55; }
+  :root[data-stilus] .ans { padding:13px 16px; min-height:46px; border:1px solid var(--line); background:var(--sheet); white-space:pre-wrap; font-size:1.02rem; line-height:1.55; overflow-wrap:anywhere; } :root[data-stilus] .ans.empty { color:var(--muted); font-family:var(--sans); font-style:italic; font-weight:500; } :root[data-stilus] .ans mark { background:color-mix(in srgb, var(--ok) 22%, transparent); color:inherit; }
+  :root[data-stilus] .opt { display:block; padding:2px 0; } :root[data-stilus] .opt.k { color:var(--ok); font-weight:650; } :root[data-stilus] .opt.a { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:4px; }
+  :root[data-stilus] :is(.key, .sgd) { margin-top:12px; padding:2px 0 2px 14px; border-left:3px solid var(--bd); font-size:.92rem; line-height:1.55; overflow-wrap:anywhere; } :root[data-stilus] .key { border-left-color:var(--ok); } :root[data-stilus] .key.none { border-left-color:var(--gold); } :root[data-stilus] .key .btn { margin:0 0 0 10px; } :root[data-stilus] code { font-size:.9em; }
+  :root[data-stilus] .sgd small { color:var(--muted); font-weight:500; } :root[data-stilus] .sgp { margin-top:6px; } :root[data-stilus] .sgs { margin:4px 0 0 18px; } :root[data-stilus] .sgd .sm { margin-left:18px; color:var(--muted); } :root[data-stilus] .si { font-weight:700; white-space:nowrap; font-variant-numeric:tabular-nums; } :root[data-stilus] .si.ok { color:var(--ok); } :root[data-stilus] .si.part { color:var(--goldt); } :root[data-stilus] .si.no { color:var(--hot); }
+  :root[data-stilus] .sc input { width:100%; } :root[data-stilus] .sc input[type=number] { min-height:58px; text-align:center; font-family:var(--serif); font-weight:700; font-size:1.8rem; font-variant-numeric:lining-nums tabular-nums; } :root[data-stilus] .sc .mx { margin-top:6px; text-align:center; color:var(--muted); font-size:.86rem; } :root[data-stilus] .sc .au { margin-top:4px; text-align:center; font-weight:650; font-size:.86rem; } :root[data-stilus] .sc .sg { display:grid; gap:8px; margin-top:8px; } :root[data-stilus] .sc .sg .btn { width:100%; line-height:1.3; } :root[data-stilus] .sc input.c { margin-top:12px; font-size:.88rem; }
+  /* összegző sáv: a szövege változhat, de a helye és a magassága nem */
+  :root[data-stilus] .sum { position:sticky; bottom:0; z-index:15; display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; gap:2px 20px; align-items:center; margin:30px 0 0; padding:12px 0 calc(12px + env(safe-area-inset-bottom)); background:var(--bg); border-top:2px solid var(--ink); box-shadow:0 -3px 0 var(--bg), 0 -4px 0 var(--gold); } :root[data-stilus] .sum b { font-family:var(--serif); font-weight:700; font-size:1.5rem; line-height:1.1; white-space:nowrap; font-variant-numeric:lining-nums tabular-nums; } :root[data-stilus] .sum > span { font-size:.92rem; font-variant-numeric:tabular-nums; } :root[data-stilus] .sum > span:nth-of-type(2) { text-align:right; }
+  @media (max-width:760px) { :root[data-stilus] .sum { grid-template-columns:minmax(0,1fr) auto; grid-template-rows:46px 3.2em; } :root[data-stilus] .sum > .btn { grid-row:1; grid-column:2; margin:0 !important; white-space:nowrap; } :root[data-stilus] .sum > span:nth-of-type(1) { grid-row:2; grid-column:1; } :root[data-stilus] .sum > span:nth-of-type(2) { grid-row:2; grid-column:2; max-width:40vw; } }
+  /* AI-pontozás haladása */
+  :root[data-stilus] .aiprog small { display:block; margin-top:8px; min-height:3em; color:var(--muted); font-size:.84rem; line-height:1.5; font-variant-numeric:tabular-nums; } :root[data-stilus] .aiprog .bar { display:block; height:8px; background:linear-gradient(var(--bd), var(--bd)) center / 100% 1px no-repeat; } :root[data-stilus] .aiprog .bar i { display:block; height:100%; width:0; min-width:6%; background:linear-gradient(var(--cs-csikos), var(--cs-csikos)) center / 100% 6px no-repeat; transition:width .5s; }
+  /* ablakok (AI-kulcs, kódlevél) */
+  :root[data-stilus] .aiov { position:fixed; inset:0; z-index:50; display:flex; align-items:flex-start; justify-content:center; padding:4vh 10px; overflow:auto; background:rgba(0,14,30,.66); }
+  :root[data-stilus] .aibox { width:min(860px,100%); padding:26px 26px 0; background:var(--bg); border-top:3px solid var(--gold); border-radius:2px; box-shadow:var(--arny), 0 0 0 1px var(--line); } :root[data-stilus] .aibox h2 { margin:0 0 10px; font-size:clamp(1.7rem,5.4vw,2.1rem); } :root[data-stilus] .aibox .muted { max-width:none; color:var(--muted); font-size:.92rem; line-height:1.55; min-height:3em; } :root[data-stilus] .aibox .row { margin:0 0 6px !important; }
+  :root[data-stilus] .aibar { position:sticky; bottom:0; z-index:2; display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:22px -26px 0; padding:14px 26px calc(14px + env(safe-area-inset-bottom)); background:var(--bg); border-top:1px solid var(--line); } :root[data-stilus]:not(.pl) .aibar .msg:not(#csk-push .msg) { margin:0; flex:1 1 160px; }
+  :root[data-stilus] .aiq { padding:20px 0; border-top:1px solid var(--line); } :root[data-stilus] .aiq .qh { display:flex; align-items:center; justify-content:space-between; gap:12px; } :root[data-stilus] .aiq .qh label { min-height:44px; font-size:1rem; font-weight:650 !important; } :root[data-stilus] .aiq .qh input { width:20px !important; } :root[data-stilus] .aiq > label { margin-top:14px !important; } :root[data-stilus] .aiq textarea { min-height:84px; font-size:.96rem; line-height:1.55; } :root[data-stilus] .aiq .opts label { display:flex; gap:12px; align-items:center; min-height:44px; font-size:.96rem; } :root[data-stilus] .aiq .meta { margin-top:10px; } :root[data-stilus] .aiq .lo { color:var(--hot); font-weight:650; }
+  :root[data-stilus] #km-l { border-top:1px solid var(--line); margin-top:14px; } :root[data-stilus] #km-l .vrow { grid-template-columns:22px minmax(0,1fr) auto !important; }
+  @media (max-width:640px) { :root[data-stilus] .aibox { padding:22px 16px 0; } :root[data-stilus] .aibar { margin:18px -16px 0; padding-left:16px; padding-right:16px; } }
+  /* belépés, nincs jogosultság (a #gate itt rövid üzenet, nem jelszókapu) */
+  :root[data-stilus]:not(.pl) #gate { position:static; display:block; max-width:520px; margin:0 auto; padding:72px 24px; background:none; } :root[data-stilus] #gate h2 { margin:0 0 14px; } :root[data-stilus] #gate button { margin-top:12px; }
+  @media (prefers-reduced-motion:reduce) { :root[data-stilus] .aiprog .bar i { transition:none; } }
+</style>
 </head>
 <body>
 <header><div class="in">
@@ -152,7 +219,7 @@
     <div class="card" id="c-q">
       <h2>Kérdéssor és megoldókulcs</h2>
       <p id="q-sum" style="margin:0 0 12px;font-weight:600"></p>
-      <details><summary style="cursor:pointer;font-weight:700">Új kérdéssor / kulcs feltöltése (JSON)</summary>
+      <details class="nyilo"><summary style="cursor:pointer;font-weight:700">Új kérdéssor / kulcs feltöltése (JSON)</summary>
         <div class="fg" style="margin-top:12px">
           <label>Kérdéssor JSON (fájl vagy beillesztés)<input type="file" id="q-f1" accept=".json,application/json"><textarea id="q-t1" placeholder='{"title":"…","sections":[…]}'></textarea></label>
           <label>Megoldókulcs JSON<input type="file" id="q-f2" accept=".json,application/json"><textarea id="q-t2" placeholder='{"I1":{"answer":"…"}}'></textarea></label>
@@ -196,6 +263,7 @@
 <script>
 (function () {
   "use strict";
+  var UJ = document.documentElement.hasAttribute("data-stilus");
   var $ = function (id) { return document.getElementById(id); };
   var VID = VZ.id(), C, Fs, db, metaRef, meta = null, Q = null, K = {}, L = [], subs = {}, res = {}, isAdm = false, sel = null;
   var NIKI = "farkas.nikolett.julianna.ovb@gmail.com";
@@ -533,7 +601,7 @@
     if (!list.length) return say("v-m", "Nincs még kód: jelöld ki a vizsgázókat, és mentsd.", "err");
     var w = window.open("", "_blank"); if (!w) return say("v-m", "A böngésző letiltotta az új ablakot.", "err");
     var t = (meta.title || "Szakmai szombat vizsga");
-    w.document.write("<!DOCTYPE html><html lang='hu'><head><meta charset='utf-8'><title>Vizsgakódok</title><style>body{font-family:system-ui,sans-serif;margin:24px;color:#003366}.g{display:grid;grid-template-columns:1fr 1fr;gap:0}.s{border:1px dashed #6699cc;padding:18px 20px;break-inside:avoid}.s h3{margin:0 0 2px;font-size:18px}.s small{color:#336699}.c{font:700 34px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;margin:10px 0 6px}.s p{margin:4px 0 0;font-size:12px}@media print{body{margin:8mm}}</style></head><body><div class='g'>" +
+    w.document.write("<!DOCTYPE html><html lang='hu'><head><meta charset='utf-8'><title>Vizsgakódok</title>" + (UJ ? "<link rel='stylesheet' href='" + new URL("stilus.css", location.href).href + "'>" : "") + "<style>body{font-family:system-ui,sans-serif;margin:24px;color:#003366}.g{display:grid;grid-template-columns:1fr 1fr;gap:0}.s{border:1px dashed #6699cc;padding:18px 20px;break-inside:avoid}.s h3{margin:0 0 2px;font-size:18px}.s small{color:#336699}.c{font:700 34px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;margin:10px 0 6px}.s p{margin:4px 0 0;font-size:12px}@media print{body{margin:8mm}}" + (UJ ? "body{font-family:'Instrument Sans',system-ui,sans-serif;color:#0b2340}.s{border:1px dashed #978d75}.s h3{font:700 24px/1.15 'Cormorant Garamond',Georgia,serif}.s small,.s p{color:#566178}.c{font-family:'Instrument Sans',system-ui,sans-serif;font-weight:700}" : "") + "</style></head><body><div class='g'>" +
       list.map(function (x) { return "<div class='s'><small>" + VZ.esc(t) + "</small><h3>" + VZ.esc(x.n) + "</h3><small>" + VZ.esc(x.e) + "</small><div class='c'>" + x.c + "</div><p>csikoscsapat.hu → Szakmai szombat vizsga → Vizsga indítása. Lépj be a saját Google-fiókoddal, és írd be ezt a kódot.</p></div>"; }).join("") + "</div><script>setTimeout(function(){print()},300)<\/script></body></html>");
     w.document.close();
   };
