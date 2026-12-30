@@ -14,6 +14,7 @@ Statikus oldal (GitHub Pages, `main` → éles, kb. 1–2 perc), build nincs. Mi
 - Az Apps Scriptek forrása nincs a repóban (csak `apps-script/*.gs` másolatok); módosítás után **új verziót kell telepíteni**.
 
 ## Tilalmak
+- **A `sikerfuzet/` mappához soha ne nyúlj** (tulajdonos, 2026-12-30): nem frissítjük, az új kinézetből és minden más munkából kimarad; tömeges cserénél (`sed`, verziószám-emelés) is hagyd ki.
 - **A Pipeline táblázatból soha semmit ne törölj** (lapot, sort, adatot). **Akinek van egysége (ES), az a negyedévesben marad**, amíg a tulajdonos mást nem mond. A Pipeline pilot sem töröl sort, csak archivál.
 - Az oldalak statikus fájljai **nyilvánosak**, a jelszókérő csak a felületet takarja: **soha ne tegyél a repóba jelszót, tokent, bankszámlaszámot, munkatársak teljesítményadatait**.
 - **A repóba soha** vizsgakérdés vagy megoldókulcs, kulcs, jutaléklista, ügyfélnév sem kerülhet.
