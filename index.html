@@ -2,7 +2,7 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
-<script src="stilus.js?v=1"></script>
+<script src="stilus.js?v=2"></script>
 <script src="toltes.js?v=20"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- BELÉPÉS: jelszó a Google Apps Scriptben (nem az oldalon) -->
@@ -114,7 +114,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<style>
+<style data-regi>
   :root {
     --bg: #ffffff; --ink: #003366; --muted: #336699; --accent: #003366;
     --track: #e5e5e5; --card: #e5e5e5; --hot: #ff3399; --on-accent: #ffffff;
@@ -364,6 +364,28 @@
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --red: #ff5a6e; } }
   :root[data-theme="dark"] { --red: #ff5a6e; }
 </style>
+<style>
+  /* Új kinézet (stilus.css): csak a főoldal elrendezése, a közös elemek (cimsor, nagyszam, vonal, hatarido, esemenyek, hirek) a stilus.css-ben */
+  :root[data-stilus] main { max-width:1240px; }
+  :root[data-stilus] .layout { display:grid; grid-template-columns:minmax(0,1fr) 344px; gap:72px; align-items:start; }
+  :root[data-stilus] .col { display:flex; flex-direction:column; min-width:0; } :root[data-stilus] .news { order:-1; } :root[data-stilus] .hero { order:2; margin-top:52px; }
+  :root[data-stilus] .qc { display:block; color:inherit; text-decoration:none; } :root[data-stilus] .qc .qnum { margin-top:34px; --szel:calc(min(100vw, 1372px) - 616px); } :root[data-stilus] .qc:focus-visible { outline-offset:10px; }
+  :root[data-stilus] .qgoal { margin:18px 0 0; max-width:none; font-size:1.05rem; } :root[data-stilus] .qgoal span { color:var(--muted); }
+  :root[data-stilus] .qwrap { margin-top:22px; }
+  @media (hover:hover) { :root[data-stilus] .qc:hover .cimsor { color:var(--goldt); } }
+  :root[data-stilus] .side { position:sticky; top:103px; min-width:0; } :root[data-stilus] .side-in { max-height:calc(100dvh - 130px); overflow:auto; scrollbar-width:thin; padding:0 4px 0 2px; }
+  :root[data-stilus] #cal-h { margin:0 0 7px; padding:6px 0 14px; font-size:1.7rem; line-height:37px; text-transform:lowercase; border-bottom:2px solid var(--ink); position:relative; } :root[data-stilus] #cal-h::first-letter { text-transform:uppercase; } :root[data-stilus] #cal-h::after { content:""; position:absolute; left:0; right:0; bottom:-6px; height:1px; background:var(--gold); }
+  :root[data-stilus] #cal-h .chev { display:none; } :root[data-stilus] .cal-sum { margin:0; color:var(--muted); font-size:.92rem; max-width:none; }
+  :root[data-stilus] #csk-nz-note { max-width:1240px !important; margin:64px auto 0 !important; padding:16px 0 0 !important; text-align:left !important; border-top:1px solid var(--line); opacity:1 !important; color:var(--muted) !important; }
+  @media (max-width:1100px) { :root[data-stilus] .layout { grid-template-columns:minmax(0,1fr) 300px; gap:44px; } :root[data-stilus] .qc .qnum { --szel:calc(100vw - 476px); } }
+  @media (max-width:900px) {
+    :root[data-stilus] .layout { grid-template-columns:minmax(0,1fr); gap:44px; } :root[data-stilus] .qc .qnum { --szel:calc(100vw - 36px); } :root[data-stilus] .side { position:static; } :root[data-stilus] .side-in { max-height:none; overflow:visible; padding:0; }
+    :root[data-stilus] #cal-h { cursor:pointer; min-height:52px; padding-right:34px; } :root[data-stilus] #cal-h .chev { display:block; position:absolute; right:6px; top:20px; width:9px; height:9px; font-size:0; border-right:1.5px solid var(--gold); border-bottom:1.5px solid var(--gold); transform:rotate(225deg); transition:transform .24s var(--ease); }
+    :root[data-stilus] .side.shut #cal-h .chev { transform:rotate(45deg); } :root[data-stilus] .side.shut #closes { display:none; } :root[data-stilus] .side:not(.shut) .cal-sum { display:none; } :root[data-stilus] .cal-sum { padding:14px 0; border-bottom:1px solid var(--line); }
+  }
+  @media (max-width:640px) { :root[data-stilus] .qc .qnum { margin-top:26px; } :root[data-stilus] .hero { margin-top:40px; } }
+  @media print { :root[data-stilus] .layout { grid-template-columns:minmax(0,1fr) 260px; gap:32px; } :root[data-stilus] .side { position:static; } :root[data-stilus] .side-in { max-height:none; overflow:visible; } :root[data-stilus] .side.shut #closes { display:block; } :root[data-stilus] .cal-sum, :root[data-stilus] #cal-h .chev { display:none; } }
+</style>
 </head>
 <body class="home">
 <div class="ldbar" aria-hidden="true"></div>
@@ -372,19 +394,19 @@
 <main>
   <div class="layout">
     <div class="col">
-      <div class="news" id="news"></div>
+      <div class="news hirek" id="news"></div>
 
-      <div class="hero">
+      <div class="hero hatarido">
         <p class="lbl" id="h-lbl"></p>
         <h1 class="when" id="h-when"></h1>
         <p class="left" id="h-left"></p>
       </div>
 
       <a class="qc" id="qc" href="negyedev.html" aria-label="Negyedéves cél">
-        <p class="qlbl" id="q-lbl"></p>
-        <p class="qnum busy" id="q-num" aria-busy="true" aria-label="Betöltés">0</p>
+        <p class="qlbl cimsor" id="q-lbl"></p>
+        <p class="qnum nagyszam busy" id="q-num" aria-busy="true" aria-label="Betöltés">0</p>
         <p class="qgoal" id="q-goal"></p>
-        <div class="qwrap"><div class="qbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="q-bar"><div class="qfill"><span class="csk" id="q-sc"></span><span class="frk" id="q-sf"></span></div><div class="qoutl"><span id="q-og"></span><span class="csk" id="q-oc"></span><span class="frk" id="q-of"></span></div></div><div class="qmark" id="q-mark"><span class="qmlbl">vállalás<br>11 000 ES</span></div></div>
+        <div class="qwrap vonal-doboz"><div class="qbar vonal cel" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="q-bar"><div class="qfill vr"><span class="csk vs" id="q-sc"></span><span class="frk vs" id="q-sf"></span></div><div class="qoutl vr"><span id="q-og"></span><span class="csk vs vt" id="q-oc"></span><span class="frk vs vt" id="q-of"></span></div></div><div class="qmark vj" id="q-mark"><span class="qmlbl vj-f">vállalás<br>11 000 ES</span></div></div>
       </a>
     </div>
 
@@ -392,7 +414,7 @@
       <div class="side-in">
         <h2 id="cal-h" tabindex="0" role="button" aria-expanded="true" aria-controls="closes">STRUKTÚRA NAPTÁR<span class="chev" aria-hidden="true">▾</span></h2>
         <p class="cal-sum" id="cal-sum" hidden></p>
-        <ol class="closes" id="closes"></ol>
+        <ol class="closes esemenyek" id="closes"></ol>
       </div>
     </aside>
   </div>
@@ -629,10 +651,12 @@
     var ml = document.querySelector("#q-mark .qmlbl"); if (ml) ml.innerHTML = "vállalás<br>" + String(Q_COMMIT).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") + " " + Q_LABEL;
     $("q-lbl").textContent = now.getFullYear() + " " + (Math.floor(now.getMonth() / 3) + 1) + ". negyedév";
     $("q-goal").innerHTML = "<span>vállalás</span> " + nf.format(Q_COMMIT) + " " + Q_LABEL + ", <span>cél</span> " + nf.format(Q_GOAL) + " " + Q_LABEL;
-    var numEl = $("q-num"), token = 0;
+    var numEl = $("q-num"), token = 0, UJ = document.documentElement.hasAttribute("data-stilus");
+    if (UJ) numEl.textContent = "\u00a0";   // betöltés alatt csak a váz látszik
     var shown = 0;
     function animateTo(to) {
       var from = shown, t0 = null, my = ++token; shown = to;
+      if (UJ) { numEl.dataset.e = Q_LABEL; numEl.style.setProperty("--jel", nf.format(to).length); }   // mértékegység és számjegyszám (a betűméret ehhez igazodik)
       numEl.classList.remove("busy"); numEl.removeAttribute("aria-busy"); numEl.removeAttribute("aria-label");
       if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) { numEl.textContent = nf.format(to); return; }
       requestAnimationFrame(function step(t) {
@@ -678,7 +702,7 @@
     function applyT(t) {
         if (!t || !t.csikos || !t.farkas) throw new Error("nincs csapat-adat");
         var tc = t.csikos.done, tf = t.farkas.done, tot = tc + tf;
-        animateTo(tot);
+        animateTo(tot); if (UJ) csapatok(tc, tf);
         var pct = Math.min(100, tot / Q_GOAL * 100), room = Math.max(0, 100 - pct);
         var oc = Math.max(0, (t.csikos.outlook || 0) - tc), of = Math.max(0, (t.farkas.outlook || 0) - tf);
         var ow = Math.min(room, (oc + of) / Q_GOAL * 100), osc = (oc + of) > 0 ? ow / (oc + of) : 0;
@@ -687,6 +711,10 @@
           $("q-og").style.width = pct + "%"; $("q-oc").style.width = (oc * osc) + "%"; $("q-of").style.width = (of * osc) + "%";
           $("q-bar").setAttribute("aria-valuenow", Math.round(pct));
         }, 50);   // a dicsőségfal két csapatának összege
+    }
+    function csapatok(a, b) {   // új kinézet: a sáv színeinek magyarázata a két csapat teljesítésével
+      var k = $("q-key"); if (!k) { k = el("p", "jelmagy"); k.id = "q-key"; $("q-goal").parentNode.appendChild(k); }
+      k.textContent = ""; [["csk", "Csikós csapat", a], ["frk", "Farkas csapat", b]].forEach(function (x) { var s = el("span", x[0]); s.appendChild(el("i")); s.appendChild(document.createTextNode(x[1] + " ")); s.appendChild(el("b", "", nf.format(x[2]))); k.appendChild(s); });
     }
     var had = false, fresh = false;
     // Gyors út: az előre kiszámolt dokumentum (csak ha ugyanarra a negyedévre szól); a friss Apps Script-válasz mindig felülírja.
@@ -739,7 +767,14 @@
     var side = document.querySelector(".side"), h = document.getElementById("cal-h"), sum = document.getElementById("cal-sum"), list = document.getElementById("closes");
     if (!side || !h) return;
     var mq = window.matchMedia("(max-width: 900px)");
-    function shut(on) { side.classList.toggle("shut", on); h.setAttribute("aria-expanded", on ? "false" : "true"); }
+    var UJ = document.documentElement.hasAttribute("data-stilus"), ani = null;
+    function shut(on, kezzel) {
+      var d = h.parentNode, h0 = kezzel ? d.offsetHeight : 0;
+      side.classList.toggle("shut", on); h.setAttribute("aria-expanded", on ? "false" : "true");
+      if (!UJ || !kezzel || !d.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      if (ani) ani.cancel(); var h1 = d.offsetHeight; d.style.overflow = "hidden";   // új kinézet: egyenletes nyitás-zárás, a cím a helyén marad
+      ani = d.animate([{ height: h0 + "px" }, { height: h1 + "px" }], { duration: Math.min(420, 200 + Math.abs(h1 - h0) * .3), easing: "cubic-bezier(.4,0,.2,1)" }); ani.onfinish = ani.oncancel = function () { d.style.overflow = ""; };
+    }
     function summary() {
       var next = null;
       list.querySelectorAll("li").forEach(function (li) {
@@ -752,8 +787,8 @@
       sum.textContent = t; sum.hidden = !mq.matches;
     }
     function init() { shut(mq.matches); summary(); }
-    h.addEventListener("click", function () { if (mq.matches) shut(!side.classList.contains("shut")); });
-    h.addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && mq.matches) { e.preventDefault(); shut(!side.classList.contains("shut")); } });
+    h.addEventListener("click", function () { if (mq.matches) shut(!side.classList.contains("shut"), true); });
+    h.addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && mq.matches) { e.preventDefault(); shut(!side.classList.contains("shut"), true); } });
     (mq.addEventListener ? mq.addEventListener.bind(mq, "change") : mq.addListener.bind(mq))(init);
     new MutationObserver(summary).observe(list, { childList: true, subtree: true, characterData: true });
     init();
