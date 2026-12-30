@@ -2,12 +2,13 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
+<script src="stilus.js?v=5"></script>
 <script>window.CSK_HOLD = true;</script>
 <script src="toltes.js?v=20"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Képek feltöltése</title>
-<style>
+<style data-regi>
   :root { --bg:#ffffff; --ink:#003366; --muted:#336699; --accent:#003366; --on-accent:#ffffff; --track:#e5e5e5; --card:#f0f3f7; --line:#c3cadb; --inp:#ffffff; --bd:#9aa3b8; --err:#b3261e; --ok:#0b7a4a; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#001f3d; --ink:#ffffff; --muted:#99bbdd; --accent:#ff99cc; --on-accent:#001f3d; --track:#00305a; --card:#003366; --line:#2b5686; --inp:#00284d; --bd:#4a76a8; --err:#ff8da1; --ok:#7fe0b0; } }
   html.emb { color-scheme: normal !important; } html.emb, html.emb body { background: transparent !important; } html.emb body::before { display: none !important; }
@@ -77,6 +78,48 @@
   .ahd button { padding:4px 10px; font-size:.8rem; }
   .alb .grid { margin-top:8px; }
 </style>
+<style>
+  /* új kinézet (stilus.css): csak data-stilus mellett él */
+  :root[data-stilus] body { padding:28px 18px 56px; } @media (min-width:900px) { :root[data-stilus] body { padding:40px 32px 72px; } } :root[data-stilus].emb body { padding:0 0 24px; }
+  :root[data-stilus] main { max-width:1100px; }
+  :root[data-stilus] h2 { margin:0 0 8px; } :root[data-stilus] .h { color:var(--muted); font-size:.86rem; line-height:1.55; margin:0 0 16px; max-width:72ch; }
+  :root[data-stilus] .panel { margin:0 0 40px; min-width:0; } :root[data-stilus] #cpanel { border-top:2px solid var(--ink); padding-top:20px; }
+  :root[data-stilus] .search { position:relative; max-width:520px; } :root[data-stilus] .search input { width:100%; }
+  :root[data-stilus] .dd { position:absolute; z-index:20; left:0; right:0; top:calc(100% + 6px); max-height:340px; overflow:auto; background:var(--bg); border:1px solid var(--line); border-top:3px solid var(--gold); box-shadow:var(--arny); }
+  :root[data-stilus] .opt { display:flex; justify-content:space-between; align-items:baseline; gap:12px; min-height:44px; padding:10px 14px; border-bottom:1px solid var(--line); cursor:pointer; } :root[data-stilus] .opt:last-child { border-bottom:0; } :root[data-stilus] .opt small { color:var(--muted); text-align:right; } :root[data-stilus] .opt:is(.on, :hover) { background:var(--wash); box-shadow:inset 3px 0 0 var(--gold); }
+  :root[data-stilus] .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; } :root[data-stilus] .chips > span { align-self:center; margin-right:4px; color:var(--muted); font-size:.68rem; font-weight:650; letter-spacing:.14em; text-transform:uppercase; }
+  :root[data-stilus] .chip { display:inline-flex; align-items:baseline; gap:8px; min-height:44px; padding:8px 14px; font-weight:600; font-size:.9rem; } :root[data-stilus] .chip small { color:var(--goldt); font-family:var(--serif); font-weight:700; font-size:1.1rem; font-variant-numeric:lining-nums; }
+  :root[data-stilus] .drop { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:0 .3em; min-height:110px; padding:22px; border:1px dashed var(--bd); border-radius:2px; background:var(--sheet); color:var(--muted); text-align:center; cursor:pointer; } :root[data-stilus] .drop u { color:var(--ink); text-underline-offset:4px; text-decoration-thickness:1px; } :root[data-stilus] .drop.in { border-style:solid; border-color:var(--gold); background:var(--wash); color:var(--ink); } :root[data-stilus] .drop:focus-within { outline:2px solid var(--goldt); outline-offset:2px; }
+  :root[data-stilus] .sr { position:absolute; width:1px; height:1px; min-height:0; padding:0; overflow:hidden; clip:rect(0 0 0 0); }
+  :root[data-stilus] .ask { margin-top:16px; padding:18px 0 20px; border-top:1px solid var(--gold); border-bottom:1px solid var(--line); } :root[data-stilus] .ask h3 { margin:0 0 4px; }
+  :root[data-stilus] .ask .row { display:flex; flex-wrap:wrap; gap:10px 14px; align-items:flex-end; margin-top:12px; } :root[data-stilus] .ask .row[hidden] { display:none; }
+  :root[data-stilus] .ask label.opt2 { display:inline-flex; align-items:center; gap:10px; min-height:46px; padding:8px 14px; border:1px solid var(--bd); border-radius:2px; cursor:pointer; font-weight:600; font-size:.9rem; } :root[data-stilus] .ask label.opt2:has(input:checked) { border-color:var(--gold); background:var(--wash); }
+  :root[data-stilus] .fld { display:grid; gap:6px; margin:0; } :root[data-stilus] .fld > span { color:var(--muted); font-size:.74rem; font-weight:650; letter-spacing:.1em; text-transform:uppercase; }
+  :root[data-stilus] .st { min-height:1.45em; margin:10px 0 0; color:var(--muted); font-size:.88rem; } :root[data-stilus] .st.err { color:var(--hot); font-weight:600; } :root[data-stilus] .st.okt { color:var(--ok); font-weight:600; }
+  :root[data-stilus] #gate.st { flex-direction:column; text-align:center; }
+  :root[data-stilus] .alb { margin-top:30px; } :root[data-stilus] .alb:first-child { margin-top:8px; }
+  :root[data-stilus] .ahd { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px; padding-bottom:8px; border-bottom:1px solid var(--gold); } :root[data-stilus] .ahd h3 { margin:0; } :root[data-stilus] .ahd small { color:var(--muted); font-size:.82rem; }
+  :root[data-stilus] .ahd button { min-height:36px; padding:4px 12px; font-size:.82rem; } @media (pointer:coarse) { :root[data-stilus] .ahd button { min-height:44px; } }
+  :root[data-stilus] .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap:16px; margin-top:14px; }
+  :root[data-stilus]:not(.pl) main .card { display:flex; flex-direction:column; overflow:hidden; background:var(--sheet); border:1px solid var(--line); border-radius:2px; } :root[data-stilus] .card.up { opacity:.75; }
+  :root[data-stilus] .card .ph { position:relative; aspect-ratio:4 / 3; background:var(--track); } :root[data-stilus] .card img { display:block; width:100%; height:100%; object-fit:cover; }
+  :root[data-stilus] .card .ph .x { position:absolute; right:6px; top:6px; min-height:36px; padding:4px 12px; border:1px solid rgba(248,239,212,.4); background:rgba(0,14,30,.72); color:#fff; font-size:.8rem; } @media (pointer:coarse) { :root[data-stilus] .card .ph .x { min-height:44px; } }
+  :root[data-stilus]:not(.pl) main .card .ph .x:hover { background:var(--hot); border-color:var(--hot); color:var(--bg); }
+  :root[data-stilus] .card .pr { position:absolute; inset:auto 0 0 0; height:4px; background:var(--gold); transform-origin:left; }
+  :root[data-stilus]:not(.pl) main .card :is(input[type=text], select) { width:100%; min-height:44px; padding-block:8px; border:0; border-top:1px solid var(--line); border-radius:0; background-color:transparent; font-size:.88rem; } :root[data-stilus]:not(.pl) main .card select { color:var(--muted); }
+  :root[data-stilus]:not(.pl) main .card :is(input[type=text], select):focus-visible { outline-offset:-2px; }
+  :root[data-stilus] .szprog { grid-column:1 / -1; padding:4px 0 0; } :root[data-stilus] .szprog .top { display:flex; align-items:center; gap:14px; }
+  :root[data-stilus] .szprog .tr { flex:0 1 340px; height:18px; overflow:hidden; background:linear-gradient(var(--bd), var(--bd)) center / 100% 1px no-repeat; } :root[data-stilus] .szprog .tr i { display:block; height:100%; width:0; background:linear-gradient(var(--c, var(--goldt)), var(--c, var(--goldt))) center / 100% 6px no-repeat; transition:width .45s var(--ease); } :root[data-stilus] .szprog.ok { --c:var(--ok); } :root[data-stilus] .szprog.err { --c:var(--hot); }
+  :root[data-stilus] .szprog .top b { min-width:2.8em; color:var(--muted); font-size:.84rem; font-variant-numeric:tabular-nums; }
+  :root[data-stilus] .szsteps { list-style:none; margin:10px 0 0; padding:0; max-width:460px; display:grid; gap:7px; } :root[data-stilus] .szsteps:empty { display:none; }
+  :root[data-stilus] .szsteps li { display:flex; align-items:center; gap:11px; min-width:0; font-size:.9rem; } :root[data-stilus] .szsteps .tx { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  :root[data-stilus] .szsteps li.hd { padding-left:27px; color:var(--muted); font-size:.8rem; } :root[data-stilus] .szsteps li:is(.ok, .sum) { color:var(--muted); } :root[data-stilus] .szsteps li.err { color:var(--hot); }
+  :root[data-stilus] .szsteps .ic { flex:none; display:inline-flex; width:16px; height:16px; } :root[data-stilus] .szsteps .spin { width:14px; height:14px; border-radius:50%; border:2px solid var(--track); border-top-color:var(--goldt); animation:szp-forog .7s linear infinite; }
+  :root[data-stilus] .szsteps .ic svg { width:16px; height:16px; fill:none; stroke:var(--ok); stroke-width:2.4; } :root[data-stilus] .szsteps li.err .ic svg { stroke:var(--hot); } :root[data-stilus] .szsteps li.skip .ic svg { stroke:var(--muted); }
+  @keyframes szp-forog { to { transform:rotate(360deg); } }
+  @media (prefers-reduced-motion:reduce) { :root[data-stilus] .szsteps .spin { animation:none; } :root[data-stilus] .szprog .tr i { transition:none; } }
+</style>
+<script>if(document.documentElement.hasAttribute("data-stilus")&&self!==top)document.documentElement.classList.add("emb")</script>
 </head>
 <body>
 <main>
@@ -104,7 +147,7 @@
           <label class="fld"><span>Ettől</span><input type="date" id="dfrom"></label>
           <label class="fld"><span>Eddig (nem kötelező)</span><input type="date" id="dto"></label>
         </div>
-        <div class="row"><button type="submit">Feltöltés</button><button type="button" class="s" id="askx">Mégse</button></div>
+        <div class="row"><button type="submit" class="pri">Feltöltés</button><button type="button" class="s" id="askx">Mégse</button></div>
       </form>
       <div class="szprog" id="sz-prog" hidden aria-live="polite" style="margin-top:12px"><div class="top"><div class="tr" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i id="sz-bar"></i></div><b id="sz-pp"></b></div><ul class="szsteps" id="sz-steps"></ul></div>
       <p class="st" id="ust"></p>
