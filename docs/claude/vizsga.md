@@ -11,3 +11,9 @@
 - Tanulás a javításból: kérdésenként a leghasonlóbb, már pontozott válasz pontja („Mint X: N p”; kulcs nélkül a legjobb válasz a minta), és „AI-pontozás (Gemini)” a kulcs + a javított minták alapján (`aiP`, localStorage `vz_aip_<vizsga>`; túlterhelésnél 5/15/30 mp szünettel újrapróbál, flash-lite tartalék).
 - Próbavizsga: `vizsga-kitoltes.html?proba=1` (gomb a vizsgaoldalon), minta kérdéssor + mintaválaszok a nyilvános `vizsga-proba.js`-ben (kód: `PROBA1`, 10 perc, csak belépve és a vizsgázók listáján), semmi nem mentődik. Ide soha ne kerüljön éles kérdés.
 - Tesztelés: az `auth.js`-t Playwrightban egy memóriás Firestore-utánzatra kell cserélni (a gstatic nem érhető el a konténerből).
+- **Új kinézet** (9. csomag, kapcsoló mögött, élesítésre vár): mind a négy oldal (`szakmai-szombat-vizsga.html`, `vizsga-kitoltes.html`, `vizsga.html`, `vizsga-kezelo.html`). A közös `vizsga*.js` változatlan. Buktatók:
+  - Kitöltés: az óra és a mentés állapota mindig látszik; a kérdéslista telefonon a fejléc ALATT nyílik, a megerősítő ablak alatt is fent marad a fejléc (`--barh` = a fejléc magassága, változáskor ezt is írd át). A kijelölt válasz jele nem csak szín: vastag keret, bal sáv, telt betűjel, pipa.
+  - Csak az új kinézetben (`UJ`): a szakaszcímek és az ablak billentyűzettel is kezelhetők (Esc = „Mégse”), nyitott ablak alatt a vizsga `inert`. Mentés, óra, beadás, lapelhagyás kódja érintetlen.
+  - Üres üzenetsornak előre van helye (`.msg`, `#r-fb`, `.cc`), hogy kattintásra semmi ne csússzon el; ha átírod, ezt tartsd meg.
+  - A kezelőben a JS-ből írt `--bad` és `--soft` színnevet az oldal köti az új színekhez. A kódlap (nyomtatás) az új betűkkel készül.
+  - Tesztek: `/home/claude/ujkinezet-teszt/p9` (`adat9.py` kitalált kérdéssor, `h9.py` a Firestore-szabályok mása, `mukod9.py` régi–új összevetés, `ell9.py w|k`, `pix9.py`, `elo9.py`, `ugras9.py`, `kep9.py`).
