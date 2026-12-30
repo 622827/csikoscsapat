@@ -5262,7 +5262,11 @@ kzNyit().then(function () { zeneFrissit(); });
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; }
   var NINCS = "Ehhez a játékhoz a tulajdonos adhat hozzáférést. Küldd el neki, melyik Google-címmel léptél be.";
   function belep() {
-    if (navigator.onLine === false) return lap("Most nincs internetkapcsolat. A belépéshez szükség van rá.", { be: true }); var p = new F.Au.GoogleAuthProvider(); if (p.setCustomParameters) p.setCustomParameters({ prompt: "select_account" });
+    if (navigator.onLine === false) return lap("Most nincs internetkapcsolat. A belépéshez szükség van rá.", { be: true }); 
+    if ((window.matchMedia && (matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches)) || navigator.standalone === true) {   // telepített app: felugró ablak helyett a belepes.html (lásd auth.js)
+      location.href = "/belepes.html?app=tyuk&vissza=" + encodeURIComponent(location.pathname + location.search + location.hash); return;
+    }
+    var p = new F.Au.GoogleAuthProvider(); if (p.setCustomParameters) p.setCustomParameters({ prompt: "select_account" });
     F.Au.signInWithPopup(F.auth, p).catch(function (e) { var k = (e && e.code) || ""; lap(/popup-closed|cancelled/.test(k) ? "A belépés félbemaradt. Próbáld újra!" : /network/.test(k) ? "Nem sikerült elérni a Google-t. Ellenőrizd az internetet, és próbáld újra." : "Nem sikerült belépni. Ha egy üzenetben kapott linkről nyitottad meg, nyisd meg inkább Safariban vagy Chrome-ban.", { be: true }); });
   }
   function kilep(masik) { var l = fut ? fut.leall(true) : Promise.resolve(); fut = null; var_(); l.catch(function () {}).then(function () { return F.Au.signOut(F.auth); }).catch(function () {}).then(function () { if (masik) ls("tyj_masik", "1"); location.reload(); }); }

@@ -400,13 +400,20 @@
     if (a && !document.querySelector(".wsg-who")) { var p = document.createElement("p"); p.className = "wsg-who"; p.textContent = "Belépve Google-fiókkal: " + r.email; a.insertBefore(p, a.firstChild); }
   }
   var ERR = { google: "A Google-belépés nem sikerült. Próbáld újra.", nincs: "Ez a Google-fiók nincs a csapat felhasználói között. Lépj be jelszóval, vagy kérd meg az admint, hogy vegyen fel.", jog: "Ehhez az oldalhoz nincs jogosultságod. Lépj be jelszóval." };
-  function go(interactive) {
+  var APPBAN = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true, VISSZA = "wsg_vissza";
+  function go(interactive, szolj) {   /* szolj: csendes ellenőrzés, de a hibát kiírja (visszatérés a belepes.html-ről) */
     busy(true); if (interactive) say("");
     fb().then(function () {
       return new Promise(function (res) { var un = F.Au.onAuthStateChanged(F.auth, function (u) { un(); res(u); }); });
     }).then(function (u) {
       if (u && u.email && !u.isAnonymous) return u;
       if (!interactive) return null;
+      if (APPBAN) {   // telepített app: felugró ablak helyett a belepes.html (lásd auth.js)
+        var w = window; try { if (top.location.origin === location.origin) w = top; } catch (e) {}
+        try { sessionStorage.setItem(VISSZA, "1"); } catch (e) {}
+        w.location.href = "/belepes.html?vissza=" + encodeURIComponent(w.location.pathname + w.location.search + w.location.hash);
+        return new Promise(function () {});
+      }
       return F.Au.signInWithPopup(F.auth, new F.Au.GoogleAuthProvider()).then(function (c) { return c.user; });
     }).then(function (u) {
       if (!u) return null;
@@ -418,7 +425,7 @@
       busy(false);
       if (!r) return;
       if (r.ok) { window.WSG = { email: r.email, fresh: function () { return USER.getIdToken(); } }; unlock(r); return; }
-      if (interactive) say(ERR[r.error] || ("Nem sikerült (" + (r.error || "hiba") + ")."));
+      if (interactive || szolj) say(ERR[r.error] || ("Nem sikerült (" + (r.error || "hiba") + ")."));
     }).catch(function (e) {
       busy(false);
       var c = (e && e.code) || "";
@@ -430,7 +437,8 @@
     addBox(document.getElementById("gform"));
     var cg = document.getElementById("csk-gate"); if (cg) addBox(cg.querySelector("form"));
     var app = document.getElementById("app");
-    if (app && app.hidden) go(false);   /* már be van jelentkezve Google-lel? akkor magától kinyit */
+    var vissza = false; try { vissza = sessionStorage.getItem(VISSZA) === "1"; sessionStorage.removeItem(VISSZA); } catch (e) {}
+    if (app && app.hidden) go(false, vissza);   /* már be van jelentkezve Google-lel? akkor magától kinyit */
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
   /* a portál jelszókérője később is felépülhet: oda is tegyük be a gombot */
