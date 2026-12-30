@@ -15,7 +15,6 @@ Statikus oldal (GitHub Pages, `main` → éles, kb. 1–2 perc), build nincs. Mi
 
 ## Tilalmak
 - **A Felber csapat oldalait soha ne szerkeszd a tulajdonos külön engedélye nélkül** (2026-12-30): `felbercsapat.html` itt (átirányít a felbercsapat.hu-ra) és a `622827/felbercsapat.hu` repó is. Az új kinézetből is kimarad.
-- **Régi arculaton marad, most nem dolgozzuk át** (tulajdonos, 2026-12-30): a Csikós csapat Start bónusz oldala (`teljesitmeny-uj.html`). Keretben a `csikos-haladas.html`-t mutatja: az ott, beágyazva, szintén a régi kinézettel jelenjen meg, amíg a Start bónusz nem kerül sorra.
 - **A `sikerfuzet/` mappához soha ne nyúlj** (tulajdonos, 2026-12-30): nem frissítjük, az új kinézetből és minden más munkából kimarad; tömeges cserénél (`sed`, verziószám-emelés) is hagyd ki.
 - **A Pipeline táblázatból soha semmit ne törölj** (lapot, sort, adatot). **Akinek van egysége (ES), az a negyedévesben marad**, amíg a tulajdonos mást nem mond. A Pipeline pilot sem töröl sort, csak archivál.
 - Az oldalak statikus fájljai **nyilvánosak**, a jelszókérő csak a felületet takarja: **soha ne tegyél a repóba jelszót, tokent, bankszámlaszámot, munkatársak teljesítményadatait**.
