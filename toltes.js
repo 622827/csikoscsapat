@@ -91,7 +91,7 @@
     }
     /* Az oldal valódi elrendezéséből rajzolt csontváz: a látható szövegsorok, képek, gombok, mezők és kártyák helyén csillogó blokkok.
        Az oldal rejtve (de elrendezve) van, így a helyük mérhető; a váz a betöltés alatt félmásodpercenként frissül, ahogy az adatok megérkeznek. */
-    var UGRO = ".csk-sub,.csk-bd,#csk-push-nudge,#csk-pwa,.csk-drop,.fta,dialog,[role=dialog]";
+    var UGRO = ".csk-sub,.csk-bd,#csk-push-nudge,#csk-pwa,.csk-drop,.fta,.csk-elonezet,dialog,[role=dialog]";
     function snap() {
       if (!document.body) return [];
       var vw = innerWidth, vh = innerHeight, out = [], n = 0, MAX = 500;
@@ -152,6 +152,7 @@
     /* Pontos váz: az oldal kész állapotának vázát (csak a blokkok helye és mérete, szöveg nélkül) eltesszük,
        és a következő megnyitáskor azonnal ezt mutatjuk – így az adatokkal később kitöltődő részek is a helyükön látszanak.
        Első látogatáskor az éppen látható elrendezésből mérünk. */
+    var UJ = de.hasAttribute("data-stilus") ? "~uj" : "";   // az új kinézet (stilus.css) váza külön tárolódik, hogy az előnézet után a régi oldal ne azt mutassa
     var SKKEY = "", useCache = false;
     try { if (localStorage.getItem("csk_sk_idx")) Object.keys(localStorage).forEach(function (k) { if (k === "csk_sk_idx" || k.indexOf("csk_sk:") === 0) localStorage.removeItem(k); }); } catch (e) {}   // a régi, hibás vázak törlése
     function skGet(key) { try { var o = JSON.parse(localStorage.getItem("csk_sk2:" + key) || "null"); return o && Math.abs(o.w - innerWidth) <= 8 && o.html ? o : null; } catch (e) { return null; } }
@@ -189,13 +190,13 @@
         gen++; q = Promise.resolve();
         if (el) {
           var o = el.querySelector(".serr"); if (o) o.remove(); el.querySelector(".sr").textContent = title || "";
-          SKKEY = location.pathname.split("/").pop() + "#" + (title || ""); var c2 = skGet(SKKEY); useCache = !!c2;
+          SKKEY = location.pathname.split("/").pop() + "#" + (title || "") + UJ; var c2 = skGet(SKKEY); useCache = !!c2;
           if (c2) { el.querySelector(".ms").innerHTML = c2.html; el.classList.add("meas"); }
           return;
         }
         el = document.createElement("div"); el.className = "lpage"; el.setAttribute("role", "status"); el.setAttribute("aria-busy", "true");
         el.innerHTML = skel(); el.querySelector(".sr").textContent = (title || "") + " – betöltés";
-        SKKEY = location.pathname.split("/").pop() + (gen > 1 ? "#" + (title || "") : ""); useCache = false;
+        SKKEY = location.pathname.split("/").pop() + (gen > 1 ? "#" + (title || "") : "") + UJ; useCache = false;
         var sc = skGet(SKKEY); if (sc) { el.querySelector(".ms").innerHTML = sc.html; el.classList.add("meas"); useCache = true; }
         var mine = el;
         whenBody(function () { if (el !== mine) return; document.body.appendChild(el); if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startMeasure, { once: true }); else startMeasure(); });
