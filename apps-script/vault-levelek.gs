@@ -41,6 +41,11 @@ function doPost(e) {
         (b.mi ? " Indok: " + String(b.mi).slice(0, 300) : ""));
       var m2 = kesz_(); m2[b.id] = +b.d || Date.now(); ment_("kesz", m2); ujra_(b.e); return ki_({ ok: true });
     }
+    // Dashboard (vault.html): mai naptár + saját teendők + a levelek tárolt listája egy kérésben
+    if (b.a === "dash") return ki_(dash_());
+    if (b.a === "teendo_uj") return ki_({ ok: true, items: teendoUj_(b) });
+    if (b.a === "teendo_kesz") return ki_({ ok: true, items: teendoKesz_(b) });
+    if (b.a === "teendo_torol") return ki_({ ok: true, items: teendoTorol_(b) });
     return ki_({ ok: false, err: "Ismeretlen művelet." });
   } catch (x) { return ki_({ ok: false, err: String(x.message || x) }); }
 }
@@ -240,12 +245,123 @@ function ment_(nev, m) {
 }
 function ki_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
+// ===== Dashboard: minden rész külön hibázhat, a többi ettől még megjön =====
+var IDOZONA = "Europe/Budapest";
+function dash_() {
+  var o = { ok: true, at: Date.now(), events: { items: null }, todos: { items: null }, mail: { items: null } };
+  try { o.events.items = maiEsemenyek_(); } catch (x) { Logger.log("Naptár: " + x); o.events.err = "A naptár most nem olvasható."; }
+  try { o.todos.items = teendoLista_(); } catch (x) { Logger.log("Teendők: " + x); o.todos.err = "A teendők most nem olvashatók."; }
+  try {   // csak a tárolt lista: itt soha nem indul lassú átnézés (ha nincs tár, a Vault a „lista” kéréssel kéri le)
+    var c = olvas_();
+    if (c) {
+      var k = kesz_();
+      o.mail = { items: c.items.filter(function (x) { return !(k[x.id] >= x.d); }), at: c.at, ai: c.ai, tudas: tudasUrl_() };
+    }
+  } catch (x) { Logger.log("Levelek: " + x); o.mail.err = "A levelek most nem olvashatók."; }
+  return o;
+}
+
+// A mai nap még hátralévő eseményei az alapértelmezett naptárból (budapesti idő szerint)
+function maiEsemenyek_() {
+  var most = new Date();
+  var ma = Utilities.formatDate(most, IDOZONA, "yyyy-MM-dd");
+  var eleje = Utilities.parseDate(ma + " 00:00", IDOZONA, "yyyy-MM-dd HH:mm");
+  var holnap = Utilities.formatDate(new Date(eleje.getTime() + 36 * 36e5), IDOZONA, "yyyy-MM-dd");   // 36 óra: óraátállításkor is a következő nap
+  var vege = Utilities.parseDate(holnap + " 00:00", IDOZONA, "yyyy-MM-dd HH:mm");
+  var cal = CalendarApp.getDefaultCalendar(), ki = [];
+  cal.getEvents(eleje, vege).forEach(function (ev) {
+    var egesz = ev.isAllDayEvent();
+    var veg = egesz ? vege : ev.getEndTime();
+    if (veg.getTime() <= most.getTime()) return;
+    try { if (ev.getMyStatus() === CalendarApp.GuestStatus.NO) return; } catch (x) {}
+    ki.push({
+      cim: String(ev.getTitle() || "(nincs cím)").slice(0, 200), hely: String(ev.getLocation() || "").slice(0, 200),
+      tol: egesz ? eleje.getTime() : ev.getStartTime().getTime(), ig: veg.getTime(), egesz: egesz, url: esemenyUrl_(ev, cal, ma)
+    });
+  });
+  ki.sort(function (a, b) { return (a.egesz ? 1 : 0) - (b.egesz ? 1 : 0) || a.tol - b.tol; });   // időpontos események elöl
+  return ki.slice(0, 30);
+}
+// Egyszeri eseménynél maga az esemény nyílik meg; ismétlődőnél a mai nap nézete (az egyes alkalmaknak itt nincs saját azonosítója)
+function esemenyUrl_(ev, cal, ma) {
+  try {
+    if (!ev.isRecurringEvent()) return "https://calendar.google.com/calendar/event?eid=" +
+      Utilities.base64EncodeWebSafe(String(ev.getId()).split("@")[0] + " " + cal.getId()).replace(/=+$/, "") + "&authuser=" + TULAJ;
+  } catch (x) {}
+  return "https://calendar.google.com/calendar/r/day/" + ma.replace(/-/g, "/") + "?authuser=" + TULAJ;
+}
+
+// ===== Saját teendők: külön, darabolt tár a szkript-tulajdonságokban =====
+// NEM a ment_() kezeli (az ~100 nap után töröl): innen csak a 90 napnál régebben KIPIPÁLT tétel kerül ki.
+var TD = "todo", TD_DARAB = 3000, TD_HOSSZ = 300, TD_MAX = 300, TD_MERET = 100000, TD_KESZ_NAP = 90;   // 3000 karakter ékezetekkel is a 9 KB alatt marad
+function teendoOlvas_() {
+  var mind = PropertiesService.getScriptProperties().getProperties(), db = +mind[TD + "_db"] || 0, s = "";
+  for (var i = 0; i < db; i++) {
+    if (mind[TD + "_" + i] === undefined) throw new Error("A teendők tára sérült.");   // hiányos tárat nem veszünk üresnek, mert a következő mentés felülírná
+    s += mind[TD + "_" + i];
+  }
+  if (!db) return [];
+  var l = JSON.parse(s);
+  if (!Array.isArray(l)) throw new Error("A teendők tára sérült.");
+  return l;
+}
+function teendoMent_(l) {
+  var s = JSON.stringify(l);
+  if (s.length > TD_MERET) throw new Error("Betelt a teendőlista. Törölj néhányat.");
+  var pr = PropertiesService.getScriptProperties(), reg = +pr.getProperty(TD + "_db") || 0, o = {}, db = 0;
+  for (var i = 0; i < s.length; i += TD_DARAB) o[TD + "_" + (db++)] = s.slice(i, i + TD_DARAB);
+  o[TD + "_db"] = String(db);
+  pr.setProperties(o);
+  for (var j = db; j < reg; j++) pr.deleteProperty(TD + "_" + j);
+}
+function zarva_(fn) {   // egyszerre egy kérés nyúlhat a teendőkhöz
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+function teendoLista_() { return zarva_(teendoOlvas_); }
+function teendoModosit_(fn) {
+  return zarva_(function () {
+    var hatar = Date.now() - TD_KESZ_NAP * 864e5;
+    var l = teendoOlvas_().filter(function (x) { return !(x.kesz && x.kesz < hatar); });
+    l = fn(l);
+    teendoMent_(l);
+    return l;
+  });
+}
+function teendoUj_(b) {
+  var szoveg = String(b.szoveg == null ? "" : b.szoveg).replace(/\s+/g, " ").trim();
+  if (!szoveg) throw new Error("Írd be a teendőt.");
+  if (szoveg.length > TD_HOSSZ) throw new Error("Túl hosszú (legfeljebb " + TD_HOSSZ + " karakter).");
+  var h = String(b.hatarido || "");
+  if (h) {
+    var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(h), d = m && new Date(Date.UTC(+m[1], m[2] - 1, +m[3]));
+    if (!d || d.toISOString().slice(0, 10) !== h) throw new Error("Hibás dátum.");
+  }
+  var id = /^[A-Za-z0-9-]{8,40}$/.test(String(b.id || "")) ? String(b.id) : Utilities.getUuid().slice(0, 13);
+  return teendoModosit_(function (l) {
+    if (l.some(function (x) { return x.id === id; })) return l;   // ugyanaz a kérés kétszer: nem lesz belőle két tétel
+    if (l.length >= TD_MAX) throw new Error("Betelt a teendőlista (" + TD_MAX + " tétel). Törölj néhányat.");
+    l.push({ id: id, szoveg: szoveg, hatarido: h, penz: b.penz ? 1 : 0, kesz: 0, letrehozva: Date.now() });
+    return l;
+  });
+}
+function teendoKesz_(b) {
+  return teendoModosit_(function (l) {
+    var t = l.filter(function (x) { return x.id === String(b.id); })[0];
+    if (!t) throw new Error("Nincs ilyen teendő.");
+    t.kesz = b.kesz ? Date.now() : 0;
+    return l;
+  });
+}
+function teendoTorol_(b) { return teendoModosit_(function (l) { return l.filter(function (x) { return x.id !== String(b.id); }); }); }
+
 function reggeli() { frissit(); }
 
 // Egyszer futtasd le a szerkesztőben: engedélyt kér, beállítja a 2 óránkénti előkészítést, és kiírja, hány teendős levél van.
 function engedelyezes() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "reggeli") ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger("reggeli").timeBased().everyHours(2).create();
+  Logger.log("Mai hátralévő naptáresemények: " + maiEsemenyek_().length);   // a naptár-engedélyt is ez kéri el
   Logger.log("Tudástár: " + tudasUrl_());
   var c = frissit();
   var k = PropertiesService.getScriptProperties().getProperty("GEMINI_KULCS");

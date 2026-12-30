@@ -2,7 +2,7 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
-<script src="toltes.js?v=20"></script>
+<script src="toltes.js?v=21"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="robots" content="noindex, nofollow">
 <title>Ország-város</title>
@@ -482,6 +482,9 @@
       FB = { Fs: Fs, Au: Au, auth: auth, db: Fs.getFirestore(app) };
       $("signin").onclick = function () {
         $("loginmsg").textContent = "Google-belépés megnyitása…";
+        if ((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true) {   // telepített app: felugró ablak helyett a belepes.html (lásd auth.js)
+          location.href = "/belepes.html?app=ov&vissza=" + encodeURIComponent(location.pathname + location.search + location.hash); return;
+        }
         Au.signInWithPopup(auth, new Au.GoogleAuthProvider()).catch(function (e) {
           $("loginmsg").textContent = e && e.code === "auth/popup-closed-by-user" ? "A belépés megszakadt. Próbáld újra!" : "A belépés nem sikerült (" + ((e && e.code) || "hiba") + "). Próbáld újra!";
         });

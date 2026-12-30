@@ -1,6 +1,8 @@
 /* Google-belépés + fehérlista + szintek (Firebase Auth + Firestore users/config) */
 const V = "https://www.gstatic.com/firebasejs/10.14.1/";
 const ADMIN = "csikos.mate.ovb@gmail.com";
+const VAULT2 = "ae3b731831cc219046826fcac455b7dc3c4bee4c7f5c02d90c0719aa05d7a2dd";   // a második Vault-felhasználó címének SHA-256 lenyomata (cím nem kerülhet a kódba)
+const sha = async t => { try { return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t))), b => b.toString(16).padStart(2, "0")).join(""); } catch (e) { return ""; } };
 const ROLES = { bl: "BL", gts: "GST", vezetojelolt: "Vezetőjelölt", reprezentans: "Reprezentáns", gyakornok: "Gyakornok", asszisztens: "Asszisztens" };
 const MODULES = { 1: "Modul I", 2: "Modul II", 3: "Modul III" };
 const CSK = window.CSK = { ROLES, MODULES, ADMIN, user: null, role: null, modul: 0, asszisztens: false, isAdmin: false, tags: [], name: "", denied: "", ready: null };
@@ -14,7 +16,14 @@ CSK.ready = (async function () {
   const app = A.getApps().length ? A.getApp() : A.initializeApp(cfg);
   const auth = Au.getAuth(app), db = Fs.getFirestore(app);
   Object.assign(CSK, { Au, Fs, auth, db, app });
-  CSK.signIn = () => Au.signInWithPopup(auth, new Au.GoogleAuthProvider());
+  // Telepített appban (kezdőképernyő) a felugró ablak eredménye elvész: ott ugyanabban az ablakban, a belepes.html-en át megy a belépés
+  const app_ = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  CSK.signIn = () => {
+    if (!app_) return Au.signInWithPopup(auth, new Au.GoogleAuthProvider());
+    let w = window; try { if (top.location.origin === location.origin) w = top; } catch (e) {}
+    w.location.href = "/belepes.html?vissza=" + encodeURIComponent(w.location.pathname + w.location.search + w.location.hash);
+    return new Promise(() => {});   // az oldal elnavigál
+  };
   CSK.signOut = () => Au.signOut(auth);
 
   let acc = {};
@@ -26,7 +35,7 @@ CSK.ready = (async function () {
   CSK.access = acc; ls.set("csk_acc", JSON.stringify(acc));
 
   await new Promise(res => Au.onAuthStateChanged(auth, async u => {
-    CSK.user = null; CSK.role = null; CSK.name = ""; CSK.modul = 0; CSK.asszisztens = false; CSK.isAdmin = false; CSK.tags = [];
+    CSK.user = null; CSK.role = null; CSK.name = ""; CSK.modul = 0; CSK.asszisztens = false; CSK.isAdmin = false; CSK.vault = false; CSK.tags = [];
     if (u && u.email) {
       const em = u.email.toLowerCase();
       let d = null;
@@ -47,6 +56,7 @@ CSK.ready = (async function () {
         CSK.isAdmin = em === ADMIN || ents.some(x => x.admin);
         CSK.asszisztens = !!(d && d.asszisztens) || ents.some(x => x.role === "asszisztens");
         CSK.szerepek = ents.map(x => x.role);
+        CSK.vault = em === ADMIN || (await sha(em)) === VAULT2;
       }
       else {   // nincs a listán: a kiléptetés előtt eltesszük az azonosító tokent, hogy regisztrációs igényt küldhessen
         CSK.denied = em; CSK.deniedName = u.displayName || "";
@@ -107,7 +117,7 @@ function render() {
       const sp = document.createElement("span"); sp.innerHTML = ""; const n = document.createElement("small"); n.textContent = (CSK.name.split(" ")[0] || CSK.user) + " · " + ROLES[CSK.role] + (CSK.modul ? " (" + MODULES[CSK.modul] + ")" : "") + (CSK.asszisztens && CSK.role !== "asszisztens" && CSK.role !== "bl" && CSK.role !== "gts" ? " + Asszisztens" : "") + (CSK.isAdmin ? " + Admin" : "");
       const b = document.createElement("button"); b.type = "button"; b.className = "csk-out"; b.setAttribute("aria-label", "Kilépés"); b.title = "Kilépés"; b.textContent = "Kilépés"; b.onclick = () => CSK.signOut().then(() => location.reload());
       li.appendChild(n);
-      if ((CSK.user || "").toLowerCase() === "csikos.mate.ovb@gmail.com") {   /* Vault: only for the owner's own account */
+      if (CSK.vault) {   /* Vault: csak a tulajdonos és a második Vault-felhasználó látja */
         const v = document.createElement("a"); v.href = "vault.html"; v.className = "csk-vault"; v.title = "Vault"; v.setAttribute("aria-label", "Vault");
         v.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="16" rx="2.5"/><circle cx="12" cy="11" r="4"/><path d="M12 7v1.2M12 13.8V15M8 11h1.2M14.8 11H16"/><path d="M6 19v2M18 19v2"/></svg>';
         li.appendChild(v);
