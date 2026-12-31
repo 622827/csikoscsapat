@@ -9,7 +9,7 @@ Okmány → kiolvasás → ellenőrzés és kérdések (`kgfb.html`) → a bőv�
 - **`perf/<PID>/kgfb_link/<e-mail>` = `{ slug, nev, at }`, semmi más:** a felettes profiljából csak ez jön át (tulajdonos döntése, 2026-12-31), a profilját az oldal soha nem kéri le. A `profil.js` írja (kártya mentése, saját szinkron, az admin Munkatársak oldala pótol), és törli (nincs kártya, nem olvasható, inaktív, törölt profil). Egyenként kérhető, listázni csak az admin tudja. **Élesítés után az admin nyissa meg egyszer a Munkatársakat**, különben a link csak akkor jelenik meg, ha a vezető maga is megnyit egy oldalt. A `profil.js` `linknev` = a `slugBelole` mása (teszt veti össze).
 - Amíg a `firestore-szabalyok-profil.txt` nincs élesítve, technikailag bármely csapattag átírhatja más kártyáját vagy linknevét, ezért az oldalon **mindig látszania kell a használt linknévnek**, a fejrészben és az indítás előtt is.
 - `bovitmeny/kgfb` (1.2.0, `KATALOGUS` 3): MV3, engedély csak `storage` + `alarms`. Az adat `chrome.storage.session`-ben, legfeljebb 30 percig, egyetlen laphoz kötve.
-- `apps-script/kgfb-hatter.gs` + `kgfb-projekt/appsscript.json`: önálló projekt („KGFB hatter (Claude)”, `1CI6afo…`, web-alkalmazás `AKfycbzqKG2…`), **telepítve: 8. verzió, 2026-12-31** (mintalapokkal élesben kipróbálva); kód módosítása után új verziót kell bevezetni. A `km_tavaly` a 3. verzióval él; addig az oldal kézi tavalyi állást kér.
+- `apps-script/kgfb-hatter.gs` + `kgfb-projekt/appsscript.json`: önálló projekt („KGFB hatter (Claude)”, `1CI6afo…`, web-alkalmazás `AKfycbzqKG2…`), **telepítve: 9. verzió, 2026-12-31** (mintalapokkal élesben kipróbálva); kód módosítása után új verziót kell bevezetni. A `km_tavaly` a 3. verzióval él; addig az oldal kézi tavalyi állást kér.
 
 ## Fokozatok (tulajdonos, 2026-12-31)
 | Fokozat | Meddig | Emberé |
@@ -42,7 +42,10 @@ Okmány → kiolvasás → ellenőrzés és kérdések (`kgfb.html`) → a bőv�
 
 ## Összesítő kártya (tulajdonos, 2026-12-31)
 - Kiolvasás vagy régi ügy megnyitása után az Adatok lap tetején kocsisziluett (`KAROK`, saját rajzok, nem márkák) és a fő adatok, élőben követi a szerkesztést. A sorok magassága rögzített, hogy a mezők ne mozduljanak; hiányzó adatnak nincs sora.
-- `karosszeria` (háttér): az egyetlen mező, amelyet a modell a típusból megítélhet; `null`, ha a típus többféle formában készül. **Nem űrlapmező**: a `MEZOK`-ba, a bővítmény csomagjába és az adatlapra nem kerülhet (teszt őrzi). `null` esetén semleges rajz és kézi választó, ami csak a rajzot cseréli. A háttér **8. verziójával** él; addig mindig a semleges rajz látszik. A lista a `KAROK` kulcsaival egyezzen.
+- `karosszeria` (háttér): az egyetlen mező, amelyet a modell a típusból megítélhet; ha a típus többféle formában készül, a leggyakoribbat adja (tulajdonos, 2026-12-31: mindig a program döntsön, kézi választó nem kell). **Nem űrlapmező**: a `MEZOK`-ba, a bővítmény csomagjába és az adatlapra nem kerülhet. Ha hiányzik (régebbi ügy, kézi kitöltés), a kgfb.js `TIPP` táblája dönt, ismeretlen típusnál Ferdehátú. A lista a `KAROK` kulcsaival egyezzen.
+
+## Korábbi ügyeid
+A listában az ügyfél neve és a rendszám áll (`kgCimke_`, a kiolvasásból; a kézi javítást nem követi). Az ügy `ugy_*` bejegyzésében tároljuk (`n`, `r`), az üggyel együtt törlődik, és csak az ügy feltöltője kapja meg.
 
 ## Mit hol keres (tulajdonos szabályai; új szabálynál ide is írd be)
 Minden fájlt együtt küldünk, minden mezőt mindegyikben keres; ha az okmányon és a kötvényen is ott van, az okmány az irányadó. Leírások: `KG_MEZOK`, helyettesítés: `SZABALY` (kgfb.js). Az okmányon talált és a kézzel írt érték mindig erősebb a szabálynál, és az oldal kiírja, ha szabályból jött.

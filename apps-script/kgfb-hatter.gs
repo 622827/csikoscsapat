@@ -111,9 +111,24 @@ function kgFajlTorles_(b, em, tag) {
   var u = kgUgyOlvas_(b.ugy, em, tag), f = kgFajlok_(u).filter(function (x) { return x.id === b.fajl; })[0]; if (!f) return baj_("nincs_fajl");   // csak az ügy saját fájlja
   Drive.Files.remove(f.id); return { ok: true };
 }
+/* Név és rendszám a „Korábbi ügyeid” listához: az ügy saját bejegyzésében áll, azzal együtt törlődik; csak a feltöltője kapja meg */
+function kgCimke_(t) {
+  function elso(l) { for (var i = 0; i < l.length; i++) { var x = t && t[l[i]]; if (x && x.ertek) return String(x.ertek).slice(0, 80); } return ""; }
+  return { n: elso(["nev", "nev_szerzodo", "nev_forgalmi", "nev_portal", "nev_szemelyi", "nev_jogositvany"]), r: elso(["rendszam", "rendszam_forgalmi", "rendszam_kotveny"]) };
+}
+function kgCimkePotlas_(em) {   // a címke előtti, régebbi ügyeké egyszer, a mentett kiolvasásból
+  var p = kgProp_(), o = p.getProperties(), db = 0;
+  Object.keys(o).forEach(function (k) {
+    if (k.indexOf("ugy_") !== 0 || db >= 10) return; var u = JSON.parse(o[k]); if (u.t !== em || !u.k || u.n !== undefined || kgLejart_(u.l, Date.now())) return; db++;
+    try {
+      var it = DriveApp.getFolderById(u.m).getFilesByName("kinyert.json"), c = kgCimke_(it.hasNext() ? JSON.parse(it.next().getBlob().getDataAsString("UTF-8")) : null), friss = p.getProperty(k); if (!friss) return;   // közben törölték
+      u = JSON.parse(friss); if (u.n !== undefined) return; u.n = c.n; u.r = c.r; p.setProperty(k, JSON.stringify(u));
+    } catch (e) { /* név nélkül is listázható */ }
+  });
+}
 function kgUgyek_(b, em) {
-  var p = kgProp_().getProperties(), most = Date.now();
-  return { ok: true, ugyek: Object.keys(p).filter(function (k) { return k.indexOf("ugy_") === 0; }).map(function (k) { var u = JSON.parse(p[k]); return { id: k.slice(4), t: u.t, letrejott: u.l, lejar: u.l + KG_NAP * 864e5, kiolvasva: !!u.k }; }).filter(function (u) { return u.t === em && u.lejar > most; }).sort(function (a, c) { return c.letrejott - a.letrejott; }).slice(0, 50).map(function (u) { delete u.t; return u; }) };
+  kgCimkePotlas_(em); var p = kgProp_().getProperties(), most = Date.now();
+  return { ok: true, ugyek: Object.keys(p).filter(function (k) { return k.indexOf("ugy_") === 0; }).map(function (k) { var u = JSON.parse(p[k]); return { id: k.slice(4), t: u.t, letrejott: u.l, lejar: u.l + KG_NAP * 864e5, kiolvasva: !!u.k, nev: u.n || "", rendszam: u.r || "" }; }).filter(function (u) { return u.t === em && u.lejar > most; }).sort(function (a, c) { return c.letrejott - a.letrejott; }).slice(0, 50).map(function (u) { delete u.t; return u; }) };
 }
 function kgUgy_(b, em, tag) {
   var u = kgUgyOlvas_(b.ugy, em, tag), it = DriveApp.getFolderById(u.m).getFilesByName("kinyert.json"), k = it.hasNext() ? JSON.parse(it.next().getBlob().getDataAsString("UTF-8")) : null;
@@ -140,7 +155,7 @@ var KG_MEZOK = {
   irsz: ["szoveg", "lakcím irányítószáma, 4 számjegy"], telepules: ["szoveg", "lakcím települése, kerület nélkül"], kozterulet: ["szoveg", "közterület neve és jellege, pl. Minta utca"], hazszam_tol: ["szoveg", "a házszám pontosan úgy, ahogy áll, a perjeles vagy betűs részével együtt, pl. 14/3, 14/B; szóköz nélkül. Tól–ig alaknál (14-16) csak az első szám"], hazszam_ig: ["szoveg", "házszám vége, csak kötőjeles tól–ig alaknál (14-16 → 16); a perjel utáni rész NEM ide való"], epulet: ["szoveg", "épület"], lepcsohaz: ["szoveg", "lépcsőház"], emelet: ["szoveg", "emelet"], ajto: ["szoveg", "ajtó"],
   okmany_tipus: ["lista", "a feltöltött személyazonosító okmány fajtája; ha nincs ilyen kép, akkor a kötvényen / ajánlaton / díjértesítőn feltüntetetté", ["Személyazonosító igazolvány", "Kártya form. vezetői engedély", "Útlevél"]], okmany_szam: ["szoveg", "annak az okmányszáma, a kötvényről is, ha ott szerepel (NEM a személyi azonosító)"], jogositvany: ["lista", "Igen, ha vezetői engedély látszik, vagy a kötvény jogosítványszámot vagy jogosítvány-dátumot ír; különben null", KG_IGEN], elso_jogsi: ["datum", "a jogosítvány 10. oszlopának legkorábbi dátuma, vagy a kötvényen feltüntetett első jogosítvány dátuma"], b_jogsi: ["datum", "a B kategória dátuma a 10. oszlopban, vagy a kötvényen feltüntetve"], jogsi_szam: ["szoveg", "vezetői engedély, 5. pont, vagy a kötvényen feltüntetett jogosítványszám"],
   telefon: ["szoveg", "az ügyfél telefonszáma, csak ha szerepel"], email: ["szoveg", "az ügyfél e-mail-címe, csak ha szerepel"],
-  karosszeria: ["lista", "a karosszéria formája, csak egy illusztrációhoz: a gyártmányból, típusból és az iratokból ítéld meg; null, ha a típus többféle karosszériával is készül, és az iratokból nem derül ki, melyik ez", ["Ferdehátú", "Szedán", "Kombi", "SUV", "Pickup", "Egyterű"]],
+  karosszeria: ["lista", "a karosszéria formája, csak egy illusztrációhoz: a gyártmányból, típusból, évjáratból és az iratokból döntsd el. Ha a típus többféle karosszériával is készül, és az iratokból nem derül ki, melyik ez, add meg a Magyarországon leggyakoribbat, kozepes biztonsággal. Csak akkor null, ha sem a gyártmány, sem a típus nem olvasható", ["Ferdehátú", "Szedán", "Kombi", "SUV", "Pickup", "Egyterű"]],
   km_tavaly: ["szam", "kilométeróra-állás a kötvényen / díjértesítőn (a tavaly megadott állás; más néven óraállás, km-óra állása, kilométerszámláló), csak a szám; NEM az éves futásteljesítmény"],
   rendszam_kotveny: ["szoveg", "rendszám a kötvényen / díjértesítőn"], rendszam_forgalmi: ["szoveg", "rendszám a forgalmin"], nev_szerzodo: ["szoveg", "a szerződő neve a kötvényen / díjértesítőn"], nev_forgalmi: ["szoveg", "az üzembentartó neve a forgalmin (C.1)"], nev_szemelyi: ["szoveg", "név a személyi igazolványon"], nev_jogositvany: ["szoveg", "név a vezetői engedélyen"], nev_portal: ["szoveg", "az ügyfél neve az OVB ügyféladatlap képernyőképén"]
 };
@@ -203,7 +218,7 @@ function kgKinyeres_(b, em, tag) {
   if (r.getResponseCode() !== 200) return { ok: false, kod: "ai", allapot: r.getResponseCode() };   // csak a szám: a választörzs okmányrészletet tartalmazhat
   var v = null; try { v = kgValasz_(JSON.parse(r.getContentText())); } catch (e) {} if (!v) return baj_("ai");
   var t = kgTisztit_(v), m = DriveApp.getFolderById(u.m), regi = m.getFilesByName("kinyert.json"); while (regi.hasNext()) Drive.Files.remove(regi.next().getId());
-  m.createFile(Utilities.newBlob(JSON.stringify(t), "application/json", "kinyert.json")); u.k = 1; p.setProperty("ugy_" + b.ugy, JSON.stringify(u));
+  m.createFile(Utilities.newBlob(JSON.stringify(t), "application/json", "kinyert.json")); var c = kgCimke_(t); u.k = 1; u.n = c.n; u.r = c.r; p.setProperty("ugy_" + b.ugy, JSON.stringify(u));
   return { ok: true, kinyert: t };
 }
 
