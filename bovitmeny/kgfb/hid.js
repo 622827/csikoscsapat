@@ -9,6 +9,10 @@
     var u = e.data;
     if (e.source !== window || e.origin !== location.origin || !u || typeof u !== "object" || u.kgfb !== "oldal") return;
     if (u.t === "ping") return itt();
+    if (u.t === "ujratolt") {   // az oldal kicserélte a fájlokat a mappában; a háttér futó munka mellett nem engedi
+      var kesz = function (r) { kuld({ t: "valasz", azon: String(u.azon || "").slice(0, 40), ok: !!(r && r.ok), hiba: r && r.ok ? "" : (r && r.hiba) || "belso" }); };
+      try { chrome.runtime.sendMessage({ t: "ujratolt" }).then(kesz, function () { kesz(null); }); } catch (x) { kesz(null); } return;
+    }
     if (u.t !== "indit") return;
     var vissza = function (r) { kuld({ t: "valasz", azon: String(u.azon || "").slice(0, 40), ok: !!(r && r.ok), hiba: r && r.ok ? "" : (r && r.hiba) || "belso" }); };
     if (!(navigator.userActivation && navigator.userActivation.isActive)) return vissza({ hiba: "kattintas" });
