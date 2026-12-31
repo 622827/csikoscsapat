@@ -8,7 +8,13 @@
   var K = window.KGFB, $ = function (i) { return document.getElementById(i); };
   var A = {}, KERESZT = {}, BIZT = {}, KEZI = {}, FAJLOK = [], UGY = null, LINK = null, BOV = null, ASSZ = "", STOPOK = "", LEP = 1, probalt = { 2: false, 3: false }, fut = false, kiolvasva = false;
   var telefon = /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) || (matchMedia("(pointer:coarse)").matches && !matchMedia("(any-pointer:fine)").matches);
-  var LEPESEK = ["Okmányok", "Adatok", "Kérdések", "Kitöltés"];
+  /* Két út: "uj" = új ügyfél iratokból; "link" = már nálunk lévő szerződés évfordulós linkje. A link és a kód csak itt, a memóriában él: háttérnek, tárba, naplóba, címsorba nem kerül. */
+  var MOD = "uj", EV = null, KOD = "", KODFAJTA = "szemely";
+  function latszik(m) { return MOD === "uj" || Object.prototype.hasOwnProperty.call(K.LINK_KELL, m.id); }
+  function lapja(m) { return MOD === "uj" ? (m.forras === "dok" ? 2 : 3) : K.LINK_KELL[m.id] ? 3 : 2; }
+  function adatMost() { if (MOD === "uj") return A; var r = {}; Object.keys(K.LINK_KELL).forEach(function (id) { if (A[id]) r[id] = A[id]; }); return r; }
+  function kodBaj() { return K.kodHiba(KOD, KODFAJTA); }
+  var LEPESEK = ["Indulás", "Adatok", "Kérdések", "Kitöltés"];
   var HELYEK = [["kotveny", "Díjértesítő vagy kötvény", "A mostani KGFB papírja.", 4], ["forgalmi", "Forgalmi engedély", "Mindkét oldal.", 2], ["jogositvany", "Jogosítvány", "Mindkét oldal.", 2], ["szemelyi", "Személyi igazolvány", "Mindkét oldal.", 2], ["lakcim", "Lakcímkártya", "Csak a címes oldalt töltsd fel! A személyi számos oldalt ne.", 2]];
   var UZENET = { auth: "Lejárt a belépésed. Frissítsd az oldalt.", nemtag: "Ezzel a fiókkal nincs hozzáférésed.", inaktiv: "Ez a fiók inaktív.", nincs_kulcs: "A kiolvasás még nincs bekapcsolva. Töltsd ki az adatokat kézzel.", keret: "Elérted a mai keretet. Holnap újra megy, addig töltsd ki kézzel.", meret: "Túl nagy a fájl.", tipus: "Csak képet vagy PDF-et tudok fogadni.", sok: "Túl sok vagy túl nagy a fájl ebben az ügyben.", ai: "A kiolvasás most nem sikerült. Próbáld újra, vagy töltsd ki kézzel.", nincs_ugy: "Ez az ügy már nem létezik.", nincs_fajl: "Előbb tölts fel okmányt.", hozzajarulas: "Előbb jelöld be, hogy az ügyfél tud róla.", nincs_beallitva: "A háttér beállítása még nem teljes. Szólj Máténak.", foglalt: "Most sokan használják. Próbáld újra.", torles: "A törlés nem sikerült. Szólj Máténak.", halozat: "Nem érem el a hátteret. Nézd meg az internetet, és próbáld újra." };
   function uz(e) { return UZENET[e && e.kod] || "Valami nem sikerült. Próbáld újra."; }
@@ -38,8 +44,9 @@
   }
   function elso(l, i) { return i >= l.length ? Promise.resolve(null) : prof().kgfbLink(l[i]).then(function (k) { var q = k ? K.slugBelole(k.slug) : ""; return q ? { slug: q, sajat: false, kie: K.szoveg(k.nev) || "A vezetőd" } : elso(l, i + 1); }); }
   function linkRajz() {
-    var c, m, nemer = LINKALL === "nemer" && !LINK, tolt = LINKALL === "tolt" && !LINK; $("linksor").classList.toggle("baj", !tolt && !LINK);
-    if (tolt) { c = "\u00a0"; m = "Megnézem, melyik linket használjuk…"; }
+    var c, m, nemer = LINKALL === "nemer" && !LINK, tolt = LINKALL === "tolt" && !LINK; $("linksor").classList.toggle("baj", MOD === "uj" && !tolt && !LINK);
+    if (MOD === "link") { c = "A szerződés a linkben lévő tanácsadónál marad"; m = EV ? "A tanácsadó kódja: " + EV.tanacsado : "A kódját a link beillesztése után itt látod."; nemer = false; tolt = true; }
+    else if (tolt) { c = "\u00a0"; m = "Megnézem, melyik linket használjuk…"; }
     else if (LINK && LINK.sajat) { c = "A te linked"; m = LINK.slug; }
     else if (LINK) { c = LINK.kie + " linkjét használod, mert a Profilomban " + (ROSSZ ? "lévő névjegykártyádból nem olvasható ki a link" : "nincs névjegykártyád"); m = LINK.slug; }
     else if (nemer) { c = "A profilodat most nem érem el"; m = "Nézd meg az internetet, és próbáld újra."; }
@@ -74,23 +81,56 @@
   function bovSor() { return [uj("h3", { txt: "Bővítmény" }), uj("div", { cls: "kg-hely", id: "bov1" }, [uj("p", { cls: "meta", role: "status", txt: "\u00a0" }), uj("button", { type: "button", id: "bov1g", txt: "Telepítem", onclick: function () { $("d-bov").showModal(); } })])]; }
   function bovRajz() { var s = $("bov1"); if (!s) return; var b = bovAllapot(); s.firstChild.textContent = { telefon: "A kitöltéshez számítógép kell. Telefonon az adatokat készítheted elő.", nincs: "Még nincs telepítve ebben a böngészőben. Ezzel kezdd, mert utána frissíteni kell az oldalt.", regi: "Régi változat, frissítsd most, mielőtt adatot írsz be.", jo: "Telepítve, működik." }[b]; $("bov1g").textContent = b === "regi" ? "Frissítem" : "Telepítem"; $("bov1g").style.visibility = b === "nincs" || b === "regi" ? "" : "hidden"; }
   function rajz1() {
-    var l = $("l1"); l.textContent = "";
+    function valaszt(v, cim, al) { return uj("label", {}, [uj("input", { type: "radio", name: "ut", value: v, "data-nz": "-", checked: v === MOD, onchange: function () { modValt(v); } }), uj("span", {}, [uj("b", { txt: cim }), uj("small", { txt: al })])]); }
+    $("l1").append(uj("h2", { id: "ut-c", txt: "Honnan indulunk?" }), uj("div", { cls: "kg-val kg-ut", role: "radiogroup", "aria-labelledby": "ut-c" }, [valaszt("uj", "Új ügyfél", "Iratokból"), valaszt("link", "Már nálunk van", "Évfordulós link az e-mailből")]),
+      uj("div", { id: "ut-uj" }), uj("div", { id: "ut-link", hidden: true }));
+    $("l1").append.apply($("l1"), bovSor()); $("l1").append(uj("div", { id: "ugyresz" }));
+    var okm = uj("div", { id: "okm" }); $("ut-uj").append(okm); linkUt(); okmanyok(okm);
+  }
+  function okmanyok(l) {
     if (!KGFB_HATTER_URL) {
-      l.append(uj("h2", { txt: "Az okmányok beolvasása még nincs bekapcsolva" }), uj("p", { txt: "Addig kézzel írd be az adatokat. Minden más ugyanúgy működik: ellenőrzés, kérdések, kitöltés a számolóban." }), uj("p", { cls: "meta", txt: "Készítsd elő: díjértesítő vagy kötvény, forgalmi, jogosítvány, személyi, lakcímkártya. Az adatok csak ezen a lapon élnek, bezáráskor elvesznek." }), uj("div", { cls: "kg-gombok" }, uj("button", { type: "button", cls: "pri", id: "kezzel", txt: "Kitöltöm kézzel", onclick: function () { lep(2); } })));
-      l.append.apply(l, bovSor()); return;
+      l.append(uj("h2", { txt: "Az okmányok beolvasása még nincs bekapcsolva" }), uj("p", { txt: "Addig kézzel írd be az adatokat. Minden más ugyanúgy működik: ellenőrzés, kérdések, kitöltés a számolóban." }), uj("p", { cls: "meta", txt: "Készítsd elő: díjértesítő vagy kötvény, forgalmi, jogosítvány, személyi, lakcímkártya. Az adatok csak ezen a lapon élnek, bezáráskor elvesznek." }), uj("div", { cls: "kg-gombok" }, uj("button", { type: "button", cls: "pri", id: "kezzel", txt: "Kitöltöm kézzel", onclick: function () { lep(2); } }))); return;
     }
     var hozz = uj("input", { type: "checkbox", id: "hozz", onchange: helyek });
     l.append(uj("h2", { txt: "Az ügyfél okmányai" }), uj("p", { txt: "Fotó vagy PDF. Amit feltöltesz, abból kiolvasom az adatokat, te pedig átnézed. Nem kell mindegyik, a hiányzót kézzel is beírhatod." }),
       uj("label", { cls: "kg-hozz" }, [hozz, uj("span", { txt: "Az ügyfél tud róla és beleegyezett, hogy az okmányait ehhez feltöltsem. Zárt mappában tároljuk, a kiolvasást mesterséges intelligencia (Anthropic Claude) végzi, és 30 nap után minden végleg törlődik." })]),
       uj("div", { id: "helyek" }), uj("div", { cls: "kg-gombok" }, [uj("button", { type: "button", cls: "pri", id: "kiolvas", txt: "Feltöltés és kiolvasás", onclick: kiolvas }), uj("button", { type: "button", id: "kezzel", txt: "Kitöltöm kézzel", onclick: function () { lep(2); } }), uj("button", { type: "button", id: "torolgomb", txt: "Ügy törlése most", onclick: function () { torolKer(UGY); } })]),
       uj("p", { cls: "meta", id: "feltallas", role: "status" }));
-    l.append.apply(l, bovSor()); l.append(uj("h3", { txt: "Korábbi ügyeid" }), uj("ul", { cls: "kg-lista kg-ugyek", id: "ugyek" }));
+    $("ugyresz").append(uj("h3", { txt: "Korábbi ügyeid" }), uj("ul", { cls: "kg-lista kg-ugyek", id: "ugyek" }));
     HELYEK.forEach(function (h) {
       var be = uj("input", { type: "file", id: "be-" + h[0], multiple: true, accept: "image/*,.heic,.heif,application/pdf", "aria-label": h[1] + ": fájl kiválasztása" }), sor = uj("div", { cls: "kg-hely", id: "hely-" + h[0] }, [uj("div", {}, [uj("b", { txt: h[1] }), uj("p", { cls: "meta" + (h[0] === "lakcim" ? " baj" : ""), txt: h[2] })]), uj("span", { cls: "btn" }, [uj("span", { txt: "Kiválasztom", "aria-hidden": "true" }), be]), uj("ul", { cls: "kg-fajlok" })]);
       be.addEventListener("change", function () { hozzaad(h, [].slice.call(be.files), sor); be.value = ""; }); $("helyek").append(sor); if (window.Feltoltes) Feltoltes.zona(sor, { input: be });
     });
     helyek(); ugyek();
   }
+  /* ---- már nálunk lévő szerződés: évfordulós link + azonosító kód ---- */
+  function linkUt() {
+    var be = uj("input", { type: "text", id: "evlink", inputmode: "url", autocomplete: "off", autocapitalize: "none", spellcheck: "false", maxlength: 600, placeholder: "https://ovb.biztositasbazis.net/…", "aria-describedby": "evlink-h", oninput: function () { evRajz(false); }, onchange: function () { evRajz(true); } });
+    be.addEventListener("paste", function (e) {   // a levélben a gombot kijelölve a felirata másolódik: a mögötte lévő egyetlen linket vesszük ki, a lapot nem futtatjuk
+      var d = e.clipboardData; if (!d || K.evLink(d.getData("text/plain"))) return; var a = [].slice.call(new DOMParser().parseFromString(d.getData("text/html") || "", "text/html").querySelectorAll("a[href]")).map(function (x) { return K.evLink(x.getAttribute("href")); }).filter(Boolean);
+      if (a.length === 1) { e.preventDefault(); be.value = a[0].cim; evRajz(true); }
+    });
+    var kod = uj("input", { type: "password", id: "evkod", inputmode: "numeric", autocomplete: "off", maxlength: 14, "data-1p-ignore": "", "data-lpignore": "true", "aria-describedby": "evkod-h", oninput: function () { KOD = kod.value.replace(/\D/g, ""); kodRajz(false); }, onchange: function () { kodRajz(true); } });
+    var mut = uj("button", { type: "button", id: "evkod-m", "data-nz": "-", "aria-pressed": "false", txt: "Mutat", onclick: function () { var ny = kod.type === "password"; kod.type = ny ? "text" : "password"; mut.setAttribute("aria-pressed", String(ny)); mut.textContent = ny ? "Elrejt" : "Mutat"; } });
+    $("ut-link").append(uj("p", { txt: "Az évforduló előtt kapott levélben lévő link. A számoló előre ki van töltve, a bővítmény csak az üres mezőket tölti ki." }),
+      uj("div", { cls: "fld" }, [uj("label", { "for": "evlink", txt: "Az évfordulós link" }), be, uj("span", { cls: "hint", id: "evlink-h", role: "status" })]),
+      uj("div", { cls: "fld" }, [uj("span", { cls: "kg-kis", id: "evf-c", txt: "Kinek a szerződése?" }), uj("div", { cls: "kg-val", role: "radiogroup", "aria-labelledby": "evf-c" }, [["szemely", "Magánszemély, egyéni vállalkozó"], ["ceg", "Cég"]].map(function (x) { return uj("label", {}, [uj("input", { type: "radio", name: "evf", value: x[0], "data-nz": "-", checked: x[0] === KODFAJTA, onchange: function () { KODFAJTA = x[0]; kodRajz(!!KOD); } }), uj("span", { txt: x[1] })]); }))]),
+      uj("div", { cls: "fld" }, [uj("label", { "for": "evkod", txt: "Azonosító kód" }), uj("div", { cls: "kg-kod" }, [kod, mut]), uj("span", { cls: "hint", id: "evkod-h", role: "status" })]),
+      uj("p", { cls: "meta", txt: "A linket és a kódot nem tároljuk, és nem küldjük el a hátterünknek. A kódot a bővítmény egyszer írja be, utána törli." }),
+      uj("details", { cls: "nyilo", id: "okm-ny", hidden: !KGFB_HATTER_URL }, [uj("summary", {}, ["Okmányok ", uj("small", { txt: "nem kötelező, az ajánlati lap adataihoz" })])]));
+    evRajz(false); kodRajz(false);
+  }
+  function evRajz(veg) {
+    var v = $("evlink").value, h = $("evlink-h"), rossz; EV = K.evLink(v); rossz = !EV && !!v.trim() && (veg || v.length > 60);
+    var f = EV ? K.ellenoriz({ evfordulo: EV.evfordulo }, {}).map(function (x) { return x.szoveg; }).join(" ") : "";
+    h.className = "hint" + (rossz ? " err" : ""); if (rossz) $("evlink").setAttribute("aria-invalid", "true"); else $("evlink").removeAttribute("aria-invalid");
+    h.textContent = EV ? "Évforduló: " + K.pontos(EV.evfordulo) + " " + f : rossz ? "Ez nem az évfordulós link. A levélben a gombon jobb kattintás, „Link címének másolása”. Csak az ovb.biztositasbazis.net címét fogadom el." : "A levélben a gombon jobb kattintás, „Link címének másolása”, majd illeszd be ide.";
+    linkRajz();
+  }
+  function kodRajz(veg) {
+    var b = veg && KOD ? kodBaj() : "", h = $("evkod-h"); h.className = "hint" + (b ? " err" : ""); h.textContent = b || (KODFAJTA === "ceg" ? "Az adószám első 8 számjegye." : "A születési dátum 8 számjeggyel: ÉÉÉÉHHNN."); if (b) $("evkod").setAttribute("aria-invalid", "true"); else $("evkod").removeAttribute("aria-invalid"); osszeg();
+  }
+  function modValt(v) { MOD = v; [].forEach.call(document.querySelectorAll("[name=ut]"), function (x) { x.checked = x.value === v; }); $("ut-uj").hidden = v !== "uj"; $("ut-link").hidden = v !== "link"; (v === "uj" ? $("ut-uj") : $("okm-ny")).append($("okm")); if ($("kezzel")) $("kezzel").hidden = v === "link"; helyez(); mindRajz(); linkRajz(); }
   function helyek() {
     if (!$("hozz")) return; var jo = $("hozz").checked && !fut;
     HELYEK.forEach(function (h) {
@@ -131,7 +171,7 @@
   var torlendo = null;
   function torolKer(id) { torlendo = id; $("d-torol").showModal(); }
   function torol() { var id = torlendo, g = $("torol-igen"); if (!id) return; g.disabled = true; hiv("ugy_torles", { ugy: id }).then(function () { if (id === UGY) { ujra(); $("hozz").checked = false; helyek(); lep(1); } toast("Az ügy végleg törölve."); ugyek(); }, function (e) { allas1(uz(e), true); toast(uz(e)); }).then(function () { g.disabled = false; $("d-torol").close(); }); }
-  function ujra() { A = {}; KERESZT = {}; BIZT = {}; KEZI = {}; FAJLOK = []; UGY = null; ASSZ = ""; STOPOK = ""; kiolvasva = false; probalt = { 2: false, 3: false }; alapok(); mindRajz(); [].forEach.call(document.querySelectorAll("[name=assz]"), function (x) { x.checked = false; }); allas1(""); }
+  function ujra() { A = {}; KERESZT = {}; BIZT = {}; KEZI = {}; FAJLOK = []; UGY = null; ASSZ = ""; STOPOK = ""; KOD = ""; EV = null; $("evlink").value = $("evkod").value = ""; evRajz(false); kodRajz(false); kiolvasva = false; probalt = { 2: false, 3: false }; alapok(); mindRajz(); [].forEach.call(document.querySelectorAll("[name=assz]"), function (x) { x.checked = false; }); allas1(""); }
 
   /* ---------- 2–3. mezők ---------- */
   var MEZ = {};
@@ -152,37 +192,46 @@
     MEZ[m.id] = { m: m, doboz: doboz, be: be, hint: hint, all: all, ertek: ertek }; return doboz;
   }
   function beir(m, v, veg) { A[m.id] = v; KEZI[m.id] = true; if (v) BIZT[m.id] = "kezi"; else delete BIZT[m.id]; szamolt(); if (veg) { MEZ[m.id].veg = true; mindRajz(); if (MEZ[m.id].be.tagName === "INPUT") MEZ[m.id].be.value = mutat(m, v); } else { mezoRajz(m.id); osszeg(); } }
-  function allapot(m) { if (!K.kell(m, A)) return "nemkell"; var v = A[m.id]; if (!v) return m.kell ? "hianyzik" : "ures"; if (K.hiba(m.id, v)) return "rossz"; return BIZT[m.id] === "nezd" ? "nezd" : BIZT[m.id] === "alap" ? "alap" : "jo"; }
+  function allapot(m) { if (!latszik(m)) return "jo"; if (!K.kell(m, A)) return "nemkell"; var v = A[m.id]; if (!v) return K.szint(m, MOD) ? "hianyzik" : "ures"; if (K.hiba(m.id, v)) return "rossz"; return BIZT[m.id] === "nezd" ? "nezd" : BIZT[m.id] === "alap" ? "alap" : "jo"; }
   function mezoRajz(id) {
-    var x = MEZ[id], m = x.m, a = allapot(m), lap = m.forras === "dok" ? 2 : 3, piros = (a === "hianyzik" && probalt[lap]) || (a === "rossz" && (x.veg || probalt[lap])), uja;
+    var x = MEZ[id], m = x.m, a = allapot(m), lap = lapja(m), piros = (a === "hianyzik" && probalt[lap]) || (a === "rossz" && (x.veg || probalt[lap])), uja;
     x.doboz.className = x.doboz.className.replace(/ (sarga|piros|nemkell)/g, "") + (piros ? " piros" : a === "nezd" ? " sarga" : a === "nemkell" ? " nemkell" : "");
-    var sz = { hianyzik: probalt[lap] ? "Hiányzik" : m.kell === "ajanlat" ? "Az ajánlathoz" : "", rossz: piros ? "Javítsd" : "", alap: "Alapérték", ures: "", jo: "", nemkell: "Nem kell", nezd: "Jó így" }[a];
+    var sz = { hianyzik: probalt[lap] ? "Hiányzik" : K.szint(m, MOD) === "ajanlat" ? "Az ajánlathoz" : "", rossz: piros ? "Javítsd" : "", alap: "Alapérték", ures: "", jo: "", nemkell: "Nem kell", nezd: "Jó így" }[a];
     if (a === "nezd") { if (x.all.tagName !== "BUTTON") { uja = uj("button", { type: "button", cls: "kg-all", "aria-label": m.cimke + ": átnéztem, jó így", txt: "Átnéztem, jó", onclick: function () { BIZT[id] = "kezi"; var fk = document.activeElement === x.all; mezoRajz(id); osszeg(); if (fk) { var kov = document.querySelector("#l2 button.kg-all"); (kov || x.be).focus({ preventScroll: true }); } } }); x.all.replaceWith(uja); x.all = uja; } }
     else { if (x.all.tagName === "BUTTON") { uja = uj("span", { cls: "kg-all" }); x.all.replaceWith(uja); x.all = uja; } x.all.textContent = sz; }
-    var h = piros && a === "rossz" ? K.hiba(id, A[id]) : ""; x.hint.textContent = h || (a === "nemkell" ? (id === "b10_ev" ? "Csak B10-nél kell." : "Jogosítvány nélkül nem kell.") : m.sugo || ""); x.hint.className = "hint" + (h ? " err" : "");
+    var h = piros && a === "rossz" ? K.hiba(id, A[id]) : ""; x.hint.textContent = h || (a === "nemkell" ? (m.nincs || "Jogosítvány nélkül nem kell.") : m.sugo || ""); x.hint.className = "hint" + (h ? " err" : "");
     if (x.be.tagName === "DIV") x.be.setAttribute("aria-invalid", piros ? "true" : "false"); else if (piros) x.be.setAttribute("aria-invalid", "true"); else x.be.removeAttribute("aria-invalid");
     x.ertek(A[id], a === "nemkell");
+  }
+  var OTTHON = {};   // a mezők helye az "uj" úton; a másik úton ugyanazok a mezők kerülnek át, így a beírt adat megmarad
+  function helyez() {
+    var link = MOD === "link"; [2, 3].forEach(function (i) { $("l" + i + "-uj").hidden = link; $("l" + i + "-link").hidden = !link; });
+    K.MEZOK.forEach(function (m) { var hova = !link || !latszik(m) ? OTTHON[m.id] : $(K.LINK_KELL[m.id] ? "lk-k" : /^(tulajdonszerzes|gyerek)/.test(m.id) ? "lk-c" : "lk-e"); hova.append(MEZ[m.id].doboz); });
+    $("adatlap").hidden = link; $("inditallas").textContent = link ? "Új lapon megnyílik az évfordulós link. A bővítmény beírja a kódot, és kitölti, ami üres. Továbblépés előtt megáll, hogy átnézzétek. A biztosítót te választod, az ajánlatot ti teszitek meg." : INDITSZOVEG; $("inditallas").className = "meta";
   }
   function mindRajz() { K.MEZOK.forEach(function (m) { mezoRajz(m.id); }); osszeg(); }
   function rajz23() {
     [[2, "dok", "Az autó és az ügyfél adatai", "A sárgával jelölteket hasonlítsd össze az okmánnyal."], [3, "kerdes", "Kérdések az ügyfélhez", "Ezeket az ügyfél mondja meg. Ahol előre be van jelölve valami, ott is átírhatod."]].forEach(function (x) {
-      var l = $("l" + x[0]); l.append(uj("h2", { txt: x[2] }), uj("p", { cls: "meta", txt: x[3] }));
+      var l = uj("div", { id: "l" + x[0] + "-uj" }); $("l" + x[0]).append(l); l.append(uj("h2", { txt: x[2] }), uj("p", { cls: "meta", txt: x[3] }));
       K.CSOPORTOK.forEach(function (c) { var ms = K.MEZOK.filter(function (m) { return m.cs === c.id && m.forras === x[1]; }); if (ms.length) l.append(uj("h3", { txt: c.cim }), uj("div", { cls: "kg-racs" }, ms.map(mezoEpit))); });
+      l.querySelectorAll(".kg-racs").forEach(function (r) { [].forEach.call(r.children, function (d) { OTTHON[d.id.slice(2)] = r; }); });
     });
+    $("l2").append(uj("div", { id: "l2-link", hidden: true }, [uj("h2", { txt: "Csak ha a számolóban üres" }), uj("p", { cls: "meta", txt: "Egyik sem kötelező. A bővítmény a kitöltött mezőkhöz nem nyúl: ha eltérést lát, szól, de nem írja át." }), uj("h3", { txt: "Autó, gyermek" }), uj("div", { cls: "kg-racs", id: "lk-c" }), uj("h3", { txt: "Az ajánlati laphoz" }), uj("div", { cls: "kg-racs", id: "lk-e" })]));
+    $("l3").append(uj("div", { id: "l3-link", hidden: true }, [uj("h2", { txt: "Kérdések az ügyfélhez" }), uj("p", { cls: "meta", txt: "A többit a számoló tavalyról tudja. Továbblépés előtt a bővítmény megáll, hogy átnézzétek, mi változott." }), uj("div", { cls: "kg-racs kg-elso", id: "lk-k" })]));
     $("l3").append(uj("h3", { id: "assz-c", txt: "Asszisztencia (MAPFRE)" }), uj("p", { cls: "meta", txt: "Külön szolgáltatás a kötelező mellé, éves díjjal, csak egy összegben fizethető. Kérdezd meg az ügyfelet." }), uj("div", { cls: "kg-assz", role: "radiogroup", "aria-labelledby": "assz-c", id: "m-assz" }, K.ASSZISZTENCIA.map(function (a) { return uj("label", {}, [uj("input", { type: "radio", name: "assz", value: a.id, "data-nz": "-", onchange: function () { ASSZ = a.id; osszeg(); } }), uj("b", { txt: a.nev }), uj("span", { cls: "num", txt: a.ar ? a.ar.toLocaleString("hu-HU") + " Ft/év" : "" }), uj("small", { txt: a.leiras })]); })));
   }
 
   /* ---------- összesítés, 4. kitöltés ---------- */
   function helyzet() {
-    var h = { kalk: K.hianyzo(A, "kalk"), ajanlat: K.hianyzo(A, "ajanlat"), nezd: K.MEZOK.filter(function (m) { return allapot(m) === "nezd"; }).map(function (m) { return m.id; }), rossz: K.MEZOK.filter(function (m) { return !m.kell && allapot(m) === "rossz"; }).map(function (m) { return m.id; }), nem: K.nemTamogatott(A), fig: K.ellenoriz(A, KERESZT) };
+    var B = adatMost(), link = MOD === "link", h = { linkbaj: link ? (EV ? "" : "Illeszd be az évfordulós linket.") : "", kodbaj: link && kodBaj() ? "Add meg az azonosító kódot." : "", kalk: K.hianyzo(B, "kalk", MOD), ajanlat: K.hianyzo(B, "ajanlat", MOD), nezd: K.MEZOK.filter(function (m) { return allapot(m) === "nezd"; }).map(function (m) { return m.id; }), rossz: K.MEZOK.filter(function (m) { return !K.szint(m, MOD) && allapot(m) === "rossz"; }).map(function (m) { return m.id; }), nem: K.nemTamogatott(B), fig: K.ellenoriz(link ? Object.assign({}, B, { evfordulo: EV ? EV.evfordulo : "" }) : B, KERESZT) };
     h.stop = h.fig.filter(function (x) { return x.szint === "stop"; }).map(function (x) { return x.szoveg; }).join("|"); h.stopok = !h.stop || STOPOK === h.stop; return h;
   }
   function osszeg() {
-    if (!$("fulek").children.length) return; var h = helyzet(), n = h.kalk.length + h.ajanlat.length, db = { 2: 0, 3: 0 }; h.kalk.concat(h.ajanlat, h.nezd, h.rossz).forEach(function (id) { db[K.TERKEP[id].forras === "dok" ? 2 : 3]++; }); if (!ASSZ) db[3]++;
+    if (!$("fulek").children.length) return; var h = helyzet(), n = h.kalk.length + h.ajanlat.length, db = { 2: 0, 3: 0 }; h.kalk.concat(h.ajanlat, h.nezd, h.rossz).forEach(function (id) { db[lapja(K.TERKEP[id])]++; }); if (!ASSZ) db[3]++;
     [2, 3].forEach(function (i) { var c = $("ful" + i).querySelector(".cnt"); c.textContent = db[i]; c.classList.toggle("z", !db[i]); c.setAttribute("aria-label", db[i] + " teendő"); });
-    $("allas").textContent = h.nem.length ? "Ezt még kézzel kell: " + h.nem.join(", ") + "." : db[2] + db[3] === 0 ? "Minden adat megvan." : (n ? n + " adat hiányzik" : "") + (n && h.nezd.length ? " · " : "") + (h.nezd.length ? h.nezd.length + " átnézendő" : "") || (ASSZ ? "Javíts egy hibás mezőt." : "Az asszisztencia még nincs kiválasztva."); if (LEP === 4) rajz4(h);
+    $("allas").textContent = h.linkbaj || h.kodbaj ? h.linkbaj || h.kodbaj : h.nem.length ? "Ezt még kézzel kell: " + h.nem.join(", ") + "." : db[2] + db[3] === 0 ? "Minden adat megvan." : (n ? n + " adat hiányzik" : "") + (n && h.nezd.length ? " · " : "") + (h.nezd.length ? h.nezd.length + " átnézendő" : "") || (ASSZ ? "Javíts egy hibás mezőt." : "Az asszisztencia még nincs kiválasztva."); if (LEP === 4) rajz4(h);
   }
-  function ugras(id) { return function () { var m = K.TERKEP[id]; lep(m ? (m.forras === "dok" ? 2 : 3) : 3); var e = $(m ? "m-" + id : "m-assz"); e.scrollIntoView({ block: "center" }); var f = e.querySelector("input, select"); if (f) f.focus({ preventScroll: true }); }; }
+  function ugras(id) { return function () { var m = K.TERKEP[id], egyeb = MOD === "link" && id === "evfordulo" ? "evlink" : id === "evkod" ? "evkod" : ""; if (egyeb) { lep(1); $(egyeb).focus(); return; } lep(m ? lapja(m) : 3); var e = $(m ? "m-" + id : "m-assz"); e.scrollIntoView({ block: "center" }); var f = e.querySelector("input, select"); if (f) f.focus({ preventScroll: true }); }; }
   function cimkek(l) { return l.slice(0, 4).map(function (id) { return K.TERKEP[id].cimke.replace(/\?$/, ""); }).join(", ") + (l.length > 4 ? " és még " + (l.length - 4) : ""); }
   function bovAllapot() { return telefon ? "telefon" : !BOV ? "nincs" : BOV.katalogus !== K.KATALOGUS ? "regi" : "jo"; }
   function rajz4(h) {
@@ -190,21 +239,23 @@
     function sor(mi, sz, gomb) { l.append(uj("li", { cls: mi }, [uj("i", { txt: { jo: "✓", baj: "!", figy: "!" }[mi], "aria-hidden": "true" }), uj("span", { txt: sz }), gomb || uj("span")])); }
     function g(sz, f, id, mi) { return uj("button", { type: "button", id: id, txt: sz, "aria-label": mi ? sz + ": " + mi : null, onclick: f }); }
     if (h.nem.length) sor("baj", "Ezt még kézzel kell végigvinni: " + h.nem.join(", ") + ". Lent a másolható adatlap segít.");
-    sor(LINK ? "jo" : "baj", LINK ? (LINK.sajat ? "A te linked: " : LINK.kie + " linkje: ") + LINK.slug : "Nincs kalkulátor-linked.", LINK ? null : LINKALL === "nemer" ? g("Újra", function () { $("linkujra").click(); }, "u-link") : g("Megadom a Profilomban", function () { window.open(PROFILOM, "_blank", "noopener"); }, "u-link"));
-    if (h.kalk.length) sor("baj", "Hiányzik a díjszámításhoz: " + cimkek(h.kalk) + ".", g("Ugrás", ugras(h.kalk[0]), "u-kalk", "hiányzó adat")); else sor("jo", "A díjszámításhoz minden adat megvan.");
+    if (MOD === "link") { sor(EV ? "jo" : "baj", EV ? "Évforduló: " + K.pontos(EV.evfordulo) + " A szerződés a linkben lévő tanácsadónál marad (kódja: " + EV.tanacsado + ")." : h.linkbaj, EV ? null : g("Ugrás", ugras("evfordulo"), "u-evl", "évfordulós link")); sor(h.kodbaj ? "baj" : "jo", h.kodbaj || "Az azonosító kód megvan.", h.kodbaj ? g("Ugrás", ugras("evkod"), "u-evk", "azonosító kód") : null); }
+    else sor(LINK ? "jo" : "baj", LINK ? (LINK.sajat ? "A te linked: " : LINK.kie + " linkje: ") + LINK.slug : "Nincs kalkulátor-linked.", LINK ? null : LINKALL === "nemer" ? g("Újra", function () { $("linkujra").click(); }, "u-link") : g("Megadom a Profilomban", function () { window.open(PROFILOM, "_blank", "noopener"); }, "u-link"));
+    if (h.kalk.length) sor("baj", (MOD === "link" ? "Hiányzik: " : "Hiányzik a díjszámításhoz: ") + cimkek(h.kalk) + ".", g("Ugrás", ugras(h.kalk[0]), "u-kalk", "hiányzó adat")); else sor("jo", MOD === "link" ? "A szükséges kérdésekre megvan a válasz." : "A díjszámításhoz minden adat megvan.");
     if (h.nezd.length) sor("baj", "Nézd át: " + cimkek(h.nezd) + ".", g("Ugrás", ugras(h.nezd[0]), "u-nezd", "átnézendő adat")); if (h.rossz.length) sor("baj", "Javítsd: " + cimkek(h.rossz) + ".", g("Ugrás", ugras(h.rossz[0]), "u-rossz", "hibás adat"));
     if (h.ajanlat.length) sor("figy", "Az ajánlathoz még kell: " + cimkek(h.ajanlat) + ". Nélküle is indulhat, akkor ott kézzel írod be.", g("Ugrás", ugras(h.ajanlat[0]), "u-aj", "ajánlati adat"));
     var as = K.ASSZISZTENCIA.filter(function (x) { return x.id === ASSZ; })[0]; sor(as ? "jo" : "baj", as ? "Asszisztencia: " + as.nev + (as.ar ? ", " + as.ar.toLocaleString("hu-HU") + " Ft/év" : "") : "Válaszd ki az asszisztenciát.", as ? null : g("Ugrás", ugras("assz"), "u-assz", "asszisztencia"));
     h.fig.forEach(function (x, i) { sor(x.szint === "stop" ? "baj" : "figy", x.szoveg, x.mezok[0] ? g("Megnézem", ugras(x.mezok[0]), "u-f" + i, x.szoveg) : null); });
     sor(b === "jo" ? "jo" : "baj", { telefon: "A kitöltéshez számítógép kell. Telefonon az adatokat készítheted elő.", nincs: "Nem látom a bővítményt ebben a böngészőben.", regi: "A bővítményed régi, frissítsd.", jo: "A bővítmény működik (" + (BOV && BOV.verzio) + ")." }[b], b === "nincs" || b === "regi" ? g(b === "regi" ? "Frissítem" : "Telepítem", function () { $("d-bov").showModal(); }, "u-bov") : null);
     $("stopsor").hidden = !h.stop; $("stopok").checked = h.stopok && !!h.stop;
-    $("indit").disabled = !!(h.nem.length || !LINK || h.kalk.length || h.nezd.length || h.rossz.length || !ASSZ || !h.stopok || b !== "jo");
+    $("indit").disabled = !!(h.nem.length || (MOD === "uj" ? !LINK : h.linkbaj || h.kodbaj) || h.kalk.length || h.nezd.length || h.rossz.length || !ASSZ || !h.stopok || b !== "jo");
     if (fk && $(fk) && document.activeElement !== $(fk)) $(fk).focus({ preventScroll: true }); if ($("adatlap").open) adatlap();
   }
+  var INDITSZOVEG = "Új lapon megnyílik a számoló. Ott az ügyféllel együtt elfogadjátok a nyilatkozatokat, onnan a bővítmény tölt. A biztosítót te választod, az ajánlatot ti teszitek meg.";
   function rajz4Epit() {
     $("l4").append(uj("h2", { txt: "Minden készen áll?" }), uj("ul", { cls: "kg-lista", id: "lista4" }),
       uj("label", { cls: "kg-hozz", id: "stopsor", hidden: true }, [uj("input", { type: "checkbox", id: "stopok", onchange: function () { STOPOK = $("stopok").checked ? helyzet().stop : ""; rajz4(); } }), uj("span", { txt: "Láttam a figyelmeztetést az évfordulóról, és az ügyféllel megbeszéltem. Így is folytatom." })]),
-      uj("div", { id: "inditas" }, [uj("button", { type: "button", cls: "pri", id: "indit", txt: "Kitöltés indítása", onclick: indit }), uj("p", { cls: "meta", id: "inditallas", role: "status", txt: "Új lapon megnyílik a számoló. Ott az ügyféllel együtt elfogadjátok a nyilatkozatokat, onnan a bővítmény tölt. A biztosítót te választod, az ajánlatot ti teszitek meg." })]),
+      uj("div", { id: "inditas" }, [uj("button", { type: "button", cls: "pri", id: "indit", txt: "Kitöltés indítása", onclick: indit }), uj("p", { cls: "meta", id: "inditallas", role: "status", txt: INDITSZOVEG })]),
       uj("details", { cls: "nyilo", id: "adatlap", ontoggle: function () { if ($("adatlap").open) adatlap(); } }, [uj("summary", { txt: "Másolható adatlap" }), uj("p", { cls: "meta", txt: "Ha kézzel töltöd: a számoló sorrendjében, soronként másolható." }), uj("div", { cls: "tw" }, uj("table", { cls: "kg-lap" }, uj("tbody", { id: "lapsorok" })))]));
   }
   function adatlap() {
@@ -217,10 +268,11 @@
   function ping() { if (!telefon) window.postMessage({ kgfb: "oldal", t: "ping" }, location.origin); }
   window.addEventListener("message", function (e) { var u = e.data; if (e.source !== window || e.origin !== location.origin || !u || u.kgfb !== "bovitmeny") return; if (u.t === "itt") { BOV = { verzio: K.szoveg(u.verzio).slice(0, 12), katalogus: u.katalogus }; bovRajz(); if (LEP === 4 && $("lista4")) rajz4(); } else if (u.t === "valasz" && VALASZRA[u.azon]) { VALASZRA[u.azon](u); delete VALASZRA[u.azon]; } });
   function indit() {
-    var g = $("indit"), a = "i" + ++azon, adat = {}, s = $("inditallas"); K.MEZOK.forEach(function (m) { if (A[m.id] && K.kell(m, A) && !K.hiba(m.id, A[m.id])) adat[m.id] = A[m.id]; });
+    var g = $("indit"), a = "i" + ++azon, adat = {}, s = $("inditallas"), link = MOD === "link"; K.MEZOK.forEach(function (m) { if (A[m.id] && latszik(m) && K.kell(m, A) && !K.hiba(m.id, A[m.id])) adat[m.id] = A[m.id]; });
+    if (link) adat.megszunes = EV.evfordulo;   // évfordulós átkötésnél a mostani szerződés vége maga az évforduló
     var ido = setTimeout(function () { if (VALASZRA[a]) { VALASZRA[a]({ ok: false, hiba: "nema" }); delete VALASZRA[a]; } }, 6000); g.disabled = true; s.className = "meta"; s.textContent = "Átadom az adatokat a bővítménynek…";
     VALASZRA[a] = function (r) { clearTimeout(ido); rajz4(); s.className = "meta" + (r.ok ? "" : " baj"); s.textContent = r.ok ? "Megnyílt a számoló egy új lapon. A bővítmény 30 percig őrzi az adatokat, utána vagy a végén törli." : { adat: "A bővítmény nem fogadta el az adatokat. Nézd át a hiányzókat, vagy frissítsd a bővítményt.", kattintas: "Nyomd meg újra a gombot." }[r.hiba] || "A bővítmény nem válaszol. Frissítsd az oldalt (a beírt adatok elvesznek), vagy telepítsd újra."; };
-    window.postMessage({ kgfb: "oldal", t: "indit", azon: a, csomag: { katalogus: K.KATALOGUS, slug: LINK.slug, asszisztencia: ASSZ, adat: adat } }, location.origin);
+    window.postMessage({ kgfb: "oldal", t: "indit", azon: a, csomag: Object.assign({ katalogus: K.KATALOGUS, mod: MOD, asszisztencia: ASSZ, adat: adat }, link ? { link: EV.cim, kod: KOD } : { slug: LINK.slug }) }, location.origin);
   }
 
   /* ---------- lépések, indulás ---------- */
@@ -237,7 +289,7 @@
     $("torol-igen").onclick = torol;
     [].forEach.call(document.querySelectorAll("[data-zar]"), function (b) { b.onclick = function () { b.closest("dialog").close(); }; });
     ping(); setTimeout(bovRajz, 700); document.addEventListener("visibilitychange", function () { if (!document.hidden) ping(); });
-    window.addEventListener("beforeunload", function (e) { if (Object.keys(KEZI).length || FAJLOK.length) e.preventDefault(); });
+    window.addEventListener("beforeunload", function (e) { if (Object.keys(KEZI).length || FAJLOK.length || EV || KOD) e.preventDefault(); });
   }
   $("login").addEventListener("click", function () { window.CSK.signIn().then(function () { location.reload(); }).catch(function () {}); });
   (function wait(n) {

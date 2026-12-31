@@ -3,7 +3,8 @@
 var KGFB_VED = (function () {
   "use strict";
   var TILTOTT = /aj[áa]nlatot\s+tesz|meger[őo]s[íi]t|[öo]sszes nyilatkozat|k[öo]telez[őo] nyilatkozat|elfogad/i;
-  var ENGEDETT = { Alapadatok: ["tovabb", "csempe", "igennem", "mezo", "opcio", "pipa"], Dijak: ["assz_jelol", "assz_gomb"], AjanlatAdatok: ["tovabb", "mezo", "opcio", "pipa"] };
+  var PORTAL = location.origin === KGFB.LINK_HOST && location.pathname === KGFB.PORTAL_UT, LINKMOD = location.origin === KGFB.LINK_HOST;
+  var ENGEDETT = PORTAL ? { Azonositas: ["azonosito"] } : LINKMOD ? { Alapadatok: ["tovabb", "mezo", "opcio"], Dijak: ["assz_jelol", "assz_gomb"], AjanlatAdatok: ["tovabb", "mezo", "opcio"] } : { Alapadatok: ["tovabb", "csempe", "igennem", "mezo", "opcio", "pipa"], Dijak: ["assz_jelol", "assz_gomb"], AjanlatAdatok: ["tovabb", "mezo", "opcio", "pipa"] };
   var ASSZ_CIM = /g[ée]pj[áa]rm[űu] asszisztencia/i, KERDES = KGFB.TERKEP.evfordulos.cel[0].c;
   var FELIRATOK = {}, PIPAK = {};
   function norm(s) { return KGFB.szoveg(s).replace(/[\s*:?]+$/, "").toLowerCase(); }
@@ -20,6 +21,12 @@ var KGFB_VED = (function () {
       return !PIPAK[felirat(v)];
     });
   }
+  /* az azonosító lap: pontosan egy „Azonosító kód” jelszómező és pontosan egy „Tovább” gomb; különben null */
+  function azonositoLap() {
+    var j = [].slice.call(document.querySelectorAll("input[type=password]")).filter(lathato), g = [].slice.call(document.querySelectorAll("button, input[type=submit]")).filter(function (b) { return lathato(b) && norm(b.tagName === "INPUT" ? b.value : txt(b)) === "tovább"; });
+    function nev(b) { var v = b.closest(".v-input"); return felirat(v) || norm(b.labels && b.labels[0] ? b.labels[0].textContent : b.getAttribute("aria-label") || b.placeholder); }
+    return { mezok: j.length, gombok: g.length, jo: j.length === 1 && g.length === 1 && nev(j[0]) === "azonosító kód", mezo: j[0], gomb: g[0] };
+  }
   function hiba(ok) { var e = new Error(ok); e.tiltott = true; return e; }
 
   function engedett(el, cel, ctx) {
@@ -30,6 +37,8 @@ var KGFB_VED = (function () {
     var feliratok = [txt(el), txt(g), cel === "mezo" ? "" : txt(v), el.getAttribute("aria-label"), el.getAttribute("title"), el.value, g && g.getAttribute("aria-label"), g && g.getAttribute("title")];
     if (feliratok.some(function (s) { return s && TILTOTT.test(String(s)); })) return "tiltott felirat";
     if (!lathato(cel === "pipa" || cel === "assz_jelol" ? (v || el) : el) || el.disabled || (g && g.disabled) || (el.closest && el.closest("[aria-disabled=true]"))) return "nem látható vagy letiltott";
+    if (cel === "azonosito") { var az = azonositoLap(); return !az.jo || az.gomb !== el ? "nem az azonosító lap" : !ctx.cim || KGFB.evLink(ctx.cim) === null || location.href !== ctx.cim ? "nem a megadott link" : idegenPipak().length ? "nyilatkozat van a lapon" : ""; }
+    if (cel === "tovabb" && LINKMOD && u === "Alapadatok" && ctx.atnezve !== true) return "az átnézés még nem történt meg";
     if (cel === "tovabb") return el.tagName !== "BUTTON" || norm(txt(el)) !== "tovább" ? "nem a Tovább gomb" : idegenPipak().length ? "nyilatkozat van a lapon" : "";
     if (cel === "csempe") return txt(el) !== "KGFB" ? "nem a KGFB csempe" : idegenPipak().length ? "nyilatkozat van a lapon" : "";
     if (cel === "igennem") { var k = ctx.keret; return !k || !k.contains(el) || norm(txt(k)).indexOf(norm(KERDES)) < 0 || !/^(Igen|Nem)$/.test(txt(el)) || txt(el) !== ctx.ertek ? "nem az évforduló kérdése" : ""; }
@@ -47,5 +56,5 @@ var KGFB_VED = (function () {
     if (cel === "mezo") ["mousedown", "mouseup", "click"].forEach(function (n) { el.dispatchEvent(new MouseEvent(n, { bubbles: true, cancelable: true, view: window, button: 0 })); });
     else el.click();
   }
-  return { kattint: kattint, engedett: engedett, utvonal: utvonal, lathato: lathato, txt: txt, norm: norm, felirat: felirat, idegenPipak: idegenPipak, TILTOTT: TILTOTT };
+  return { kattint: kattint, engedett: engedett, utvonal: utvonal, lathato: lathato, txt: txt, norm: norm, felirat: felirat, azonositoLap: azonositoLap, idegenPipak: idegenPipak, TILTOTT: TILTOTT };
 })();

@@ -6,8 +6,10 @@
   if (typeof module === "object" && module.exports) module.exports = K; else gyoker.KGFB = K;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
-  var KATALOGUS = 1;
+  var KATALOGUS = 2;
   var CEL_HOST = "https://biztositasbazis.net", CEL_UT = "/ovb-kgfb-casco/";
+  /* Évfordulós link (már nálunk lévő szerződés): a portál azonosító lapja, utána ugyanaz a számoló az ovb. aldomainen */
+  var LINK_HOST = "https://ovb.biztositasbazis.net", PORTAL_UT = "/app-external/portal";
   var SLUG = /^[a-z0-9][a-z0-9.-]{1,60}$/;
 
   /* ---------- választéklisták: ertek = amit tárolunk, cimke = amit a tanácsadó lát, cel = pontos felirat (vagy egyértelmű minta) a számolóban ---------- */
@@ -31,6 +33,7 @@
   function c(l, felirat, x) { var r = { l: l, c: felirat }; for (var k in (x || {})) r[k] = x[k]; return r; }
   function vanBonusz(b) { return function (a) { return a.bonusz === b; }; }
   function vanJogsi(a) { return a.jogositvany !== "Nem"; }
+  function vanGyerek(a) { return a.gyerek24 === "Igen"; }
   var MEZOK = [
     /* ===== okmányokból ===== */
     { id: "evfordulo", cs: "elozmeny", cimke: "Évforduló", forras: "dok", tipus: "datum", kell: "kalk", sugo: "A mostani kötvényen vagy díjértesítőn. Az új szerződés másnap indul.", cel: [c("B", "Mikor esedékes az évforduló?", { fejlec: true })] },
@@ -110,6 +113,7 @@
     { id: "nyugdijas", cs: "k_ugyfel", cimke: "Nyugdíjas?", forras: "kerdes", tipus: "valaszto", opciok: IGEN_NEM, kell: "kalk", cel: [c("C", "Ön nyugdíjas?")] },
     { id: "hazastars", cs: "k_ugyfel", cimke: "A házastársa közszolgálati dolgozó?", forras: "kerdes", tipus: "valaszto", opciok: IGEN_NEM, kell: "kalk", cel: [c("C", "Az Ön házastársa közszolgálati dolgozó?")] },
     { id: "gyerek24", cs: "k_ugyfel", cimke: "Van 24 évnél fiatalabb gyermeke?", forras: "kerdes", tipus: "pipa", opciok: IGEN_NEM, kell: "kalk", cel: [c("C", "Van 24 évnél fiatalabb gyermeke")] },
+    { id: "gyerek_szul", cs: "k_ugyfel", cimke: "Legfiatalabb gyermek születése", forras: "kerdes", tipus: "datum", kell: "kalk", ha: vanGyerek, nincs: "Csak akkor kell, ha van 24 év alatti gyermeke.", cel: [c("C", "Legfiatalabb gyermek születési ideje")] },
     { id: "polgaror", cs: "k_ugyfel", cimke: "Polgárőr ő vagy közeli hozzátartozója?", forras: "kerdes", tipus: "valaszto", opciok: [o("Nem"), o("szerzodo", "Igen, ő maga", "Igen a szerződő polgárőr"), o("hozzatartozo", "Igen, hozzátartozója", "Igen a szerződő közeli hozzátartozója polgárőr")], kell: "kalk", cel: [c("C", "Ön vagy közeli hozzátartozója polgárőr-e?")] },
     { id: "kedvezmeny_egyesulet", cs: "k_ugyfel", cimke: "Jár-e mozgáskorlátozotti kedvezmény?", forras: "kerdes", tipus: "valaszto", opciok: [o("Nem"), o("meosz", "Igen, MEOSZ-tag", "Igen és MEOSZ tag"), o("egyesulet", "Igen, más egyesület tagja", "Igen és tagja valamelyik mozgáskorlátozott egyesületnek")], kell: "kalk", sugo: "Egyes biztosítók egyesületi tagság után díjkedvezményt adnak. Csak a választ rögzítsd.", cel: [c("C", "Ön mozgáskorlátozott?")] },
     { id: "lakasbizt", cs: "k_ugyfel", cimke: "Lakásbiztosítása", forras: "kerdes", tipus: "valaszto", opciok: [o("nincs", "Nincs, vagy nem adja meg", "(Nincs lakásbiztosításom, vagy nem szeretném megadni)")].concat(BIZTOSITOK, [o("egyeb", "Egyéb, nincs a listában", "-Egyéb, a listában nem szereplő-")]), kell: "kalk", cel: [c("C", "Rendelkezik Ön lakásbiztosítási szerződéssel?")] },
@@ -118,7 +122,7 @@
     { id: "fuvarozas", cs: "k_ugyfel", cimke: "Van nemzetközi fuvarozási engedélye?", forras: "kerdes", tipus: "valaszto", opciok: [o("Igen", "Igen", /^Igen\b/), o("Nem")], kell: "kalk", cel: [c("C", "A szerződőnek van nemzetközi fuvarozási engedélye?")] },
 
     { id: "kar", cs: "k_elozmeny", cimke: "Okozott kárt?", forras: "kerdes", tipus: "valaszto", opciok: [o("nem", "Nem okozott", "Nem okoztam"), o("regen", "Igen, régebben", /^\d{4} előtt okoztam$/), o("friss", "Igen, az utóbbi években", /^\d{4} vagy utána okoztam$/)], kell: "kalk", utolso: true, sugo: "Ha okozott, a kár részleteit a számolóban kézzel kell megadni.", cel: [c("C", "Okozott-e kárt?")] },
-    { id: "b10_ev", cs: "k_elozmeny", cimke: "Melyik évben érte el a B10-et?", forras: "kerdes", tipus: "ev", kell: "kalk", ha: vanBonusz("B10"), cel: [c("C", "Melyik évben érte el a B10 besorolását?")] },
+    { id: "b10_ev", cs: "k_elozmeny", cimke: "Melyik évben érte el a B10-et?", forras: "kerdes", tipus: "ev", kell: "kalk", ha: vanBonusz("B10"), nincs: "Csak B10-nél kell.", cel: [c("C", "Melyik évben érte el a B10 besorolását?")] },
     { id: "uzembentarto_ota", cs: "k_elozmeny", cimke: "Mióta üzembentartója az autónak? (év)", forras: "kerdes", tipus: "ev", kell: "kalk", cel: [c("C", "Mióta üzembentartója a gépjárműnek")] },
     { id: "folyamatos", cs: "k_elozmeny", cimke: "Mióta van folyamatosan KGFB-je?", forras: "kerdes", tipus: "datum", kell: "kalk", sugo: "Legfeljebb 180 nap megszakítással. Ha nincs ilyen, a mai dátumot add meg.", idosav: true, cel: [c("C", "Folyamatos, max 180 nap megszakítású KGFB szerződés kezdete")] },
     { id: "kilenc_honap", cs: "k_elozmeny", cimke: "Az elmúlt 1 évben legalább 9 hónapig volt KGFB-je?", forras: "kerdes", tipus: "valaszto", opciok: [o("Igen", "Igen", "Rendelkeztem"), o("Nem", "Nem", "Nem rendelkeztem")], kell: "kalk", cel: [c("C", "Az elmúlt 1 évben rendelkezett legalább 9 hónapig KGFB biztosítással?")] },
@@ -132,6 +136,12 @@
     { id: "ajanlat_helye", cs: "k_ajanlat", cimke: "Hol készül az ajánlat? (település)", forras: "kerdes", tipus: "szoveg", listas: true, kell: "ajanlat", cel: [c("E", "Ajánlattétel helye")] }
   ];
   var TERKEP = {}; MEZOK.forEach(function (m) { TERKEP[m.id] = m; });
+
+  /* Évfordulós link módja: a számoló előre ki van töltve, ezért csak ez kell (kalk = indításhoz, ajanlat = ajánlati laphoz, "" = csak ha ott üres). A többi mezőt ebben a módban nem kérjük és nem adjuk át. */
+  var LINK_KELL = { megszunes_oka: "kalk", muszaki_180: "kalk", km_ora: "ajanlat" };
+  ["gyerek24", "gyerek_szul", "tulajdonszerzes", "fogyaszto", "ajanlat_helye"].concat(MEZOK.filter(function (m) { return m.forras === "dok" && m.cel.some(function (x) { return x.l === "E"; }); }).map(function (m) { return m.id; })).forEach(function (id) { LINK_KELL[id] = ""; });
+  /* Az ügyfélről szóló, évente változó tények: link módban a Tovább előtt kötelező átnézni (csak a nevük látszik, az értékük nem) */
+  var ATNEZES = ["24 év alatti gyermek", "Okozott kár", "Hányan vezetik", "Legfiatalabb vezető", "Munkába járás", "Éves futás itthon és külföldön", "Lakcím", "Foglalkozás", "Nyugdíjas-e", "Mozgáskorlátozottság", "Polgárőr-e", "Lakásbiztosítás", "Casco", "További gépjárművek"];
 
   /* Gépjármű-asszisztencia (MAPFRE) a számoló felugró ablakában: név és ár betűre egyezzen, különben a bővítmény megáll. */
   var ASSZISZTENCIA = [
@@ -181,7 +191,8 @@
     return "";
   }
   function kell(m, adat) { return !m.ha || m.ha(adat || {}); }
-  function hianyzo(adat, szint) { return MEZOK.filter(function (m) { return m.kell && (!szint || m.kell === szint) && kell(m, adat) && (!adat[m.id] || hiba(m.id, adat[m.id])); }).map(function (m) { return m.id; }); }
+  function szint_(m, mod) { return mod === "link" ? LINK_KELL[m.id] || "" : m.kell; }
+  function hianyzo(adat, szint, mod) { return MEZOK.filter(function (m) { var s = szint_(m, mod); return s && (!szint || s === szint) && kell(m, adat) && (!adat[m.id] || hiba(m.id, adat[m.id])); }).map(function (m) { return m.id; }); }
 
   /* Az első kör csak ezt tudja: magánszemély, személyautó, évfordulós átkötés, tulajdonos = üzembentartó, hitel nélkül. Vissza: az okok listája. */
   function nemTamogatott(a) {
@@ -212,7 +223,8 @@
     [["nev_szemelyi", "a személyin"], ["nev_forgalmi", "a forgalmin"], ["nev_jogositvany", "a jogosítványon"]].forEach(function (x) { if (k[x[0]] && a.nev && !azonos(k[x[0]], a.nev)) add("figyelem", "A név más " + x[1] + ", mint itt.", ["nev"]); });
     if (k.nev_szerzodo && (k.nev_forgalmi || a.nev) && !azonos(k.nev_szerzodo, k.nev_forgalmi || a.nev)) add("figyelem", "A kötvény szerződője és az üzembentartó neve nem egyezik.", ["nev"]);
     if (a.alvazszam && (a.alvazszam.length !== 17 || /[IOQ]/.test(a.alvazszam))) add("figyelem", a.alvazszam.length !== 17 ? "Az alvázszám " + a.alvazszam.length + " karakter, általában 17." : "Az alvázszámban nem szokott I, O vagy Q betű lenni.", ["alvazszam"]);
-    ["szul_datum", "elso_jogsi", "b_jogsi", "mo_datum", "tulajdonszerzes", "szerzodes_kezdete", "folyamatos"].forEach(function (id) { if (jo(id) && a[id] > ma) add("figyelem", TERKEP[id].cimke + ": jövőbeli dátum.", [id]); });
+    if (jo("gyerek_szul") && a.gyerek24 === "Igen" && a.gyerek_szul <= (+ma.slice(0, 4) - 24) + ma.slice(4)) add("figyelem", "A legfiatalabb gyermek a megadott dátum szerint már elmúlt 24 éves.", ["gyerek_szul"]);
+    ["szul_datum", "gyerek_szul", "elso_jogsi", "b_jogsi", "mo_datum", "tulajdonszerzes", "szerzodes_kezdete", "folyamatos"].forEach(function (id) { if (jo(id) && a[id] > ma) add("figyelem", TERKEP[id].cimke + ": jövőbeli dátum.", [id]); });
     ["gyartasi_ev", "b10_ev", "uzembentarto_ota", "legfiatalabb"].forEach(function (id) { if (jo(id) && +a[id] > +ma.slice(0, 4)) add("figyelem", TERKEP[id].cimke + ": jövőbeli év.", [id]); });
     if (jo("szul_datum") && jo("elso_jogsi") && napok(a.szul_datum, a.elso_jogsi) < 16 * 365) add("figyelem", "Az első jogosítvány dátuma nem illik a születési időhöz.", ["elso_jogsi", "szul_datum"]);
     if (jo("elso_jogsi") && jo("b_jogsi") && a.b_jogsi < a.elso_jogsi) add("figyelem", "A B kategória dátuma korábbi, mint az első jogosítványé.", ["b_jogsi", "elso_jogsi"]);
@@ -271,20 +283,41 @@
   }
   function celCim(slug) { return SLUG.test(slug || "") ? CEL_HOST + CEL_UT + "start?name=" + encodeURIComponent(slug) : ""; }
 
+  /* Évfordulós link: csak ez az egy alak jó. A címet a darabokból ÚJRA összerakjuk, a beillesztett szöveget soha nem nyitjuk meg.
+     Vissza: { cim, evfordulo, tanacsado } vagy null */
+  function evLink(v) {
+    var s = typeof v === "string" ? v.trim() : ""; if (!s || s.length > 300) return null;
+    var m = /^https:\/\/ovb\.biztositasbazis\.net\/app-external\/portal#\/Azonositas\/(\d{1,12})\/([0-9a-f]{32,128})\/OVB_TARIFA_INDITAS\/(\d)\/(\d{6})\/(\d{1,16})\/(\d{4}-\d{2}-\d{2})$/.exec(s);
+    if (!m || isoDatum(m[6]) !== m[6]) return null;
+    return { cim: LINK_HOST + PORTAL_UT + "#/Azonositas/" + m[1] + "/" + m[2] + "/OVB_TARIFA_INDITAS/" + m[3] + "/" + m[4] + "/" + m[5] + "/" + m[6], evfordulo: m[6], tanacsado: m[4] };
+  }
+  /* Azonosító kód: magánszemélynél a születési dátum (ÉÉÉÉHHNN), cégnél az adószám első 8 jegye. "" = jó */
+  function kodHiba(kod, fajta, ma) {
+    if (!/^\d{8}$/.test(kod || "")) return "8 számjegy kell.";
+    if (fajta === "ceg") return ""; var d = isoDatum(kod);
+    return !d || d > (ma || mai()) ? "Ez nem érvényes születési dátum (ÉÉÉÉHHNN)." : "";
+  }
+
   /* A bővítménynek átadott csomag szigorú ellenőrzése: csak ismert mező, csak érvényes érték. Vissza: tiszta másolat vagy null */
-  function csomagEllenoriz(cs) {
-    if (!cs || typeof cs !== "object" || cs.katalogus !== KATALOGUS || !SLUG.test(typeof cs.slug === "string" ? cs.slug : "")) return null;
+  function csomagEllenoriz(cs, belso) {   // belso: a háttér már levette róla a linket és a kódot (a számoló lapja ezeket nem kapja meg)
+    if (!cs || typeof cs !== "object" || cs.katalogus !== KATALOGUS || (cs.mod !== "uj" && cs.mod !== "link")) return null;
+    var link = cs.mod === "link", l = null;
+    if (!link && !SLUG.test(typeof cs.slug === "string" ? cs.slug : "")) return null;
+    if (link && !belso) { l = evLink(cs.link); if (!l || l.cim !== cs.link || typeof cs.kod !== "string" || !/^\d{8}$/.test(cs.kod)) return null; }
     if (!cs.adat || typeof cs.adat !== "object" || Array.isArray(cs.adat)) return null;
     if (!ASSZISZTENCIA.some(function (x) { return x.id === cs.asszisztencia; })) return null;
     var ki = {}, jo = Object.keys(cs.adat).every(function (id) {
       var v = cs.adat[id]; if (!Object.prototype.hasOwnProperty.call(TERKEP, id) || typeof v !== "string") return false;
+      if (link && id !== "megszunes" && !Object.prototype.hasOwnProperty.call(LINK_KELL, id)) return false;
       if (v === "") return true; if (hiba(id, v)) return false; ki[id] = v; return true;
     });
-    if (!jo || hianyzo(ki, "kalk").length || nemTamogatott(ki).length) return null;
-    return { katalogus: KATALOGUS, slug: cs.slug, asszisztencia: cs.asszisztencia, adat: ki };
+    if (!jo || hianyzo(ki, "kalk", cs.mod).length || nemTamogatott(ki).length) return null;
+    var r = { katalogus: KATALOGUS, mod: cs.mod, asszisztencia: cs.asszisztencia, adat: ki };
+    if (!link) r.slug = cs.slug; else if (!belso) { r.link = l.cim; r.kod = cs.kod; }
+    return r;
   }
 
-  return { KATALOGUS: KATALOGUS, CEL_HOST: CEL_HOST, CEL_UT: CEL_UT, SLUG: SLUG, CSOPORTOK: CSOPORTOK, MEZOK: MEZOK, TERKEP: TERKEP, ASSZISZTENCIA: ASSZISZTENCIA,
+  return { KATALOGUS: KATALOGUS, CEL_HOST: CEL_HOST, CEL_UT: CEL_UT, LINK_HOST: LINK_HOST, PORTAL_UT: PORTAL_UT, LINK_KELL: LINK_KELL, ATNEZES: ATNEZES, szint: szint_, evLink: evLink, kodHiba: kodHiba, SLUG: SLUG, CSOPORTOK: CSOPORTOK, MEZOK: MEZOK, TERKEP: TERKEP, ASSZISZTENCIA: ASSZISZTENCIA,
     szoveg: szoveg, isoDatum: isoDatum, pontos: pontos, napok: napok, napPlusz: napPlusz, mai: mai, normal: normal, hiba: hiba, kell: kell, hianyzo: hianyzo, nemTamogatott: nemTamogatott, ellenoriz: ellenoriz, azonos: azonos,
     terv: terv, valaszt: valaszt, slugBelole: slugBelole, celCim: celCim, csomagEllenoriz: csomagEllenoriz };
 });

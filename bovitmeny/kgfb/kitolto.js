@@ -2,16 +2,17 @@
    Hálózatot, tárat, konzolt nem használ. Az adat ennek a lapnak a memóriájában él, megálláskor és a Nyilatkozatok lapon azonnal törlődik. */
 (function () {
   "use strict";
-  if (window !== window.top || location.origin !== KGFB.CEL_HOST) return;
+  if (window !== window.top || (location.origin !== KGFB.CEL_HOST && location.origin !== KGFB.LINK_HOST)) return;
   var V = KGFB_VED, P = KGFB_PANEL, norm = V.norm;
   var VEGE_UT = { Nyilatkozatok: 1, Ajanlat: 1 }, ISMERT_UT = { "": 1, Alapadatok: 1, Dijak: 1, AjanlatAdatok: 1, Nyilatkozatok: 1, Ajanlat: 1 };
   var IDO = { lap: 60000, tovabb: 45000, menu: 5000, opcio: 10000, dijak: 60000, lepes: 300000 };
   var el = false, szunet = false, adat = null, terv = [], assz = "", lejar = 0, folytat = null, allapotKep = null, ora = 0;
   var allapot = {};   // "lépés|felirat" → { proba, kesz, sajat (amit mi írtunk), elfogadva }
-  var embere = new WeakSet(), dolgozom = null, csempeKesz = false, igennemKesz = false, asszKesz = false;
+  var embere = new WeakSet(), dolgozom = null, csempeKesz = false, igennemKesz = false, asszKesz = false, link = false;   // link: évfordulós link, előre kitöltött lap: ami nem üres, ahhoz SOHA nem nyúlunk
 
   chrome.runtime.sendMessage({ t: "munka" }).then(function (m) {
-    var cs = m && KGFB.csomagEllenoriz(m.csomag); if (!cs) return;
+    var cs = m && KGFB.csomagEllenoriz(m.csomag, true); if (!cs || (cs.mod === "link") !== (location.origin === KGFB.LINK_HOST)) return;
+    link = cs.mod === "link"; if (link) csempeKesz = igennemKesz = true;   // előre kitöltött lap: csempét, évforduló-kérdést nem kattintunk
     adat = cs.adat; assz = cs.asszisztencia; terv = KGFB.terv(adat); lejar = m.lejar; el = true;
     P.nyit({ szunet: function () { szunet = true; mutat(allapotKep); }, folytat: function () { szunet = false; if (folytat) { var f = folytat; folytat = null; f(); } else mutat(allapotKep); }, leallit: function () { vege("Leállítva", "Az adatokat töröltem a bővítményből. Amit már beírt, az a lapon maradt."); }, bezar: P.zar });
     ora = setInterval(figyel, 200); window.addEventListener("hashchange", figyel); window.addEventListener("popstate", figyel);
@@ -38,7 +39,7 @@
   async function pihen(ms, ut) { await alszik(ms); ellenor(ut); while (szunet) { await alszik(150); ellenor(ut); } }
   async function varj(f, ms, ut) { var t = Date.now() + ms, r; while (!(r = f())) { if (Date.now() > t) return null; await pihen(80, ut); } return r; }
   function mutat(o) { allapotKep = o; if (!el || !o) return; P.mutat(szunet ? { mod: "allj", cim: "Szünet", szoveg: "Semmihez nem nyúlok, amíg nem folytatod.", lista: o.lista } : o); }
-  function megall(cim, sz, lista, ut) { mutat({ mod: "allj", cim: cim, szoveg: sz, lista: lista }); return new Promise(function (ok, nem) { folytat = function () { ok(true); }; (function nez() { if (!folytat) return; try { ellenor(ut); setTimeout(nez, 200); } catch (e) { folytat = null; nem(e); } })(); }); }
+  function megall(cim, sz, lista, ut, oszlop) { mutat({ mod: "allj", cim: cim, szoveg: sz, lista: lista, oszlop: oszlop }); return new Promise(function (ok, nem) { folytat = function () { ok(true); }; (function nez() { if (!folytat) return; try { ellenor(ut); setTimeout(nez, 200); } catch (e) { folytat = null; nem(e); } })(); }); }
   function emberi(e) { if (!e.isTrusted || (e.type === "keydown" && /^(Tab|Shift|Control|Alt|Meta|Escape)$/.test(e.key))) return; var v = e.target && e.target.closest && e.target.closest(".v-input"); if (v && v !== dolgozom) embere.add(v); }
 
   /* ---------- lapfelismerés ---------- */
@@ -73,9 +74,10 @@
   var beallit = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set, beallitT = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set;
   function ird(b, v) { (b.tagName === "TEXTAREA" ? beallitT : beallit).call(b, v); b.dispatchEvent(new Event("input", { bubbles: true })); }
   async function szovegbe(e, m, ut) {
-    var b = bemenet(m); if (!b) return false;
+    var b = bemenet(m); if (!b || (link && b.value && !ures(e, ertek(m)))) return false;
     if (e.gepelt) {   // a házszámot a lap csak valódi fókusz és gépelés után fogadja el, és az utca betöltődésekor törli
       for (var i = 0; i < 5; i++) {
+        if (link && b.value) return false;
         b.focus(); b.select(); if (!document.execCommand("insertText", false, e.ertek)) ird(b, e.ertek);
         b.dispatchEvent(new Event("change", { bubbles: true })); await pihen(120, ut); b.blur(); await pihen(500 + 400 * i, ut);
         if (egyezik(e, m, ertek(m))) return true;
@@ -88,6 +90,7 @@
   function menu() { var k = [].slice.call(document.querySelectorAll(".menuable__content__active")).filter(V.lathato); return k[k.length - 1] || null; }
   async function listabol(e, m, ut) {
     var slot = m.el.querySelector(".v-input__slot"), b = bemenet(m), kereso = m.el.classList.contains("v-autocomplete") && b, k, jo = false;
+    if (link && !ures(e, ertek(m))) return false;
     if (menu()) { document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", keyCode: 27, bubbles: true })); await varj(function () { return !menu(); }, 1500, ut); }
     V.kattint(slot, "mezo", { fejlec: m.fejlec });
     if (kereso && e.ertek) { b.focus(); ird(b, e.ertek); }
@@ -122,10 +125,11 @@
   }
   function teendo(x) {   // "kesz" | "tolt" | "eltero" | "sikertelen" | "adat" | "tobb"
     var e = x.e, m = x.m, a = all_(e), v; if (letiltott(m) || a.elfogadva) return "kesz"; if (x.tobb) return "tobb";
-    if (e.tipus === "pipa") { if (e.ures) return "kesz"; var b = bemenet(m); return b && b.checked === e.pipa ? "kesz" : embere.has(m.el) ? "eltero" : a.proba < 2 ? "tolt" : "sikertelen"; }
+    if (e.tipus === "pipa") { if (e.ures) return "kesz"; var b = bemenet(m); return b && b.checked === e.pipa ? "kesz" : link || embere.has(m.el) ? "eltero" : a.proba < 2 ? "tolt" : "sikertelen"; }
     v = ertek(m);
     if (e.ures) return !ures(e, v) || !e.kotelezo ? "kesz" : "adat";
     if (!ures(e, v) && egyezik(e, m, v)) return "kesz";
+    if (link && !ures(e, v)) return a.proba && !embere.has(m.el) ? "sikertelen" : "eltero";
     if (embere.has(m.el) && (a.proba || !ures(e, v))) return "eltero";
     if (!ures(e, v) && e.auto) return "eltero";
     return a.proba < 3 ? "tolt" : "sikertelen";
@@ -160,7 +164,7 @@
     var ki = [], SZ = { eltero: "más érték van a lapon, nem írtam felül", sikertelen: "nem sikerült beírni", adat: "nincs hozzá adat", tobb: "több ilyen mező van a lapon" };
     r.par.forEach(function (x) { var t = teendo(x); if (SZ[t]) ki.push({ e: x.e, s: x.e.cel + ": " + SZ[t] }); });
     var nincs = terv.filter(function (e) { return lepesek.indexOf(e.lepes) >= 0 && e.kotelezo && !e.ures && !all_(e).latott && !(e.id === "evfordulos" && igennemKesz); });
-    r.idegen.forEach(function (m) { var k = "?|" + (m.felirat || m.fejlec), a = allapot[k] || (allapot[k] = {}); if (!a.elfogadva && m.el.querySelector("input:not([type=checkbox]):not([type=radio]), textarea") && (!ertek(m) || nincs.length)) ki.push({ k: k, s: "Ismeretlen mező: " + (V.txt(m.el.querySelector("label")) || m.fejlec) }); });
+    r.idegen.forEach(function (m) { var k = "?|" + (m.felirat || m.fejlec), a = allapot[k] || (allapot[k] = {}); if (!a.elfogadva && m.el.querySelector("input:not([type=checkbox]):not([type=radio]), textarea") && (!ertek(m) || (nincs.length && !NEVEK[m.felirat || m.fejlec]))) ki.push({ k: k, s: NEVEK[m.felirat || m.fejlec] ? (V.txt(m.el.querySelector("label")) || m.fejlec) + ": nincs hozzá adat" : "Ismeretlen mező: " + (V.txt(m.el.querySelector("label")) || m.fejlec) }); });
     return ki;
   }
   async function hibatlanig(lepesek, cim, ut) {
@@ -171,16 +175,19 @@
     }
   }
   function lapHibak() { return mezok().filter(function (m) { return m.el.classList.contains("error--text") || m.el.querySelector(".v-messages__message") && m.el.querySelector(".error--text"); }).map(function (m) { var u = V.txt(m.el.querySelector(".v-messages__message")); return (V.txt(m.el.querySelector("label")) || m.fejlec || "Mező") + (u ? ": " + u : ""); }); }
-  async function tovabb(ut, mas) {
+  async function tovabb(ut, mas, atnezve) {
     for (;;) {
       var g = [].slice.call(document.querySelectorAll("button")).filter(function (b) { return V.lathato(b) && norm(V.txt(b)) === "tovább"; }), idegen = V.idegenPipak().length;
       if (g.length !== 1 || idegen || g[0].disabled) { await megall(idegen ? "Jelölőnégyzet vár rád" : "Nem tudok továbblépni", idegen ? "Ezt csak te és az ügyfél dönthetitek el. Utána nyomd meg a lapon a Tovább gombot." : "Nem találom egyértelműen a Tovább gombot. Nyomd meg kézzel.", [], ut); if (mas()) return; continue; }
-      mutat({ mod: "fut", cim: "Továbblépek", szoveg: "Várok a számolóra…" }); V.kattint(g[0], "tovabb");
+      mutat({ mod: "fut", cim: "Továbblépek", szoveg: "Várok a számolóra…" }); V.kattint(g[0], "tovabb", { atnezve: atnezve === true });
       var t = Date.now() + IDO.tovabb, h = [];
       while (Date.now() < t) { await pihen(200, ut); if (mas()) return; h = lapHibak(); if (h.length && Date.now() > t - IDO.tovabb + 1500) break; }
       await megall(h.length ? "A számoló hibát jelez" : "Nem lépett tovább", h.length ? "Javítsd a lapon, majd Folytatás." : "A számoló nem válaszolt időben. Nézd meg a lapot, majd Folytatás.", h, ut); if (mas()) return;
     }
   }
+
+  /* Link módban a lap magától töltődik elő: megvárjuk, amíg az értékek 1,2 mp-ig nem változnak, különben még üresnek látszó mezőbe írnánk */
+  async function nyugodt(ut) { var t = Date.now() + 30000, regi = null, ota = Date.now(); while (Date.now() < t) { var k = mezok().map(function (m) { var b = bemenet(m); return ertek(m) + (b && b.checked ? "x" : ""); }).join("|"); if (k !== regi) { regi = k; ota = Date.now(); } else if (Date.now() - ota > 1200) return; await pihen(200, ut); } }
 
   /* ---------- díjak: az ember választ; csak az asszisztencia ablakát kezeljük, név + ár pontos egyezésnél ---------- */
   function asszAblak() { return [].slice.call(document.querySelectorAll(".v-dialog--active, [role=dialog]")).filter(function (d) { return V.lathato(d) && /g[ée]pj[áa]rm[űu] asszisztencia/i.test(V.txt(d)); }).pop() || null; }
@@ -229,7 +236,7 @@
         else if (u === "AjanlatAdatok") {
           mutat({ mod: "fut", cim: "Ajánlati adatok", szoveg: "Várok, hogy betöltsön a lap…" });
           if (!(await varj(function () { return van("Alvázszám") || van("Anyja neve"); }, IDO.lap, u))) { await megall("Nem ismerem fel a lapot", "Ha betöltött, nyomd meg a Folytatást.", [], u); continue; }
-          await pihen(600, u); await hibatlanig(["E"], "Ajánlati adatok", u); await tovabb(u, function () { return V.utvonal() !== u; });
+          await pihen(600, u); if (link) await nyugodt(u); await hibatlanig(["E"], "Ajánlati adatok", u); await tovabb(u, function () { return V.utvonal() !== u; });
         } else {
           var l = lepes(), t = Date.now();
           while (!l || l === "A") {
@@ -239,10 +246,16 @@
             await pihen(250, u); l = lepes();
           }
           if (u === "") { if (!(await varj(function () { return V.utvonal() !== u; }, 5000, u))) await megall("Nem ismerem fel a lapot", "Menj tovább kézzel, a következő ismert lapnál folytatom.", [], u); continue; }
-          await hibatlanig(l === "B" ? ["B"] : ["B", "C"].filter(function (x) { return x === "C" || kerdesFej(); }), l === "B" ? "Átkötés és elérhetőség" : "Autó és ügyfél", u);
+          if (link) { mutat({ mod: "fut", cim: "Előre kitöltött adatok", szoveg: "Megvárom, amíg a számoló betölti őket…" }); await nyugodt(u); }
+          var lepesek = l === "B" ? ["B"] : link ? ["B", "C"] : ["B", "C"].filter(function (x) { return x === "C" || kerdesFej(); }), atnezve = false;
+          await hibatlanig(lepesek, l === "B" ? "Átkötés és elérhetőség" : "Autó és ügyfél", u);
           var most = l; if (lepes() !== most) continue;
-          if (l === "C" && adat.kar !== "nem") { await megall("Add meg a kár részleteit", "Ezt a részt kézzel töltsd ki, majd nyomd meg a lapon a Tovább gombot. A díjak után folytatom.", [], u); while (V.utvonal() === u) await pihen(300, u); continue; }
-          await tovabb(u, function () { return V.utvonal() !== u || (lepes() && lepes() !== most); });
+          if (l === "C" && adat.kar && adat.kar !== "nem") { await megall("Add meg a kár részleteit", "Ezt a részt kézzel töltsd ki, majd nyomd meg a lapon a Tovább gombot. A díjak után folytatom.", [], u); while (V.utvonal() === u) await pihen(300, u); continue; }
+          if (link) {   // kötelező megállás: tavalyi adatokból készült a lap
+            await megall("Nézzétek át az ügyféllel, változott-e valami tavaly óta", "Ezeket a számoló tavalyról töltötte ki. Ami változott, javítsátok a lapon, majd Folytatás.", KGFB.ATNEZES, u, true); atnezve = true;
+            await hibatlanig(lepesek, "Autó és ügyfél", u);   // a javítás új mezőt is megjeleníthet
+          }
+          await tovabb(u, function () { return V.utvonal() !== u || (lepes() && lepes() !== most); }, atnezve);
         }
       } catch (e) { if (e instanceof Megszakadt) return; if (!(e && e.ujut)) throw e; }
     }
