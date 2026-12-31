@@ -44,7 +44,7 @@ Statikus oldal (GitHub Pages, `main` → éles, kb. 1–2 perc), build nincs. Mi
   - `profil.js`: `?v=` az `anim.js`-ben, a `profilom.html`-ben, a `kgfb.html`-ben, a `felhasznalok-szerk.html`-ben ÉS az `sw.js` CORE-ban.
   - `feltoltes.js` (feltöltés-animáció minden fájlválasztónál, részletek: `docs/claude/felulet.md`): `?v=` a 9 betöltő oldalon + az `EMB` számok.
   - `stilus.css`: `?v=` a `stilus.js` `VER` értékében ÉS a `stilus-minta.html`-ben; `stilus.js`: `?v=` minden oldalon, amely betölti (index, negyedev, kampanynaptar, konyvtar, ppt, webshop, verseny, leadek).
-  - `kgfb.html`: `kgfb.js`, `kgfb.css`, `kgfb-mezok.js` `?v=`; a katalógus vagy a bővítmény módosítása után `tools/kgfb/csomagol.sh`.
+  - `kgfb.html`: `kgfb.js`, `kgfb.css`, `kgfb-mezok.js` `?v=`; a katalógus vagy a bővítmény módosítása után a manifest verziója nő + `tools/kgfb/csomagol.sh` (a bővítmény magától frissül mindenkinél); `kgfb-frissito.js` `?v=`.
   - `toltes.js`: ha a váz készítése változik, a `csk_sk2:` kulcs száma nő; új felugró elem az `UGRO` listába.
 
 ## Ha ehhez nyúlsz → előbb olvasd el ezt

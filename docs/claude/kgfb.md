@@ -46,6 +46,13 @@ Okmány → kiolvasás → ellenőrzés és kérdések (`kgfb.html`) → a bőv�
 - Kiolvasás vagy régi ügy megnyitása után az Adatok lap tetején kocsisziluett (`KAROK`, saját rajzok, nem márkák) és a fő adatok, élőben követi a szerkesztést. A sorok magassága rögzített, hogy a mezők ne mozduljanak; hiányzó adatnak nincs sora.
 - `karosszeria` (háttér): az egyetlen mező, amelyet a modell a típusból megítélhet; ha a típus többféle formában készül, a leggyakoribbat adja (tulajdonos, 2026-12-31: mindig a program döntsön, kézi választó nem kell). **Nem űrlapmező**: a `MEZOK`-ba, a bővítmény csomagjába és az adatlapra nem kerülhet. Ha hiányzik (régebbi ügy, kézi kitöltés), a kgfb.js `TIPP` táblája dönt, ismeretlen típusnál Ferdehátú. A lista a `KAROK` kulcsaival egyezzen.
 
+## A bővítmény önfrissítése (tulajdonos, 2026-12-31: „magától frissüljön”)
+- `kgfb-frissito.js`: a felhasználó egyszer kiválasztja a `kgfb-kitolto` mappát (File System Access, a mappa IndexedDB-ben, csak abban a böngészőben). Oldalnyitáskor, ha a `bovitmeny/kgfb-verzio.json` újabb a futó bővítménynél, letölti a fájlokat, SHA-256-tal ellenőrzi, és csak ha mind jó, írja be; utána `ujratolt` üzenet (`hid.js` → `hatter.js` → `chrome.runtime.reload()`), majd oldalfrissítés.
+- Nem frissít futó kitöltés, beírt adat vagy másik lapon lévő adat mellett; egy verziót munkamenetenként magától egyszer próbál; régebbire nem cserél.
+- **Kiadás:** a manifest verziószámát emelni KELL, különben senkinél nem frissül; utána `csomagol.sh` (ez írja a `kgfb-verzio.json`-t is).
+- **Következmény:** ami a `main`-re kerül, az automatikusan minden kolléga gépén futó kód lesz a számolóban. Bővítményt csak lefuttatott tesztekkel tegyél ki.
+- A fejlesztői módnak bekapcsolva kell maradnia, különben a böngésző az újraindítás után kikapcsolja a bővítményt. Az 1.2.3 és régebbi még nem tudja magát újraindítani, ott utoljára kézzel kell. Teszt: `tools/kgfb/teszt_frissito.py`.
+
 ## Korábbi ügyeid
 A listában az ügyfél neve és a rendszám áll (`kgCimke_`, a kiolvasásból; a kézi javítást nem követi). Az ügy `ugy_*` bejegyzésében tároljuk (`n`, `r`), az üggyel együtt törlődik, és csak az ügy feltöltője kapja meg.
 

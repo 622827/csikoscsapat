@@ -91,7 +91,29 @@
 
   /* ---------- 1. okmányok ---------- */
   /* A bővítmény állapota már az első lapon látszik: telepítés után frissíteni kell, és azzal a beírt adatok elvesznének */
-  function bovSor() { return [uj("h3", { txt: "Bővítmény" }), uj("div", { cls: "kg-hely", id: "bov1" }, [uj("p", { cls: "meta", role: "status", txt: "\u00a0" }), uj("button", { type: "button", id: "bov1g", txt: "Telepítem", onclick: function () { $("d-bov").showModal(); } })])]; }
+  function bovSor() { return [uj("h3", { txt: "Bővítmény" }), uj("div", { cls: "kg-hely", id: "bov1" }, [uj("p", { cls: "meta", role: "status", txt: "\u00a0" }), uj("button", { type: "button", id: "bov1g", txt: "Telepítem", onclick: function () { $("d-bov").showModal(); } })]), uj("div", { cls: "kg-hely", id: "fri", hidden: true }, [uj("p", { cls: "meta", role: "status", txt: "\u00a0" }), uj("button", { type: "button", id: "frig", txt: "Bekapcsolom", onclick: friGomb })])]; }
+  /* ---------- a bővítmény önfrissítése (kgfb-frissito.js) ---------- */
+  var FRI = "", FRIFUT = false, F_ = window.KGFB_FRISS;
+  var FRISZ = {
+    ki: ["Automatikus frissítés: kikapcsolva. Egyszer válaszd ki a bővítmény mappáját (kgfb-kitolto), utána magától frissül.", "Bekapcsolom"], friss: ["Automatikus frissítés: bekapcsolva. A bővítmény naprakész.", ""],
+    engedely: ["Új bővítmény érkezett. A böngésző egy kattintást kér; ha felajánlja, válaszd a „minden látogatáskor” lehetőséget.", "Frissítem"], foglalt: ["Új bővítmény érkezett. Most adat vagy futó kitöltés van nyitva, ezért a következő megnyitáskor frissítem.", ""],
+    kezi: ["Az új fájlok a helyükön vannak. Most utoljára nyomd meg te a frissítés jelét a bővítmények oldalán, majd frissítsd ezt az oldalt.", ""], nemsikerult: ["A frissítés nem lépett életbe. Lehet, hogy a böngésző másik mappából futtatja a bővítményt: válaszd ki azt.", "Másik mappa"],
+    masmappa: ["Ez nem a bővítmény mappája. A kgfb-kitolto nevű mappát válaszd, amelyben a manifest.json van.", "Újra"], hiba: ["A frissítés most nem sikerült, a mostani bővítmény működik tovább.", "Újra"]
+  };
+  function friRajz(mi, sz) { var d = $("fri"); if (!d) return; FRI = mi || FRI; var x = FRISZ[FRI]; d.hidden = telefon || !BOV || !F_ || !F_.tamogatott || !(x || sz); d.firstChild.textContent = sz || (x ? x[0] : ""); var g = $("frig"); g.textContent = x && x[1] || "Bekapcsolom"; g.disabled = FRIFUT; g.style.visibility = !sz && x && x[1] ? "" : "hidden"; }
+  function friFoglalt() { return fut || kiolvasva || !!UGY || FAJLOK.length > 0 || Object.keys(KEZI).length > 0 || !!$("evlink").value || !!$("evkod").value; }
+  function ujraindit() { return new Promise(function (ok) { var a = "u" + ++azon, t = setTimeout(function () { delete VALASZRA[a]; ok(null); }, 2500); VALASZRA[a] = function (r) { clearTimeout(t); ok(r); }; window.postMessage({ kgfb: "oldal", t: "ujratolt", azon: a }, location.origin); }); }
+  function friss(kattintas) {
+    if (!F_ || !F_.tamogatott || !BOV || telefon || FRIFUT) return Promise.resolve(); FRIFUT = true;
+    return F_.frissit({ verzio: BOV.verzio, kattintas: !!kattintas, indit: ujraindit, jelez: function (s) { friRajz("", s); } }).then(function (r) {
+      if (r.mi === "kesz") { friRajz("", "Kész, betöltöm az oldalt az új bővítménnyel…"); return setTimeout(function () { location.reload(); }, 1500); }
+      FRIFUT = false; friRajz(r.mi === "nincsmappa" ? "ki" : r.mi);
+    }, function (e) { FRIFUT = false; friRajz(e && e.kod === "masmappa" ? "masmappa" : "hiba"); });
+  }
+  function friGomb() {
+    if (FRIFUT) return; if (FRI === "engedely" || FRI === "hiba") return friss(true);
+    F_.valaszt().then(function () { return friss(true); }, function (e) { if (e && e.name === "AbortError") return; friRajz(e && e.kod === "masmappa" ? "masmappa" : "hiba"); });
+  }
   function bovRajz() { var s = $("bov1"); if (!s) return; var b = bovAllapot(); s.firstChild.textContent = { telefon: "A kitöltéshez számítógép kell. Telefonon az adatokat készítheted elő.", nincs: "Még nincs telepítve ebben a böngészőben. Ezzel kezdd, mert utána frissíteni kell az oldalt.", regi: "Régi változat, frissítsd most, mielőtt adatot írsz be.", uj: "A bővítményed újabb, mint ez a lap. Frissítsd az oldalt.", jo: "Telepítve, működik." }[b]; $("bov1g").textContent = b === "regi" ? "Frissítem" : "Telepítem"; $("bov1g").style.visibility = b === "nincs" || b === "regi" ? "" : "hidden"; }
   function rajz1() {
     function valaszt(v, cim, al) { return uj("label", {}, [uj("input", { type: "radio", name: "ut", value: v, "data-nz": "-", checked: v === MOD, onchange: function () { modValt(v); } }), uj("span", {}, [uj("b", { txt: cim }), uj("small", { txt: al })])]); }
@@ -389,7 +411,7 @@
      A végső jóváhagyást (3. fokozat) a bővítmény rajzolja a #jovahagyas dobozba és ő is fogadja (hid.js): ez az oldal csak helyet ad neki, jóváhagyni nem tud. */
   var VALASZRA = {}, azon = 0;
   function ping() { if (!telefon) window.postMessage({ kgfb: "oldal", t: "ping" }, location.origin); }
-  window.addEventListener("message", function (e) { var u = e.data; if (e.source !== window || e.origin !== location.origin || !u || u.kgfb !== "bovitmeny") return; if (u.t === "itt") { BOV = { verzio: K.szoveg(u.verzio).slice(0, 12), katalogus: u.katalogus }; bovRajz(); if (LEP === 4 && $("lista4")) rajz4(); } else if (u.t === "jovahagyas") { var jh = $("jovahagyas"); if (jh) { jh.hidden = false; if (u.mi === "kell") { lep(4); jh.scrollIntoView({ block: "start" }); } } } else if (u.t === "valasz" && VALASZRA[u.azon]) { VALASZRA[u.azon](u); delete VALASZRA[u.azon]; } });
+  window.addEventListener("message", function (e) { var u = e.data; if (e.source !== window || e.origin !== location.origin || !u || u.kgfb !== "bovitmeny") return; if (u.t === "itt") { BOV = { verzio: K.szoveg(u.verzio).slice(0, 12), katalogus: u.katalogus }; bovRajz(); if (!FRI && !FRIFUT) friss(); if (LEP === 4 && $("lista4")) rajz4(); } else if (u.t === "jovahagyas") { var jh = $("jovahagyas"); if (jh) { jh.hidden = false; if (u.mi === "kell") { lep(4); jh.scrollIntoView({ block: "start" }); } } } else if (u.t === "valasz" && VALASZRA[u.azon]) { VALASZRA[u.azon](u); delete VALASZRA[u.azon]; } });
   function indit() {
     var g = $("indit"), a = "i" + ++azon, adat = {}, s = $("inditallas"), link = MOD === "link", fok = FOK; $("jovahagyas").hidden = true; K.MEZOK.forEach(function (m) { if (A[m.id] && K.fokozatKell(m, FOK) && latszik(m) && K.kell(m, A) && !K.hiba(m.id, A[m.id])) adat[m.id] = A[m.id]; });
     if (link) adat.megszunes = EV.evfordulo;   // évfordulós átkötésnél a mostani szerződés vége maga az évforduló
@@ -411,7 +433,7 @@
     $("vissza").onclick = function () { if (LEP > 1) lep(LEP - 1); }; $("tovabb").onclick = function () { if (LEP < 4) lep(LEP + 1); };
     $("torol-igen").onclick = torol;
     [].forEach.call(document.querySelectorAll("[data-zar]"), function (b) { b.onclick = function () { b.closest("dialog").close(); }; });
-    ping(); setTimeout(bovRajz, 700); document.addEventListener("visibilitychange", function () { if (!document.hidden) ping(); });
+    if (F_) F_.foglalt(friFoglalt); ping(); setTimeout(bovRajz, 700); document.addEventListener("visibilitychange", function () { if (!document.hidden) ping(); });
     window.addEventListener("beforeunload", function (e) { if (Object.keys(KEZI).length || FAJLOK.length || EV || KOD || TAV) e.preventDefault(); });
   }
   $("login").addEventListener("click", function () { window.CSK.signIn().then(function () { location.reload(); }).catch(function () {}); });

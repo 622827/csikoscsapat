@@ -115,6 +115,7 @@ chrome.runtime.onMessage.addListener((u, felado, valasz) => {
   sorban(async () => {
     if (typeof t !== "string") return null;
     if (t === "indit" && oldalrol(cim)) return indit(u.csomag, felado.tab.id);
+    if (t === "ujratolt" && oldalrol(cim)) { if (await munka()) return { ok: false, hiba: "fut" }; setTimeout(() => chrome.runtime.reload(), 250); return { ok: true }; }   // kicsomagolt bővítménynél ez a lemezről olvassa újra a fájlokat
     const m = await munka(); if (!m) return null;
     if (van(OLDAL, t)) return oldalrol(cim) && felado.tab.id === m.oldal ? OLDAL[t](m, u) : null;
     if (m.lap !== felado.tab.id) return null;
