@@ -6,7 +6,7 @@
   if (typeof module === "object" && module.exports) module.exports = K; else gyoker.KGFB = K;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
-  var KATALOGUS = 5;
+  var KATALOGUS = 6;
   var CEL_HOST = "https://biztositasbazis.net", CEL_UT = "/ovb-kgfb-casco/";
   /* Évfordulós link (már nálunk lévő szerződés): a portál azonosító lapja, utána ugyanaz a számoló az ovb. aldomainen */
   var LINK_HOST = "https://ovb.biztositasbazis.net", PORTAL_UT = "/app-external/portal";
@@ -40,7 +40,7 @@
     { id: "biztosito", cs: "elozmeny", cimke: "Mostani biztosító", forras: "dok", tipus: "valaszto", opciok: BIZTOSITOK, kell: "kalk", cel: [c("C", "Aktuális KGFB szerződésének biztosítója")] },
     { id: "kotvenyszam", cs: "elozmeny", cimke: "Kötvényszám", forras: "dok", tipus: "szoveg", minta: /^[0-9A-Za-zÁÉÍÓÖŐÚÜŰ\/ -]{4,30}$/, kell: "kalk", cel: [c("C", "Aktuális KGFB szerződésének kötvényszáma"), c("E", "Aktuális KGFB szerződés kötvényszáma")] },
     { id: "szerzodes_kezdete", cs: "elozmeny", cimke: "Szerződés kezdete", forras: "dok", tipus: "datum", kell: "kalk", cel: [c("C", "Aktuális KGFB szerződésének kezdete", { mint: "ev" }), c("E", "Aktuális KGFB szerződés kezdete")] },
-    { id: "bonusz", cs: "elozmeny", cimke: "Bónuszfokozat", forras: "dok", tipus: "valaszto", opciok: BONUSZ, kell: "kalk", cel: [c("C", "Aktuális KGFB bónusz fokozata")] },
+    { id: "bonusz", cs: "elozmeny", cimke: "Bónuszfokozat", forras: "dok", tipus: "valaszto", opciok: BONUSZ, kell: "kalk", sugo: "A most futó időszaké, nem a következőé.", cel: [c("C", "Aktuális KGFB bónusz fokozata")] },
 
     { id: "rendszam", cs: "jarmu", cimke: "Rendszám", forras: "dok", tipus: "szoveg", minta: /^[A-Z]{3,4}-?\d{3}$|^[A-Z]{2}-?[A-Z]{2}-?\d{3}$|^[A-Z0-9-]{4,10}$/, kell: "kalk", cel: [c("C", "Rendszám")] },
     { id: "gyartmany", cs: "jarmu", cimke: "Gyártmány", forras: "dok", tipus: "szoveg", listas: true, kell: "kalk", sugo: "Forgalmi, D.1", cel: [c("C", "Gyártmány")] },
@@ -138,7 +138,7 @@
   var TERKEP = {}; MEZOK.forEach(function (m) { TERKEP[m.id] = m; });
 
   /* Évfordulós link módja: a számoló előre ki van töltve, ezért csak ez kell (kalk = indításhoz, ajanlat = ajánlati laphoz, "" = csak ha ott üres). A többi mezőt ebben a módban nem kérjük és nem adjuk át. */
-  var LINK_KELL = { belfoldi_km: "kalk", kulfoldi_km: "kalk", megszunes_oka: "kalk", muszaki_180: "kalk", km_ora: "ajanlat" };
+  var LINK_KELL = { belfoldi_km: "kalk", kulfoldi_km: "kalk", megszunes_oka: "kalk", muszaki_180: "kalk", kar: "kalk", bonusz: "kalk", b10_ev: "kalk", km_ora: "ajanlat" };
   ["gyerek24", "gyerek_szul", "tulajdonszerzes", "fogyaszto", "ajanlat_helye"].concat(MEZOK.filter(function (m) { return m.forras === "dok" && m.cel.some(function (x) { return x.l === "E"; }); }).map(function (m) { return m.id; })).forEach(function (id) { LINK_KELL[id] = ""; });
   /* Az ügyfélről szóló, évente változó tények: link módban a Tovább előtt kötelező átnézni (csak a nevük látszik, az értékük nem) */
   var ATNEZES = ["24 év alatti gyermek", "Okozott kár", "Hányan vezetik", "Legfiatalabb vezető", "Munkába járás", "Éves futás itthon és külföldön", "Lakcím", "Foglalkozás", "Nyugdíjas-e", "Mozgáskorlátozottság", "Polgárőr-e", "Lakásbiztosítás", "Casco", "További gépjárművek"];
@@ -221,6 +221,13 @@
   function azonos(a, b) { function n(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\b(dr|ifj|id|ozv|prof)\b\.?/g, "").replace(/[^a-z0-9]/g, ""); } return n(a) === n(b); }
   /* Figyelmeztetések. k = az okmányokról külön kiolvasott, csak összevetésre használt értékek. szint: "tilt" (nem indítható) | "stop" (külön jóvá kell hagyni) | "figyelem" */
   var ELORE = 55;   // a számoló ennyi nappal az évforduló előtt enged először átkötni (élőben megfigyelt, 2026-12-31)
+  /* A most futó időszak fokozata a papíron álló fokozatból. fok: a papíré, tol: annak az időszaknak a kezdete, evf: a következő évforduló.
+     21/2011. NGM rendelet 4. § (3): kármentes, legalább 270 napig fedezett időszak után egy osztály emelkedés, B10 a teteje. Kárnál nem számolunk (azt az oldal kérdezi). Vissza: { evek, fok, kezdet } vagy null, ha nem dönthető el. */
+  function aktBonusz(fok, tol, evf, ma) {
+    var sor = BONUSZ.map(function (o) { return o.ertek; }).reverse(), i = sor.indexOf(fok); if (i < 0 || !isoDatum(tol) || !isoDatum(evf)) return null; var hatra = napok(ma || mai(), evf); if (hatra < -1 || hatra > 366) return null;
+    var kov = napPlusz(evf, 1), k = (+kov.slice(0, 4) - 1) + kov.slice(4), ev = napok(tol, k === isoDatum(k) ? k : napPlusz(kov, -365)) / 365.25, n = Math.round(ev); if (n < 0 || n > 30 || Math.abs(ev - n) > 0.06) return null;
+    return { evek: n, fok: sor[Math.min(sor.length - 1, i + n)], kezdet: k };
+  }
   function korai(evf, ma) { return evf && napok(ma || mai(), evf) > ELORE ? napPlusz(evf, -ELORE) : ""; }   // az első lehetséges nap, vagy "" ha már lehet
   function ellenoriz(a, k, ma) {
     var r = []; k = k || {}; ma = ma || mai();
@@ -339,7 +346,7 @@
     return r;
   }
 
-  return { KATALOGUS: KATALOGUS, CEL_HOST: CEL_HOST, CEL_UT: CEL_UT, LINK_HOST: LINK_HOST, PORTAL_UT: PORTAL_UT, LINK_KELL: LINK_KELL, ATNEZES: ATNEZES, szint: szint_, evLink: evLink, FOKOZATOK: FOKOZATOK, fokozatKell: fokozatKell, ELORE: ELORE, korai: korai, kmJo: kmJo, kmAllapot: kmAllapot, kodHiba: kodHiba, SLUG: SLUG, CSOPORTOK: CSOPORTOK, MEZOK: MEZOK, TERKEP: TERKEP, ASSZISZTENCIA: ASSZISZTENCIA,
+  return { KATALOGUS: KATALOGUS, aktBonusz: aktBonusz, CEL_HOST: CEL_HOST, CEL_UT: CEL_UT, LINK_HOST: LINK_HOST, PORTAL_UT: PORTAL_UT, LINK_KELL: LINK_KELL, ATNEZES: ATNEZES, szint: szint_, evLink: evLink, FOKOZATOK: FOKOZATOK, fokozatKell: fokozatKell, ELORE: ELORE, korai: korai, kmJo: kmJo, kmAllapot: kmAllapot, kodHiba: kodHiba, SLUG: SLUG, CSOPORTOK: CSOPORTOK, MEZOK: MEZOK, TERKEP: TERKEP, ASSZISZTENCIA: ASSZISZTENCIA,
     szoveg: szoveg, isoDatum: isoDatum, pontos: pontos, napok: napok, napPlusz: napPlusz, mai: mai, normal: normal, hiba: hiba, kell: kell, hianyzo: hianyzo, nemTamogatott: nemTamogatott, ellenoriz: ellenoriz, azonos: azonos,
     terv: terv, valaszt: valaszt, slugBelole: slugBelole, celCim: celCim, csomagEllenoriz: csomagEllenoriz };
 });

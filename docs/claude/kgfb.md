@@ -9,7 +9,7 @@ Okmány → kiolvasás → ellenőrzés és kérdések (`kgfb.html`) → a bőv�
 - **`perf/<PID>/kgfb_link/<e-mail>` = `{ slug, nev, at }`, semmi más:** a felettes profiljából csak ez jön át (tulajdonos döntése, 2026-12-31), a profilját az oldal soha nem kéri le. A `profil.js` írja (kártya mentése, saját szinkron, az admin Munkatársak oldala pótol), és törli (nincs kártya, nem olvasható, inaktív, törölt profil). Egyenként kérhető, listázni csak az admin tudja. **Élesítés után az admin nyissa meg egyszer a Munkatársakat**, különben a link csak akkor jelenik meg, ha a vezető maga is megnyit egy oldalt. A `profil.js` `linknev` = a `slugBelole` mása (teszt veti össze).
 - Amíg a `firestore-szabalyok-profil.txt` nincs élesítve, technikailag bármely csapattag átírhatja más kártyáját vagy linknevét, ezért az oldalon **mindig látszania kell a használt linknévnek**, a fejrészben és az indítás előtt is.
 - `bovitmeny/kgfb` (1.2.3, `KATALOGUS` 5): MV3, engedély csak `storage` + `alarms`. Az adat `chrome.storage.session`-ben, legfeljebb 30 percig, egyetlen laphoz kötve.
-- `apps-script/kgfb-hatter.gs` + `kgfb-projekt/appsscript.json`: önálló projekt („KGFB hatter (Claude)”, `1CI6afo…`, web-alkalmazás `AKfycbzqKG2…`), **telepítve: 9. verzió, 2026-12-31** (mintalapokkal élesben kipróbálva); kód módosítása után új verziót kell bevezetni. A `km_tavaly` a 3. verzióval él; addig az oldal kézi tavalyi állást kér.
+- `apps-script/kgfb-hatter.gs` + `kgfb-projekt/appsscript.json`: önálló projekt („KGFB hatter (Claude)”, `1CI6afo…`, web-alkalmazás `AKfycbzqKG2…`), **telepítve: 10. verzió, 2026-12-31** (mintalapokkal élesben kipróbálva); kód módosítása után új verziót kell bevezetni. A `km_tavaly` a 3. verzióval él; addig az oldal kézi tavalyi állást kér.
 
 ## Fokozatok (tulajdonos, 2026-12-31)
 | Fokozat | Meddig | Emberé |
@@ -66,6 +66,8 @@ Minden fájlt együtt küldünk, minden mezőt mindegyikben keres; ha az okmány
 | Okmány, jogosítvány, forgalmi száma | az okmány, utána a kötvény (átnézendő) | üres |
 | Név, születési adatok, lakcím, telefon, e-mail | okmányok, OVB ügyféladatlap képernyőképe (`portal` hely, ⌘V-vel is; a tanácsadó és mások adata kihagyva), kötvény | üres |
 | Éves futás | nem keressük | mindig 7.501–10.000 km itthon és 0–2.500 km külföldön (tulajdonos, 2026-12-31: „5–10 ezer”; ilyen sáv a számolóban nincs, a felsőt vesszük); átírható, a számolóban kitöltöttet nem írja felül |
+| Bónusz | kötvény, ajánlat, díjértesítő (`bonusz` + `bonusz_tol`, az utóbbi nem űrlapmező) | a számoló a **most futó** időszakét kéri, nem a következőt (tulajdonos, 2027-01-01). `aktBonusz`: kármentes évenként egy osztály fel (21/2011. NGM r. 4. § (3)), B10 a teteje. Kárnál nem számolunk, kézzel kell |
+| Károkozás | soha nem keressük | mindkét úton kötelező kérdés indítás előtt, alapérték nincs |
 | Tavalyi kilométeróra-állás | díjértesítő / kötvény | kézzel |
 
 ## Szabályok
