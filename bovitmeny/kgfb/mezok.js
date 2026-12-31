@@ -6,7 +6,7 @@
   if (typeof module === "object" && module.exports) module.exports = K; else gyoker.KGFB = K;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
-  var KATALOGUS = 2;
+  var KATALOGUS = 3;
   var CEL_HOST = "https://biztositasbazis.net", CEL_UT = "/ovb-kgfb-casco/";
   /* Évfordulós link (már nálunk lévő szerződés): a portál azonosító lapja, utána ugyanaz a számoló az ovb. aldomainen */
   var LINK_HOST = "https://ovb.biztositasbazis.net", PORTAL_UT = "/app-external/portal";
@@ -310,6 +310,10 @@
     return !d || d > (ma || mai()) ? "Ez nem érvényes születési dátum (ÉÉÉÉHHNN)." : "";
   }
 
+  /* Meddig vigye a bővítmény (tulajdonos, 2026-12-31). 1 = díjak + mentés, 2 = adatkitöltés + mentés, 3 = végig: az „Ajánlatot teszek” is, de csak a csikoscsapat.hu-n adott egyszeri jóváhagyás után */
+  var FOKOZATOK = [1, 2, 3];
+  function fokozatKell(m, fokozat) { return fokozat > 1 || m.cel.some(function (x) { return x.l !== "E"; }); }   // az 1. fokozat az ajánlati lapig el sem jut
+
   /* A bővítménynek átadott csomag szigorú ellenőrzése: csak ismert mező, csak érvényes érték. Vissza: tiszta másolat vagy null */
   function csomagEllenoriz(cs, belso) {   // belso: a háttér már levette róla a linket és a kódot (a számoló lapja ezeket nem kapja meg)
     if (!cs || typeof cs !== "object" || cs.katalogus !== KATALOGUS || (cs.mod !== "uj" && cs.mod !== "link")) return null;
@@ -317,19 +321,20 @@
     if (!link && !SLUG.test(typeof cs.slug === "string" ? cs.slug : "")) return null;
     if (link && !belso) { l = evLink(cs.link); if (!l || l.cim !== cs.link || typeof cs.kod !== "string" || !/^\d{8}$/.test(cs.kod)) return null; }
     if (!cs.adat || typeof cs.adat !== "object" || Array.isArray(cs.adat)) return null;
-    if (!ASSZISZTENCIA.some(function (x) { return x.id === cs.asszisztencia; })) return null;
+    if (FOKOZATOK.indexOf(cs.fokozat) < 0) return null;
+    if (!(cs.fokozat === 1 && cs.asszisztencia === "") && !ASSZISZTENCIA.some(function (x) { return x.id === cs.asszisztencia; })) return null;   // a díjakig nem kell asszisztencia
     var ki = {}, jo = Object.keys(cs.adat).every(function (id) {
       var v = cs.adat[id]; if (!Object.prototype.hasOwnProperty.call(TERKEP, id) || typeof v !== "string") return false;
       if (link && id !== "megszunes" && !Object.prototype.hasOwnProperty.call(LINK_KELL, id)) return false;
       if (v === "") return true; if (hiba(id, v)) return false; ki[id] = v; return true;
     });
-    if (!jo || hianyzo(ki, "kalk", cs.mod).length || nemTamogatott(ki).length) return null;
-    var r = { katalogus: KATALOGUS, mod: cs.mod, asszisztencia: cs.asszisztencia, adat: ki };
+    if (!jo || hianyzo(ki, "kalk", cs.mod).length || (cs.fokozat > 1 && hianyzo(ki, "ajanlat", cs.mod).length) || nemTamogatott(ki).length) return null;
+    var r = { katalogus: KATALOGUS, mod: cs.mod, fokozat: cs.fokozat, asszisztencia: cs.asszisztencia, adat: ki };
     if (!link) r.slug = cs.slug; else if (!belso) { r.link = l.cim; r.kod = cs.kod; }
     return r;
   }
 
-  return { KATALOGUS: KATALOGUS, CEL_HOST: CEL_HOST, CEL_UT: CEL_UT, LINK_HOST: LINK_HOST, PORTAL_UT: PORTAL_UT, LINK_KELL: LINK_KELL, ATNEZES: ATNEZES, szint: szint_, evLink: evLink, kmJo: kmJo, kmAllapot: kmAllapot, kodHiba: kodHiba, SLUG: SLUG, CSOPORTOK: CSOPORTOK, MEZOK: MEZOK, TERKEP: TERKEP, ASSZISZTENCIA: ASSZISZTENCIA,
+  return { KATALOGUS: KATALOGUS, CEL_HOST: CEL_HOST, CEL_UT: CEL_UT, LINK_HOST: LINK_HOST, PORTAL_UT: PORTAL_UT, LINK_KELL: LINK_KELL, ATNEZES: ATNEZES, szint: szint_, evLink: evLink, FOKOZATOK: FOKOZATOK, fokozatKell: fokozatKell, kmJo: kmJo, kmAllapot: kmAllapot, kodHiba: kodHiba, SLUG: SLUG, CSOPORTOK: CSOPORTOK, MEZOK: MEZOK, TERKEP: TERKEP, ASSZISZTENCIA: ASSZISZTENCIA,
     szoveg: szoveg, isoDatum: isoDatum, pontos: pontos, napok: napok, napPlusz: napPlusz, mai: mai, normal: normal, hiba: hiba, kell: kell, hianyzo: hianyzo, nemTamogatott: nemTamogatott, ellenoriz: ellenoriz, azonos: azonos,
     terv: terv, valaszt: valaszt, slugBelole: slugBelole, celCim: celCim, csomagEllenoriz: csomagEllenoriz };
 });

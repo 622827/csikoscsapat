@@ -23,7 +23,7 @@ var KGFB_PANEL = (function () {
     R.p.className = "p" + (o.mod === "allj" || o.baj ? " baj" : o.jo ? " jo" : "") + (o.oszlop ? " szeles" : ""); if (R.h.textContent !== o.cim) R.h.textContent = o.cim; if (R.r.textContent !== (o.szoveg || "")) R.r.textContent = o.szoveg || "";
     if (o.arany != null) R.i.style.width = Math.round(100 * Math.min(1, o.arany)) + "%";
     R.l.textContent = ""; R.l.className = o.oszlop ? "ket" : ""; (o.lista || []).slice(0, 40).forEach(function (x) { R.l.appendChild(uj("li", null, x)); });
-    R.sz.hidden = !(o.mod === "fut" || o.mod === "var"); R.fo.hidden = o.mod !== "allj"; R.le.hidden = o.mod === "vege"; R.be.hidden = o.mod !== "vege";
+    R.sz.hidden = !(o.mod === "fut" || o.mod === "var"); R.fo.hidden = o.mod !== "allj"; R.fo.textContent = o.gomb || "Folytatás"; R.le.hidden = o.mod === "vege"; R.be.hidden = o.mod !== "vege";
   }
   function zar() { if (gazda) gazda.remove(); gazda = null; }
   return { nyit: nyit, mutat: mutat, zar: zar };

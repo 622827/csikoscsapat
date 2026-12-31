@@ -1,6 +1,6 @@
 # KGFB asszisztens (rejtett oldal, nincs a menüben)
 
-Okmány → kiolvasás → ellenőrzés és kérdések (`kgfb.html`) → a bővítmény kitölti az OVB-számolót a Nyilatkozatok lapig. **A nyilatkozat, a biztosító kiválasztása és az „Ajánlatot teszek” mindig emberé.** 1. kör: magánszemély, M1, évfordulós átkötés, tulajdonos = üzembentartó, hitel nélkül; más esetben másolható adatlap.
+Okmány → kiolvasás → ellenőrzés és kérdések (`kgfb.html`) → a bővítmény kitölti az OVB-számolót a választott fokozatig. **A nyilatkozat, az „Elfogadom”, a biztonsági ellenőrzés és a biztosító kiválasztása mindig emberé.** Az „Ajánlatot teszek” gombot a bővítmény kizárólag a 3. fokozatban, a KGFB oldalon adott egyszeri emberi jóváhagyás után, egyszer nyomhatja meg (tulajdonos, 2026-12-31). 1. kör: magánszemély, M1, évfordulós átkötés, tulajdonos = üzembentartó, hitel nélkül; más esetben másolható adatlap.
 
 ## Részek
 - `kgfb-mezok.js`: az egyetlen mezőkatalógus (felirat, forrás, választék, a számoló pontos felirata, figyelmeztetések). A `bovitmeny/kgfb/mezok.js` bájtra azonos másolat. Módosítás után: `KATALOGUS` szám + a `manifest.json` `version` nő, `tools/kgfb/csomagol.sh`, `?v=`. Más `KATALOGUS` = az oldal frissítést kér, a bővítmény elutasítja a csomagot. A `kgfb-hatter.gs` `KG_MEZOK` listája is ehhez igazodik (teszt őrzi).
@@ -8,8 +8,20 @@ Okmány → kiolvasás → ellenőrzés és kérdések (`kgfb.html`) → a bőv�
 - **Kalkulátor-link: az oldal csak olvassa, megadni a Profilomban lehet** (tulajdonos, 2026-12-31). Saját névjegykártya (`CSKP.en().kartya`) → ha nincs vagy nem olvasható ki belőle (`slugBelole`), a felettesek közzétett linkneve sorban (`users/<saját>.osok`, ha a `felettes`-sel kezdődik, különben csak a `felettes`), az első jó. A gomb új lapon a `profilom.html#kartya` címet nyitja; visszatéréskor csendes `CSKP.frissit()` (5 mp-enként legfeljebb), a beírt adat marad, a linksor magassága minden állapotban ugyanaz.
 - **`perf/<PID>/kgfb_link/<e-mail>` = `{ slug, nev, at }`, semmi más:** a felettes profiljából csak ez jön át (tulajdonos döntése, 2026-12-31), a profilját az oldal soha nem kéri le. A `profil.js` írja (kártya mentése, saját szinkron, az admin Munkatársak oldala pótol), és törli (nincs kártya, nem olvasható, inaktív, törölt profil). Egyenként kérhető, listázni csak az admin tudja. **Élesítés után az admin nyissa meg egyszer a Munkatársakat**, különben a link csak akkor jelenik meg, ha a vezető maga is megnyit egy oldalt. A `profil.js` `linknev` = a `slugBelole` mása (teszt veti össze).
 - Amíg a `firestore-szabalyok-profil.txt` nincs élesítve, technikailag bármely csapattag átírhatja más kártyáját vagy linknevét, ezért az oldalon **mindig látszania kell a használt linknévnek**, a fejrészben és az indítás előtt is.
-- `bovitmeny/kgfb` (1.1.2): MV3, engedély csak `storage` + `alarms`. Az adat `chrome.storage.session`-ben, legfeljebb 30 percig, egyetlen laphoz kötve.
+- `bovitmeny/kgfb` (1.2.0, `KATALOGUS` 3): MV3, engedély csak `storage` + `alarms`. Az adat `chrome.storage.session`-ben, legfeljebb 30 percig, egyetlen laphoz kötve.
 - `apps-script/kgfb-hatter.gs` + `kgfb-projekt/appsscript.json`: önálló projekt („KGFB hatter (Claude)”, `1CI6afo…`, web-alkalmazás `AKfycbzqKG2…`), **telepítve: 7. verzió, 2026-12-31** (mintalapokkal élesben kipróbálva); kód módosítása után új verziót kell bevezetni. A `km_tavaly` a 3. verzióval él; addig az oldal kézi tavalyi állást kér.
+
+## Fokozatok (tulajdonos, 2026-12-31)
+| Fokozat | Meddig | Emberé |
+|---|---|---|
+| 1 Díjszámítás (ez az alap) | díjak + „Később folytatom” | nyilatkozat / átnézés az elején |
+| 2 Adatkitöltés | ajánlati adatok + „Később folytatom”, Tovább nincs | biztosító, a mentés „Nyilatkozat” ablaka |
+| 3 Végig | Nyilatkozatok, jóváhagyás, „Ajánlatot teszek” egyszer | biztosító, minden nyilatkozat, jóváhagyás, e-mailes kód |
+
+- A választás új ügynél, útváltáskor és indítás után visszaáll az 1-re. Az 1-hez elég a díjszámítás mezői; a 2–3-hoz az ajánlati adatok és az asszisztencia is kötelező (`csomagEllenoriz`).
+- **Mentés:** futásonként egyszer (a háttér `egyszer` jelzője a kattintás előtt íródik, újratöltés után sincs második). „Rendben” csak a pontosan „Mentés sikeres” című ablakban. Siker csak a lap jelére mondható ki. A számoló a mentésről e-mailt küldhet az ügyfélnek, ezt az oldal az 1–2. fokozatnál kiírja.
+- **Jóváhagyás:** `veglegesites.js` csak a Nyilatkozatok lapon, felirat alapján olvas; ha a biztosító, a díj, a név vagy a rendszám nem egyértelmű, vagy eltér a megadottól, nincs jóváhagyás, kézi befejezés jön. A háttér egyszeri engedélyt ad (lap + útvonal + összesítő lenyomata, 5 perc), a `hid.js` rajzolja és fogadja: valódi pipa + valódi kattintás kell, Enter és szkript nem jó. Az engedély a kattintás **előtt** elhasználódik; hiba, újratöltés, háttér-újraindulás után nincs második nyomás. Fel nem ismert válasznál „nem tudom biztosan”.
+- A `KATALOGUS` 3 miatt minden használónak frissítenie kell a bővítményt.
 
 ## Második út: már nálunk lévő szerződés (évfordulós link; tulajdonos, 2026-12-31)
 - Az évforduló előtt e-mailben jövő link (`ovb.biztositasbazis.net/app-external/portal#/Azonositas/…`) azonosító kódot kér (magánszemély, egyéni vállalkozó: születési dátum ÉÉÉÉHHNN; cég: adószám első 8 jegye), utána ugyanaz a számoló jön az `ovb.` aldomainen, szinte teljesen előre kitöltve. A szerződés a linkben lévő tanácsadónál marad, a saját kalkulátor-link itt nem számít.
@@ -40,14 +52,14 @@ Minden fájlt együtt küldünk, minden mezőt mindegyikben keres; ha az okmány
 | Tavalyi kilométeróra-állás | díjértesítő / kötvény | kézzel |
 
 ## Szabályok
-- Kattintani csak a `vedelem.js` `kattint()` tud (útvonal + cél + pontos felirat). A `TILTOTT` mintát és az útvonallistát ne lazítsd; új kattintáshoz új cél és új teszt kell.
+- Kattintani csak a `vedelem.js` tud: `kattint()` (útvonal + cél + pontos felirat) és három külön, szűk, egyszer használható ajtó: `mentes`, `mentesRendben`, `veglegesit`. A `TILTOTT` mintát és az útvonallistát ne lazítsd, a `kattint()` az „Ajánlatot teszek” gombot soha nem nyomhatja; új kattintáshoz új cél és új teszt kell.
 - Nyilatkozathoz, biztonsági ellenőrzéshez, ismeretlen jelölőnégyzethez nem nyúl. Asszisztenciánál a név ÉS az ár egyezzen; árváltozáskor az `ASSZISZTENCIA` listát kell átírni.
 - Az ügyfélről szóló kérdésnek nem lehet alapértéke (kivétel a tulajdonos kérésére: állampolgárság, `SZABALY`) (a teszt a hét megengedettet sorolja fel). A válaszgombokon `data-nz="-"` (a nézettségmérő ne lássa), a hibabejelentő itt kikapcsolva (képernyőképet küldene).
 - Az új ügyfél útján a számoló címe rögzített, csak a `[a-z0-9.-]` linknév változik.
 - Élő számolót, élő hátteret tesztből soha ne hívj.
 
 ## Nem megfigyelt részek (első élő próbánál nézd)
-Az Igen/Nem vezérlő fajtája az évfordulós kérdésnél, a lakás- és cascobiztosítók pontos listája, a kár részletei, mi jön egy asszisztencia-csomag megkötése után. Ezeknél a bővítmény megáll és szól.
+Az Igen/Nem vezérlő fajtája az évfordulós kérdésnél, a lakás- és cascobiztosítók pontos listája, a kár részletei, mi jön egy asszisztencia-csomag megkötése után. Ezeknél a bővítmény megáll és szól. A mentés és az utolsó gomb a számoló nyilvános kódjából ismert, élőben nem próbált: küld-e levelet a díjaknál a mentés, kell-e hozzá e-mail-cím, mi látszik utána; **kiírja-e a Nyilatkozatok lap felirattal a nevet, rendszámot, biztosítót, éves díjat** (ha nem, a 3. fokozat mindig kézi befejezéssel zárul; a feliratok: `CIMKEK`); hogyan jelöli a kötelező nyilatkozatokat; mi az eredmény szövege (`jel`).
 
 ## Telepítés
 1. Új Apps Script-projekt; `kgfb-hatter.gs` és az `appsscript.json` bemásolása. 2. Szkripttulajdonság: `CLAUDE_KULCS` (nem kötelező: `CLAUDE_MODELL`, `NAPI_KERET`). 3. `beallitas()` futtatása egyszer, engedélyek jóváhagyása (mappa + napi törlés). 4. Telepítés webalkalmazásként (futtató: én; hozzáférés: bárki). 5. Az `/exec` cím a `kgfb.js` `KGFB_HATTER_URL` állandójába, `?v=` emelése.

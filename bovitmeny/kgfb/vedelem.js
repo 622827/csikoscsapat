@@ -1,5 +1,6 @@
 /* Az EGYETLEN hely, ahonnan a bővítmény kattint. Tételes engedély: útvonal + cél + pontos felirat. A tiltás mindig erősebb.
-   Nyilatkozatot, megerősítést, biztonsági ellenőrzést, „Ajánlatot teszek” gombot innen nem lehet megnyomni; a Nyilatkozatok és az Ajanlat útvonalon semmit. */
+   Nyilatkozatot, megerősítést, biztonsági ellenőrzést, „Ajánlatot teszek” gombot a kattint() nem tud megnyomni; a Nyilatkozatok és az Ajanlat útvonalon semmit.
+   Külön, szűk ajtók, mindegyik laponként egyszer: mentes() = „Később folytatom”, mentesRendben() = a „Mentés sikeres” ablak gombja, veglegesit() = „Ajánlatot teszek” (csak 3. fokozat, elhasznált jóváhagyással). */
 var KGFB_VED = (function () {
   "use strict";
   var TILTOTT = /aj[áa]nlatot\s+tesz|meger[őo]s[íi]t|[öo]sszes nyilatkozat|k[öo]telez[őo] nyilatkozat|elfogad/i;
@@ -29,6 +30,48 @@ var KGFB_VED = (function () {
     function nev(b) { var v = b.closest(".v-input"); return felirat(v) || norm(b.labels && b.labels[0] ? b.labels[0].textContent : b.getAttribute("aria-label") || b.placeholder); }
     return { mezok: j.length, gombok: g.length, jo: j.length === 1 && g.length === 1 && nev(j[0]) === "azonosító kód", mezo: j[0], gomb: g[0] };
   }
+  /* ---- meddig mehet: egyszer állítható be, 0 = még semeddig ---- */
+  var FOKOZAT = 0, mentve = false, rendben = false, veglegesitve = false;
+  function fokozat(n) { if (!FOKOZAT && KGFB.FOKOZATOK.indexOf(n) >= 0) FOKOZAT = n; return FOKOZAT; }
+  function gombok(szoveg) { return PORTAL ? [] : [].slice.call(document.querySelectorAll("button, [role=button], input[type=submit], input[type=button]")).filter(function (b) { return lathato(b) && !b.closest("kgfb-panel") && norm(b.tagName === "INPUT" ? b.value : txt(b)) === szoveg; }); }
+  function el_(b) { return !!b && b.tagName === "BUTTON" && !b.disabled && b.getAttribute("aria-disabled") !== "true" && !b.classList.contains("v-btn--disabled"); }
+  function ablakok() { return [].slice.call(document.querySelectorAll(".v-dialog--active, [role=dialog]")).filter(function (d) { return lathato(d) && !d.closest("kgfb-panel") && !d.parentElement.closest(".v-dialog--active, [role=dialog]"); }); }
+  /* az ablak címe: a címsora, ennek híján az első látható szövege */
+  function ablakCim(d) {
+    var c = [].slice.call(d.querySelectorAll(".v-card__title, .v-toolbar__title, .headline, h1, h2, h3")).filter(lathato)[0]; if (c) return txt(c);
+    var l = [].slice.call(d.querySelectorAll("*")).filter(function (x) { return !x.children.length && lathato(x) && txt(x); })[0]; return txt(l);
+  }
+  function ablak(cim) { var j = ablakok().filter(function (d) { return ablakCim(d) === cim; }); return j.length === 1 ? j[0] : null; }
+
+  /* „Később folytatom”: 1. fokozat a Dijak, 2. fokozat az AjanlatAdatok lapon. Vissza: "" = megnyomta, különben az ok, amiért nem */
+  function mentesGomb() { var g = gombok("később folytatom"); return g.length === 1 && el_(g[0]) ? g[0] : null; }
+  function mentes(b) {
+    var ok = mentve ? "már megnyomta" : utvonal() !== { 1: "Dijak", 2: "AjanlatAdatok" }[FOKOZAT] ? "ezen a lapon nem engedett" : ablakok().length ? "ablak van nyitva" : !b || mentesGomb() !== b ? "nem egyértelmű a gomb" : "";
+    if (!ok) { mentve = true; b.click(); } return ok;
+  }
+  function mentesRendbenGomb() { var d = ablak("Mentés sikeres"), g = d ? [].slice.call(d.querySelectorAll("button")).filter(function (b) { return lathato(b) && norm(txt(b)) === "rendben"; }) : []; return g.length === 1 && el_(g[0]) ? g[0] : null; }
+  function mentesRendben(b) { var ok = !mentve ? "nem mentettünk" : rendben ? "már megnyomta" : !b || mentesRendbenGomb() !== b ? "nem a Mentés sikeres ablak" : ""; if (!ok) { rendben = true; b.click(); } return ok; }
+
+  /* A nyilatkozatok állapota (csak olvasás). Kötelező: amit a lap annak jelöl (required, *, „Kötelező …” címsor alatt áll). Ha a lap egyiket sem jelöli, mindegyiket kötelezőnek vesszük. */
+  function nyilatkozatok() {
+    var fej = "", pipak = [], ossz = 0, jelolt = false;
+    [].forEach.call(document.body.querySelectorAll("*"), function (x) {
+      if (x.closest("kgfb-panel, .v-dialog, .v-menu__content")) return;
+      if (!x.children.length && !x.closest("label, button") && /nyilatkozat|hozz[áa]j[áa]rul/i.test(x.textContent) && x.textContent.length < 90 && lathato(x)) fej = KGFB.szoveg(x.textContent);
+      if (!x.matches("input[type=checkbox], [role=checkbox]:not(input)")) return; var v = x.closest(".v-input") || x.closest("label") || x; if (!lathato(v)) return; if (x.tagName !== "INPUT" && x.querySelector("input[type=checkbox]")) return;
+      var l = v.querySelector("label") || (x.labels && x.labels[0]) || v, k = x.required || x.getAttribute("aria-required") === "true" || /\*\s*$/.test(txt(l)) || /^k[öo]telez[őo]/i.test(fej);
+      ossz++; if (k) jelolt = true; pipak.push({ k: k, be: x.tagName === "INPUT" ? x.checked : x.getAttribute("aria-checked") === "true" });
+    });
+    var kell = jelolt ? pipak.filter(function (p) { return p.k; }) : pipak, radio = [].slice.call(document.querySelectorAll("[role=radiogroup]")).filter(lathato).some(function (g) { return !g.querySelector("input:checked, [aria-checked=true]"); });
+    return { db: ossz, kell: kell.length, kesz: ossz > 0 && kell.length > 0 && kell.every(function (p) { return p.be; }) && !radio };
+  }
+  /* „Ajánlatot teszek”: pontosan egy látható, élő gomb a Nyilatkozatok lapon, különben null */
+  function veglegesGomb() { var g = gombok("ajánlatot teszek"); return utvonal() === "Nyilatkozatok" && g.length === 1 && el_(g[0]) && g[0].getAttribute("aria-label") == null ? g[0] : null; }
+  /* A végső gombnyomás. ctx: { ut: a jóváhagyott pontos útvonal, elhasznalt: true, ha a háttér a jóváhagyást MÁR elhasználta }. Vissza: "" = megnyomta (többé nem lehet), különben az ok, és nem nyúlt semmihez */
+  function veglegesit(b, ctx) {
+    var ok = FOKOZAT !== 3 ? "nem 3. fokozat" : veglegesitve ? "már megnyomta" : !ctx || ctx.elhasznalt !== true ? "nincs jóváhagyás" : utvonal() !== "Nyilatkozatok" || !ctx.ut || location.hash !== ctx.ut ? "más a lap" : ablakok().length ? "ablak van nyitva" : !nyilatkozatok().kesz ? "hiányzó nyilatkozat" : !b || veglegesGomb() !== b ? "nem egyértelmű a gomb" : "";
+    if (!ok) { veglegesitve = true; b.click(); } return ok;
+  }
   function hiba(ok) { var e = new Error(ok); e.tiltott = true; return e; }
 
   function engedett(el, cel, ctx) {
@@ -40,6 +83,7 @@ var KGFB_VED = (function () {
     if (feliratok.some(function (s) { return s && TILTOTT.test(String(s)); })) return "tiltott felirat";
     if (!lathato(cel === "pipa" || cel === "assz_jelol" ? (v || el) : el) || el.disabled || (g && g.disabled) || (el.closest && el.closest("[aria-disabled=true]"))) return "nem látható vagy letiltott";
     if (cel === "azonosito") { var az = azonositoLap(); return !az.jo || az.gomb !== el ? "nem az azonosító lap" : !ctx.cim || KGFB.evLink(ctx.cim) === null || location.href !== ctx.cim ? "nem a megadott link" : idegenPipak().length ? "nyilatkozat van a lapon" : ""; }
+    if (cel === "tovabb" && u === "AjanlatAdatok" && FOKOZAT !== 3) return "ebben a fokozatban itt mentés jön";
     if (cel === "tovabb" && LINKMOD && u === "Alapadatok" && ctx.atnezve !== true) return "az átnézés még nem történt meg";
     if (cel === "tovabb") return el.tagName !== "BUTTON" || norm(txt(el)) !== "tovább" ? "nem a Tovább gomb" : idegenPipak().length ? "nyilatkozat van a lapon" : "";
     if (cel === "csempe") return txt(el) !== "KGFB" ? "nem a KGFB csempe" : idegenPipak().length ? "nyilatkozat van a lapon" : "";
@@ -58,5 +102,5 @@ var KGFB_VED = (function () {
     if (cel === "mezo") ["mousedown", "mouseup", "click"].forEach(function (n) { el.dispatchEvent(new MouseEvent(n, { bubbles: true, cancelable: true, view: window, button: 0 })); });
     else el.click();
   }
-  return { kattint: kattint, engedett: engedett, utvonal: utvonal, utNev: utNev, lathato: lathato, txt: txt, norm: norm, felirat: felirat, azonositoLap: azonositoLap, idegenPipak: idegenPipak, TILTOTT: TILTOTT };
+  return { fokozat: fokozat, mentesGomb: mentesGomb, mentes: mentes, mentesRendbenGomb: mentesRendbenGomb, mentesRendben: mentesRendben, ablak: ablak, ablakok: ablakok, ablakCim: ablakCim, nyilatkozatok: nyilatkozatok, veglegesGomb: veglegesGomb, veglegesit: veglegesit, kattint: kattint, engedett: engedett, utvonal: utvonal, utNev: utNev, lathato: lathato, txt: txt, norm: norm, felirat: felirat, azonositoLap: azonositoLap, idegenPipak: idegenPipak, TILTOTT: TILTOTT };
 })();
