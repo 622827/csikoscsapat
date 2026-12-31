@@ -14,7 +14,6 @@ var FIREBASE_API_KEY = "AIzaSyDekvnHB2WjwfWg2PO_JK_P3z5FFTpWo4I";
 var KG_FS = "https://firestore.googleapis.com/v1/projects/csikoscsapat/databases/(default)/documents/users/";
 var KG_MODELL = "claude-sonnet-5-6", KG_NAP = 30, KG_KERET = 20;
 var KG_MAX_FAJL = 6 * 1024 * 1024, KG_MAX_OSSZ = 20 * 1024 * 1024, KG_MAX_DB = 14, KG_MAX_UGY_NAP = 40;
-var KG_SLUG = /^[a-z0-9][a-z0-9.-]{1,60}$/;
 var KG_SZEREP = ["bl", "gts", "vezetojelolt", "reprezentans", "gyakornok", "asszisztens"];
 var KG_HELY = { kotveny: "Díjértesítő vagy kötvény", forgalmi: "Forgalmi engedély", jogositvany: "Vezetői engedély", szemelyi: "Személyazonosító igazolvány", lakcim: "Lakcímkártya, címoldal" };
 var KG_MIME = { "image/jpeg": "jpg", "image/png": "png", "application/pdf": "pdf" };
@@ -28,7 +27,7 @@ function doPost(e) {
     if (!b || typeof b !== "object") return out_(baj_("keres"));
     var em = emailFromToken_(b.idToken); if (!em) return out_(baj_("auth"));
     var tag = kgTag_(em); if (!tag.ok) return out_(baj_(tag.kod));
-    var M = { link: kgLink_, link_mentes: kgLinkMentes_, uj_ugy: kgUjUgy_, feltolt: kgFeltolt_, fajl_torles: kgFajlTorles_, kinyeres: kgKinyeres_, ugyek: kgUgyek_, ugy: kgUgy_, ugy_torles: kgUgyTorles_ };
+    var M = { uj_ugy: kgUjUgy_, feltolt: kgFeltolt_, fajl_torles: kgFajlTorles_, kinyeres: kgKinyeres_, ugyek: kgUgyek_, ugy: kgUgy_, ugy_torles: kgUgyTorles_ };
     if (!Object.prototype.hasOwnProperty.call(M, b.action)) return out_(baj_("keres"));
     return out_(M[b.action](b, em, tag));
   } catch (err) { return out_(baj_(err && err.kod || "hiba")); }   // részletet szándékosan nem adunk ki
@@ -56,41 +55,14 @@ function kgUser_(em) {   // null = nincs ilyen; hálózati hiba = dob (nem enged
 }
 /* Tiszta függvény: a users-doksiból eldönti, aktív tag-e (az auth.js tükre) */
 function kgTagE_(em, d) {
-  if (em === ADMIN_EMAIL) return { ok: true, admin: true, d: d || {} };
+  if (em === ADMIN_EMAIL) return { ok: true, admin: true };
   if (!d) return { ok: false, kod: "nemtag" };
   if (d.inaktiv === true) return { ok: false, kod: "inaktiv" };
   var ents = [d].concat(Array.isArray(d.extra) ? d.extra : []).filter(function (x) { return x && KG_SZEREP.indexOf(x.role) >= 0; });
   if (!ents.length) return { ok: false, kod: "nemtag" };
-  return { ok: true, admin: ents.some(function (x) { return x.admin === true; }), d: d };
+  return { ok: true, admin: ents.some(function (x) { return x.admin === true; }) };
 }
 function kgTag_(em) { return kgTagE_(em, kgUser_(em)); }
-
-/* ---------- link ---------- */
-/* Tiszta: a névjegy vagy a számoló címéből (vagy magából a névből) a linknév; a kgfb-mezok.js slugBelole tükre (teszt veti össze) */
-function kgSlugBelole_(v) {
-  var s = String(v == null ? "" : v).trim().toLowerCase(), m; if (s.length > 300) return "";
-  if ((m = /^(?:https?:\/\/)?me\.ovb\.hu\/([^\/?#]+)\/?(?:[?#].*)?$/.exec(s))) s = m[1];
-  else if ((m = /^(?:https?:\/\/)?biztositasbazis\.net\/ovb-kgfb-casco\/start\/?\?(?:[^#]*&)?name=([^&#]+)(?:[&#].*)?$/.exec(s))) s = m[1];
-  return KG_SLUG.test(s) ? s : "";
-}
-/* Tiszta: saját linknév, különben a felettesek láncán az első. olvas(email) → users-doksi vagy null. Kör és túl hosszú lánc ellen védve; inaktív felettes linkjét kihagyja. */
-function kgLinkKeres_(em, d, olvas) {
-  var latott = {}, most = em, i = 0;
-  while (d && i <= 10) {
-    latott[most] = 1; var s = String(d.kgfbSlug || "");
-    if (KG_SLUG.test(s) && (i === 0 || d.inaktiv !== true)) return { slug: s, sajat: i === 0, kie: String(d.name || "a felettesed").slice(0, 80) };
-    most = String(d.felettes || "").toLowerCase().trim(); if (!/^[^\s\/@]+@[^\s\/@]+$/.test(most) || latott[most]) return null;
-    d = olvas(most); i++;
-  }
-  return null;
-}
-function kgLink_(b, em, tag) { var l = kgLinkKeres_(em, tag.d, kgUser_); if (!l) return baj_("nincs_link"); l.ok = true; return l; }
-function kgLinkMentes_(b, em) {
-  var s = kgSlugBelole_(b.cim); if (!s) return baj_("rossz_link");
-  // csak ezt az egy mezőt, csak a saját, már létező doksin
-  var r = UrlFetchApp.fetch(KG_FS + encodeURIComponent(em) + "?updateMask.fieldPaths=kgfbSlug&currentDocument.exists=true", { method: "patch", contentType: "application/json", headers: kgFej_(), muteHttpExceptions: true, payload: JSON.stringify({ fields: { kgfbSlug: { stringValue: s } } }) });
-  return r.getResponseCode() === 200 ? { ok: true, slug: s, sajat: true, kie: "" } : baj_("hiba");
-}
 
 /* ---------- ügyek: a nyilvántartás szkripttulajdonságban (ugy_<id>), a fájlok a Drive-mappában ---------- */
 function kgProp_() { return PropertiesService.getScriptProperties(); }

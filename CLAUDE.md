@@ -41,7 +41,7 @@ Statikus oldal (GitHub Pages, `main` → éles, kb. 1–2 perc), build nincs. Mi
   - `nezet.js`: `?v=` az `anim.js`-ben ÉS az `sw.js` CORE-ban; `ertesites-sw.js`: `?v=` a `sw.js`-ben + `VERSION`.
   - `sw.js`: a `VERSION` nő, ha a CORE lista változik; az `anim.js?v=`/`toltes.js?v=` számát a CORE-ban is.
   - `nevsor.js`: `?v=` a betöltő oldalakon.
-  - `profil.js`: `?v=` az `anim.js`-ben, a `profilom.html`-ben, a `felhasznalok-szerk.html`-ben ÉS az `sw.js` CORE-ban.
+  - `profil.js`: `?v=` az `anim.js`-ben, a `profilom.html`-ben, a `kgfb.html`-ben, a `felhasznalok-szerk.html`-ben ÉS az `sw.js` CORE-ban.
   - `feltoltes.js` (feltöltés-animáció minden fájlválasztónál, részletek: `docs/claude/felulet.md`): `?v=` a 9 betöltő oldalon + az `EMB` számok.
   - `stilus.css`: `?v=` a `stilus.js` `VER` értékében ÉS a `stilus-minta.html`-ben; `stilus.js`: `?v=` minden oldalon, amely betölti (index, negyedev, kampanynaptar, konyvtar, ppt, webshop, verseny, leadek).
   - `kgfb.html`: `kgfb.js`, `kgfb.css`, `kgfb-mezok.js` `?v=`; a katalógus vagy a bővítmény módosítása után `tools/kgfb/csomagol.sh`.
