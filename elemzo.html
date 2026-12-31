@@ -1661,7 +1661,7 @@ function printClone(id) {
   $$(".note, .warn, .lead, details", c).forEach(e => e.remove());
   $$(".kpi", c).forEach(k => { const v = $(".v", k); if (v && /^[–-]?$/.test(v.textContent.trim())) k.remove(); });
   $$(".fl, .chip, .qrow", c).forEach(e => { const p = $$(".pv", e); if (p.length && p.every(x => x.dataset.e)) e.remove(); });
-  $$("tbody tr", c).forEach(r => { if (r.classList.contains("sum")) return; const p = $$(".pv", r); if (p.every(x => x.dataset.e) && !$$(".kpi", r).length) { const o = $$("td.o", r).some(x => /\d/.test(x.textContent)); if (!o) r.remove(); } });
+  $$("tbody tr", c).forEach(r => { if (r.classList.contains("sum")) return; const p = $$(".pv", r); if (p.every(x => x.dataset.e) && !$$(".kpi", r).length) { const o = $$("td.o", r).some(x => /\d/.test(x.textContent)) || (UJ && !p.length && [...r.children].slice(1).some(x => /[\p{L}\d]/u.test(x.textContent))); if (!o) r.remove(); } });   /* új kinézetben a mező nélküli, csak eredményt mutató sor is megmarad (nyugdíj-összeg, összegyűjtött adatok), mint a nyomtatásban */
   $$(".pv", c).forEach(x => { if (x.dataset.e && !x.closest("td, .fl, .chip, .qrow")) x.remove(); });
   $$(".card", c).forEach(k => { if (!$$(".fl, .chip, .kpi, tr, svg, li, .qrow, .pv, .dt", k).length) k.remove(); });
   $$("table", c).forEach(t => { if (!$$("tbody tr", t).length) (t.closest(".tw") || t).remove(); });
