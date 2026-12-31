@@ -40,6 +40,10 @@ Okmány → kiolvasás → ellenőrzés és kérdések (`kgfb.html`) → a bőv�
 - A linkes úton a „Díjértesítő feltöltése” az első lap okmányrészét nyitja; kiolvasás után a kilométerórához tér vissza.
 - Betöltéscsík (`#feltcsik`): a feltöltés valós arány (35%-ig), a kiolvasás időbecslés 95% alatt. A kódmező (`kodTiszta`) pontot, szóközt, kötőjelet elfogad.
 
+## Összesítő kártya (tulajdonos, 2026-12-31)
+- Kiolvasás vagy régi ügy megnyitása után az Adatok lap tetején kocsisziluett (`KAROK`, saját rajzok, nem márkák) és a fő adatok, élőben követi a szerkesztést. A sorok magassága rögzített, hogy a mezők ne mozduljanak; hiányzó adatnak nincs sora.
+- `karosszeria` (háttér): az egyetlen mező, amelyet a modell a típusból megítélhet; `null`, ha a típus többféle formában készül. **Nem űrlapmező**: a `MEZOK`-ba, a bővítmény csomagjába és az adatlapra nem kerülhet (teszt őrzi). `null` esetén semleges rajz és kézi választó, ami csak a rajzot cseréli. A háttér **8. verziójával** él; addig mindig a semleges rajz látszik. A lista a `KAROK` kulcsaival egyezzen.
+
 ## Mit hol keres (tulajdonos szabályai; új szabálynál ide is írd be)
 Minden fájlt együtt küldünk, minden mezőt mindegyikben keres; ha az okmányon és a kötvényen is ott van, az okmány az irányadó. Leírások: `KG_MEZOK`, helyettesítés: `SZABALY` (kgfb.js). Az okmányon talált és a kézzel írt érték mindig erősebb a szabálynál, és az oldal kiírja, ha szabályból jött.
 

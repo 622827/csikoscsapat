@@ -188,7 +188,8 @@
   function betolt(k) {   // a háttér válasza is ellenőrzött bemenet: csak ismert mező, érvényes érték
     k = k || {}; KERESZT = {}; Object.keys(k).forEach(function (id) { var x = k[id]; if (!x || typeof x.ertek !== "string") return; if (/^(nev|rendszam)_/.test(id)) { KERESZT[id] = K.szoveg(x.ertek).slice(0, 100); return; } if (id === "km_tavaly") { if (TAVB !== "kezi" && K.kmJo(x.ertek)) { TAV = String(+x.ertek); TAVB = x.biztonsag === "magas" ? "magas" : "nezd"; $("km-tav").value = TAV; } return; } var m = K.TERKEP[id]; if (!m || m.forras !== "dok" || KEZI[id]) return; var v = K.normal(id, x.ertek); if (K.hiba(id, v) && (m.opciok || m.tipus === "datum")) return; A[id] = v; BIZT[id] = x.biztonsag === "magas" && !K.hiba(id, v) ? "magas" : "nezd"; });
     szabalyok(k);
-    kiolvasva = true; probalt[2] = true; szamolt(); mindRajz();
+    var kar = k.karosszeria && k.karosszeria.ertek; KAROSSZ = typeof kar === "string" && Object.prototype.hasOwnProperty.call(KAROK, kar) ? kar : ""; KARKEZI = "";   // csak a rajzhoz, nem űrlapmező
+    kiolvasva = true; probalt[2] = true; szamolt(); mindRajz(); kartya(true);
   }
   function ugyek() {
     var ul = $("ugyek"); if (!ul) return; if (!ul.children.length) ul.append(uj("li", { "aria-hidden": "true" }, uj("i", { cls: "vaz" })));
@@ -198,7 +199,7 @@
   var torlendo = null;
   function torolKer(id) { torlendo = id; $("d-torol").showModal(); }
   function torol() { var id = torlendo, g = $("torol-igen"); if (!id) return; g.disabled = true; hiv("ugy_torles", { ugy: id }).then(function () { if (id === UGY) { ujra(); $("hozz").checked = false; helyek(); lep(1); } toast("Az ügy végleg törölve."); ugyek(); }, function (e) { allas1(uz(e), true); toast(uz(e)); }).then(function () { g.disabled = false; $("d-torol").close(); }); }
-  function ujra() { A = {}; KERESZT = {}; BIZT = {}; KEZI = {}; FAJLOK = []; UGY = null; ASSZ = ""; fokAll(1); STOPOK = ""; KOD = ""; EV = null; TAV = TAVB = KMOK = ""; KMVISSZA = false; $("km-tav").value = ""; $("evlink").value = $("evkod").value = ""; evRajz(false); kodRajz(false); kiolvasva = false; probalt = { 2: false, 3: false }; alapok(); mindRajz(); [].forEach.call(document.querySelectorAll("[name=assz]"), function (x) { x.checked = false; }); allas1(""); }
+  function ujra() { A = {}; KERESZT = {}; BIZT = {}; KEZI = {}; FAJLOK = []; UGY = null; ASSZ = ""; fokAll(1); STOPOK = ""; KOD = ""; EV = null; TAV = TAVB = KMOK = ""; KMVISSZA = false; $("km-tav").value = ""; $("evlink").value = $("evkod").value = ""; evRajz(false); kodRajz(false); kiolvasva = false; KAROSSZ = KARKEZI = ""; probalt = { 2: false, 3: false }; alapok(); mindRajz(); [].forEach.call(document.querySelectorAll("[name=assz]"), function (x) { x.checked = false; }); allas1(""); }
 
   /* ---------- 2–3. mezők ---------- */
   var MEZ = {};
@@ -280,11 +281,42 @@
       K.CSOPORTOK.forEach(function (c) { var ms = K.MEZOK.filter(function (m) { return m.cs === c.id && m.forras === x[1]; }); if (ms.length) l.append(uj("h3", { txt: c.cim }), uj("div", { cls: "kg-racs" }, ms.map(mezoEpit))); });
       l.querySelectorAll(".kg-racs").forEach(function (r) { [].forEach.call(r.children, function (d) { OTTHON[d.id.slice(2)] = r; }); });
     });
-    kmEpit();
+    kmEpit(); kartyaEpit();
     $("l2").append(uj("div", { id: "l2-link", hidden: true }, [uj("h2", { txt: "Itt nincs teendőd" }), uj("p", { cls: "meta", txt: "Az autó és az ügyfél adatait a számoló a linkből tudja. Ha valamelyik mégis üres lenne, a bővítmény megáll és szól." }),
       uj("details", { cls: "nyilo", id: "lk-ny" }, [uj("summary", {}, ["Adatok kézi pótlása ", uj("small", { txt: "nem kötelező, csak ami a számolóban üres" })]), uj("p", { cls: "meta", txt: "A bővítmény a kitöltött mezőkhöz nem nyúl: ha eltérést lát, szól, de nem írja át." }), uj("h3", { txt: "Autó, gyermek" }), uj("div", { cls: "kg-racs", id: "lk-c" }), uj("h3", { txt: "Az ajánlati laphoz" }), uj("div", { cls: "kg-racs", id: "lk-e" })])]));
     $("l3").append(uj("div", { id: "l3-link", hidden: true }, [uj("h2", { txt: "Kérdések az ügyfélhez" }), uj("p", { cls: "meta", txt: "A többit a számoló tavalyról tudja. Továbblépés előtt a bővítmény megáll, hogy átnézzétek, mi változott." }), uj("div", { cls: "kg-racs kg-elso", id: "lk-k" })]));
     $("l3").append(uj("h3", { id: "assz-c", txt: "Asszisztencia (MAPFRE)" }), uj("p", { cls: "meta", txt: "Külön szolgáltatás a kötelező mellé, éves díjjal, csak egy összegben fizethető. Kérdezd meg az ügyfelet." }), uj("div", { cls: "kg-assz", role: "radiogroup", "aria-labelledby": "assz-c", id: "m-assz" }, K.ASSZISZTENCIA.map(function (a) { return uj("label", {}, [uj("input", { type: "radio", name: "assz", value: a.id, "data-nz": "-", onchange: function () { ASSZ = a.id; osszeg(); } }), uj("b", { txt: a.nev }), uj("span", { cls: "num", txt: a.ar ? a.ar.toLocaleString("hu-HU") + " Ft/év" : "" }), uj("small", { txt: a.leiras })]); })));
+  }
+
+  /* ---------- összesítő kártya: kocsisziluett + a fő adatok (csak áttekintés; a sziluett rajz, sehova nem küldjük) ---------- */
+  /* Saját, általános rajzok (nem márkák). Az ablak kivágás (evenodd). [karosszéria, ablakok, kerék y, kerék r, hátsó x, első x] */
+  var KAROK = {
+    "Ferdehátú": ["M30,66L30,47Q32,38 41,29Q48,19 64,18Q96,14 124,19Q138,23 157,41L200,47Q219,50 222,62L222,70L196,70A16,16 0 0 0 164,70L78,70A16,16 0 0 0 46,70L33,70Q30,70 30,66Z", "M46,40L55,26Q60,24 72,23L95,22L95,40ZM101,40L101,22Q116,22 124,26L145,40Z", 70, 13, 62, 180],
+    "Szedán": ["M10,65L11,50Q12,45 20,44L50,42Q66,25 82,22Q106,17 130,21Q142,25 160,41L206,47Q227,50 230,62L230,70L202,70A16,16 0 0 0 170,70L72,70A16,16 0 0 0 40,70L15,70Q10,70 10,65Z", "M63,41Q74,30 86,27L103,25L103,41ZM109,41L109,25Q122,24 130,27L149,41Z", 70, 13, 56, 186],
+    "Kombi": ["M10,65L11,46Q14,32 25,20Q29,16 40,16L112,16Q130,16 142,24L163,41L206,47Q227,50 230,62L230,70L202,70A16,16 0 0 0 170,70L72,70A16,16 0 0 0 40,70L15,70Q10,70 10,65Z", "M22,40L33,23L62,23L62,40ZM68,40L68,23L104,23L104,40ZM110,40L110,23Q125,23 133,27L151,40Z", 70, 13, 56, 186],
+    "SUV": ["M16,60L16,36Q18,20 27,10Q31,6 42,6L124,6Q138,6 146,15L163,34L208,38Q224,41 227,54L227,64L204,64A19,19 0 0 0 166,64L77,64A19,19 0 0 0 39,64L20,64Q16,64 16,60Z", "M27,33L36,13L66,13L66,33ZM72,33L72,13L110,13L110,33ZM116,33L116,13Q129,13 135,18L149,33Z", 67, 16, 58, 185],
+    "Pickup": ["M6,60L6,35L88,35L91,13Q93,8 99,8L130,8Q140,8 148,17L164,35L210,39Q228,42 231,55L231,64L208,64A19,19 0 0 0 170,64L73,64A19,19 0 0 0 35,64L10,64Q6,64 6,60Z", "M97,33L99,15L119,15L119,33ZM125,33L125,15Q134,15 139,20L151,33ZM86,39L88,39L88,60L86,60Z", 67, 16, 54, 189],
+    "Egyterű": ["M18,65L18,40Q20,22 32,12Q37,8 50,8L108,8Q132,9 152,23L190,42Q220,46 224,59L225,70L200,70A16,16 0 0 0 168,70L76,70A16,16 0 0 0 44,70L23,70Q18,70 18,65Z", "M29,39L38,17Q41,15 48,15L64,15L64,39ZM70,39L70,15L106,15L106,39ZM112,39L112,15Q130,17 144,26L165,39Z", 70, 13, 60, 184]
+  };
+  var KAROSSZ = "", KARKEZI = "", SVGNS = "http://www.w3.org/2000/svg";
+  function svg(n, o, gy) { var e = document.createElementNS(SVGNS, n); Object.keys(o).forEach(function (k) { e.setAttribute(k, o[k]); }); (gy || []).forEach(function (x) { e.append(x); }); return e; }
+  function sziluett(nev) {   // ismeretlen formánál ablak nélküli, halvány alap
+    var k = KAROK[nev] || KAROK["Ferdehátú"]; return svg("svg", { viewBox: "0 0 240 88", role: "img", "aria-label": nev ? nev + " sziluett" : "Autó sziluett, a karosszéria nem ismert", "class": nev ? "" : "alap" }, [svg("path", { d: k[0] + (nev ? k[1] : ""), "fill-rule": "evenodd" })].concat([k[4], k[5]].map(function (x) { return svg("g", {}, [svg("circle", { cx: x, cy: k[2], r: k[3] }), svg("circle", { cx: x, cy: k[2], r: k[3] * 0.45, "class": "agy" })]); })));
+  }
+  function kartyaEpit() {
+    $("l2").prepend(uj("div", { id: "autokartya", cls: "kg-auto", role: "group", "aria-label": "Az autó és az ügyfél röviden", hidden: true }, [uj("div", { cls: "kg-szil", id: "auto-kep", onanimationend: function () { $("auto-kep").classList.remove("be"); } }), uj("div", { cls: "kg-val kg-kar", id: "auto-kar", role: "radiogroup", "aria-label": "Karosszéria, csak a rajzhoz", hidden: true }, Object.keys(KAROK).map(function (n) { return uj("label", {}, [uj("input", { type: "radio", name: "kar-rajz", value: n, "data-nz": "-", onchange: function () { KARKEZI = n; kartya(); } }), n]); })),
+      uj("b", { cls: "kg-anev", id: "auto-nev" }), uj("p", { cls: "kg-asor", id: "auto-sor" }), uj("dl", { id: "auto-adat" })]));
+  }
+  /* A kártya magassága állandó (a hiányzó adat helye üres marad, de sora nincs), így szerkesztés közben az alatta lévő mezők nem mozdulnak */
+  function kartya(be) {
+    var c = $("autokartya"); if (!c) return; c.hidden = !kiolvasva; if (!kiolvasva) return;
+    function v(id) { var x = A[id]; return x && !K.hiba(id, x) ? mutat(K.TERKEP[id], x) : ""; }
+    var nev = KAROSSZ || KARKEZI, kep = $("auto-kep"), szam = [v("teljesitmeny") && v("teljesitmeny") + " kW", v("hengerurtartalom") && v("hengerurtartalom") + " cm³"].filter(Boolean).join(" / "), evf = MOD === "link" && EV ? K.pontos(EV.evfordulo) : v("evfordulo"), dl = $("auto-adat");
+    if (kep.dataset.k !== nev || !kep.firstChild) { kep.dataset.k = nev; kep.replaceChildren(sziluett(nev)); }
+    if (be) { kep.classList.remove("be"); void kep.offsetWidth; kep.classList.add("be"); }
+    $("auto-kar").hidden = !!KAROSSZ; [].forEach.call(document.querySelectorAll("[name=kar-rajz]"), function (x) { x.checked = x.value === nev; });
+    $("auto-nev").textContent = $("auto-nev").title = [v("gyartmany"), v("tipus")].filter(Boolean).join(" "); $("auto-sor").textContent = [v("gyartasi_ev"), v("rendszam"), v("uzemanyag"), szam].filter(Boolean).join(" · ");
+    dl.replaceChildren.apply(dl, [["Üzembentartó", v("nev")], ["Mostani biztosító", v("biztosito")], ["Évforduló", evf], ["Bónusz", v("bonusz")], ["Tavalyi km", TAV ? (+TAV).toLocaleString("hu-HU") + " km" : ""]].filter(function (x) { return x[1]; }).map(function (x) { return uj("div", {}, [uj("dt", { txt: x[0] }), uj("dd", { txt: x[1], title: x[1] })]); }));
   }
 
   /* ---------- összesítés, 4. kitöltés ---------- */
@@ -296,7 +328,7 @@
     h.stop = h.fig.filter(function (x) { return x.szint === "stop"; }).map(function (x) { return x.szoveg; }).join("|"); h.stopok = !h.stop || STOPOK === h.stop; return h;
   }
   function osszeg() {
-    if (!$("fulek").children.length) return; var h = helyzet(), n = h.kalk.length + h.ajanlatM.length, db = { 2: 0, 3: 0 }; h.kalk.concat(h.ajanlatM, h.nezdM, h.rosszM).forEach(function (id) { db[lapja(K.TERKEP[id])]++; }); if (h.asszM) db[3]++;
+    if (!$("fulek").children.length) return; kartya(); var h = helyzet(), n = h.kalk.length + h.ajanlatM.length, db = { 2: 0, 3: 0 }; h.kalk.concat(h.ajanlatM, h.nezdM, h.rosszM).forEach(function (id) { db[lapja(K.TERKEP[id])]++; }); if (h.asszM) db[3]++;
     [2, 3].forEach(function (i) { var c = $("ful" + i).querySelector(".cnt"); c.textContent = db[i]; c.classList.toggle("z", !db[i]); c.setAttribute("aria-label", db[i] + " teendő"); });
     $("allas").textContent = h.linkbaj || h.kodbaj ? h.linkbaj || h.kodbaj : h.nem.length ? "Ezt még kézzel kell: " + h.nem.join(", ") + "." : db[2] + db[3] === 0 ? (FOK === 1 ? "A díjszámításhoz minden adat megvan." : "Minden adat megvan.") : (n ? n + " adat hiányzik" : "") + (n && h.nezdM.length ? " · " : "") + (h.nezdM.length ? h.nezdM.length + " átnézendő" : "") || (!h.asszM ? "Javíts egy hibás mezőt." : "Az asszisztencia még nincs kiválasztva."); if (LEP === 4) rajz4(h);
   }

@@ -114,8 +114,8 @@ test("személyi szám kiszűrése", () => {
   let d = [1, 8, 0, 0, 5, 0, 6, 1, 2, 3], e = d.reduce((s, x, i) => s + x * (i + 1), 0) % 11; if (e < 10) { assert.equal(g.kgSzemSzam_(d.join("") + e, true), true); assert.deepEqual(jszt(g.kgTisztit_({ kotvenyszam: { ertek: d.join("") + e, biztonsag: "magas" } })), {}); }
 });
 test("a háttér mezői és listái egyeznek a katalóguséval", () => {
-  const M = jszt(hatter({}).g.KG_MEZOK), seged = Object.keys(M).filter(k => !K.TERKEP[k]); assert.deepEqual(seged.sort(), ["forgalmi_kiallitas", "km_tavaly", "nev_forgalmi", "nev_jogositvany", "nev_portal", "nev_szemelyi", "nev_szerzodo", "rendszam_forgalmi", "rendszam_kotveny"]);
-  assert.deepEqual(K.MEZOK.filter(m => m.forras === "dok").map(m => m.id).sort(), Object.keys(M).filter(k => K.TERKEP[k]).sort()); for (const k in M) if (M[k][2]) assert.deepEqual(M[k][2], K.TERKEP[k].opciok.map(o => o.ertek), k);
+  const M = jszt(hatter({}).g.KG_MEZOK), seged = Object.keys(M).filter(k => !K.TERKEP[k]); assert.deepEqual(seged.sort(), ["forgalmi_kiallitas", "karosszeria", "km_tavaly", "nev_forgalmi", "nev_jogositvany", "nev_portal", "nev_szemelyi", "nev_szerzodo", "rendszam_forgalmi", "rendszam_kotveny"]);
+  assert.deepEqual(K.MEZOK.filter(m => m.forras === "dok").map(m => m.id).sort(), Object.keys(M).filter(k => K.TERKEP[k]).sort()); for (const k in M) if (M[k][2] && K.TERKEP[k]) assert.deepEqual(M[k][2], K.TERKEP[k].opciok.map(o => o.ertek), k);
   assert.deepEqual(jszt(hatter({}).g.KG_SZEREP).sort(), Object.keys(Function("return " + /const ROLES = (\{.*?\});/.exec(fs.readFileSync(f("auth.js"), "utf8"))[1])()).sort(), "szerepek = auth.js ROLES");
 });
 test("fokozat: szigorú 1 | 2 | 3, és amit megkövetel", () => {
@@ -124,4 +124,11 @@ test("fokozat: szigorú 1 | 2 | 3, és amit megkövetel", () => {
   const e1 = Object.fromEntries(Object.entries(adat).filter(([k]) => K.fokozatKell(K.TERKEP[k], 1))); assert.ok(Object.keys(e1).length < Object.keys(adat).length && !("anyja" in e1)); assert.ok(K.csomagEllenoriz({ ...cs, fokozat: 1, asszisztencia: "", adat: e1 }), "az 1. fokozat a díjszámítás mezőivel, asszisztencia nélkül is mehet");
   for (const n of [2, 3]) { assert.equal(K.csomagEllenoriz({ ...cs, fokozat: n, adat: e1 }), null, "ajánlati adat nélkül nem"); assert.equal(K.csomagEllenoriz({ ...cs, fokozat: n, asszisztencia: "" }), null, "asszisztencia nélkül nem"); }
   assert.deepEqual(K.MEZOK.filter(m => m.kell === "kalk" && !K.fokozatKell(m, 1)).map(m => m.id), [], "az 1. fokozat minden kötelező mezője el is jut a számolóba"); assert.equal(K.csomagEllenoriz({ ...cs, katalogus: K.KATALOGUS - 1 }), null, "régi oldal, új bővítmény"); 
+});
+test("karosszéria: csak a rajzhoz, nem űrlapmező", () => {
+  const g = hatter({}).g, M = jszt(g.KG_MEZOK), KAR = Object.keys(Function("return " + /var KAROK = (\{[\s\S]*?\n  \});?\n/.exec(fs.readFileSync(f("kgfb.js"), "utf8"))[1].replace(/;$/, ""))());
+  assert.deepEqual(M.karosszeria[2], KAR, "a háttér listája = az oldal rajzai"); assert.equal(K.TERKEP.karosszeria, undefined); assert.ok(!K.terv({ karosszeria: "SUV" }).some(e => e.id === "karosszeria" || e.ertek === "SUV"));
+  const T = v => jszt(g.kgTisztit_({ karosszeria: { ertek: v, biztonsag: "kozepes" } })).karosszeria?.ertek; assert.equal(T("Kombi"), "Kombi"); assert.equal(T("Limuzin"), undefined); assert.equal(T(null), undefined);
+  const cs = { katalogus: K.KATALOGUS, mod: "link", fokozat: 1, link: "", kod: "", asszisztencia: "nem", adat: { megszunes_oka: "Szerződő általi felmondás", muszaki_180: "Nem" } }; assert.ok(K.csomagEllenoriz(cs, true)); assert.equal(K.csomagEllenoriz({ ...cs, adat: { ...cs.adat, karosszeria: "SUV" } }, true), null, "a bővítmény csomagjában nem lehet");
+  assert.match(g.KG_UTASITAS, /Egyetlen kivétel a karosszeria mező/);
 });
