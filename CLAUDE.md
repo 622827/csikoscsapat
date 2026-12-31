@@ -27,6 +27,7 @@ Statikus oldal (GitHub Pages, `main` → éles, kb. 1–2 perc), build nincs. Mi
 - **Élő lead-címet (Leadek Apps Script) soha ne hívj** tesztből.
 - **Kattintásra semmi ne ugorjon** (tulajdonos): felirat vagy tartalom nem mozdulhat el és nem zsugorodhat; hosszú táblázat sorára nincs `:hover` kiemelés (görgetés ne akadjon).
 - A `bj-sw.js` leállító maradjon meg; a `bj_tables` szabályt az Ország-város használja, ne töröld.
+- KGFB asszisztens: NEM éles, rejtett oldal, nincs a menüben.
 - Kifogáskezelő: még NEM éles. Pipeline pilot: NEM éles, nincs a menüben.
 
 ## Gyorsítótár – minden módosítás után emelni
@@ -43,6 +44,7 @@ Statikus oldal (GitHub Pages, `main` → éles, kb. 1–2 perc), build nincs. Mi
   - `profil.js`: `?v=` az `anim.js`-ben, a `profilom.html`-ben, a `felhasznalok-szerk.html`-ben ÉS az `sw.js` CORE-ban.
   - `feltoltes.js` (feltöltés-animáció minden fájlválasztónál, részletek: `docs/claude/felulet.md`): `?v=` a 9 betöltő oldalon + az `EMB` számok.
   - `stilus.css`: `?v=` a `stilus.js` `VER` értékében ÉS a `stilus-minta.html`-ben; `stilus.js`: `?v=` minden oldalon, amely betölti (index, negyedev, kampanynaptar, konyvtar, ppt, webshop, verseny, leadek).
+  - `kgfb.html`: `kgfb.js`, `kgfb.css`, `kgfb-mezok.js` `?v=`; a katalógus vagy a bővítmény módosítása után `tools/kgfb/csomagol.sh`.
   - `toltes.js`: ha a váz készítése változik, a `csk_sk2:` kulcs száma nő; új felugró elem az `UGRO` listába.
 
 ## Ha ehhez nyúlsz → előbb olvasd el ezt
@@ -61,5 +63,6 @@ Statikus oldal (GitHub Pages, `main` → éles, kb. 1–2 perc), build nincs. Mi
 | Háttérprojektek és verzióik, jelszavak, Firestore-szabályok, hibafigyelő, változásnapló, kivonat-feldolgozás, kifogáskezelő | `docs/claude/hatterek.md` |
 | `ertesites*.js`, `apps-script/ertesitesek.gs`, push, gratulálás | `docs/claude/ertesitesek.md` (+ `struktura.md`: felettes-értesítés) |
 | `profilom.html`, `profil.js`, profilkép, születésnap, világos / sötét mód (`csk_tema`) | `docs/claude/profil.md` |
+| `kgfb.*`, `kgfb-mezok.js`, `bovitmeny/kgfb`, `apps-script/kgfb-hatter.gs`, `tools/kgfb` | `docs/claude/kgfb.md` |
 | `nezet.js`, `nezettseg.html` | `docs/claude/nezettseg.md` |
 | `pipeline-pilot.html`, `pipeline-app.*`, `pipeline-lead.js`, `pipeline-pilot.gs` | `docs/claude/pipeline-pilot.md` (+ `leadek.md`: Specialista fül) |

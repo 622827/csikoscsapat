@@ -1,0 +1,30 @@
+/* A bővítmény kis panelje a számoló lapján (árnyék-DOM). Csak mezőneveket ír ki, ügyféladatot soha. */
+var KGFB_PANEL = (function () {
+  "use strict";
+  var gazda = null, R = {}, fn = {};
+  var CSS = ":host{all:initial}*{box-sizing:border-box}.p{position:fixed;right:16px;bottom:16px;z-index:2147483000;width:340px;max-width:calc(100vw - 24px);background:#fffefa;color:#0b2340;border:1px solid #978d75;border-top:3px solid #b8923a;border-radius:2px;box-shadow:0 18px 50px -20px rgba(0,10,25,.6);font:500 14px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif;padding:14px 16px}" +
+    ".f{font-size:11px;font-weight:650;letter-spacing:.12em;text-transform:uppercase;color:#7a5a12;margin:0 0 6px}h2{font-size:17px;line-height:1.25;margin:0 0 4px;font-weight:700}p{margin:0}.r{color:#566178;min-height:40px}.s{height:4px;background:#e4dcc9;margin:10px 0}.s i{display:block;height:100%;width:0;background:#b8923a;transition:width .25s}" +
+    "ul{margin:0 0 10px;padding:0 0 0 18px;max-height:170px;overflow:auto}li{margin:3px 0}ul:empty{display:none}.g{display:flex;gap:8px;min-height:44px}button{flex:1;font:inherit;font-weight:650;min-height:44px;border:1px solid #978d75;border-radius:2px;background:transparent;color:inherit;cursor:pointer}button.pri{background:#0b2340;color:#f8efd4;border-color:#0b2340}button:focus-visible{outline:2px solid #7a5a12;outline-offset:2px}button[hidden]{display:none}" +
+    ".p.baj{border-top-color:#8e2b25}.p.baj h2{color:#8e2b25}.p.jo{border-top-color:#2b6650}@media (prefers-reduced-motion:reduce){.s i{transition:none}}" +
+    "@media (prefers-color-scheme:dark){.p{background:#062a4e;color:#f4eedf;border-color:#5d7ea5;border-top-color:#d6b04c}.f{color:#e3c67c}.r{color:#a3b5cd}.s{background:#1d426b}.s i{background:#d6b04c}button{border-color:#5d7ea5}button.pri{background:#d6b04c;color:#001f3d;border-color:#d6b04c}.p.baj{border-top-color:#f2a79b}.p.baj h2{color:#f2a79b}.p.jo{border-top-color:#93d2b7}}";
+  function uj(n, o, sz) { var e = document.createElement(n); for (var k in (o || {})) e.setAttribute(k, o[k]); if (sz) e.textContent = sz; return e; }
+  function gomb(nev, sz, pri) { var b = uj("button", { type: "button", "data-g": nev }, sz); if (pri) b.className = "pri"; b.addEventListener("click", function (e) { if (e.isTrusted && fn[nev]) fn[nev](); }); return b; }   // csak valódi kattintásra
+  function nyit(kezelok) {
+    fn = kezelok; if (gazda) return;
+    gazda = uj("kgfb-panel"); var s = gazda.attachShadow({ mode: "open" }), st = uj("style"); st.textContent = CSS;
+    R.p = uj("section", { "class": "p", role: "region", "aria-label": "KGFB kitöltő" });
+    R.h = uj("h2"); R.r = uj("p", { "class": "r" }); R.i = uj("i"); R.l = uj("ul"); var elo = uj("div", { role: "status", "aria-live": "polite" }), sav = uj("div", { "class": "s", "aria-hidden": "true" }), g = uj("div", { "class": "g" });
+    R.sz = gomb("szunet", "Szünet"); R.fo = gomb("folytat", "Folytatás", true); R.le = gomb("leallit", "Leállítás"); R.be = gomb("bezar", "Bezárás");
+    elo.append(R.h, R.r); sav.append(R.i); g.append(R.fo, R.sz, R.le, R.be); R.p.append(uj("p", { "class": "f" }, "KGFB kitöltő"), elo, sav, R.l, g); s.append(st, R.p); document.documentElement.appendChild(gazda);
+  }
+  /* mod: fut | var (emberre vár) | allj (folytatható megállás) | vege */
+  function mutat(o) {
+    if (!gazda) return;
+    R.p.className = "p" + (o.mod === "allj" || o.baj ? " baj" : o.jo ? " jo" : ""); if (R.h.textContent !== o.cim) R.h.textContent = o.cim; if (R.r.textContent !== (o.szoveg || "")) R.r.textContent = o.szoveg || "";
+    if (o.arany != null) R.i.style.width = Math.round(100 * o.arany) + "%";
+    R.l.textContent = ""; (o.lista || []).slice(0, 40).forEach(function (x) { R.l.appendChild(uj("li", null, x)); });
+    R.sz.hidden = !(o.mod === "fut" || o.mod === "var"); R.fo.hidden = o.mod !== "allj"; R.le.hidden = o.mod === "vege"; R.be.hidden = o.mod !== "vege";
+  }
+  function zar() { if (gazda) gazda.remove(); gazda = null; }
+  return { nyit: nyit, mutat: mutat, zar: zar };
+})();
