@@ -1,14 +1,17 @@
 /* Munkatársi profil: telefonszám, üzleti kép, digitális névjegykártya, születésnap, világos / sötét mód. Leírás: docs/claude/profil.md
+   Ki látja (tulajdonos, 2026-12-31): a gazdája, a felettesei minden szinten (users/<e-mail>.osok) és az adminok. Más profilját le sem kérjük.
    Tár: perf/<PERF_ID>/profil/<e-mail> { nev, tel, kartya, szul "HH-NN", kis (112 px-es kép), kv (a nagy kép változata), tema, temaAt, szolt, inaktiv, at }
         perf/<PERF_ID>/profil_kep/<e-mail> { k (640 px-es kép), at } – csak megnyitáskor töltődik.
-   Olvasás: egyetlen lekérdezés, félóránként legfeljebb egyszer, és csak az azóta változott profilok jönnek le; a többi a gép tárából (IndexedDB) van.
+        perf/<PERF_ID>/profil_ag/<e-mail> { osok, at } – mutató, személyes adat nélkül: ebből tudja meg egy vezető, kiknek a profilját kérheti le (a users listát nem olvashatja).
+   Olvasás: saját profil + a saját ág mutatói, félóránként legfeljebb egyszer; az ágból csak a változott profil jön le, a többi a gép tárából (IndexedDB) van.
+   Ha az ág nem deríthető ki, csak a saját profil látszik; egy hétnél régebbi tárból más profilja nem jelenik meg.
    A tár tartalma csapattagoktól jön, ezért minden mezőt olvasáskor is ellenőrzünk (tiszta), és szövegként írunk ki.
    window.CSKP: ready, mind(), egy(e-mail), nevre(név), en(), ment(), kepMent(), kepTorol(), nagy(), av(), nevjegy(), qr(), vcard() …
    Esemény: window "csk-profil", ha az adatok megjöttek vagy változtak. */
 (function () {
   if (window.CSKP) return;
-  var PID = "ca70b166b499782d23c9473fc913ab64d308ef617587ed029162825992ebf8d8", EN = "csk_prof_en", FEL_ORA = 30 * 60000, HET = 7 * 864e5;
-  var P = {}, CUR = 0, KESZ = false, HIBA = "";
+  var PID = "ca70b166b499782d23c9473fc913ab64d308ef617587ed029162825992ebf8d8", EN = "csk_prof_en", FEL_ORA = 30 * 60000, TV = 2;   // TV: a gépi tár változata; a régi (mindenkit tartalmazó) tárat az első megnyitás törli
+  var P = {}, IA = {}, KESZ = false, HIBA = "";
   var C = function () { return window.CSK || null; };
   var ls = { g: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, s: function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} } };
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
@@ -61,34 +64,64 @@
   }
   function tar(mod, f) { return idb().then(function (d) { return d ? new Promise(function (r) { try { var t = d.transaction("t", mod), q = f(t.objectStore("t")); t.oncomplete = function () { r(q && q.result); }; t.onerror = t.onabort = function () { r(null); }; } catch (e) { r(null); } }) : null; }); }
   var olv = function (k) { return tar("readonly", function (s) { return s.get(k); }); }, ir = function (k, v) { return tar("readwrite", function (s) { return s.put(v, k); }); };
-  function elment(u, full) { return ir("lista", { u: u, p: P, cur: CUR, at: Date.now(), full: full }); }
-  function torolGep() { ls.s(EN, null); P = {}; CUR = 0; return tar("readwrite", function (s) { return s.clear(); }); }
+  function elment(u) { return ir("lista", { v: TV, u: u, p: P, ia: IA, at: Date.now() }); }
+  function torolGep() { ls.s(EN, null); P = {}; IA = {}; return tar("readwrite", function (s) { return s.clear(); }); }
+  function kepSzur() { return tar("readwrite", function (s) { var q = s.getAllKeys(); q.onsuccess = function () { q.result.forEach(function (k) { if (/^k:/.test(k) && !P[k.slice(2)]) s.delete(k); }); }; return q; }); }   // akit már nem láthat, annak a nagy képe sem marad a gépen
 
   /* ---- szinkron ---- */
   function hiv() { try { window.dispatchEvent(new Event("csk-profil")); } catch (e) {} }
   function ut(k, e) { var c = C(); return c.Fs.doc(c.db, "perf", PID, k, e); }
-  var FULL = 0;
   function sajat() {   // a fejléc képe és a mód: a saját profilból
     var c = C(), p = P[c.user] || {};
     ls.s(EN, p.kis ? JSON.stringify({ e: c.user, kis: p.kis }) : null);
     [].forEach.call(document.querySelectorAll(".csk-me .csk-av"), function (a) { avKep(a, p.kis); });
     if (window.cskTema && p.temaAt > cskTema.at()) cskTema.set(p.tema, p.temaAt);   // egy másik eszközön később választotta
   }
+  function csop(n, L, f) {   // legfeljebb n kérés egyszerre
+    var i = 0, k = function () { return i < L.length ? f(L[i++]).then(k) : null; }, m = []; while (m.length < n && m.length < L.length) m.push(k()); return Promise.all(m);
+  }
+  function lekeres(u) {   // → { p: profilok, ia: mutatók }; csak a saját és az alatta lévők
+    var c = C(), Fs = c.Fs, ki = {}, ia = {}, agak = Fs.collection(c.db, "perf", PID, "profil_ag");
+    var egyenkent = function () {
+      return Promise.all([
+        Fs.getDoc(ut("profil", u)).then(function (s) { if (s.exists()) ki[u] = tiszta(u, s.data() || {}); return s.exists() ? ido((s.data() || {}).at) : 0; }),
+        Fs.getDocs(Fs.query(agak, Fs.where("osok", "array-contains", u))).then(function (s) {
+          return csop(6, s.docs.filter(function (d) { return d.id !== u; }), function (d) {
+            var t = ido((d.data() || {}).at); if (t && IA[d.id] === t && P[d.id]) { ki[d.id] = P[d.id]; ia[d.id] = t; return Promise.resolve(); }
+            return Fs.getDoc(ut("profil", d.id)).then(function (x) { if (x.exists()) { ki[d.id] = tiszta(d.id, x.data() || {}); ia[d.id] = t; } }, function (e) { if (!tilos(e)) throw e; });
+          });
+        }).catch(function (e) { if (!tilos(e)) throw e; })   // az ág nem deríthető ki: csak a saját látszik
+      ]).then(function (r) { sajatMutato(u, r[0]).catch(function () {}); return { p: ki, ia: ia }; });
+    };
+    if (!c.isAdmin) return egyenkent();
+    return Fs.getDocs(Fs.collection(c.db, "perf", PID, "profil")).then(function (s) { s.docs.forEach(function (d) { ki[d.id] = tiszta(d.id, d.data() || {}); }); return { p: ki, ia: ia }; }, function (e) { if (tilos(e)) return egyenkent(); throw e; });
+  }
+  function tilos(e) { return !!e && (e.code === "permission-denied" || /permission|insufficient/i.test(e.message || "")); }
+  /* A mutató a users.osok pontos másolata (a szabály is ezt ellenőrzi). A saját mutatót minden szinkron helyreteszi, mások mutatóját a Munkatársak oldal (mutatok). */
+  function mutato(e, osok) { var c = C(); return c.Fs.setDoc(ut("profil_ag", e), { osok: osok || [], at: c.Fs.serverTimestamp() }); }
+  function sajatMutato(u, profilAt) {   // profilAt: a saját profil ideje; ha a mutató régebbi, a felettesek nem vennék észre a változást
+    var c = C(); if (!profilAt) return Promise.resolve();
+    return Promise.all([c.Fs.getDoc(c.Fs.doc(c.db, "users", u)), c.Fs.getDoc(ut("profil_ag", u))]).then(function (r) {
+      var o = r[0].exists() && r[0].data().osok || [], m = r[1].exists() ? r[1].data() : null;
+      if (!m || JSON.stringify(m.osok || []) !== JSON.stringify(o) || ido(m.at) < profilAt) return mutato(u, o);
+    });
+  }
+  function jelzes(e) { var c = C(); return c.Fs.getDoc(c.Fs.doc(c.db, "users", e)).then(function (s) { return mutato(e, s.exists() && s.data().osok || []); }).catch(function () {}); }
+  function mutatok(lancok) {   // Munkatársak oldal: { e-mail: osok }; csak az eltérők íródnak
+    var c = C(), hol = c.Fs.collection(c.db, "perf", PID, "profil_ag"), van = {};
+    return c.Fs.getDocs(c.isAdmin ? hol : c.Fs.query(hol, c.Fs.where("osok", "array-contains", c.user))).then(function (s) {
+      s.docs.forEach(function (d) { van[d.id] = JSON.stringify(d.data().osok || []); });
+      return csop(4, Object.keys(lancok).filter(function (e) { return (van[e] || P[e]) && van[e] !== JSON.stringify(lancok[e] || []); }), function (e) { return mutato(e, lancok[e]).catch(function () {}); });
+    }).catch(function () {});
+  }
   function szinkron(most) {
     var c = C(), u = c.user, volt = null;
     return olv("lista").then(function (g) {
-      if (g && g.u === u && g.p) { volt = g; P = g.p; CUR = g.cur; FULL = g.full || 0; KESZ = true; sajat(); hiv(); }
-      else if (g) return torolGep();   // másik fiók adatai
+      if (g && g.v === TV && g.u === u && g.p) { volt = g; P = g.p; IA = g.ia || {}; if (!(Date.now() - g.at < 7 * 864e5)) { var o = {}; if (P[u]) o[u] = P[u]; P = o; IA = {}; } KESZ = true; sajat(); hiv(); }
+      else if (g) { var en = ls.g(EN); return torolGep().then(function () { if (g.u === u) ls.s(EN, en); }); }   // másik fiók vagy régi, mindenkit tartalmazó tár (a saját fejlécképe maradhat)
     }).then(function () {
-      var teljes = !volt || Date.now() - FULL > HET;
-      if (volt && !most && !teljes && Date.now() - volt.at < FEL_ORA) return;
-      var col = c.Fs.collection(c.db, "perf", PID, "profil");
-      return c.Fs.getDocs(teljes ? col : c.Fs.query(col, c.Fs.where("at", ">", new Date(CUR - 120000)))).then(function (s) {
-        var uj = teljes ? {} : Object.assign({}, P);
-        s.docs.forEach(function (d) { var x = d.data() || {}; uj[d.id] = tiszta(d.id, x); CUR = Math.max(CUR, Math.min(ido(x.at), Date.now())); });
-        if (C().user !== u) return;
-        P = uj; if (teljes) FULL = Date.now(); HIBA = ""; elment(u, FULL); sajat();
-      });
+      if (volt && !most && Date.now() - volt.at < FEL_ORA) return;
+      return lekeres(u).then(function (r) { if (C().user !== u) return; P = r.p; IA = r.ia; HIBA = ""; elment(u); kepSzur(); sajat(); });
     }).then(function () { KESZ = true; hiv(); }, function (e) { HIBA = e && e.message || String(e); KESZ = true; hiv(); });
   }
 
@@ -97,18 +130,18 @@
     var c = C(), e = em || c.user, o = { at: c.Fs.serverTimestamp() };
     if (!em) o.nev = String(c.name || "").slice(0, 80);
     Object.keys(m).forEach(function (k) { o[k] = m[k] === "" || m[k] == null ? c.Fs.deleteField() : m[k]; });
-    return c.Fs.setDoc(ut("profil", e), o, { merge: true }).then(function () { helyben(e, m); });
+    return c.Fs.setDoc(ut("profil", e), o, { merge: true }).then(function () { helyben(e, m); jelzes(e); });
   }
-  function helyben(e, m) { var c = C(), r = P[e] || { nev: e === c.user ? c.name : "" }; P[e] = tiszta(e, Object.assign({}, r, e === c.user ? { nev: c.name } : {}, m)); elment(c.user, FULL); if (e === c.user) sajat(); hiv(); }
+  function helyben(e, m) { var c = C(), r = P[e] || { nev: e === c.user ? c.name : "" }; P[e] = tiszta(e, Object.assign({}, r, e === c.user ? { nev: c.name } : {}, m)); elment(c.user); if (e === c.user) sajat(); hiv(); }
   function kepMent(nagy, kis) {
     var c = C(), e = c.user, b = c.Fs.writeBatch(c.db), kv = Date.now(), t = c.Fs.serverTimestamp();
     b.set(ut("profil_kep", e), { k: nagy, at: t }); b.set(ut("profil", e), { nev: String(c.name || "").slice(0, 80), kis: kis, kv: kv, at: t }, { merge: true });
-    return b.commit().then(function () { ir("k:" + e, { kv: kv, k: nagy }); helyben(e, { kis: kis, kv: kv }); });
+    return b.commit().then(function () { ir("k:" + e, { kv: kv, k: nagy }); helyben(e, { kis: kis, kv: kv }); jelzes(e); });
   }
   function kepTorol() {
     var c = C(), e = c.user, b = c.Fs.writeBatch(c.db), x = c.Fs.deleteField();
     b.delete(ut("profil_kep", e)); b.set(ut("profil", e), { kis: x, kv: x, at: c.Fs.serverTimestamp() }, { merge: true });
-    return b.commit().then(function () { ir("k:" + e, null); helyben(e, { kis: "", kv: 0 }); });
+    return b.commit().then(function () { ir("k:" + e, null); helyben(e, { kis: "", kv: 0 }); jelzes(e); });
   }
   /* a nagy kép: a gép tárából, ha a változata egyezik, különben egy olvasás */
   function nagy(e) {
@@ -257,7 +290,7 @@
     ready: null, kesz: function () { return KESZ; }, hiba: function () { return HIBA; }, mind: function () { return P; }, egy: function (e) { return P[String(e || "").toLowerCase()] || null; }, en: function () { var c = C(); return c && c.user ? P[c.user] || null : null; },
     nevre: function (n) { var k = sima(n), t = Object.keys(P).filter(function (e) { return !P[e].inaktiv && sima(P[e].nev) === k; }); return t.length === 1 ? P[t[0]] : null; },   // két azonos név: inkább senki
     frissit: function () { return szinkron(true); }, ment: ment, kepMent: kepMent, kepTorol: kepTorol, nagy: nagy, torolGep: torolGep,
-    torolProfil: function (e) { var c = C(), b = c.Fs.writeBatch(c.db); b.delete(ut("profil", e)); b.delete(ut("profil_kep", e)); return b.commit().then(function () { delete P[e]; elment(c.user, FULL); }); },
+    torolProfil: function (e) { var c = C(), b = c.Fs.writeBatch(c.db); b.delete(ut("profil", e)); b.delete(ut("profil_kep", e)); b.delete(ut("profil_ag", e)); return b.commit().then(function () { delete P[e]; elment(c.user); kepSzur(); }); }, mutatok: mutatok,
     tel: tel, telSzep: telSzep, link: link, szul: szul, szulSzep: szulSzep, NAPOK: NAPOK, HO: HO, av: av, avKep: avKep, vcard: vcard, vcardLe: vcardLe, qr: qr, qrKep: qrKep, qrRacs: qrRacs, gombok: gombok, nevjegy: nevjegy, szulinaposok: szulinaposok, hianyzik: hianyzik
   };
   API.ready = new Promise(function (kesz) {

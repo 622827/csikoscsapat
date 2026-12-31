@@ -377,8 +377,8 @@
     :root[data-stilus] .tick-label, :root[data-stilus] .tick-label b:first-child { font-size:.76rem; } :root[data-stilus] .tick-label b { font-size:1.02rem; }
   }
   @media (max-width:360px) { :root[data-stilus] .tick-label, :root[data-stilus] .tick-label b:first-child { font-size:.68rem; } :root[data-stilus] .tick-label b { font-size:.88rem; } }
-  /* belépett csapattagnál kis kép a név előtt (a hely kezdettől megvan, a kép később ráköltözik), a lenyíló részben elérhetőség */
-  :root[data-stilus] .rang-fej .nev:has(.csk-av) { display:flex; align-items:center; gap:10px; } :root[data-stilus] .rang-fej .csk-av { width:32px; height:32px; font-size:.9rem; } :root[data-stilus] .pp-el { display:flex; align-items:center; gap:14px; padding:14px 0 2px; } :root[data-stilus] .pp-el .csk-av { width:44px; height:44px; }
+  /* elérhetőség a lenyíló részben: csak a saját magam és az alattam lévők sorában (profil.js) */
+  :root[data-stilus] .pp-el { display:flex; align-items:center; gap:14px; padding:14px 0 2px; } :root[data-stilus] .pp-el .csk-av { width:44px; height:44px; }
   @media print { :root[data-stilus] .rang { break-inside:avoid; } }
 </style>
 </head>
@@ -604,14 +604,12 @@
     return "#8a8f98"; }
   var HAT = UJ ? "--c:" : "background:";   // az új kinézetben a szín változó: a sáv maga rajzolja (telt = teljesítve, pontozott = kilátás)
   function cn(x, k) { var c = k.replace(/[^\p{L}\p{N}% ]+/gu, "").replace(/\s+/g, " ").trim() || k; if (plain(x.name) === "csikos mate" && plain(c).indexOf("ugyintez") > -1) return "TA igény"; return c; }
-  /* Kis kép és elérhetőség a profilokból (profil.js), csak belépett csapattagnak. Név szerint párosít, csak pontos egyezésnél; képet a nyilvános HTML-be nem teszünk. */
-  function bent() { try { return JSON.parse(localStorage.getItem("csk_tags") || "[]").length > 0; } catch (e) { return false; } }
-  function ppAv(n) { return UJ && bent() ? '<span class="csk-av" aria-hidden="true" data-pn="' + esc(n) + '"><span>' + esc(n.split(/[\s-]+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join("").toUpperCase()) + '</span></span>' : ""; }
+  /* Kép és elérhetőség a profilokból (profil.js), a sor lenyíló részének alján. Csak annál van, akinek a profilját a néző láthatja (saját maga, az alatta lévők, admin):
+     a zárt lista ezért mindenkinél egyforma, hiányzó képre semmi nem utal. Név szerint párosít, csak pontos egyezésnél. */
   function ppProfil() {
     var P = window.CSKP; if (!P || !P.kesz()) return;
     [].forEach.call(document.querySelectorAll("#people-list > .rang"), function (r) {
-      var a = r.querySelector(".csk-av[data-pn]"), p = P.nevre(r.querySelector(".nev > span:last-child").textContent); if (!p) return; if (a) P.avKep(a, p.kis);
-      var h = r.querySelector(".rang-reszlet > div"); if (h.querySelector(".pp-el") || !(p.tel || p.kartya)) return;
+      var p = P.nevre(r.querySelector(".nev").textContent), h = r.querySelector(".rang-reszlet > div"), regi = h.querySelector(".pp-el"); if (regi) regi.remove(); if (!p || !(p.tel || p.kartya)) return;
       var s = document.createElement("div"), b = document.createElement("button"); s.className = "pp-el"; b.type = "button"; b.textContent = "Elérhetőség"; b.setAttribute("aria-label", p.nev + " elérhetősége"); b.onclick = function () { P.nevjegy(p.e); }; s.appendChild(P.av(p, p.nev)); s.appendChild(b); h.appendChild(s);
     });
   }
@@ -647,7 +645,7 @@
             '<div class="pp-lg jelmagy">' + names.map(function (k) { return '<span><em' + (isLead(k) || plain(k).indexOf('elszamolt') > -1 ? '' : ' class="f"') + ' style="' + HAT + ppCol(k) + '"></em>' + esc(k) + ' <b>' + nf.format(pr[k]) + '</b></span>'; }).join("") + '</div>'
             : '<span class="no">' + (hasProc ? 'Nincs tétel ebben a hónapban.' : 'A folyamat szerinti bontás még nem érhető el.') + '</span>') + '</div></div>';
       }).join("");
-      return '<div class="team pp rang' + (CSK_MEMBERS.indexOf(key) > -1 ? ' csk' : '') + (PP_OPEN[key] ? ' open' : '') + '" data-k="' + esc(key) + '"><button type="button" class="pp-hd rang-fej" aria-expanded="' + (PP_OPEN[key] ? 'true' : 'false') + '"><div class="head"><span class="nm nev">' + ppAv(x.name) + '<span>' + esc(x.name) + '</span></span><span class="val ertek">' + nf.format(x.total != null ? x.total : done) + ' ' + LABEL + '</span></div>' +
+      return '<div class="team pp rang' + (CSK_MEMBERS.indexOf(key) > -1 ? ' csk' : '') + (PP_OPEN[key] ? ' open' : '') + '" data-k="' + esc(key) + '"><button type="button" class="pp-hd rang-fej" aria-expanded="' + (PP_OPEN[key] ? 'true' : 'false') + '"><div class="head"><span class="nm nev">' + esc(x.name) + '</span><span class="val ertek">' + nf.format(x.total != null ? x.total : done) + ' ' + LABEL + '</span></div>' +
         '<div class="bar vonal"><div class="sgs vr">' + sgs + '</div>' + lines + '</div>' +
         '<div class="sub mellek">Kilátás: ' + nf.format(x.outlook || 0) + '</div></button>' + ppLink(x.name) + '<div class="pp-dt rang-reszlet"><div>' + det + '</div></div></div>';
     }).join("");
@@ -811,6 +809,6 @@
   })();
 </script>
 <script src="vizsga.js?v=13"></script>
-<script src="anim.js?v=95" defer></script>
+<script src="anim.js?v=96" defer></script>
 </body>
 </html>

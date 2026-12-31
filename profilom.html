@@ -12,7 +12,7 @@
 <style>
   :root[data-stilus] main { max-width:1120px; }
   :root[data-stilus] .ket { display:grid; grid-template-columns:320px minmax(0,1fr); gap:72px; align-items:start; margin-top:44px; }
-  /* a névjegy, ahogy a csapat látja: az oldal egyetlen kiemelt eleme */
+  /* a névjegy, ahogy a felettesek látják: az oldal egyetlen kiemelt eleme */
   :root[data-stilus] .nevjegy { position:sticky; top:92px; background:var(--sheet); border:1px solid var(--line); border-top:3px solid var(--gold); }
   :root[data-stilus] .kep { position:relative; display:block; aspect-ratio:1; overflow:hidden; border-bottom:1px solid var(--line); background:var(--wash); cursor:pointer; }
   :root[data-stilus] .kep > .csk-av { position:absolute; inset:0; width:100%; height:100%; border:0; border-radius:0; background:none; font-size:7rem; }
@@ -61,7 +61,7 @@
         <p class="kepst" id="kst" role="status"></p>
         <div class="nj"><h2 id="nnev"></h2><p id="ntel"></p><p id="nmail"></p><div id="ngomb"></div></div>
       </div>
-      <p class="kinek">Így lát a csapat. A telefonszámodat, a képedet, a névjegykártyádat és a születésnapodat minden belépett csapattag látja, más nem.</p>
+      <p class="kinek">A telefonszámodat, a képedet, a névjegykártyádat és a születésnapodat csak te, a feletteseid és az adminok látják.</p>
     </div>
     <div>
       <section aria-labelledby="h1a"><h2 id="h1a">Elérhetőség</h2>
@@ -88,7 +88,7 @@
   <label class="nagyit"><span>Nagyítás</span><input type="range" id="nagy" min="0" max="100" value="0" step="1"></label>
   <div class="dact"><button type="button" id="vforg">Elforgatom</button><button type="button" id="vmeg">Mégse</button><button type="button" class="pri" id="vok">Kép mentése</button></div></div></dialog>
 
-<script src="struktura.js?v=5"></script><script src="nevsor.js?v=1"></script><script src="feltoltes.js?v=1"></script><script src="profil.js?v=1"></script>
+<script src="struktura.js?v=5"></script><script src="nevsor.js?v=1"></script><script src="feltoltes.js?v=1"></script><script src="profil.js?v=2"></script>
 <script>
 (async function () {
   const $ = id => document.getElementById(id), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -108,7 +108,7 @@
     return;
   }
 
-  /* ---- a névjegy (így látja a csapat) ---- */
+  /* ---- a névjegy (így látják a felettesek) ---- */
   const kepAv = P.av(null, C.name); $("kep").prepend(kepAv);
   const en = () => P.en() || { e: C.user, nev: C.name, tel: "", kartya: "", szul: "", kis: "", kv: 0, tema: "" };
   let kepKv = -1;
@@ -121,7 +121,7 @@
   }
 
   /* ---- űrlap ---- */
-  const HINT = { tel: "Külföldi szám is jó, ha + jellel kezded.", kartya: "Másold ide a kártyád címét. QR-kódot is készítünk belőle, amit megmutathatsz az ügyfélnek.", sz: "Az évet nem kérjük. Aznap a Főoldalon látja a csapat." };
+  const HINT = { tel: "Külföldi szám is jó, ha + jellel kezded.", kartya: "Másold ide a kártyád címét. QR-kódot is készítünk belőle, amit megmutathatsz az ügyfélnek.", sz: "Az évet nem kérjük. Aznap a feletteseid látják a Főoldalon." };
   const ho = $("szho"), nap = $("sznap"), opt = (s, v, t) => { const o = el("option", "", t); o.value = v; s.appendChild(o); }, kk = n => String(n).padStart(2, "0");
   opt(ho, "", "Hónap"); P.HO.forEach((h, i) => opt(ho, kk(i + 1), h));
   function napok() { const v = nap.value, n = ho.value ? P.NAPOK[ho.value - 1] : 31; nap.textContent = ""; opt(nap, "", "Nap"); for (let i = 1; i <= n; i++) opt(nap, kk(i), i + "."); nap.value = +v <= n ? v : ""; }
@@ -281,7 +281,7 @@
   };
   $("fajl").onchange = () => { const f = $("fajl").files[0]; megnyit(f).finally(() => { $("fajl").value = ""; }); };
   $("kcsere").onclick = () => $("fajl").click(); if (window.Feltoltes) Feltoltes.zona($("kep"), { input: $("fajl") });
-  $("ktorol").onclick = async () => { if (!confirm("Törlöd a profilképedet? A csapat a kezdőbetűidet látja majd.")) return; $("ktorol").disabled = true; kst("Töröljük a képet…"); const jo = () => { nevjegy(); kst("Töröltük a képedet."); }; try { await varj(P.kepTorol(), jo); jo(); } catch (e) { kst(baj(e), 1); $("ktorol").disabled = false; } };
+  $("ktorol").onclick = async () => { if (!confirm("Törlöd a profilképedet? A helyén a kezdőbetűid látszanak majd.")) return; $("ktorol").disabled = true; kst("Töröljük a képet…"); const jo = () => { nevjegy(); kst("Töröltük a képedet."); }; try { await varj(P.kepTorol(), jo); jo(); } catch (e) { kst(baj(e), 1); $("ktorol").disabled = false; } };
 
   await Promise.all([P.ready, adatok0()]); async function adatok0() { await P.ready; await adatok(); }
   tolt(); nevjegy(); temaJel(); await ertesites().catch(() => {});
@@ -290,6 +290,6 @@
   $("app").hidden = false; kesz();
 })().catch(e => { console.error(e); window.CSK_HOLD = false; });
 </script>
-<script src="anim.js?v=95" defer></script>
+<script src="anim.js?v=96" defer></script>
 </body>
 </html>

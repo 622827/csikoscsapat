@@ -63,7 +63,7 @@
   }
   function linkNyit() {
     $("linkmezo").value = kartyam() || (LINK && LINK.sajat ? LINK.slug : ""); $("linkmezo").removeAttribute("aria-invalid"); $("linkhiba").textContent = "Pl. https://me.ovb.hu/a-te-neved/"; $("linkhiba").className = "hint";
-    $("d-link-s").textContent = csakMost() ? "A profilodat most nem érem el, ezért ez csak erre az alkalomra szól." : "Ez ugyanaz a digitális névjegykártya, mint a Profilomban. Ha itt mented, ott is megjelenik, és a csapat is látja."; linkCsere(); $("d-link").showModal();
+    $("d-link-s").textContent = csakMost() ? "A profilodat most nem érem el, ezért ez csak erre az alkalomra szól." : "Ez ugyanaz a digitális névjegykártya, mint a Profilomban. Ha itt mented, ott is megjelenik, és a feletteseid is látják."; linkCsere(); $("d-link").showModal();
   }
   function idore(p) { return Promise.race([p, new Promise(function (r, nem) { setTimeout(function () { nem({ ido: true }); }, navigator.onLine === false ? 1500 : 12000); })]); }   // a Firestore net nélkül nem hibázik, csak vár
   function linkMent(ev) {

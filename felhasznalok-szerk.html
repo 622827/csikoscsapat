@@ -268,7 +268,7 @@
   </div>
 </main>
 <dialog id="dNew" aria-labelledby="nh"><form id="fNew" novalidate></form></dialog>
-<script src="struktura.js?v=5"></script><script src="profil.js?v=1"></script>
+<script src="struktura.js?v=5"></script><script src="profil.js?v=2"></script>
 <script type="module">
   await new Promise(r => { (function w() { if (window.CSK && window.CSK.ready) r(); else setTimeout(w, 100); })(); });
   const C = await window.CSK.ready;
@@ -306,6 +306,7 @@
     const PR = window.CSKP, avEl = (e, cls) => { const a = PR.av(PR.egy(e), nameOf(e), cls); a.dataset.av = e; return a; };
     function elerheto(e) {
       const p = PR.egy(e), d = el("div", "eler"), q = Object.assign({}, p || { e: e, tel: "", kartya: "" }, { nev: nameOf(e) });
+      if (!p && PR.hiba()) { d.appendChild(el("p", "", "Az elérhetőségét most nem értük el. Töltsd újra az oldalt.")); return d; }
       if (!q.tel && !q.kartya) { d.appendChild(el("p", "", "Még nem adta meg a telefonszámát és a névjegykártyáját.")); return d; }
       const s = el("p"); s.append(q.tel ? el("b", "", PR.telSzep(q.tel)) : "Telefonszámot még nem adott meg."); d.appendChild(s); if (q.szul) d.appendChild(el("p", "", "Születésnap: " + PR.szulSzep(q.szul))); d.appendChild(PR.gombok(q)); return d;
     }
@@ -363,8 +364,10 @@
       U = await fetchUsers();
       if (RULES_OK) await fixChains().catch(e => say("Hiba: " + e.message, 1));
       if (SEL && !U[SEL]) SEL = null;
-      renderAll(); syncPilot();
+      renderAll(); syncPilot(); if (RULES_OK) lancok();
     }
+    /* A profilok láthatósága a felettesi láncot követi: a mutatókat (profil_ag) a friss láncokhoz igazítjuk */
+    const lancok = () => { const m = {}; Object.keys(valos()).forEach(e => { if (!U[e]._virtual) m[e] = U[e].osok || []; }); return PR.mutatok(m); };
 
     // ---- fa ----
     const hay = e => { const d = U[e], p = K.poz(d, e); return plain([d.name, d._vaz ? "nincs regisztrálva" : e, p.r, p.nev].concat(K.tagsOf(d, e).map(t => K.TAGS[t])).join(" ")); };
@@ -757,7 +760,7 @@
         else if (Object.keys(patch).length) { await Fs.updateDoc(ref, patch); Object.assign(d, patch); }
         NL(label + ": " + e, patch);
         if ("inaktiv" in patch && PR.egy(e)) PR.ment({ inaktiv: patch.inaktiv }, e).catch(() => {});   // inaktív ember nem kerül a születésnaposok közé
-        if (moved) await fixChains(K.descendants(U, e));
+        if (moved) { await fixChains(K.descendants(U, e)); lancok(); }
         DIRTY = false; renderAll(); say("Mentve."); syncPilot();
       } catch (x) { say(denied(x) ? "Nincs jogosultságod ehhez a módosításhoz." : "Hiba: " + x.message, 1); }
     }
@@ -881,6 +884,6 @@
   }
   if (self !== top) { document.documentElement.classList.add("emb"); const s = () => { try { parent.postMessage({ embh: Math.ceil(document.body.getBoundingClientRect().height) }, location.origin); } catch (e) {} }; new ResizeObserver(s).observe(document.body); setInterval(s, 1200); }
 </script>
-<script src="anim.js?v=95" defer></script>
+<script src="anim.js?v=96" defer></script>
 </body>
 </html>
