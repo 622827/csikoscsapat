@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   /* A telepített KGFB háttér (apps-script/kgfb-hatter.gs) /exec címe. ÜRES = még nincs bekapcsolva: az oldal kézi kitöltéssel működik. */
-  var KGFB_HATTER_URL = "";
+  var KGFB_HATTER_URL = "https://script.google.com/macros/s/AKfycbzqKG2UrEAg9kCw4zIkB60zViPeOkY7p2ZdA4_gwLRq1fq8RTK-IX1ZSgboVhaJ19Vc/exec";
 
   var K = window.KGFB, $ = function (i) { return document.getElementById(i); };
   var A = {}, KERESZT = {}, BIZT = {}, KEZI = {}, FAJLOK = [], UGY = null, LINK = null, BOV = null, ASSZ = "", STOPOK = "", LEP = 1, probalt = { 2: false, 3: false }, fut = false, kiolvasva = false;
