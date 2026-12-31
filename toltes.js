@@ -2,6 +2,26 @@
    A fejlécben, szinkron töltődik, így frissítéskor sem villan fel előbb az oldal.
    Lépések: oldal → belépés → adatok → összeállítás; a végén a két fél a középvonaltól széthúzódik.
    Kézi használat (pl. admin): window.CSKLP.open(felirat, cím) / step(szöveg) / done() / fail(szöveg). */
+/* Világos / sötét mód (Profilom oldal): az első kirajzolás előtt teszi a <html>-re, így nem villan. Tár: localStorage csk_tema ("light" / "dark"; nincs = a rendszer szerint),
+   csk_tema_at = mikor választotta (a profil.js ezzel dönt, hogy egy másik eszköz választása frissebb-e). Ugyanez a rész a stilus.js-ben és a toltes.js-ben is benne van
+   (nem minden oldal tölti mindkettőt), rövid mása az offline.html-ben: együtt módosítsd. A Vault, a játékok és a Sikerfüzet szándékosan kimarad. */
+(function () {
+  if (window.cskTema || /^\/(vault|tyukudvar|orszagvaros|mikulas|blackjack|felbercsapat|sikerfuzet)/.test(location.pathname)) return;
+  var de = document.documentElement, K = "csk_tema", papir = false;
+  function get() { try { var v = localStorage.getItem(K); return v === "light" || v === "dark" ? v : ""; } catch (e) { return ""; } }
+  function rak() { var v = papir ? "light" : get(); if (v) de.setAttribute("data-theme", v); else de.removeAttribute("data-theme"); }
+  function szol() { rak(); try { window.dispatchEvent(new Event("csk-tema")); } catch (e) {} }
+  window.cskTema = {
+    get: get,
+    set: function (v, at) { try { if (v === "light" || v === "dark") localStorage.setItem(K, v); else localStorage.removeItem(K); localStorage.setItem(K + "_at", String(at || Date.now())); } catch (e) {} szol(); },
+    at: function () { try { return +localStorage.getItem(K + "_at") || 0; } catch (e) { return 0; } },
+    sotet: function () { var v = get(); return v ? v === "dark" : !!(window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches); }
+  };
+  if (get()) rak();
+  window.addEventListener("storage", function (e) { if (e.key === K || e.key === null) szol(); });   // másik lap vagy a beágyazott oldal (iframe) is azonnal átáll
+  window.addEventListener("beforeprint", function () { if (get() === "dark") { papir = true; rak(); } });   // papíron mindig világos
+  window.addEventListener("afterprint", function () { if (papir) { papir = false; rak(); } });
+})();
 /* Korai indítás minden oldalon (az iframe-es oldalakon is): a Firebase fájlok, a beállításfájl és az Apps Script szerverkapcsolat már az oldal fejlécében elindul,
    párhuzamosan egymással és az oldal saját kódjával, nem egymás után. (Az auth.js verziója: az anim.js-ben lévő hivatkozással egyezzen.) */
 (function () {
@@ -11,7 +31,7 @@
     var lk = function (rel, href, x) { var l = document.createElement("link"); l.rel = rel; l.href = href; for (var k in (x || {})) l.setAttribute(k, x[k]); h.appendChild(l); };
     ["https://script.google.com", "https://script.googleusercontent.com", "https://www.gstatic.com", "https://firestore.googleapis.com"].forEach(function (u) { lk("preconnect", u, { crossorigin: "" }); });
     ["firebase-app.js", "firebase-auth.js", "firebase-firestore.js"].forEach(function (f) { lk("modulepreload", V + f); });
-    lk("modulepreload", "auth.js?v=18");
+    lk("modulepreload", "auth.js?v=19");
     lk("preload", "firebase-config.json", { as: "fetch", crossorigin: "anonymous" });
   } catch (e) {}
 })();
@@ -46,7 +66,7 @@
     /* Csontváz (skeleton) betöltés: a betöltés alatt az oldal elrendezésének vázlata látszik, csillogó szürke blokkokkal,
        a végén a valódi tartalom áttűnéssel jelenik meg. */
     var CSS =
-      "html.csk-tolt{background:#fff}@media (prefers-color-scheme:dark){html.csk-tolt{background:#001f3d}}" +
+      "html.csk-tolt{background:#fff}@media (prefers-color-scheme:dark){html.csk-tolt{background:#001f3d}}:root[data-theme=dark].csk-tolt{background:#001f3d}:root[data-theme=light].csk-tolt{background:#fff}" +
       "html.csk-tolt body>*:not(.lpage){visibility:hidden!important}html.csk-tolt body{overflow:hidden}html.csk-tolt .ckh-fab{display:none!important}" +
       ".lpage{--sk:#e8edf4;--skh:#f6f8fb;--skbg:var(--bg,#fff);position:fixed;inset:0;z-index:2147483000;background:var(--skbg);overflow:hidden;opacity:1;transition:opacity .22s ease;font-family:'Instrument Sans',system-ui,-apple-system,'Segoe UI',sans-serif}" +
       "@media (prefers-color-scheme:dark){.lpage{--sk:#0b3360;--skh:#164a80;--skbg:var(--bg,#001f3d)}}" +
@@ -91,7 +111,7 @@
     }
     /* Az oldal valódi elrendezéséből rajzolt csontváz: a látható szövegsorok, képek, gombok, mezők és kártyák helyén csillogó blokkok.
        Az oldal rejtve (de elrendezve) van, így a helyük mérhető; a váz a betöltés alatt félmásodpercenként frissül, ahogy az adatok megérkeznek. */
-    var UGRO = ".csk-sub,.csk-bd,#csk-push-nudge,#csk-pwa,.csk-drop,.fta,.csk-elonezet,dialog,[role=dialog]";
+    var UGRO = ".csk-sub,.csk-bd,#csk-push-nudge,#csk-prof-nudge,#csk-pwa,.csk-drop,.fta,.csk-elonezet,dialog,[role=dialog]";
     function snap() {
       if (!document.body) return [];
       var vw = innerWidth, vh = innerHeight, out = [], n = 0, MAX = 500;
