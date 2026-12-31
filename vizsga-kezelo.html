@@ -251,7 +251,7 @@
   <section data-p="ered" hidden>
     <div class="card">
       <h2>Eredmények</h2>
-      <div class="row"><button class="btn ok" id="r-pub">Eredmények közzététele</button><button class="btn ghost" id="r-unpub">Közzététel visszavonása</button><button class="btn ghost" id="r-csv">Letöltés (CSV)</button></div>
+      <div class="row"><button class="btn ok" id="r-pub">Eredmények közzététele</button><button class="btn ghost" id="r-unpub">Közzététel visszavonása</button><button class="btn" id="r-mail">Eredménylevelek kiküldése</button><button class="btn ghost" id="r-csv">Letöltés (CSV)</button></div>
       <div class="msg" id="r-m"></div>
     </div>
     <div class="card tw"><table><thead><tr><th>Név</th><th>Pont</th><th>%</th><th>Eredmény</th><th>Javítás</th><th>Próbálkozás</th><th></th></tr></thead><tbody id="r-tb"></tbody></table></div>
@@ -612,6 +612,18 @@
   var MAIL_API = "https://script.google.com/macros/s/AKfycbwgPPXQi9t43uKHUxsw6hWcOYpc8nlBX-p7PCePyeHA0aAcKJ3DfJ3mweNDdjVXSsUOjA/exec";
   function mailKey() { try { return localStorage.getItem("kassza_fid") || ""; } catch (e) { return ""; } }
   function sha(t) { return crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)).then(function (b) { return [].map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); }); }
+  function levelKuld(mails) {   // közös küldő: kódlevél és eredménylevél
+    var send = function () {
+      return fetch(MAIL_API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ k: mailKey(), from: "Csikós Máté", mails: mails }) }).then(function (r) { return r.json(); });
+    };
+    var withKey = function () {
+      if (mailKey()) return send().then(function (d) { if (d && !d.ok && /kulcs/i.test(d.err || "")) { try { localStorage.removeItem("kassza_fid"); } catch (e) {} return withKey(); } return d; });
+      var pw = prompt("A levélküldőhöz egyszer add meg a flotta jelszavát (ugyanaz, amivel a Flotta oldalt nyitod):");
+      if (!pw) return Promise.reject(new Error("Mégse."));
+      return sha("csk-flotta|" + pw).then(function (h) { try { localStorage.setItem("kassza_fid", h); } catch (e) {} return send(); }).then(function (d) { if (d && !d.ok && /kulcs/i.test(d.err || "")) { try { localStorage.removeItem("kassza_fid"); } catch (e) {} throw new Error("Hibás flotta-jelszó."); } return d; });
+    };
+    return withKey();
+  }
   function kodLevel(x) {
     var fn = String(x.n || "").trim().split(/\s+/).pop() || "", t = (meta && meta.title) || "Szakmai szombat vizsga";
     return { to: x.e, subject: "Vizsgakód – " + t, body: "Szia" + (fn ? " " + fn : "") + "!\n\nA(z) „" + t + "” vizsgához a saját kódod:\n\n        " + x.c + "\n\n" +
@@ -639,16 +651,7 @@
       var to = cbs.filter(function (c) { return c.checked; }).map(function (c) { return list[+c.getAttribute("data-i")]; });
       if (!confirm("Kiküldöd a vizsgakódot " + to.length + " főnek e-mailben?")) return;
       $("km-s").disabled = true; say("km-m", "Küldés…");
-      var send = function () {
-        return fetch(MAIL_API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ k: mailKey(), from: "Csikós Máté", mails: to.map(kodLevel) }) }).then(function (r) { return r.json(); });
-      };
-      var withKey = function () {
-        if (mailKey()) return send().then(function (d) { if (d && !d.ok && /kulcs/i.test(d.err || "")) { try { localStorage.removeItem("kassza_fid"); } catch (e) {} return withKey(); } return d; });
-        var pw = prompt("A levélküldőhöz egyszer add meg a flotta jelszavát (ugyanaz, amivel a Flotta oldalt nyitod):");
-        if (!pw) return Promise.reject(new Error("Mégse."));
-        return sha("csk-flotta|" + pw).then(function (h) { try { localStorage.setItem("kassza_fid", h); } catch (e) {} return send(); }).then(function (d) { if (d && !d.ok && /kulcs/i.test(d.err || "")) { try { localStorage.removeItem("kassza_fid"); } catch (e) {} throw new Error("Hibás flotta-jelszó."); } return d; });
-      };
-      withKey().then(function (d) {
+      levelKuld(to.map(kodLevel)).then(function (d) {
         if (!d || !d.ok) throw new Error((d && (d.err || d.error)) || "A levélküldő nem válaszolt.");
         var bad = {}; (d.errs || []).forEach(function (x) { bad[String(x).split(":")[0]] = 1; });
         var ok = to.map(function (x) { return x.e; }).filter(function (e) { return !bad[e]; }); d.hibak = d.errs || [];
@@ -913,6 +916,48 @@
       .then(function () { say("r-m", "Közzétéve.", "ok"); if (window.cskPush) window.cskPush("vizsga", { v: VID, cimzettek: rs.map(function (x) { return x.k; }).filter(Boolean) }); }).catch(function (e) { say("r-m", err(e), "err"); });
   };
   $("r-unpub").onclick = function () { if (confirm("Visszavonod a közzétételt?")) Fs.updateDoc(metaRef, { published: false }).catch(function (e) { say("r-m", err(e), "err"); }); };
+  /* Eredménylevél: aki beadta, a kódjával nézheti meg az eredményét; akinek van kódja, de nincs beadott vizsgája, a pótvizsga feltételeit kapja. */
+  var EL_E = "Szia {név}!\n\nElkészült a szakmai szombat vizsgád eredménye. Ezzel a kóddal tudod megnézni:\n\n        {kód}\n\n1. Nyisd meg: https://csikoscsapat.hu/szakmai-szombat-vizsga.html\n2. Lépj be a saját Google-fiókoddal ({e-mail}).\n3. A „Vizsgaeredmények” résznél írd be a kódot.\n\nOtt látod a pontszámodat és kérdésenként a pontozást is. A kód csak a te fiókoddal működik.\n\nHa most nem sikerült, a pótvizsgán javíthatsz. Az időpontját hamarosan ugyanezen az oldalon hirdetjük ki.\n\nÜdv,\nCsikós Máté";
+  var EL_P = "Szia {név}!\n\nA december 18-i szakmai szombat vizsgáról nincs beadott dolgozatod, ezért a pótvizsgán tudod letenni.\n\nA pótvizsga feltételei:\n- Időpont: hamarosan, a vizsga oldalán hirdetjük ki.\n- Anyag: az őszi szakmai szombatok témái, a listát a vizsga oldalán találod.\n- Sikeres: {ponthatár} ponttól ({maxpont} pontból, {százalék}%).\n- Időtartam: {perc} perc, online, a saját Google-fiókoddal belépve.\n- Számológépet és tollat hozz, jegyzet és telefon nem használható.\n\nA vizsga oldala: https://csikoscsapat.hu/szakmai-szombat-vizsga.html\n\nHa kérdésed van, írj nekem.\n\nÜdv,\nCsikós Máté";
+  $("r-mail").onclick = function () {
+    if (!isAdm || !meta) return say("r-m", "Ezt csak admin küldheti ki.", "err");
+    if (meta.status === "open") return say("r-m", "A vizsga még nyitva van. Előbb zárd le.", "err");
+    var list = Object.keys(kodok).map(function (e) { var s = subs[e], b = !!(s && s.submitted); return { n: kodok[e].name || e, e: e, b: b, c: (b && s.kod) || kodok[e].code, s: kodok[e][b ? "eredmenyAt" : "potAt"] }; }).sort(function (a, b) { return (b.b - a.b) || a.n.localeCompare(b.n, "hu"); });
+    if (!list.length) return say("r-m", "Ehhez a vizsgához nincs kód generálva.", "err");
+    if (list.some(function (x) { return x.b; }) && !maxP()) return say("r-m", "A kérdéssor még töltődik, próbáld újra pár másodperc múlva.", "err");
+    var nb = list.filter(function (x) { return x.b; }).length, mx = maxP(), pp = VZ.passPoints(meta, mx);
+    var alap = function (t) { return t.replace("{ponthatár}", pp).replace("{maxpont}", mx).replace("{százalék}", meta.passPct || 75).replace("{perc}", meta.durationMin || 90); };
+    var ov = document.createElement("div"); ov.className = "aiov"; var bx = document.createElement("div"); bx.className = "aibox"; ov.appendChild(bx); document.body.appendChild(ov);
+    var close = function () { ov.remove(); }, busy = false; ov.onclick = function (e) { if (e.target === ov && !busy) close(); };
+    bx.innerHTML = "<h2>Eredménylevelek kiküldése</h2><p class='muted'>Aki beadta a vizsgát (" + nb + " fő), a kódját kapja meg az eredményéhez. Akinek van kódja, de nem adta be (" + (list.length - nb) + " fő), a pótvizsga feltételeit. A levelek a te Gmail-fiókodból mennek.</p>" +
+      "<div id='em-l'>" + list.map(function (x, i) { return "<label class='vrow' style='grid-template-columns:auto 1fr auto'><input type='checkbox' data-i='" + i + "'" + (x.s ? "" : " checked") + " style='width:auto;margin:0'><span><b>" + VZ.esc(x.n) + "</b><br><small>" + VZ.esc(x.e) + "</small></span><small style='text-align:right'>" + (x.b ? "eredmény" : "pótvizsga") + (x.s ? "<br>✉ " + (x.s.toDate ? x.s.toDate() : new Date(x.s)).toLocaleDateString("hu-HU", { month: "short", day: "numeric" }) + " " + hm(x.s) : "") + "</small></label>"; }).join("") + "</div>" +
+      "<label style='margin-top:24px'>Levél annak, aki beadta<textarea id='em-e' rows='12' style='font:inherit;min-height:220px'></textarea></label><label style='margin-top:20px'>Levél annak, aki nem adta be<textarea id='em-p' rows='12' style='font:inherit;min-height:220px'></textarea></label><p class='muted'>A {név}, a {kód} és az {e-mail} helyére mindenkinél a sajátja kerül.</p>" +
+      "<div class='aibar'><button class='btn' id='em-s'>Küldés</button><button class='btn ghost' id='em-x'>Mégse</button><span class='msg' id='em-m'></span></div>";
+    $("em-e").value = alap(EL_E); $("em-p").value = alap(EL_P);
+    var cbs = [].slice.call(bx.querySelectorAll("#em-l input"));
+    var cnt = function () { var n = cbs.filter(function (c) { return c.checked; }).length; $("em-s").textContent = "Küldés (" + n + " fő)"; $("em-s").disabled = !n || busy; };
+    cbs.forEach(function (c) { c.onchange = cnt; }); cnt();
+    $("em-x").onclick = close;
+    $("em-s").onclick = function () {
+      var to = cbs.filter(function (c) { return c.checked; }).map(function (c) { return list[+c.getAttribute("data-i")]; }), te = $("em-e").value, tp = $("em-p").value, ne = to.filter(function (x) { return x.b; }).length;
+      if (ne && !meta.published) return say("em-m", "Előbb tedd közzé az eredményeket, különben a kóddal még nem látnának semmit.", "err");
+      if (ne && te.indexOf("{kód}") < 0) return say("em-m", "Az eredménylevélből hiányzik a {kód}.", "err");
+      if (!confirm("Kiküldöd a leveleket " + to.length + " főnek? (" + ne + " eredmény, " + (to.length - ne) + " pótvizsga)")) return;
+      busy = true; cnt(); say("em-m", "Küldés…");
+      levelKuld(to.map(function (x) {
+        var ny = String(x.n).trim().split(/\s+/).pop(), V = { "{név}": ny, "{kód}": x.c, "{e-mail}": x.e };
+        return { to: x.e, subject: x.b ? "Elkészült a vizsgaeredményed" : "Szakmai szombat vizsga: a pótvizsga feltételei", body: (x.b ? te : tp).replace(/\{(név|kód|e-mail)\}/g, function (m) { return V[m]; }) };
+      })).then(function (d) {
+        if (!d || !d.ok) throw new Error((d && (d.err || d.error)) || "A levélküldő nem válaszolt.");
+        var bad = {}; (d.errs || []).forEach(function (x) { bad[String(x).split(":")[0]] = 1; });
+        var ok = to.filter(function (x) { return !bad[x.e]; });
+        ok.forEach(function (x) { var o = {}; o[x.b ? "eredmenyAt" : "potAt"] = Fs.serverTimestamp(); Fs.updateDoc(Fs.doc(db, "vizsgak", VID, "kodok", x.e), o).catch(function () {}); });
+        try { if (C.naplo) C.naplo("vizsga", "Eredménylevelek kiküldve: " + ok.length + " fő", { vizsga: VID, cimzettek: ok.map(function (x) { return x.e; }) }); } catch (e) {}
+        var hiba = (d.errs || []).length; say("em-m", ok.length + " levél kiment." + (hiba ? " Nem ment ki: " + d.errs.join("; ") : ""), hiba ? "err" : "ok"); $("em-x").textContent = "Bezár"; busy = false; $("em-s").disabled = true;
+        if (!meta || !hiba) say("r-m", "Levelek kiküldve: " + ok.length + " fő.", "ok");
+      }).catch(function (e) { busy = false; cnt(); say("em-m", e.message === "Failed to fetch" ? "Nem jött válasz a levélküldőtől. Mielőtt újraküldöd, nézd meg a Gmail „Elküldött” mappáját." : e.message, "err"); });
+    };
+  };
   $("r-csv").onclick = function () {
     var lines = [["Név", "E-mail", "Pont", "Max", "%", "Eredmény", "Próbálkozás"].join(";")];
     rows().forEach(function (x) { lines.push([x.name, x.k, VZ.fmtPts(x.t), maxP(), VZ.fmtPts(x.pct), !x.sub ? "kitölti" : !x.done ? "javítás alatt" : x.passed ? "sikeres" : "nem sikeres", x.attempt].join(";")); });

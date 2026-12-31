@@ -86,6 +86,7 @@
   :root[data-stilus] .vid { margin:40px 0 0; aspect-ratio:16 / 9; background:#0e1b2c; border-top:2px solid var(--ink); } :root[data-stilus] .vid video { display:block; width:100%; height:100%; }
   /* eredmények */
   :root[data-stilus]:not(.pl) .card.res { margin:44px 0 0; padding:0 0 6px; } :root[data-stilus] .res h2 { padding-bottom:12px; border-bottom:2px solid var(--ink); font-size:clamp(1.8rem,5.4vw,2.2rem); } :root[data-stilus] #er-p { margin:16px 0 0; color:var(--muted); }
+  .kodf { margin:20px 0 0; } .kodf label { display:block; font-weight:650; margin:0 0 8px; } .kods { display:flex; flex-wrap:wrap; gap:12px; } .kodf input { box-sizing:border-box; width:272px; min-height:52px; padding:8px 16px; border:1px solid var(--bd); border-radius:2px; background:var(--sheet); color:var(--ink); font:650 1.3rem/1.2 var(--sans); letter-spacing:.2em; text-transform:uppercase; } .kodf input::placeholder { color:var(--muted); font-weight:500; letter-spacing:.08em; } .kodf input[aria-invalid] { border-color:var(--hot); box-shadow:inset 0 0 0 1px var(--hot); } #er-h { min-height:1.6em; margin:8px 0 0; color:var(--hot); font-weight:600; } @media (max-width:560px) { .kods > * { flex:1 1 100%; width:100%; } }
   :root[data-stilus] .me { display:flex; flex-wrap:wrap; align-items:baseline; gap:8px 22px; margin:22px 0 14px; } :root[data-stilus] .me .big { font-family:var(--serif); font-weight:650; font-size:clamp(2.4rem,10vw,3.6rem); line-height:1; font-variant-numeric:lining-nums tabular-nums; } :root[data-stilus] .me > span:nth-child(2) { font-family:var(--serif); font-weight:700; font-size:1.6rem; color:var(--muted); font-variant-numeric:lining-nums; } :root[data-stilus] .me :is(.ok, .no) { flex-basis:100%; font-size:1.08rem; }
   :root[data-stilus] .ok { color:var(--ok); font-weight:650; } :root[data-stilus] .no { color:var(--hot); font-weight:650; }
   :root[data-stilus] #er-me details { border-top:1px solid var(--line); }
@@ -103,7 +104,7 @@
 <nav class="topnav" aria-label="Főmenü"><div class="in"><a class="brand" href="index.html">Csikós BL csapat</a><ul><li><a href="index.html">Kezdőlap</a></li><li><a href="negyedev.html">Negyedéves cél</a></li><li><a href="verseny.html">Versenyek és utazások</a></li><li><a href="elemzo.html">Elemző füzet</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Teljesítmény 🔒</a></li><li><a href="vizsga.html">Vizsga gyakorló</a></li><li><a href="kampanynaptar.html">Kampánynaptár</a></li><li><a href="ppt.html">Tanácsadó PPT</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Vezetőjelölti 🔒</a></li></ul></div></nav>
 <main>
   <h1>Szakmai szombat vizsga</h1>
-  <p class="sub lead">Tanácsadói vizsga az őszi szakmai szombatok anyagából. Itt látod az eredményedet, és itt hirdetjük ki a pótvizsga időpontját is.</p>
+  <p class="sub lead">Tanácsadói vizsga az őszi szakmai szombatok anyagából. A kódoddal itt nézheted meg az eredményedet, és itt hirdetjük ki a pótvizsga időpontját is.</p>
 
   <div class="facts">
     <div class="fact"><span>Vizsga</span><b>December 18.</b><small>lezárult</small></div>
@@ -192,7 +193,7 @@
       A.textContent = ""; var st = meta ? meta.status : "none";
       S.textContent = { open: "Nyitva", closed: "Lezárva", draft: "Hamarosan", none: "Hamarosan" }[st] || ""; S.className = "vz-st " + st;
       if (C.isAdmin || (meta && (meta.javitok || []).indexOf(C.user) >= 0)) A.appendChild(btn(C.isAdmin ? "Vizsga kezelése" : "Javítás", "vizsga-kezelo.html", true));
-      if (sub && sub.submitted) P.textContent = meta && meta.published ? "Beadtad a vizsgát, az eredményed fent látod. " + POT : "Beadtad a vizsgát. Az eredményt itt hirdetjük ki, amint a javítás elkészült.";
+      if (sub && sub.submitted) P.textContent = meta && meta.published ? "Beadtad a vizsgát, az eredményedet fent, a kódoddal nézheted meg. " + POT : "Beadtad a vizsgát. Az eredményt itt hirdetjük ki, amint a javítás elkészült.";
       else if (st === "open") {
         if (sub) { P.textContent = "Elkezdted a vizsgát – folytasd, az óra közben is jár."; A.insertBefore(btn("Vizsga folytatása", "vizsga-kitoltes.html"), A.firstChild); }
         else { P.textContent = "A vizsga elkezdődött! Indítsd el: " + ((meta && meta.durationMin) || 90) + " perced lesz a kitöltésre."; A.insertBefore(btn("Vizsga indítása", "vizsga-kitoltes.html"), A.firstChild); }
@@ -201,17 +202,24 @@
       if (!(sub && sub.submitted) && st !== "closed") A.appendChild(btn("Próbavizsga (10 perc)", "vizsga-kitoltes.html?proba=1", true));
       drawRes();
     }
+    var NYIT = ""; try { NYIT = localStorage.getItem("vz_er_" + VID) || ""; } catch (e) {}
+    function nyitva(k) { return NYIT === String(k).toUpperCase(); }
     function drawRes() {
       var pub = meta && meta.published, me = $("er-me"), li = $("er-list"), p = $("er-p");
       $("eredmenyek").classList.toggle("pub", !!pub);
       if (!pub) { me.hidden = li.hidden = true; p.hidden = false; p.textContent = "Az eredményeket itt hirdetjük ki, amint a javítás elkészült."; return; }
       var S0 = meta.sikeresek || [];   // ha nincs sikeres, nem írunk ki üres névsort
-      p.hidden = !!r; p.textContent = "Az eredmények elkészültek. Mindenki a sajátját látja itt; ezzel a fiókkal nincs beadott vizsga."; li.hidden = !S0.length;
+      p.hidden = !!r; p.textContent = "Az eredmények elkészültek. Mindenki a sajátját látja itt; ezzel a fiókkal nincs beadott vizsga. " + POT; li.hidden = !S0.length;
       li.innerHTML = "<b>Sikeres vizsgát tettek:</b>";
       var n = document.createElement("div"); n.className = "names";
       (meta.sikeresek || []).forEach(function (x) { var s = document.createElement("span"); if (UJ) { var em = document.createElement("span"); em.className = "em"; em.setAttribute("aria-hidden", "true"); em.textContent = "🎓 "; s.appendChild(em); s.appendChild(document.createTextNode(x)); } else s.textContent = "🎓 " + x; n.appendChild(s); });
       li.appendChild(n);
-      if (r) {
+      if (r && sub && sub.kod && !nyitva(sub.kod)) {   // az e-mailben kapott kóddal nyílik meg (a fiókhoz kötést a szabály adja, ez csak a beírás)
+        me.hidden = false; if ($("er-f")) return;
+        me.innerHTML = "<form id='er-f' class='kodf' novalidate><label for='er-k'>Írd be a kódodat, amit e-mailben kaptál</label><div class='kods'><input id='er-k' autocomplete='off' autocapitalize='characters' spellcheck='false' maxlength='6' placeholder='pl. K7M2QX' aria-describedby='er-h'><button class='vbtn' type='submit'>Eredményem megnézése</button></div><p id='er-h' role='alert'></p></form>";
+        var ki = $("er-k"); ki.oninput = function () { ki.value = ki.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); ki.removeAttribute("aria-invalid"); $("er-h").textContent = ""; };
+        $("er-f").onsubmit = function (e) { e.preventDefault(); if (ki.value !== String(sub.kod).toUpperCase()) { ki.setAttribute("aria-invalid", "true"); $("er-h").textContent = ki.value ? "Ez nem a te kódod. Nézd meg az e-mailben, és próbáld újra." : "Írd be a 6 jegyű kódot."; ki.focus(); return; } try { localStorage.setItem("vz_er_" + VID, ki.value); } catch (x) {} NYIT = ki.value; drawRes(); };
+      } else if (r) {
         me.hidden = false; me.innerHTML = "";
         var h = document.createElement("div"); h.className = "me";
         h.innerHTML = "<span class='big'>" + VZ.fmtPts(r.total) + " / " + r.max + " pont</span><span>" + VZ.fmtPts(r.pct) + "%</span>" + (r.passed ? "<span class='ok'>✓ Sikeres vizsga, gratulálunk!</span>" : "<span class='no'>" + ((r.attempt || 1) >= 2 ? "Most sem sikerült – újra kell járnod az oktatásokat." : "Most nem sikerült – még egy próbálkozásod van. " + POT) + "</span>");
