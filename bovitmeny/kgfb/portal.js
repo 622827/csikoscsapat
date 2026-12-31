@@ -23,7 +23,7 @@
     /* betöltés, átirányítás közben a cím és a mezők átmenetileg mások lehetnek: várunk, de más címen, más lapon semmihez nem nyúlunk */
     var tobb = 0, mas = 0;
     for (;;) {
-      await alszik(250); if (!el) return; l = V.azonositoLap(); mas = location.href === cim ? 0 : mas + 1; tobb = l.mezok > 1 || l.gombok > 1 ? tobb + 1 : 0;
+      await alszik(250); if (!el) return; l = V.azonositoLap(); mas = V.azonosCim(cim) ? 0 : mas + 1; tobb = l.mezok > 1 || l.gombok > 1 ? tobb + 1 : 0;
       if (szunet) continue; if (l.jo && !mas) break; if (mas > 60 || tobb > 20 || Date.now() > t) { await kuld("kod"); break; }   // a kódot eldobjuk, a munka marad
     }
     if (mas) return kezi("Nem a megadott link", "Ez a cím eltér attól, amit beillesztettél, ezért semmihez nem nyúlok. Ha továbbjutsz, a számolóban folytatom.");

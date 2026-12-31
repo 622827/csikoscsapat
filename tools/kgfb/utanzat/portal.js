@@ -7,6 +7,6 @@
   var g = document.createElement("button"); g.type = "submit"; g.textContent = "Tovább"; g.disabled = true;
   setTimeout(function () {
     var m = mezo(C.felirat); app.append(m); if (C.ketto) app.append(mezo("Jelszó")); app.append(g);
-    g.onclick = function () { window.__nyom++; if (C.nema) return; setTimeout(function () { if (m.querySelector("input").value === C.kod) location.href = "/ovb-kgfb-casco/start#/Alapadatok/111/222"; else { var h = document.createElement("div"); h.className = "v-messages__message"; h.textContent = "Hibás azonosító kód"; m.classList.add("error--text"); m.append(h); } }, 200); };
+    g.onclick = function () { window.__nyom++; if (C.nema) return; setTimeout(function () { if (m.querySelector("input").value === C.kod) location.href = "/ovb-kgfb-casco/start#/" + ((window.__cfg || {}).nev || "AlapAdatok") + "/111/222"; else { var h = document.createElement("div"); h.className = "v-messages__message"; h.textContent = "Hibás azonosító kód"; m.classList.add("error--text"); m.append(h); } }, 200); };
   }, 300);
 })();

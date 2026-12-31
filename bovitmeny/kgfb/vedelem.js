@@ -13,7 +13,11 @@ var KGFB_VED = (function () {
 
   /* Ismeretlen útvonal neve a panelre: csak egy legfeljebb 20 betűs szó, és csak ha önmagában áll. Szám, lekérdezés, tokenszerű darab soha nem jelenik meg. */
   function utNev() { var m = /^#\/?([A-Za-z]{1,20})(?=[\/?=&]|$)/.exec(location.hash || ""); return m ? m[1] : ""; }
-  function utvonal() { var m = /^#\/?([A-Za-z]*)/.exec(location.hash || ""); return m ? m[1] : ""; }
+  /* A lap neve a mi írásmódunkkal. A számoló útválasztója a kis- és nagybetűt nem különbözteti meg (az évfordulós úton „#/AlapAdatok” áll), ezért mi sem. Minden útvonal-vizsgálat ezen megy át; az ismeretlen név változatlan. */
+  var UTAK = {}; ["Alapadatok", "Dijak", "AjanlatAdatok", "Nyilatkozatok", "Ajanlat", "Azonositas"].forEach(function (n) { UTAK[n.toLowerCase()] = n; });
+  function utvonal() { var m = /^#\/?([A-Za-z]*)/.exec(location.hash || ""), n = m ? m[1] : "", k = n.toLowerCase(); return Object.prototype.hasOwnProperty.call(UTAK, k) ? UTAK[k] : n; }
+  /* A megnyitott cím a megadott link-e: betűre azonos, csak a lap nevének írásmódja térhet el */
+  function azonosCim(cim) { function k(s) { return String(s).replace(/#\/[A-Za-z]+/, function (x) { return x.toLowerCase(); }); } return !!cim && k(location.href) === k(cim); }
   function lathato(el) { if (!el || !el.isConnected) return false; var r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none"; }
   function txt(el) { return KGFB.szoveg(el ? (el.innerText != null ? el.innerText : el.textContent) : ""); }
   function felirat(vinput) { var l = vinput && vinput.querySelector("label"); return norm(l ? l.textContent : ""); }
@@ -82,7 +86,7 @@ var KGFB_VED = (function () {
     var feliratok = [txt(el), txt(g), cel === "mezo" ? "" : txt(v), el.getAttribute("aria-label"), el.getAttribute("title"), el.value, g && g.getAttribute("aria-label"), g && g.getAttribute("title")];
     if (feliratok.some(function (s) { return s && TILTOTT.test(String(s)); })) return "tiltott felirat";
     if (!lathato(cel === "pipa" || cel === "assz_jelol" ? (v || el) : el) || el.disabled || (g && g.disabled) || (el.closest && el.closest("[aria-disabled=true]"))) return "nem látható vagy letiltott";
-    if (cel === "azonosito") { var az = azonositoLap(); return !az.jo || az.gomb !== el ? "nem az azonosító lap" : !ctx.cim || KGFB.evLink(ctx.cim) === null || location.href !== ctx.cim ? "nem a megadott link" : idegenPipak().length ? "nyilatkozat van a lapon" : ""; }
+    if (cel === "azonosito") { var az = azonositoLap(); return !az.jo || az.gomb !== el ? "nem az azonosító lap" : !ctx.cim || KGFB.evLink(ctx.cim) === null || !azonosCim(ctx.cim) ? "nem a megadott link" : idegenPipak().length ? "nyilatkozat van a lapon" : ""; }
     if (cel === "tovabb" && u === "AjanlatAdatok" && FOKOZAT !== 3) return "ebben a fokozatban itt mentés jön";
     if (cel === "tovabb" && LINKMOD && u === "Alapadatok" && ctx.atnezve !== true) return "az átnézés még nem történt meg";
     if (cel === "tovabb") return el.tagName !== "BUTTON" || norm(txt(el)) !== "tovább" ? "nem a Tovább gomb" : idegenPipak().length ? "nyilatkozat van a lapon" : "";
@@ -102,5 +106,5 @@ var KGFB_VED = (function () {
     if (cel === "mezo") ["mousedown", "mouseup", "click"].forEach(function (n) { el.dispatchEvent(new MouseEvent(n, { bubbles: true, cancelable: true, view: window, button: 0 })); });
     else el.click();
   }
-  return { fokozat: fokozat, mentesGomb: mentesGomb, mentes: mentes, mentesRendbenGomb: mentesRendbenGomb, mentesRendben: mentesRendben, ablak: ablak, ablakok: ablakok, ablakCim: ablakCim, nyilatkozatok: nyilatkozatok, veglegesGomb: veglegesGomb, veglegesit: veglegesit, kattint: kattint, engedett: engedett, utvonal: utvonal, utNev: utNev, lathato: lathato, txt: txt, norm: norm, felirat: felirat, azonositoLap: azonositoLap, idegenPipak: idegenPipak, TILTOTT: TILTOTT };
+  return { fokozat: fokozat, mentesGomb: mentesGomb, mentes: mentes, mentesRendbenGomb: mentesRendbenGomb, mentesRendben: mentesRendben, ablak: ablak, ablakok: ablakok, ablakCim: ablakCim, nyilatkozatok: nyilatkozatok, veglegesGomb: veglegesGomb, veglegesit: veglegesit, kattint: kattint, engedett: engedett, utvonal: utvonal, utNev: utNev, azonosCim: azonosCim, lathato: lathato, txt: txt, norm: norm, felirat: felirat, azonositoLap: azonositoLap, idegenPipak: idegenPipak, TILTOTT: TILTOTT };
 })();

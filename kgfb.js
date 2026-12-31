@@ -24,7 +24,7 @@
   function kodBe(veg) { var e = $("evkod"); KOD = kodTiszta(e.value, KODFAJTA, veg); if (e.value !== KOD && (veg || KOD.length === 8)) e.value = KOD; kodRajz(veg); }
   /* Kilométeróra: TAV = a tavalyi állás (kiolvasva vagy kézzel), TAVB = "magas" | "nezd" | "kezi"; KMOK = melyik mostani|tavalyi párt hagyta jóvá az ember; KMVISSZA = a feltöltés után ide térünk vissza */
   var TAV = "", TAVB = "", KMOK = "", KMVISSZA = false, KMGEP = false;   // KMGEP: épp gépel, ilyenkor a félkész számot nem hasonlítjuk („kevesebb” villogna)
-  function kmAll() { return K.kmAllapot(A.km_ora, TAV, MOD === "uj" ? A.belfoldi_km : "", MOD === "uj" ? A.kulfoldi_km : ""); }
+  function kmAll() { return K.kmAllapot(A.km_ora, TAV, A.belfoldi_km, A.kulfoldi_km); }
   function kmKerd() { var j = kmAll().jel; if (KMGEP && j === "kisebb") return ""; return (j === "azonos" || j === "kisebb") && KMOK !== A.km_ora + "|" + TAV ? j : ""; }
   function ezres(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, "\u00a0"); }
   var LEPESEK = ["Indulás", "Adatok", "Kérdések", "Kitöltés"];
@@ -301,10 +301,10 @@
   /* Ha a kiolvasás nem mondta meg a formát (régebbi ügy, kézi kitöltés), a típus szokásos formája dönt; csak a rajzhoz. Az első találat számít. */
   var TIPP = [
     ["Pickup", /hilux|navara|ranger(?! rover)|amarok|l ?200|d-?max|bt-?50|fullback|x-class|x-oszt|musso|gladiator|pick/],
-    ["Kombi", /kombi|variant|avant|touring|sportswagon|sports tourer|caravan|break|estate|grandtour|\bsw\b|\bst\b|passat|octavia|superb|mondeo|insignia|vectra|laguna|talisman|avensis|\bv[4-9]0\b|outback|\ba6\b|\b508\b|\bi40\b|optima|mazda ?6/],
+    ["Kombi", /kombi|\bmcv\b|variant|avant|touring|sportswagon|sports tourer|caravan|break|estate|grandtour|\bsw\b|\bst\b|passat|octavia|superb|mondeo|insignia|vectra|laguna|talisman|avensis|\bv[4-9]0\b|outback|\ba6\b|\b508\b|\bi40\b|optima|mazda ?6/],
     ["Egyterű", /touran|sharan|caddy|zafira|meriva|scenic|espace|picasso|spacetourer|berlingo|partner|rifter|kangoo|dokker|lodgy|jogger|c-?max|s-?max|b-?max|galaxy|transporter|multivan|caravelle|vito|viano|v-(class|oszt)|b-(class|oszt)|\bb ?1[568]0|verso|proace|carens|carnival|ix20|venga|note|jazz|doblo|multipla|500 ?l|\b(3|5)008 ?i\b|\b(807|806|c8)\b|trafic|vivaro|roomster|orlando|alhambra|2 active|combo/],
     ["SUV", /\bsuv\b|tiguan|touareg|t-?roc|t-?cross|taigo|id\.? ?4|kodiaq|karoq|kamiq|yeti|enyaq|ateca|arona|tarraco|formentor|\bs?q[2-8]\b|\bx[1-7]\b|\bix[1-3]?\b|\bgl[abceks]?\b|\bml\b|g-(class|oszt)|\beq[abc]\b|qashqai|x-?trail|juke|ariya|murano|duster|bigster|captur|kadjar|koleos|austral|arkana|\b[2345]008\b|c[345] ?aircross|cactus|mokka|crossland|grandland|antara|frontera|kuga|puma|ecosport|edge|explorer|bronco|mustang mach|rav ?4|c-?hr|land ?cruiser|yaris cross|corolla cross|cr-?v|hr-?v|zr-?v|cx-?\d+|mx-?30|tucson|santa ?fe|kona|ix35|ix55|bayon|sportage|sorento|stonic|niro|xceed|vitara|s-?cross|sx4|ignis|jimny|asx|outlander|eclipse cross|pajero|forester|\bxv\b|crosstrek|xc ?[469]0|\bex[39]0\b|range ?rover|discovery|defender|freelander|evoque|velar|jeep|renegade|compass|wrangler|cherokee|macan|cayenne|[ef]-?pace|levante|stelvio|tonale|500 ?x|\bmg ?(zs|hs|ehs)|model [xy]|korando|tivoli|rexton|torres|omoda|jaecoo|atto/],
-    ["Szedán", /sedan|szed[áa]n|limuzin|limousine|saloon|jetta|bora|phaeton|arteon|\ba[4578]\b|\b[357] ?-?(series|sorozat|er)\b|\b(3[1-4]|5[1-6]|7[2-6])\d ?[a-z]{0,2}\b|[cesr]-(class|oszt)|\bcl[as]\b|\b[ces] ?[1-6]\d0|camry|prius|accord|legacy|logan|thalia|symbol|fluence|\b(301|407|408)\b|c-elys|\bs[4-9]0\b|giulia|\b159\b|elantra|sonata|cerato|model [3s]|toledo|rapid|charger|chrysler 300|tipo|lancer|\b[ie]s ?\d{3}/]
+    ["Szedán", /sedan|szed[áa]n|limuzin|limousine|saloon|jetta|bora|phaeton|arteon|\ba[4578]\b|\b[357] ?-?(series|sorozat|er)\b|\b(3[1-4]|5[1-6]|7[2-6])\d ?[a-z]{0,2}\b|[cesr]-(class|oszt)|\bcl[as]\b|\b[ces] ?[1-6]\d0|camry|prius|accord|legacy|logan|thalia|symbol|fluence|\b(301|407|408)\b|c-elys|\bs[4-9]0\b|giulia|\b159\b|elantra|sonata|cerato|model [3s]|toledo|rapid|charger|challenger|chrysler 300|tipo|lancer|\b[ie]s ?\d{3}/]
   ];
   function tippel() { var t = ((A.gyartmany || "") + " " + (A.tipus || "")).toLowerCase(), x = TIPP.filter(function (y) { return y[1].test(t); })[0]; return x ? x[0] : t.trim() ? "Ferdehátú" : ""; }
   var KAROSSZ = "", SVGNS = "http://www.w3.org/2000/svg";

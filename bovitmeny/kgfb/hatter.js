@@ -31,7 +31,7 @@ async function indit(csomag, oldal) {
 
 /* ---------- végső jóváhagyás (3. fokozat) ---------- */
 const veletlen = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("");
-const MEZOI = ["nev", "rendszam", "cim", "biztosito", "dij", "kezdet"], UT = /^#\/Nyilatkozatok\/[^/?#]{1,80}(\/[^?#]{0,80})?$/;
+const MEZOI = ["nev", "rendszam", "cim", "biztosito", "dij", "kezdet"], UT = /^#\/Nyilatkozatok\/[^/?#]{1,80}(\/[^?#]{0,80})?$/i;   // a számoló a lap nevében nem különböztet kis- és nagybetűt
 function osszegTiszta(o) {   // csak a hat ismert szöveg; a négy fontos kötelező
   if (!o || typeof o !== "object") return null; const ki = {};
   for (const k of MEZOI) { const v = o[k]; if (typeof v !== "string" || v.length > 160 || /[<>\u0000-\u001f]/.test(v)) return null; ki[k] = v; }

@@ -6,7 +6,7 @@
   if (typeof module === "object" && module.exports) module.exports = K; else gyoker.KGFB = K;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
-  var KATALOGUS = 3;
+  var KATALOGUS = 4;
   var CEL_HOST = "https://biztositasbazis.net", CEL_UT = "/ovb-kgfb-casco/";
   /* Évfordulós link (már nálunk lévő szerződés): a portál azonosító lapja, utána ugyanaz a számoló az ovb. aldomainen */
   var LINK_HOST = "https://ovb.biztositasbazis.net", PORTAL_UT = "/app-external/portal";
@@ -138,7 +138,7 @@
   var TERKEP = {}; MEZOK.forEach(function (m) { TERKEP[m.id] = m; });
 
   /* Évfordulós link módja: a számoló előre ki van töltve, ezért csak ez kell (kalk = indításhoz, ajanlat = ajánlati laphoz, "" = csak ha ott üres). A többi mezőt ebben a módban nem kérjük és nem adjuk át. */
-  var LINK_KELL = { megszunes_oka: "kalk", muszaki_180: "kalk", km_ora: "ajanlat" };
+  var LINK_KELL = { belfoldi_km: "kalk", kulfoldi_km: "kalk", megszunes_oka: "kalk", muszaki_180: "kalk", km_ora: "ajanlat" };
   ["gyerek24", "gyerek_szul", "tulajdonszerzes", "fogyaszto", "ajanlat_helye"].concat(MEZOK.filter(function (m) { return m.forras === "dok" && m.cel.some(function (x) { return x.l === "E"; }); }).map(function (m) { return m.id; })).forEach(function (id) { LINK_KELL[id] = ""; });
   /* Az ügyfélről szóló, évente változó tények: link módban a Tovább előtt kötelező átnézni (csak a nevük látszik, az értékük nem) */
   var ATNEZES = ["24 év alatti gyermek", "Okozott kár", "Hányan vezetik", "Legfiatalabb vezető", "Munkába járás", "Éves futás itthon és külföldön", "Lakcím", "Foglalkozás", "Nyugdíjas-e", "Mozgáskorlátozottság", "Polgárőr-e", "Lakásbiztosítás", "Casco", "További gépjárművek"];
