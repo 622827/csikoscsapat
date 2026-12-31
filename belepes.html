@@ -5,19 +5,36 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
+<script src="stilus.js?v=5"></script>
 <meta name="theme-color" content="#001f3d">
 <title>Belépés – Csikós csapat</title>
 <link rel="icon" href="ikon/favicon-32.png?v=2">
 <!-- Google-belépés a telefonra telepített appban: felugró ablak helyett ugyanabban az ablakban.
      Az iPhone a kezdőképernyős app és a felugró ablak tárolóját elkülöníti, ezért ott a signInWithPopup eredménye elvész.
      Hívás: belepes.html?vissza=<oldal>[&app=ov|tyuk]. A Google ide tér vissza (ez a cím a Google Cloud OAuth-ügyfél engedélyezett átirányítási címe). -->
-<style>
+<style data-regi>
   html, body { margin: 0; height: 100%; background: #001f3d; color: #fff; font-family: "Instrument Sans", system-ui, -apple-system, sans-serif; }
   body { display: grid; place-items: center; padding: 20px; box-sizing: border-box; }
   .bx { max-width: 420px; width: 100%; box-sizing: border-box; text-align: center; background: #003366; border: 3px solid #00305a; border-radius: 18px; padding: 28px 24px; }
   h1 { margin: 0 0 10px; font-size: 1.45rem; } p { margin: 0; color: #b9d0e6; line-height: 1.45; min-height: 2.9em; }
   button { font: inherit; font-weight: 700; margin-top: 18px; padding: 13px 24px; border: 0; border-radius: 999px; background: #ff99cc; color: #001f3d; cursor: pointer; }
   a { display: block; margin-top: 16px; color: #b9d0e6; } .rejt { visibility: hidden; }
+</style>
+<style>
+  /* Új kinézet (stilus.css): címer, cím, állapotszöveg, egy fő gomb. A szövegnek fenntartott hely van, így üzenetváltáskor semmi nem mozdul.
+     A fő gombot és a linket az azonosítójuk alapján öltöztetjük: a belépés szkriptje a teljes class-t átírja ("rejt" vagy üres). */
+  :root[data-stilus] .rejt { visibility:hidden; }   /* a data-regi blokk itt ki van kapcsolva */
+  :root[data-stilus] body { display:flex; flex-direction:column; min-height:100vh; min-height:100dvh;
+    padding:calc(32px + env(safe-area-inset-top, 0px)) calc(22px + env(safe-area-inset-right, 0px)) calc(96px + env(safe-area-inset-bottom, 0px)) calc(22px + env(safe-area-inset-left, 0px)); }
+  :root[data-stilus] .bx { max-width:440px; width:100%; min-width:0; margin:auto; }
+  :root[data-stilus] .bx::before { content:""; display:block; width:76px; height:76px; margin:0 0 22px -6px; background:var(--ink); -webkit-mask:url(ikon/csikos-96.png?v=2) center / contain no-repeat; mask:url(ikon/csikos-96.png?v=2) center / contain no-repeat; }
+  :root[data-stilus] h1 { font-size:clamp(2rem,8vw,2.7rem); line-height:1.02; margin:0 0 26px; padding-bottom:16px; }
+  :root[data-stilus] #sz { color:var(--muted); font-size:1rem; line-height:1.6; min-height:6.4em; margin:0 0 20px; overflow-wrap:anywhere; }
+  @media (min-width:480px) { :root[data-stilus] #sz { min-height:4.8em; } }
+  :root[data-stilus] #b { display:block; width:100%; min-height:52px; padding:12px 22px; border:1px solid var(--plate); background:var(--plate); color:var(--onplate); }
+  :root[data-stilus] #v { display:flex; width:max-content; align-items:center; min-height:44px; margin-top:10px; font-size:.92rem; font-weight:600; }
+  @media (max-height:620px) and (min-width:600px) { :root[data-stilus] .csk-elonezet { position:static; align-self:flex-start; margin-top:12px; } }   /* fekvő telefonon az előnézet sávja ne takarja a gombot */
+  @media (hover:hover) { :root[data-stilus] #b:hover { background:color-mix(in srgb, var(--plate) 88%, var(--gold)); border-color:var(--gold); } }
 </style>
 </head>
 <body>
