@@ -19,7 +19,7 @@ HEX = "0123456789abcdef0123456789abcdef01234567"
 EVLINK = f"https://ovb.biztositasbazis.net/app-external/portal#/Azonositas/10000001/{HEX}/OVB_TARIFA_INDITAS/2/000001/80000000001/{EVF.isoformat()}"
 KOD = "19800506"
 def linkcsomag(**m):
-    a = {"belfoldi_km": "10.001-12.500 km", "kulfoldi_km": "0-2.500 km", "megszunes_oka": "Szerződő általi felmondás", "muszaki_180": "Nem", "km_ora": "123456", "megszunes": EVF.isoformat(), "fogyaszto": "Igen"}; a.update(m.pop("adat", {})); return dict({"katalogus": 4, "fokozat": 3, "mod": "link", "link": EVLINK, "kod": KOD, "asszisztencia": "premium", "adat": a}, **m)
+    a = {"belfoldi_km": "7.501-10.000 km", "kulfoldi_km": "0-2.500 km", "megszunes_oka": "Szerződő általi felmondás", "muszaki_180": "Nem", "km_ora": "123456", "megszunes": EVF.isoformat(), "fogyaszto": "Igen"}; a.update(m.pop("adat", {})); return dict({"katalogus": 4, "fokozat": 3, "mod": "link", "link": EVLINK, "kod": KOD, "asszisztencia": "premium", "adat": a}, **m)
 class Eredmeny:
     def __init__(s): s.jo = 0; s.rossz = []
     def ok(s, felt, nev, reszlet=""):

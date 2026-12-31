@@ -63,7 +63,7 @@ Minden fájlt együtt küldünk, minden mezőt mindegyikben keres; ha az okmány
 ## Szabályok
 - Kattintani csak a `vedelem.js` tud: `kattint()` (útvonal + cél + pontos felirat) és három külön, szűk, egyszer használható ajtó: `mentes`, `mentesRendben`, `veglegesit`. A `TILTOTT` mintát és az útvonallistát ne lazítsd, a `kattint()` az „Ajánlatot teszek” gombot soha nem nyomhatja; új kattintáshoz új cél és új teszt kell.
 - Nyilatkozathoz, biztonsági ellenőrzéshez, ismeretlen jelölőnégyzethez nem nyúl. Asszisztenciánál a név ÉS az ár egyezzen; árváltozáskor az `ASSZISZTENCIA` listát kell átírni.
-- Az ügyfélről szóló kérdésnek nem lehet alapértéke (kivétel a tulajdonos kérésére: állampolgárság, `SZABALY`; éves futás, `alap`) (a teszt a hét megengedettet sorolja fel). A válaszgombokon `data-nz="-"` (a nézettségmérő ne lássa), a hibabejelentő itt kikapcsolva (képernyőképet küldene).
+- Az ügyfélről szóló kérdésnek nem lehet alapértéke (kivétel a tulajdonos kérésére: állampolgárság, `SZABALY`; éves futás, `alap`) (a teszt a kilenc megengedettet sorolja fel). A válaszgombokon `data-nz="-"` (a nézettségmérő ne lássa), a hibabejelentő itt kikapcsolva (képernyőképet küldene).
 - Az új ügyfél útján a számoló címe rögzített, csak a `[a-z0-9.-]` linknév változik.
 - Élő számolót, élő hátteret tesztből soha ne hívj.
 

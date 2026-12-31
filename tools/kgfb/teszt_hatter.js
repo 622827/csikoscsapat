@@ -42,7 +42,7 @@ test("a bővítmény katalógusa bájtra azonos, a zip friss, a fájlok tiszták
 test("katalógus: egyedi azonosítók, minden mező teljes, a kérdésekben nincs csendes alapérték", () => {
   assert.equal(new Set(K.MEZOK.map(m => m.id)).size, K.MEZOK.length); const cs = K.CSOPORTOK.map(x => x.id);
   for (const m of K.MEZOK) { assert.ok(cs.includes(m.cs), m.id); assert.ok(m.cimke && m.cel.length && ["", "kalk", "ajanlat"].includes(m.kell), m.id); if (m.tipus === "valaszto" || m.tipus === "pipa") assert.ok(m.opciok.length > 1, m.id); if (m.alap) assert.equal(K.hiba(m.id, m.alap), "", m.id); }
-  assert.deepEqual(K.MEZOK.filter(m => m.alap).map(m => m.id).sort(), ["evfordulos", "fogyaszto", "hasznalat_modja", "jarmu_fajta", "jobbkormanyos", "lev_cim", "megszunes_oka"]);
+  assert.deepEqual(K.MEZOK.filter(m => m.alap).map(m => m.id).sort(), ["belfoldi_km", "evfordulos", "fogyaszto", "hasznalat_modja", "jarmu_fajta", "jobbkormanyos", "kulfoldi_km", "lev_cim", "megszunes_oka"]); assert.deepEqual([K.TERKEP.belfoldi_km.alap, K.TERKEP.kulfoldi_km.alap], ["7.501-10.000 km", "0-2.500 km"], "a tulajdonos szabálya");
   assert.ok(K.ASSZISZTENCIA.every(x => !x.alap));
 });
 test("normalizálás és ellenőrzés", () => {
