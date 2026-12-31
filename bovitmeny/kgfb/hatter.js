@@ -44,7 +44,7 @@ function osszeallit(g, vart, tid) {   // { osszeg, miert }: bármi kétséges, n
   const baj = miert => ({ osszeg: null, miert }), { c, v, e } = g || {}; if (!v) return baj("valasztas"); if (!e) return baj("adat"); if (!tidJo(tid) || v.tid !== tid || e.tid !== tid) return baj("tarifa");
   const irsz = e.irsz || (c && c.irsz) || "", tel = e.telepules || (c && c.telepules) || "", teljes = irsz && tel && e.utca && e.hazszam;
   if ((c && c.nev && !KGFB.azonos(c.nev, e.nev)) || (c && c.rendszam && !KGFB.azonos(c.rendszam, e.rendszam)) || (vart.nev && !KGFB.azonos(vart.nev, e.nev)) || (vart.rendszam && !KGFB.azonos(vart.rendszam, e.rendszam))) return baj("elter");
-  const o = osszegTiszta({ nev: e.nev, rendszam: e.rendszam, cim: teljes ? (irsz + " " + tel + ", " + e.utca + " " + e.hazszam + (e.tobbi ? ", " + e.tobbi : "")).slice(0, 160) : "", biztosito: v.biztosito, dij: v.dij, kezdet: v.kezdet });
+  const o = osszegTiszta({ nev: e.nev, rendszam: e.rendszam, cim: teljes ? (irsz + " " + tel + ", " + e.utca + " " + e.hazszam + (e.tobbi ? ", " + e.tobbi : "")).slice(0, 160) : "", biztosito: v.biztosito, dij: v.dij, kezdet: v.kezdet || "" });
   return o ? { osszeg: o, miert: "" } : baj("adat");
 }
 const vegAdat = m => ({ vart: m.veg.vart, osszeg: m.veg.osszeg, miert: m.veg.miert, tid: m.veg.tid, lejar: m.lejar });
