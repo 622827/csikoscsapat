@@ -92,6 +92,7 @@ function css() {
   .csk-u small { opacity: .75; font-weight: 600; }
   .csk-u .csk-me { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; color: inherit; text-decoration: none; }
   .csk-av { position: relative; flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; box-sizing: border-box; overflow: hidden; border-radius: 50%; border: 1px solid currentColor; font-weight: 700; font-size: 13px; line-height: 1; }
+  @supports (width: 1cqw) { .csk-av { container-type: size; } .csk-av > span { font-size: 39cqw; } .csk-av[data-n="3"] > span { font-size: 36cqw; } .csk-av[data-n="4"] > span { font-size: 32cqw; } .csk-av[data-n="5"] > span { font-size: 27cqw; } .csk-av[data-n="6"] > span { font-size: 23cqw; } }   /* a monogram mindig belefér a körbe, bármekkora */
   .csk-av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .csk-u .csk-vault { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1px solid currentColor; color: inherit; text-decoration: none; transition: background .2s, color .2s, transform .15s; }
   .csk-u .csk-vault:hover { background: #ff99cc; border-color: #ff99cc; color: #001f3d; transform: translateY(-1px); }
@@ -121,7 +122,7 @@ function render() {
       const b = document.createElement("button"); b.type = "button"; b.className = "csk-out"; b.setAttribute("aria-label", "Kilépés"); b.title = "Kilépés"; b.textContent = "Kilépés"; b.onclick = () => CSK.signOut().then(() => location.reload());
       const me = document.createElement("a"), av = document.createElement("span"), kb = document.createElement("span");   // név és kis kép: a Profilom oldalra visz (telefonon csak a kép látszik)
       me.href = "profilom.html"; me.className = "csk-me"; me.title = "Profilom"; me.setAttribute("aria-label", "Profilom: " + CSK.name); if (page === "profilom.html") me.setAttribute("aria-current", "page");
-      av.className = "csk-av"; av.setAttribute("aria-hidden", "true"); kb.textContent = CSK.name.split(/[\s-]+/).filter(Boolean).slice(0, 2).map(w => Array.from(w)[0]).join("").toUpperCase(); av.appendChild(kb);
+      av.className = "csk-av"; av.setAttribute("aria-hidden", "true"); kb.textContent = CSK.name.split(/[\s-]+/).filter(function (w) { return w && !/^(dr|ifj|id|özv)\.?$/i.test(w); }).slice(0, 2).map(function (w) { var m = /^(dzs|cs|dz|gy|ly|ny|sz|ty|zs)/i.exec(w); return m ? m[0].charAt(0).toUpperCase() + m[0].slice(1).toLowerCase() : Array.from(w)[0].toUpperCase(); }).join(""); av.dataset.n = kb.textContent.length; av.appendChild(kb);
       try { const t = JSON.parse(ls.get("csk_prof_en") || "null"); if (t && t.e === CSK.user && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(t.kis)) { const i = new Image(); i.alt = ""; i.src = t.kis; av.appendChild(i); } } catch (e) {}   // a gépen tárolt kép (profil.js frissíti): nincs külön kérés
       me.append(av, n); li.appendChild(me);
       if (CSK.vault) {   /* Vault: csak a tulajdonos és a második Vault-felhasználó látja */

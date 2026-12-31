@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="stilus.js?v=6"></script>
-<script src="toltes.js?v=22"></script>
+<script src="toltes.js?v=23"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#003366">
@@ -552,7 +552,7 @@ function sha(s) { return crypto.subtle.digest("SHA-256", new TextEncoder().encod
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
 var LS = { get: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 function ss(k) { try { return sessionStorage.getItem(k) || ""; } catch (e) { return ""; } }
-function initials(n) { return String(n || "?").split(/\s+/).map(function (w) { return w[0]; }).join("").slice(0, 2).toUpperCase(); }
+function initials(n) { return String(n || "?").split(/[\s-]+/).filter(function (w) { return w && !/^(dr|ifj|id|özv)\.?$/i.test(w); }).slice(0, 2).map(function (w) { var m = /^(dzs|cs|dz|gy|ly|ny|sz|ty|zs)/i.exec(w); return m ? m[0].charAt(0).toUpperCase() + m[0].slice(1).toLowerCase() : Array.from(w)[0].toUpperCase(); }).join(""); }
 function hue(s) { var h = 0; s = String(s); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
 function words(t) { return String(t).trim().split(/\s+/).filter(Boolean).length; }
 

@@ -153,9 +153,10 @@
   }
 
   /* ---- kis kép vagy kezdőbetűk: mindig ugyanakkora hely ---- */
-  function betuk(n) { return String(n || "").split(/[\s-]+/).filter(Boolean).slice(0, 2).map(function (w) { return Array.from(w)[0]; }).join("").toUpperCase(); }
+  /* magyar ábécé: a kétjegyű betű egy betű (Csikós Máté = CsM); ugyanez az auth.js-ben és a kifogas.html-ben. A méretet a data-n (betűk száma) adja. */
+  function betuk(n) { return String(n || "").split(/[\s-]+/).filter(function (w) { return w && !/^(dr|ifj|id|özv)\.?$/i.test(w); }).slice(0, 2).map(function (w) { var m = /^(dzs|cs|dz|gy|ly|ny|sz|ty|zs)/i.exec(w); return m ? m[0].charAt(0).toUpperCase() + m[0].slice(1).toLowerCase() : Array.from(w)[0].toUpperCase(); }).join(""); }
   function avKep(a, k) { var i = a.querySelector("img"); if (!k) { if (i) i.remove(); return; } if (!i) { i = new Image(); i.alt = ""; a.appendChild(i); } if (i.src !== k) i.src = k; }
-  function av(p, nev, cls) { var a = el("span", "csk-av" + (cls ? " " + cls : "")); a.setAttribute("aria-hidden", "true"); a.appendChild(el("span", "", betuk(nev || (p && p.nev)))); avKep(a, p && p.kis); return a; }
+  function av(p, nev, cls) { var a = el("span", "csk-av" + (cls ? " " + cls : "")); a.setAttribute("aria-hidden", "true"); var t = betuk(nev || (p && p.nev)); a.dataset.n = t.length; a.appendChild(el("span", "", t)); avKep(a, p && p.kis); return a; }
 
   /* ---- telefonkönyvbe: vCard 3.0 (iPhone, Android, Outlook, Gmail) ---- */
   function vcard(p, k) {
