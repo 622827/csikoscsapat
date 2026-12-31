@@ -8,8 +8,8 @@ Okmány → kiolvasás → ellenőrzés és kérdések (`kgfb.html`) → a bőv�
 - **Kalkulátor-link: az oldal csak olvassa, megadni a Profilomban lehet** (tulajdonos, 2026-12-31). Saját névjegykártya (`CSKP.en().kartya`) → ha nincs vagy nem olvasható ki belőle (`slugBelole`), a felettesek közzétett linkneve sorban (`users/<saját>.osok`, ha a `felettes`-sel kezdődik, különben csak a `felettes`), az első jó. A gomb új lapon a `profilom.html#kartya` címet nyitja; visszatéréskor csendes `CSKP.frissit()` (5 mp-enként legfeljebb), a beírt adat marad, a linksor magassága minden állapotban ugyanaz.
 - **`perf/<PID>/kgfb_link/<e-mail>` = `{ slug, nev, at }`, semmi más:** a felettes profiljából csak ez jön át (tulajdonos döntése, 2026-12-31), a profilját az oldal soha nem kéri le. A `profil.js` írja (kártya mentése, saját szinkron, az admin Munkatársak oldala pótol), és törli (nincs kártya, nem olvasható, inaktív, törölt profil). Egyenként kérhető, listázni csak az admin tudja. **Élesítés után az admin nyissa meg egyszer a Munkatársakat**, különben a link csak akkor jelenik meg, ha a vezető maga is megnyit egy oldalt. A `profil.js` `linknev` = a `slugBelole` mása (teszt veti össze).
 - Amíg a `firestore-szabalyok-profil.txt` nincs élesítve, technikailag bármely csapattag átírhatja más kártyáját vagy linknevét, ezért az oldalon **mindig látszania kell a használt linknévnek**, a fejrészben és az indítás előtt is.
-- `bovitmeny/kgfb` (1.1.0): MV3, engedély csak `storage` + `alarms`. Az adat `chrome.storage.session`-ben, legfeljebb 30 percig, egyetlen laphoz kötve.
-- `apps-script/kgfb-hatter.gs` + `kgfb-projekt/appsscript.json`: önálló projekt („KGFB hatter (Claude)”, `1CI6afo…`, web-alkalmazás `AKfycbzqKG2…`), **telepítve: 2. verzió, 2026-12-31** (mintalapokkal élesben kipróbálva); kód módosítása után új verziót kell bevezetni.
+- `bovitmeny/kgfb` (1.1.1): MV3, engedély csak `storage` + `alarms`. Az adat `chrome.storage.session`-ben, legfeljebb 30 percig, egyetlen laphoz kötve.
+- `apps-script/kgfb-hatter.gs` + `kgfb-projekt/appsscript.json`: önálló projekt („KGFB hatter (Claude)”, `1CI6afo…`, web-alkalmazás `AKfycbzqKG2…`), **telepítve: 2. verzió, 2026-12-31** (mintalapokkal élesben kipróbálva); kód módosítása után új verziót kell bevezetni. A `km_tavaly` a 3. verzióval él; addig az oldal kézi tavalyi állást kér.
 
 ## Második út: már nálunk lévő szerződés (évfordulós link; tulajdonos, 2026-12-31)
 - Az évforduló előtt e-mailben jövő link (`ovb.biztositasbazis.net/app-external/portal#/Azonositas/…`) azonosító kódot kér (magánszemély, egyéni vállalkozó: születési dátum ÉÉÉÉHHNN; cég: adószám első 8 jegye), utána ugyanaz a számoló jön az `ovb.` aldomainen, szinte teljesen előre kitöltve. A szerződés a linkben lévő tanácsadónál marad, a saját kalkulátor-link itt nem számít.
@@ -19,6 +19,12 @@ Okmány → kiolvasás → ellenőrzés és kérdések (`kgfb.html`) → a bőv�
 - Bővítmény: `portal.js` a kódot egyszer kéri el (a háttér kiadáskor törli), egyszer írja be, egyszer nyomja meg a Továbbot, csak betűre egyező címnél és pontosan egy mezőnél, gombnál. Hibánál nem próbálja újra; kézi továbblépés után a számolóban folytatja.
 - **Link módban a nem üres mezőhöz és jelölőnégyzethez soha nem nyúl**, az eltérést csak felsorolja. Az Alapadatok Tovább gombja előtt kötelező megállás (`ATNEZES`, csak nevek); ezt a `vedelem.js` is kikényszeríti (`atnezve`).
 - Nem megfigyelt: mi jön a díjak után ezen az úton; van-e valahol nyilatkozat (ha van, az emberé); pontosan mely szövegmezők üresek; a hibás kód üzenetének alakja.
+
+## Kilométeróra (tulajdonos, 2026-12-31)
+- A tavalyi állás mindig rajta van a díjértesítőn / kötvényen: a háttér `km_tavaly` néven olvassa ki. **Nem űrlapmező**: nincs a katalógus `MEZOK` listájában, a bővítmény csomagjába és az adatlapra nem kerülhet (teszt őrzi). Ha nincs kiolvasva vagy bizonytalan, kézzel írható.
+- „Beteszem a tavalyit” csak kiindulás: a biztosítónak a **mostani, valós** állás megy. Amíg a kettő azonos vagy a mostani kisebb, a mező „Nézd át”, és nem indítható, csak külön pipával (`KMOK`, egy adott számpárra szól). Automatikus növelést, becsült állást ne tegyél bele. Különbség és sáv: `kmAllapot` (kgfb-mezok.js).
+- A linkes úton a „Díjértesítő feltöltése” az első lap okmányrészét nyitja; kiolvasás után a kilométerórához tér vissza.
+- Betöltéscsík (`#feltcsik`): a feltöltés valós arány (35%-ig), a kiolvasás időbecslés 95% alatt. A kódmező (`kodTiszta`) pontot, szóközt, kötőjelet elfogad.
 
 ## Szabályok
 - Kattintani csak a `vedelem.js` `kattint()` tud (útvonal + cél + pontos felirat). A `TILTOTT` mintát és az útvonallistát ne lazítsd; új kattintáshoz új cél és új teszt kell.

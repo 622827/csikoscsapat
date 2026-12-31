@@ -162,7 +162,7 @@
   }
   function gondok(r, lepesek) {
     var ki = [], SZ = { eltero: "más érték van a lapon, nem írtam felül", sikertelen: "nem sikerült beírni", adat: "nincs hozzá adat", tobb: "több ilyen mező van a lapon" };
-    r.par.forEach(function (x) { var t = teendo(x); if (SZ[t]) ki.push({ e: x.e, s: x.e.cel + ": " + SZ[t] }); });
+    r.par.forEach(function (x) { var t = teendo(x); if (SZ[t]) ki.push({ e: x.e, s: x.e.cel + ": " + (t === "eltero" && x.e.id === "km_ora" ? "a lapon más érték van, lehet, hogy a tavalyi. Írd át a mostanira." : SZ[t]) }); });
     var nincs = terv.filter(function (e) { return lepesek.indexOf(e.lepes) >= 0 && e.kotelezo && !e.ures && !all_(e).latott && !(e.id === "evfordulos" && igennemKesz); });
     r.idegen.forEach(function (m) { var k = "?|" + (m.felirat || m.fejlec), a = allapot[k] || (allapot[k] = {}); if (!a.elfogadva && m.el.querySelector("input:not([type=checkbox]):not([type=radio]), textarea") && (!ertek(m) || (nincs.length && !NEVEK[m.felirat || m.fejlec]))) ki.push({ k: k, s: NEVEK[m.felirat || m.fejlec] ? (V.txt(m.el.querySelector("label")) || m.fejlec) + ": nincs hozzá adat" : "Ismeretlen mező: " + (V.txt(m.el.querySelector("label")) || m.fejlec) }); });
     return ki;

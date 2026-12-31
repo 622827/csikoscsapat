@@ -22,6 +22,11 @@
     return m ? m[1] + ("0" + m[2]).slice(-2) + ("0" + m[3]).slice(-2) : t.replace(/\D/g, "");
   }
   function kodBe(veg) { var e = $("evkod"); KOD = kodTiszta(e.value, KODFAJTA, veg); if (e.value !== KOD && (veg || KOD.length === 8)) e.value = KOD; kodRajz(veg); }
+  /* Kilométeróra: TAV = a tavalyi állás (kiolvasva vagy kézzel), TAVB = "magas" | "nezd" | "kezi"; KMOK = melyik mostani|tavalyi párt hagyta jóvá az ember; KMVISSZA = a feltöltés után ide térünk vissza */
+  var TAV = "", TAVB = "", KMOK = "", KMVISSZA = false, KMGEP = false;   // KMGEP: épp gépel, ilyenkor a félkész számot nem hasonlítjuk („kevesebb” villogna)
+  function kmAll() { return K.kmAllapot(A.km_ora, TAV, MOD === "uj" ? A.belfoldi_km : "", MOD === "uj" ? A.kulfoldi_km : ""); }
+  function kmKerd() { var j = kmAll().jel; if (KMGEP && j === "kisebb") return ""; return (j === "azonos" || j === "kisebb") && KMOK !== A.km_ora + "|" + TAV ? j : ""; }
+  function ezres(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, "\u00a0"); }
   var LEPESEK = ["Indulás", "Adatok", "Kérdések", "Kitöltés"];
   var HELYEK = [["kotveny", "Díjértesítő vagy kötvény", "A mostani KGFB papírja.", 4], ["forgalmi", "Forgalmi engedély", "Mindkét oldal.", 2], ["jogositvany", "Jogosítvány", "Mindkét oldal.", 2], ["szemelyi", "Személyi igazolvány", "Mindkét oldal.", 2], ["lakcim", "Lakcímkártya", "Csak a címes oldalt töltsd fel! A személyi számos oldalt ne.", 2]];
   var UZENET = { auth: "Lejárt a belépésed. Frissítsd az oldalt.", nemtag: "Ezzel a fiókkal nincs hozzáférésed.", inaktiv: "Ez a fiók inaktív.", nincs_kulcs: "A kiolvasás még nincs bekapcsolva. Töltsd ki az adatokat kézzel.", keret: "Elérted a mai keretet. Holnap újra megy, addig töltsd ki kézzel.", meret: "Túl nagy a fájl.", tipus: "Csak képet vagy PDF-et tudok fogadni.", sok: "Túl sok vagy túl nagy a fájl ebben az ügyben.", ai: "A kiolvasás most nem sikerült. Próbáld újra, vagy töltsd ki kézzel.", nincs_ugy: "Ez az ügy már nem létezik.", nincs_fajl: "Előbb tölts fel okmányt.", hozzajarulas: "Előbb jelöld be, hogy az ügyfél tud róla.", nincs_beallitva: "A háttér beállítása még nem teljes. Szólj Máténak.", foglalt: "Most sokan használják. Próbáld újra.", torles: "A törlés nem sikerült. Szólj Máténak.", halozat: "Nem érem el a hátteret. Nézd meg az internetet, és próbáld újra." };
@@ -171,10 +176,10 @@
       return kuldendo.reduce(function (p, x) { return p.then(function () { allas1("Feltöltés: " + kesz + " / " + kuldendo.length + " fájl kész"); return b64(x.blob); }).then(function (a) { return hiv("feltolt", { ugy: UGY, hely: x.hely, adat: a }, 90000); }).then(function (d) { x.id = String(d.fajl); x.blob = null; kesz++; csik(0.02 + 0.33 * kesz / kuldendo.length); }); }, Promise.resolve());
     }).then(function () { csikBecsul(); allas1("Kiolvasom az adatokat. Ez fél–egy perc, közben ne zárd be a lapot."); return hiv("kinyeres", { ugy: UGY }, 180000); })
       .then(function (d) { csikAll(); return d; }, function (e) { csikAll(); throw e; })
-      .then(function (d) { fut = false; betolt(d.kinyert); allas1("Kiolvasva. Nézd át az Adatok lapon."); if (MOD === "link") $("lk-ny").open = true; helyek(); ugyek(); lep(2); }, function (e) { fut = false; allas1(uz(e), true); helyek(); ugyek(); });
+      .then(function (d) { fut = false; betolt(d.kinyert); allas1("Kiolvasva. Nézd át az Adatok lapon."); if (MOD === "link") $("lk-ny").open = true; helyek(); ugyek(); if (KMVISSZA) { KMVISSZA = false; ugras("km_ora")(); } else lep(2); }, function (e) { fut = false; allas1(uz(e), true); helyek(); ugyek(); });
   }
   function betolt(k) {   // a háttér válasza is ellenőrzött bemenet: csak ismert mező, érvényes érték
-    k = k || {}; KERESZT = {}; Object.keys(k).forEach(function (id) { var x = k[id]; if (!x || typeof x.ertek !== "string") return; if (/^(nev|rendszam)_/.test(id)) { KERESZT[id] = K.szoveg(x.ertek).slice(0, 100); return; } var m = K.TERKEP[id]; if (!m || m.forras !== "dok" || KEZI[id]) return; var v = K.normal(id, x.ertek); if (K.hiba(id, v) && (m.opciok || m.tipus === "datum")) return; A[id] = v; BIZT[id] = x.biztonsag === "magas" && !K.hiba(id, v) ? "magas" : "nezd"; });
+    k = k || {}; KERESZT = {}; Object.keys(k).forEach(function (id) { var x = k[id]; if (!x || typeof x.ertek !== "string") return; if (/^(nev|rendszam)_/.test(id)) { KERESZT[id] = K.szoveg(x.ertek).slice(0, 100); return; } if (id === "km_tavaly") { if (TAVB !== "kezi" && K.kmJo(x.ertek)) { TAV = String(+x.ertek); TAVB = x.biztonsag === "magas" ? "magas" : "nezd"; $("km-tav").value = TAV; } return; } var m = K.TERKEP[id]; if (!m || m.forras !== "dok" || KEZI[id]) return; var v = K.normal(id, x.ertek); if (K.hiba(id, v) && (m.opciok || m.tipus === "datum")) return; A[id] = v; BIZT[id] = x.biztonsag === "magas" && !K.hiba(id, v) ? "magas" : "nezd"; });
     kiolvasva = true; probalt[2] = true; szamolt(); mindRajz();
   }
   function ugyek() {
@@ -185,7 +190,7 @@
   var torlendo = null;
   function torolKer(id) { torlendo = id; $("d-torol").showModal(); }
   function torol() { var id = torlendo, g = $("torol-igen"); if (!id) return; g.disabled = true; hiv("ugy_torles", { ugy: id }).then(function () { if (id === UGY) { ujra(); $("hozz").checked = false; helyek(); lep(1); } toast("Az ügy végleg törölve."); ugyek(); }, function (e) { allas1(uz(e), true); toast(uz(e)); }).then(function () { g.disabled = false; $("d-torol").close(); }); }
-  function ujra() { A = {}; KERESZT = {}; BIZT = {}; KEZI = {}; FAJLOK = []; UGY = null; ASSZ = ""; STOPOK = ""; KOD = ""; EV = null; $("evlink").value = $("evkod").value = ""; evRajz(false); kodRajz(false); kiolvasva = false; probalt = { 2: false, 3: false }; alapok(); mindRajz(); [].forEach.call(document.querySelectorAll("[name=assz]"), function (x) { x.checked = false; }); allas1(""); }
+  function ujra() { A = {}; KERESZT = {}; BIZT = {}; KEZI = {}; FAJLOK = []; UGY = null; ASSZ = ""; STOPOK = ""; KOD = ""; EV = null; TAV = TAVB = KMOK = ""; KMVISSZA = false; $("km-tav").value = ""; $("evlink").value = $("evkod").value = ""; evRajz(false); kodRajz(false); kiolvasva = false; probalt = { 2: false, 3: false }; alapok(); mindRajz(); [].forEach.call(document.querySelectorAll("[name=assz]"), function (x) { x.checked = false; }); allas1(""); }
 
   /* ---------- 2–3. mezők ---------- */
   var MEZ = {};
@@ -205,17 +210,41 @@
     var doboz = uj("div", { cls: "kg-m" + (m.opciok && m.opciok.length <= 4 && m.opciok.some(function (o) { return o.cimke.length > 14; }) ? " szeles" : ""), id: "m-" + m.id }, [uj("div", { cls: "kg-fej" }, [nev, all]), be, m.gyors ? uj("div", { cls: "kg-gyors" }, m.gyors.map(function (g) { return uj("button", { type: "button", "data-nz": "-", txt: g, "aria-label": m.cimke + ": " + g, onclick: function () { beir(m, g, true); if (!m.opciok) be.value = g; } }); })) : null, hint]);
     MEZ[m.id] = { m: m, doboz: doboz, be: be, hint: hint, all: all, ertek: ertek }; return doboz;
   }
-  function beir(m, v, veg) { A[m.id] = v; KEZI[m.id] = true; if (v) BIZT[m.id] = "kezi"; else delete BIZT[m.id]; szamolt(); if (veg) { MEZ[m.id].veg = true; mindRajz(); if (MEZ[m.id].be.tagName === "INPUT") MEZ[m.id].be.value = mutat(m, v); } else { mezoRajz(m.id); osszeg(); } }
-  function allapot(m) { if (!latszik(m)) return "jo"; if (!K.kell(m, A)) return "nemkell"; var v = A[m.id]; if (!v) return K.szint(m, MOD) ? "hianyzik" : "ures"; if (K.hiba(m.id, v)) return "rossz"; return BIZT[m.id] === "nezd" ? "nezd" : BIZT[m.id] === "alap" ? "alap" : "jo"; }
+  function beir(m, v, veg) { if (m.id === "km_ora") KMGEP = !veg; A[m.id] = v; KEZI[m.id] = true; if (v) BIZT[m.id] = "kezi"; else delete BIZT[m.id]; szamolt(); if (veg) { MEZ[m.id].veg = true; mindRajz(); if (MEZ[m.id].be.tagName === "INPUT") MEZ[m.id].be.value = mutat(m, v); } else { mezoRajz(m.id); osszeg(); } }
+  function allapot(m) { if (!latszik(m)) return "jo"; if (!K.kell(m, A)) return "nemkell"; var v = A[m.id]; if (!v) return K.szint(m, MOD) ? "hianyzik" : "ures"; if (K.hiba(m.id, v)) return "rossz"; if (m.id === "km_ora" && kmKerd()) return "nezd"; return BIZT[m.id] === "nezd" ? "nezd" : BIZT[m.id] === "alap" ? "alap" : "jo"; }
+  /* A kilométeróra mezője alatti rész: tavalyi állás, különbség, jóváhagyás. Minden sornak fenntartott helye van. */
+  function kmEpit() {
+    var x = MEZ.km_ora, d = x.doboz; d.classList.add("szeles", "kg-km"); x.be.setAttribute("aria-describedby", "f-km_ora-h km-kul");
+    var tav = uj("input", { type: "text", id: "km-tav", inputmode: "numeric", autocomplete: "off", maxlength: 14, placeholder: "a díjértesítőről", "aria-describedby": "km-tav-h", oninput: function () { tavBe(false); }, onchange: function () { tavBe(true); } });
+    function tavBe(veg) { var v = K.normal("km_ora", tav.value); TAV = K.kmJo(v) ? String(+v) : ""; TAVB = tav.value.trim() ? "kezi" : ""; var rossz = veg && tav.value.trim() && !TAV; if (rossz) tav.setAttribute("aria-invalid", "true"); else tav.removeAttribute("aria-invalid"); $("km-tav-h").textContent = rossz ? "0 és 1 500 000 közötti szám kell." : ""; mezoRajz("km_ora"); osszeg(); }
+    var uzgomb = uj("button", { type: "button", id: "km-uz", cls: "kg-halk", "data-nz": "-", txt: "Üzenet az ügyfélnek", title: "Kimásolja: kérj fotót a kilométeróráról", onclick: function () {
+      navigator.clipboard.writeText("Szia! Küldenél egy fotót az autód kilométerórájáról? A biztosításod évfordulós átkötéséhez kell. Köszönöm!").then(function () { uzgomb.textContent = "Kimásolva"; $("km-szol").textContent = "Az üzenet a vágólapon van."; setTimeout(function () { uzgomb.textContent = "Üzenet az ügyfélnek"; $("km-szol").textContent = ""; }, 2000); }, function () { toast("A böngésző nem engedte a másolást."); });
+    } });
+    d.append(uj("p", { cls: "kg-kul", id: "km-kul", role: "status" }),
+      uj("label", { cls: "chk kg-kmok", id: "km-oksor" }, [uj("input", { type: "checkbox", id: "km-ok", "data-nz": "-", onchange: function () { KMOK = $("km-ok").checked ? A.km_ora + "|" + TAV : ""; mezoRajz("km_ora"); osszeg(); } }), uj("span", { id: "km-okt" })]),
+      uj("div", { cls: "kg-tav" }, [uj("div", { cls: "kg-tavm" }, [uj("p", { id: "km-tavt" }), uj("div", { id: "km-tavbe" }, [uj("label", { "for": "km-tav", txt: "Tavalyi állás, ha tudod" }), tav])]),
+        uj("button", { type: "button", id: "km-be", "data-nz": "-", txt: "Beteszem a tavalyit", onclick: function () { if (!TAV) return; KMOK = ""; beir(K.TERKEP.km_ora, TAV, true); x.be.focus(); x.be.select(); } })]),
+      uj("p", { cls: "hint err", id: "km-tav-h", role: "status" }),
+      uj("div", { cls: "kg-kmg" }, [uzgomb, uj("button", { type: "button", id: "km-fel", cls: "kg-halk", txt: "Díjértesítő feltöltése", onclick: function () { KMVISSZA = true; lep(1); $("okm-ny").open = true; $("okm-ny").scrollIntoView({ block: "start" }); ($("hozz").checked ? $("be-kotveny") : $("hozz")).focus({ preventScroll: true }); } }), uj("span", { cls: "kg-rejtett", id: "km-szol", role: "status" })]));
+  }
+  function kmRajz() {
+    if (!$("km-kul")) return; var r = kmAll(); if (KMGEP && r.jel === "kisebb") r = { jel: "", kul: 0 }; var kerd = kmKerd(), kell = r.jel === "azonos" || r.jel === "kisebb", biztos = TAVB === "magas", h = MEZ.km_ora.hint;
+    if (kerd) { h.textContent = kerd === "azonos" ? "Ez a tavalyi állás. Írd át a mostanira." : "Kevesebb a tavalyinál. Elírás, vagy kicserélték a műszert?"; h.className = "hint" + (kerd === "kisebb" ? " err" : ""); if (kerd === "kisebb") { MEZ.km_ora.doboz.classList.remove("sarga"); MEZ.km_ora.doboz.classList.add("piros"); MEZ.km_ora.be.setAttribute("aria-invalid", "true"); } }
+    var t = !r.jel ? "" : r.jel === "azonos" ? "Ugyanannyi, mint tavaly" : (r.kul > 0 ? "+ " : "− ") + ezres(Math.abs(r.kul)) + " km a tavalyihoz képest"; if (r.savon) t += ". Ez nem illik a megadott évi futáshoz, nézd meg, melyik a pontos."; if ($("km-kul").textContent !== t) $("km-kul").textContent = t;
+    $("km-oksor").style.visibility = kell ? "" : "hidden"; $("km-ok").disabled = !kell; $("km-ok").checked = kell && !kerd; $("km-okt").textContent = r.jel === "kisebb" ? "Ez a jó állás (műszercsere, vagy a tavalyi volt elírva)" : "Az autó azóta nem ment";
+    $("km-tavt").hidden = !biztos; $("km-tavbe").hidden = biztos; $("km-tavt").textContent = biztos ? "Tavalyi állás: " + ezres(TAV) + " km" : "";
+    if ($("km-tav").getAttribute("aria-invalid") !== "true") $("km-tav-h").textContent = ""; $("km-tav-h").className = "hint" + ($("km-tav").getAttribute("aria-invalid") === "true" ? " err" : ""); if (TAVB === "nezd") $("km-tav-h").textContent = "Bizonytalanul olvastam ki, nézd meg a papíron.";
+    $("km-be").disabled = !TAV; $("km-fel").style.visibility = MOD === "link" && !TAV && KGFB_HATTER_URL ? "" : "hidden";
+  }
   function mezoRajz(id) {
     var x = MEZ[id], m = x.m, a = allapot(m), lap = lapja(m), piros = (a === "hianyzik" && probalt[lap]) || (a === "rossz" && (x.veg || probalt[lap])), uja;
     x.doboz.className = x.doboz.className.replace(/ (sarga|piros|nemkell)/g, "") + (piros ? " piros" : a === "nezd" ? " sarga" : a === "nemkell" ? " nemkell" : "");
-    var sz = { hianyzik: probalt[lap] ? "Hiányzik" : K.szint(m, MOD) === "ajanlat" ? "Az ajánlathoz" : "", rossz: piros ? "Javítsd" : "", alap: "Alapérték", ures: "", jo: "", nemkell: "Nem kell", nezd: "Jó így" }[a];
-    if (a === "nezd") { if (x.all.tagName !== "BUTTON") { uja = uj("button", { type: "button", cls: "kg-all", "aria-label": m.cimke + ": átnéztem, jó így", txt: "Átnéztem, jó", onclick: function () { BIZT[id] = "kezi"; var fk = document.activeElement === x.all; mezoRajz(id); osszeg(); if (fk) { var kov = document.querySelector("#l2 button.kg-all"); (kov || x.be).focus({ preventScroll: true }); } } }); x.all.replaceWith(uja); x.all = uja; } }
+    var sz = { hianyzik: probalt[lap] ? "Hiányzik" : K.szint(m, MOD) === "ajanlat" ? "Az ajánlathoz" : "", rossz: piros ? "Javítsd" : "", alap: "Alapérték", ures: "", jo: "", nemkell: "Nem kell", nezd: "Nézd át" }[a];
+    if (a === "nezd" && id !== "km_ora") { if (x.all.tagName !== "BUTTON") { uja = uj("button", { type: "button", cls: "kg-all", "aria-label": m.cimke + ": átnéztem, jó így", txt: "Átnéztem, jó", onclick: function () { BIZT[id] = "kezi"; var fk = document.activeElement === x.all; mezoRajz(id); osszeg(); if (fk) { var kov = document.querySelector("#l2 button.kg-all"); (kov || x.be).focus({ preventScroll: true }); } } }); x.all.replaceWith(uja); x.all = uja; } }
     else { if (x.all.tagName === "BUTTON") { uja = uj("span", { cls: "kg-all" }); x.all.replaceWith(uja); x.all = uja; } x.all.textContent = sz; }
     var h = piros && a === "rossz" ? K.hiba(id, A[id]) : ""; x.hint.textContent = h || (a === "nemkell" ? (m.nincs || "Jogosítvány nélkül nem kell.") : m.sugo || ""); x.hint.className = "hint" + (h ? " err" : "");
     if (x.be.tagName === "DIV") x.be.setAttribute("aria-invalid", piros ? "true" : "false"); else if (piros) x.be.setAttribute("aria-invalid", "true"); else x.be.removeAttribute("aria-invalid");
-    x.ertek(A[id], a === "nemkell");
+    x.ertek(A[id], a === "nemkell"); if (id === "km_ora") kmRajz();
   }
   var OTTHON = {};   // a mezők helye az "uj" úton; a másik úton ugyanazok a mezők kerülnek át, így a beírt adat megmarad
   function helyez() {
@@ -230,6 +259,7 @@
       K.CSOPORTOK.forEach(function (c) { var ms = K.MEZOK.filter(function (m) { return m.cs === c.id && m.forras === x[1]; }); if (ms.length) l.append(uj("h3", { txt: c.cim }), uj("div", { cls: "kg-racs" }, ms.map(mezoEpit))); });
       l.querySelectorAll(".kg-racs").forEach(function (r) { [].forEach.call(r.children, function (d) { OTTHON[d.id.slice(2)] = r; }); });
     });
+    kmEpit();
     $("l2").append(uj("div", { id: "l2-link", hidden: true }, [uj("h2", { txt: "Itt nincs teendőd" }), uj("p", { cls: "meta", txt: "Az autó és az ügyfél adatait a számoló a linkből tudja. Ha valamelyik mégis üres lenne, a bővítmény megáll és szól." }),
       uj("details", { cls: "nyilo", id: "lk-ny" }, [uj("summary", {}, ["Adatok kézi pótlása ", uj("small", { txt: "nem kötelező, csak ami a számolóban üres" })]), uj("p", { cls: "meta", txt: "A bővítmény a kitöltött mezőkhöz nem nyúl: ha eltérést lát, szól, de nem írja át." }), uj("h3", { txt: "Autó, gyermek" }), uj("div", { cls: "kg-racs", id: "lk-c" }), uj("h3", { txt: "Az ajánlati laphoz" }), uj("div", { cls: "kg-racs", id: "lk-e" })])]));
     $("l3").append(uj("div", { id: "l3-link", hidden: true }, [uj("h2", { txt: "Kérdések az ügyfélhez" }), uj("p", { cls: "meta", txt: "A többit a számoló tavalyról tudja. Továbblépés előtt a bővítmény megáll, hogy átnézzétek, mi változott." }), uj("div", { cls: "kg-racs kg-elso", id: "lk-k" })]));
@@ -304,7 +334,7 @@
     $("torol-igen").onclick = torol;
     [].forEach.call(document.querySelectorAll("[data-zar]"), function (b) { b.onclick = function () { b.closest("dialog").close(); }; });
     ping(); setTimeout(bovRajz, 700); document.addEventListener("visibilitychange", function () { if (!document.hidden) ping(); });
-    window.addEventListener("beforeunload", function (e) { if (Object.keys(KEZI).length || FAJLOK.length || EV || KOD) e.preventDefault(); });
+    window.addEventListener("beforeunload", function (e) { if (Object.keys(KEZI).length || FAJLOK.length || EV || KOD || TAV) e.preventDefault(); });
   }
   $("login").addEventListener("click", function () { window.CSK.signIn().then(function () { location.reload(); }).catch(function () {}); });
   (function wait(n) {

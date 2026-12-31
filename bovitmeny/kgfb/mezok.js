@@ -206,6 +206,18 @@
     return r;
   }
 
+  /* Kilométeróra: a mostani állás a tavalyihoz (díjértesítő, kötvény) képest. A tavalyi csak viszonyítás: nem űrlapmező, a bővítménynek nem adjuk át, értéket nem találunk ki belőle.
+     jel: "" (nincs mit összevetni) | "azonos" | "kisebb" | "jo"; kul = különbség km-ben; savon = igaz, ha a különbség nyilvánvalóan nem illik a megadott éves futáshoz */
+  var KM_MAX = 1500000;
+  function kmJo(v) { return /^\d{1,7}$/.test(v || "") && +v <= KM_MAX; }
+  function kmSav(v) { var m = /^([\d.]+)(?:-([\d.]+))? km/.exec(v || ""); return m ? [+m[1].replace(/\./g, ""), m[2] ? +m[2].replace(/\./g, "") : Infinity] : null; }
+  function kmAllapot(most, tavalyi, belfold, kulfold) {
+    if (!/^\d+$/.test(most || "") || !kmJo(tavalyi)) return { jel: "", kul: 0, savon: false };
+    var kul = +most - +tavalyi, b = kmSav(belfold), k = kmSav(kulfold) || [0, 0], r = { jel: kul === 0 ? "azonos" : kul < 0 ? "kisebb" : "jo", kul: kul, savon: false };
+    if (kul > 0 && b) r.savon = kul > (b[1] + k[1]) * 1.5 + 2000 || kul < (b[0] + k[0]) * 0.5;   // a két leolvasás nem pontosan egy évre van egymástól, ezért tág a tűrés
+    return r;
+  }
+
   function azonos(a, b) { function n(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\b(dr|ifj|id|ozv|prof)\b\.?/g, "").replace(/[^a-z0-9]/g, ""); } return n(a) === n(b); }
   /* Figyelmeztetések. k = az okmányokról külön kiolvasott, csak összevetésre használt értékek. szint: "stop" (külön jóvá kell hagyni) | "figyelem" */
   function ellenoriz(a, k, ma) {
@@ -317,7 +329,7 @@
     return r;
   }
 
-  return { KATALOGUS: KATALOGUS, CEL_HOST: CEL_HOST, CEL_UT: CEL_UT, LINK_HOST: LINK_HOST, PORTAL_UT: PORTAL_UT, LINK_KELL: LINK_KELL, ATNEZES: ATNEZES, szint: szint_, evLink: evLink, kodHiba: kodHiba, SLUG: SLUG, CSOPORTOK: CSOPORTOK, MEZOK: MEZOK, TERKEP: TERKEP, ASSZISZTENCIA: ASSZISZTENCIA,
+  return { KATALOGUS: KATALOGUS, CEL_HOST: CEL_HOST, CEL_UT: CEL_UT, LINK_HOST: LINK_HOST, PORTAL_UT: PORTAL_UT, LINK_KELL: LINK_KELL, ATNEZES: ATNEZES, szint: szint_, evLink: evLink, kmJo: kmJo, kmAllapot: kmAllapot, kodHiba: kodHiba, SLUG: SLUG, CSOPORTOK: CSOPORTOK, MEZOK: MEZOK, TERKEP: TERKEP, ASSZISZTENCIA: ASSZISZTENCIA,
     szoveg: szoveg, isoDatum: isoDatum, pontos: pontos, napok: napok, napPlusz: napPlusz, mai: mai, normal: normal, hiba: hiba, kell: kell, hianyzo: hianyzo, nemTamogatott: nemTamogatott, ellenoriz: ellenoriz, azonos: azonos,
     terv: terv, valaszt: valaszt, slugBelole: slugBelole, celCim: celCim, csomagEllenoriz: csomagEllenoriz };
 });
