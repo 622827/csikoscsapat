@@ -28,7 +28,7 @@
   function kmKerd() { var j = kmAll().jel; if (KMGEP && j === "kisebb") return ""; return (j === "azonos" || j === "kisebb") && KMOK !== A.km_ora + "|" + TAV ? j : ""; }
   function ezres(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, "\u00a0"); }
   var LEPESEK = ["Indulás", "Adatok", "Kérdések", "Kitöltés"];
-  var HELYEK = [["kotveny", "Díjértesítő vagy kötvény", "A mostani KGFB papírja.", 4], ["forgalmi", "Forgalmi engedély", "Mindkét oldal.", 2], ["jogositvany", "Jogosítvány", "Mindkét oldal.", 2], ["szemelyi", "Személyi igazolvány", "Mindkét oldal.", 2], ["lakcim", "Lakcímkártya", "Csak a címes oldalt töltsd fel! A személyi számos oldalt ne.", 2]];
+  var HELYEK = [["kotveny", "Díjértesítő vagy kötvény", "A mostani KGFB papírja.", 4], ["forgalmi", "Forgalmi engedély", "Mindkét oldal.", 2], ["jogositvany", "Jogosítvány", "Mindkét oldal.", 2], ["szemelyi", "Személyi igazolvány", "Mindkét oldal.", 2], ["lakcim", "Lakcímkártya", "Csak a címes oldalt töltsd fel! A személyi számos oldalt ne.", 2], ["portal", "OVB ügyféladatlap", "Képernyőkép a portálról. Másolt képet ide is beilleszthetsz (Mac: ⌘V, Windows: Ctrl+V).", 4]];
   var UZENET = { auth: "Lejárt a belépésed. Frissítsd az oldalt.", nemtag: "Ezzel a fiókkal nincs hozzáférésed.", inaktiv: "Ez a fiók inaktív.", nincs_kulcs: "A kiolvasás még nincs bekapcsolva. Töltsd ki az adatokat kézzel.", keret: "Elérted a mai keretet. Holnap újra megy, addig töltsd ki kézzel.", meret: "Túl nagy a fájl.", tipus: "Csak képet vagy PDF-et tudok fogadni.", sok: "Túl sok vagy túl nagy a fájl ebben az ügyben.", ai: "A kiolvasás most nem sikerült. Próbáld újra, vagy töltsd ki kézzel.", nincs_ugy: "Ez az ügy már nem létezik.", nincs_fajl: "Előbb tölts fel okmányt.", hozzajarulas: "Előbb jelöld be, hogy az ügyfél tud róla.", nincs_beallitva: "A háttér beállítása még nem teljes. Szólj Máténak.", foglalt: "Most sokan használják. Próbáld újra.", torles: "A törlés nem sikerült. Szólj Máténak.", halozat: "Nem érem el a hátteret. Nézd meg az internetet, és próbáld újra." };
   function uz(e) { return UZENET[e && e.kod] || "Valami nem sikerült. Próbáld újra."; }
 
@@ -114,7 +114,14 @@
       var be = uj("input", { type: "file", id: "be-" + h[0], multiple: true, accept: "image/*,.heic,.heif,application/pdf", "aria-label": h[1] + ": fájl kiválasztása" }), sor = uj("div", { cls: "kg-hely", id: "hely-" + h[0] }, [uj("div", {}, [uj("b", { txt: h[1] }), uj("p", { cls: "meta" + (h[0] === "lakcim" ? " baj" : ""), txt: h[2] })]), uj("span", { cls: "btn" }, [uj("span", { txt: "Kiválasztom", "aria-hidden": "true" }), be]), uj("ul", { cls: "kg-fajlok" })]);
       be.addEventListener("change", function () { hozzaad(h, [].slice.call(be.files), sor); be.value = ""; }); $("helyek").append(sor); if (window.Feltoltes) Feltoltes.zona(sor, { input: be });
     });
-    helyek(); ugyek();
+    document.addEventListener("paste", beilleszt); helyek(); ugyek();
+  }
+  /* Vágólapról beillesztett kép (képernyőkép) az ügyféladatlap helyére kerül; szöveg beillesztéséhez nem nyúl */
+  function beilleszt(e) {
+    var sor = $("hely-portal"), l = [].slice.call((e.clipboardData && e.clipboardData.files) || []).filter(function (f) { return /^image\//.test(f.type); }), h = HELYEK.filter(function (x) { return x[0] === "portal"; })[0];
+    if (!l.length || !sor || !sor.getClientRects().length || document.querySelector("dialog[open]")) return; e.preventDefault(); if (fut) return;
+    if (!$("hozz").checked) return allas1("Előbb pipáld be az ügyfél beleegyezését, utána illeszd be újra a képet.", true);
+    var ido = new Date().toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit", second: "2-digit" }); hozzaad(h, l.map(function (f) { return new File([f], "Képernyőkép " + ido, { type: f.type }); }), sor);
   }
   /* ---- már nálunk lévő szerződés: évfordulós link + azonosító kód ---- */
   function linkUt() {
@@ -283,6 +290,7 @@
   /* ---------- összesítés, 4. kitöltés ---------- */
   function helyzet() {
     var B = adatMost(), link = MOD === "link", h = { linkbaj: link ? (EV ? "" : "Illeszd be az évfordulós linket.") : "", kodbaj: link && kodBaj() ? "Add meg az azonosító kódot." : "", kalk: K.hianyzo(B, "kalk", MOD), ajanlat: K.hianyzo(B, "ajanlat", MOD), nezd: K.MEZOK.filter(function (m) { return allapot(m) === "nezd"; }).map(function (m) { return m.id; }), rossz: K.MEZOK.filter(function (m) { return !K.szint(m, MOD) && allapot(m) === "rossz"; }).map(function (m) { return m.id; }), nem: K.nemTamogatott(B), fig: K.ellenoriz(link ? Object.assign({}, B, { evfordulo: EV ? EV.evfordulo : "" }) : B, KERESZT) };
+    if (KERESZT.nev_portal && B.nev && !K.azonos(KERESZT.nev_portal, B.nev)) h.fig.push({ szint: "figyelem", szoveg: "Az OVB ügyféladatlapon más név áll, mint az üzembentartóé. Biztosan ugyanarról az ügyfélről készült a kép?", mezok: ["nev"] });
     h.stop = h.fig.filter(function (x) { return x.szint === "stop"; }).map(function (x) { return x.szoveg; }).join("|"); h.stopok = !h.stop || STOPOK === h.stop; return h;
   }
   function osszeg() {
