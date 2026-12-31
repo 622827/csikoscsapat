@@ -34,7 +34,7 @@ var KGFB_VEG = (function () {
   }
   /* ---------- a kiválasztott biztosító és éves díj a Dijak lapról (a doboz „Megkötöm” gombjának megnyomásakor) ----------
      Két hely: a „Választott biztosítások” doboz és a „Kiválasztva” feliratú csempe. Ami mindkettőben olvasható, annak egyeznie kell. Bármi kétes → null, és akkor nincs jóváhagyás. */
-  var BIZTOSITOK = [["Alfa", /\balfa\b/], ["Allianz", /\ballianz/], ["CIG", /\bcig\b/], ["Generali", /\bgenerali/], ["Genertel", /\bgenertel/], ["Gránit", /\bgr[áa]nit/], ["Groupama", /\bgroupama/], ["K&H", /\bk ?& ?h\b|\bkh\b/], ["Közép-európai", /\bk[öo]be\b|k[öo]z[ée]p ?eur[óo]pai/], ["Magyar Posta", /\bposta/], ["Signal", /\bsignal/], ["UNION", /\bunion\b/], ["UNIQA", /\buniqa/]];
+  var BIZTOSITOK = [["Alfa", /\balfa\b|\baegon\b/], ["Allianz", /\ballianz/], ["CIG", /\bcig\b/], ["Generali", /\bgenerali/], ["Genertel", /\bgenertel/], ["Gránit", /\bgr[áa]nit/], ["Groupama", /\bgroupama/], ["K&H", /\bk ?& ?h\b|\bkh\b/], ["Közép-európai", /\bk[öo]be\b|k[öo]z[ée]p ?eur[óo]pai/], ["Magyar Posta", /\bposta/], ["Signal", /\bsignal/], ["UNION", /\bunion\b/], ["UNIQA", /\buniqa/]];
   function teljesNev(rov) { var j = KGFB.TERKEP.biztosito.opciok.map(function (o) { return o.ertek; }).filter(function (x) { return x.toLowerCase().indexOf(rov.toLowerCase()) === 0; }); return j.length === 1 ? j[0] : rov; }
   /* HONNAN derül ki a biztosító neve: látható szöveg, kép alt / title / aria-label, svg title, a logó fájlneve. Új helyet ide vegyél fel. */
   function nevForrasok(x) {

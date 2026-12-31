@@ -44,7 +44,7 @@ function osszeallit(g, vart, tid) {   // { osszeg, miert }: bármi kétséges, n
   const baj = miert => ({ osszeg: null, miert }), { c, v, e } = g || {}; if (!v) return baj("valasztas"); if (!e) return baj("adat"); if (!tidJo(tid) || v.tid !== tid || e.tid !== tid) return baj("tarifa");
   const irsz = e.irsz || (c && c.irsz) || "", tel = e.telepules || (c && c.telepules) || "", teljes = irsz && tel && e.utca && e.hazszam;
   if ((c && c.nev && !KGFB.azonos(c.nev, e.nev)) || (c && c.rendszam && !KGFB.azonos(c.rendszam, e.rendszam)) || (vart.nev && !KGFB.azonos(vart.nev, e.nev)) || (vart.rendszam && !KGFB.azonos(vart.rendszam, e.rendszam))) return baj("elter");
-  const o = osszegTiszta({ nev: e.nev, rendszam: e.rendszam, cim: teljes ? (irsz + " " + tel + ", " + e.utca + " " + e.hazszam + (e.tobbi ? ", " + e.tobbi : "")).slice(0, 160) : "", biztosito: v.biztosito, dij: v.dij, kezdet: (c && c.kezdet) || "" });
+  const o = osszegTiszta({ nev: e.nev, rendszam: e.rendszam, cim: teljes ? (irsz + " " + tel + ", " + e.utca + " " + e.hazszam + (e.tobbi ? ", " + e.tobbi : "")).slice(0, 160) : "", biztosito: v.biztosito, dij: v.dij, kezdet: v.kezdet });
   return o ? { osszeg: o, miert: "" } : baj("adat");
 }
 const vegAdat = m => ({ vart: m.veg.vart, osszeg: m.veg.osszeg, miert: m.veg.miert, tid: m.veg.tid, lejar: m.lejar });
@@ -66,8 +66,8 @@ const SZAMOLO = {
   egyszer: async (m, u) => { if (!["mentes", "rendben"].includes(u.mi) || m.fokozat === 3 || m.egyszer[u.mi]) return { ok: false }; m.egyszer[u.mi] = true; await ment(m); return { ok: true }; },
   gyujt: async (m, u) => {
     if (m.fokozat !== 3 || !m.csomag || !["c", "v", "e"].includes(u.mi)) return null; const g = m.gyujt || (m.gyujt = {}), a = u.a && typeof u.a === "object" ? u.a : null; g[u.mi] = null;
-    if (a && u.mi === "c") g.c = { nev: szo(a.nev), rendszam: szo(a.rendszam, 20), irsz: szo(a.irsz, 10), telepules: szo(a.telepules, 60), kezdet: szo(a.kezdet, 20) };
-    if (a && u.mi === "v" && tidJo(a.tid) && szo(a.biztosito, 80) && /^\d{4,7}$/.test(a.dij)) g.v = { tid: a.tid, biztosito: szo(a.biztosito, 80), dij: a.dij };
+    if (a && u.mi === "c") g.c = { nev: szo(a.nev), rendszam: szo(a.rendszam, 20), irsz: szo(a.irsz, 10), telepules: szo(a.telepules, 60) };
+    if (a && u.mi === "v" && tidJo(a.tid) && szo(a.biztosito, 80) && /^\d{4,7}$/.test(a.dij)) g.v = { tid: a.tid, biztosito: szo(a.biztosito, 80), dij: a.dij, kezdet: szo(a.kezdet, 20) };
     if (a && u.mi === "e" && tidJo(a.tid)) g.e = { tid: a.tid, nev: szo(a.nev), rendszam: szo(a.rendszam, 20), irsz: szo(a.irsz, 10), telepules: szo(a.telepules, 60), utca: szo(a.utca, 80), hazszam: szo(a.hazszam, 50), tobbi: szo(a.tobbi, 80) };
     await ment(m); return { ok: true };
   },
