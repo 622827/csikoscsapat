@@ -95,6 +95,16 @@
       return c.Fs.setDoc(ref(), o, { merge: true }).then(load);
     });
   }
+  /* A Profilom oldal ugyanezt a tárat és ugyanezeket a lépéseket használja (window.cskErt). HAMAROS: a háttérben még nem élő téma (apps-script/ertesitesek.gs kint van-e). */
+  var HAMAROS = { csapat_gond: 1 }, KOZ = { d: null, b: null };
+  function temaBe(k, be) { var p = {}; p[k] = be; return C().Fs.setDoc(ref(), { prefs: p, nev: C().name || "" }, { merge: true }).then(function () { if (KOZ.d) KOZ.d.prefs = Object.assign({}, KOZ.d.prefs, p); }); }
+  function ujra(d) { if (KOZ.b) jelveny(KOZ.b, d || KOZ.d || {}); }
+  window.cskErt = {
+    CSOP: CSOP, HAMAROS: HAMAROS, engedett: function () { var c = C(); return AKTIV && c && c.user ? engedett(c) : Promise.resolve(false); },
+    adat: function () { var c = C(); return c.Fs.getDoc(ref()).then(function (s) { return s.exists() ? s.data() : {}; }); },   // hibát továbbad, hogy az oldal ne mutasson hamis állást
+    allapot: function () { if (ios && !standalone) return Promise.resolve("ios"); if (!supported) return Promise.resolve("nincs"); if (Notification.permission === "denied") return Promise.resolve("tiltva"); return felirva().then(function (x) { if (x) ENG = true; return bekapcsolva() ? "be" : "ki"; }); },
+    tema: temaBe, be: function (d) { return bekapcs(mindBe(d)).then(function () { ujra(); }); }, ki: function () { return kikapcs().then(function () { ujra(); }); }
+  };
   function olvasatlan(d) { var o = d.olvasva || ""; return (d.inbox || []).filter(function (x) { return x && x.at > o; }).length; }
   function mikor(iso) {
     var t = new Date(iso).getTime(), s = (Date.now() - t) / 1000; if (!(s >= 0)) return "";
@@ -437,14 +447,14 @@
       css();
       var out = u.querySelector("button:last-of-type"); u.insertBefore(b, out || null);
       var D = {};
-      b.onclick = function () { panel(b, D); };
+      KOZ.b = b; KOZ.d = D; b.onclick = function () { panel(b, KOZ.d); };
       Promise.all([load(), felirva()]).then(function (r) {
         var d = r[0]; if (r[1]) ENG = true;
-        D = d; jelveny(b, d);
+        D = KOZ.d = d; jelveny(b, d);
         if (location.hash === "#ertesitesek") panel(b, d);
         if (bekapcsolva()) {   // be van kapcsolva: soha nincs automatikus ablak; a tokent csendben frissen tartjuk
-          csendesFrissit(d).then(function (nd) { D = nd; jelveny(b, nd); }).catch(function () {});
-        } else if (location.hash !== "#ertesitesek") setTimeout(function () { unszol(b, D); }, 4000);
+          csendesFrissit(d).then(function (nd) { D = KOZ.d = nd; jelveny(b, nd); }).catch(function () {});
+        } else if (location.hash !== "#ertesitesek") setTimeout(function () { unszol(b, KOZ.d); }, 4000);
       });
     }, function () { mountolva = false; });
   }

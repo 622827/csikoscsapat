@@ -1,0 +1,47 @@
+// ===== PROFILOK (profilom.html, profil.js): a saját profilját mindenki csak maga írhatja =====
+// NINCS ÉLESÍTVE. Nem kötelező: az oldal a mai élő szabállyal is működik, és ezzel is.
+// Élesítés: Firebase-konzol → Firestore → Szabályok; előbb mentsd el az élő szabályokat.
+//   1) Az élő szabályban a  match /perf/{id}/{coll}/{doc}  blokk EGYETLEN sorát cseréld az A) részre (a többi sora, az Ónodi-kivétel is, marad).
+//   2) Közvetlenül a blokk UTÁN illeszd be a B) részt.
+//   Ne a repó "teljes" fájlját illeszd be: abban az Ónodi-azonosító csak helyőrző.
+//
+// Miért: a perf tár mai szabálya szerint bármely belépett csapattag bármely ottani dokumentumot írhatja. A profiloknál ez azt jelenti,
+// hogy egy rosszindulatú (vagy kódot futtató) csapattag átírhatná vagy törölhetné más telefonszámát, képét, névjegykártya-linkjét.
+// Ezzel a blokkal:
+//  - olvasni továbbra is minden belépett csapattag tud, kívülálló nem;
+//  - írni és törölni csak a profil gazdája (a dokumentum neve a Google-címe kisbetűvel) és az admin;
+//  - csak az ismert mezők, méret- és formakorláttal kerülhetnek be.
+// A csk_member() / csk_admin() / csk_email() függvény az élő szabályban már megvan.
+// Kipróbálva csak utánzattal, valódi Firestore-szabálymotorral nem: beillesztés után a konzol "Szabályok tesztelése" ablakában nézd meg.
+
+// ---------- A) a régi sor:   allow read, write: if csk_member();   helyett: ----------
+      allow read, write: if csk_member() && !(coll in ['profil', 'profil_kep']);
+
+// ---------- B) ----------
+    match /perf/{id}/profil/{e} {
+      function pr_gazda() { return csk_member() && (csk_email() == e || csk_admin()); }
+      function pr_ok(d) {
+        return d.keys().hasOnly(['nev', 'tel', 'kartya', 'szul', 'kis', 'kv', 'tema', 'temaAt', 'szolt', 'inaktiv', 'at'])
+          && d.at == request.time
+          && d.get('nev', '') is string && d.get('nev', '').size() <= 80
+          && d.get('tel', '+00000000') is string && d.get('tel', '+00000000').matches('^[+][0-9]{8,15}$')
+          && d.get('kartya', 'https://') is string && d.get('kartya', 'https://').size() <= 500 && d.get('kartya', 'https://').matches('^https?://.*$')
+          && d.get('szul', '01-01') is string && d.get('szul', '01-01').matches('^[0-1][0-9]-[0-3][0-9]$')
+          && d.get('kis', 'data:image/jpeg;base64,') is string && d.get('kis', 'data:image/jpeg;base64,').size() <= 30000
+          && d.get('kis', 'data:image/jpeg;base64,').matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]*$')
+          && d.get('kv', 0) is number && d.get('tema', '') in ['', 'light', 'dark'] && d.get('temaAt', 0) is number
+          && d.get('szolt', true) is bool && d.get('inaktiv', false) is bool;
+      }
+      allow read: if csk_member();
+      allow create, update: if pr_gazda() && pr_ok(request.resource.data);
+      allow delete: if pr_gazda();
+    }
+    match /perf/{id}/profil_kep/{e} {
+      allow read: if csk_member();
+      allow create, update: if csk_member() && (csk_email() == e || csk_admin())
+        && request.resource.data.keys().hasOnly(['k', 'at']) && request.resource.data.at == request.time
+        && request.resource.data.k is string && request.resource.data.k.size() <= 700000
+        && request.resource.data.k.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$');
+      allow delete: if csk_member() && (csk_email() == e || csk_admin());
+    }
+// ===== a profil blokk vége =====

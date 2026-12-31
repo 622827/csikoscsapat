@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="hu" data-stilus="uj">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Profilom – Csikós BL csapat</title>
+<script>window.CSK_HOLD = true;</script>
+<script src="stilus.js?v=6"></script>
+<script src="toltes.js?v=22"></script>
+<!-- Saját profil: telefonszám, kép, névjegykártya, születésnap, világos / sötét mód, értesítések. Az adatokat a profil.js és az ertesites.js kezeli; leírás: docs/claude/profil.md -->
+<style>
+  :root[data-stilus] main { max-width:1120px; }
+  :root[data-stilus] .ket { display:grid; grid-template-columns:320px minmax(0,1fr); gap:72px; align-items:start; margin-top:44px; }
+  /* a névjegy, ahogy a csapat látja: az oldal egyetlen kiemelt eleme */
+  :root[data-stilus] .nevjegy { position:sticky; top:92px; background:var(--sheet); border:1px solid var(--line); border-top:3px solid var(--gold); }
+  :root[data-stilus] .kep { position:relative; display:block; aspect-ratio:1; overflow:hidden; border-bottom:1px solid var(--line); background:var(--wash); cursor:pointer; }
+  :root[data-stilus] .kep > .csk-av { position:absolute; inset:0; width:100%; height:100%; border:0; border-radius:0; background:none; font-size:7rem; }
+  :root[data-stilus] .kep input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; } :root[data-stilus] .kep:focus-within { outline:2px solid var(--goldt); outline-offset:2px; }
+  :root[data-stilus] .nj { padding:18px 20px 20px; } :root[data-stilus] .nj h2 { margin:0; font-size:1.9rem; line-height:1.05; overflow-wrap:anywhere; } :root[data-stilus] .nj p { margin:6px 0 0; color:var(--muted); font-size:.92rem; overflow-wrap:anywhere; } :root[data-stilus] .nj .csk-pg { margin-top:18px; }
+  :root[data-stilus] .kepg { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:14px 20px 0; } :root[data-stilus] .kepg > * { min-width:0; padding:10px 8px; }
+  :root[data-stilus] .kepst { min-height:1.45em; margin:8px 20px 0; font-size:.86rem; font-weight:600; color:var(--muted); } :root[data-stilus] .kepst.err { color:var(--hot); }
+  :root[data-stilus] .kinek { margin:14px 0 0; color:var(--muted); font-size:.84rem; line-height:1.55; }
+  :root[data-stilus] section + section { margin-top:56px; } :root[data-stilus] section > h2 { margin:0; padding-bottom:12px; border-bottom:1px solid var(--gold); }
+  :root[data-stilus] section > p { margin:14px 0 0; color:var(--muted); font-size:.92rem; line-height:1.55; }
+  /* űrlap: a hibasor helye mindig megvan, hogy ellenőrzéskor semmi ne mozduljon */
+  :root[data-stilus] form { margin-top:22px; } :root[data-stilus] .fld { margin:0 0 10px; } :root[data-stilus] .fld .hint { min-height:2.9em; line-height:1.45; font-size:.84rem; } :root[data-stilus] .fld .hint.err { color:var(--hot); }
+  :root[data-stilus] .fld input { font-size:1.05rem; min-height:50px; } :root[data-stilus] .mellette { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; } :root[data-stilus] .mellette > * { min-height:50px; }
+  :root[data-stilus] .szn { display:grid; grid-template-columns:minmax(0,220px) minmax(0,120px); gap:10px; } :root[data-stilus] .szn select { min-height:50px; font-size:1.05rem; width:100%; }
+  :root[data-stilus] fieldset { border:0; margin:0; padding:0; min-width:0; } :root[data-stilus] legend { padding:0; margin:0 0 6px; font-weight:650; font-size:.74rem; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  :root[data-stilus] .ment { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; margin-top:6px; } :root[data-stilus] .ment button { min-width:128px; } :root[data-stilus] .allas { flex:1 1 200px; min-height:2.9em; display:flex; align-items:center; margin:0; font-size:.9rem; font-weight:600; line-height:1.45; color:var(--muted); } :root[data-stilus] .allas.ok { color:var(--ok); } :root[data-stilus] .allas.err { color:var(--hot); }
+  :root[data-stilus] #tema { margin-top:10px; }
+  /* értesítések: sorok kapcsolóval */
+  :root[data-stilus] .csop { margin:28px 0 0; font-size:1.3rem; } :root[data-stilus] .kapcs { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:16px; align-items:center; min-height:62px; padding:10px 0; border-bottom:1px solid var(--line); cursor:pointer; } :root[data-stilus] .kapcs b { display:block; font-weight:650; } :root[data-stilus] .kapcs small { display:block; color:var(--muted); font-size:.86rem; line-height:1.45; }
+  :root[data-stilus] input[role=switch] { position:relative; width:50px; height:28px; border:1px solid var(--bd); border-radius:2px; background:var(--inp); transition:background-color .2s; } :root[data-stilus] input[role=switch]::before { content:""; position:absolute; left:4px; top:4px; width:18px; height:18px; background:var(--bd); border-radius:1px; transition:transform .2s var(--ease), background-color .2s; }
+  :root[data-stilus] input[role=switch]:checked { background:var(--plate); border-color:var(--plate); } :root[data-stilus] input[role=switch]:checked::before { transform:translateX(22px); background:var(--onplate); } :root[data-stilus] input[role=switch]:active { transform:none; } :root[data-stilus] input[role=switch]:disabled { opacity:.5; }
+  :root[data-stilus] .eszk { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px 20px; align-items:center; margin-top:20px; padding:16px 18px; min-height:80px; background:var(--sheet); border:1px solid var(--line); border-left:3px solid var(--gold); } :root[data-stilus] .eszk p { margin:0; line-height:1.45; } :root[data-stilus] .eszk small { display:block; color:var(--muted); font-size:.86rem; } :root[data-stilus] .eszk button { min-width:132px; }
+  /* saját adatok */
+  :root[data-stilus] dl { margin:0; } :root[data-stilus] dl > div { display:grid; grid-template-columns:150px minmax(0,1fr); gap:4px 20px; align-items:center; min-height:52px; padding:8px 0; border-bottom:1px solid var(--line); } :root[data-stilus] dt { color:var(--muted); font-size:.92rem; } :root[data-stilus] dd { margin:0; font-weight:650; overflow-wrap:anywhere; }
+  :root[data-stilus] dd button { display:inline-flex; align-items:center; gap:10px; min-height:44px; padding:0; border:0; background:none; font-size:1rem; text-align:left; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:4px; } @media (hover:hover) { :root[data-stilus] dd button:not(:disabled):hover { background:none; color:var(--goldt); } }
+  :root[data-stilus] #be { max-width:440px; margin-top:34px; } :root[data-stilus] #be p { color:var(--muted); line-height:1.6; margin:0 0 20px; }
+  /* képvágó */
+  :root[data-stilus] #vago { width:min(400px, calc(100vw - 20px)); } :root[data-stilus] .keret { position:relative; margin:14px 0 0; touch-action:none; cursor:grab; background:var(--track); line-height:0; } :root[data-stilus] .keret.fog { cursor:grabbing; } :root[data-stilus] .keret canvas { display:block; width:100%; height:auto; aspect-ratio:1; }
+  :root[data-stilus] .keret::after { content:""; position:absolute; inset:0; pointer-events:none; background:radial-gradient(circle at center, transparent 0 49.4%, rgba(255,255,255,.85) 49.7% 50%, rgba(0,14,30,.34) 50.3%); background-size:100% 100%; -webkit-mask:none; } :root[data-stilus] .keret { overflow:hidden; } :root[data-stilus] .keret::after { background:none; border-radius:50%; box-shadow:0 0 0 1px rgba(255,255,255,.85), 0 0 0 400px rgba(0,14,30,.36); }
+  :root[data-stilus] .nagyit { display:grid; grid-template-columns:auto minmax(0,1fr); gap:14px; align-items:center; margin-top:12px; font-size:.9rem; font-weight:600; } :root[data-stilus] #vago .dact { display:grid; grid-template-columns:repeat(3,auto); } :root[data-stilus] #vago .dact button { padding:10px 8px; } :root[data-stilus] .nagyit input { width:100%; height:44px; margin:0; accent-color:var(--accent); }
+  @media (max-width:960px) { :root[data-stilus] .ket { grid-template-columns:280px minmax(0,1fr); gap:44px; } }
+  @media (max-width:760px) { :root[data-stilus] .ket { grid-template-columns:minmax(0,1fr); gap:44px; margin-top:32px; } :root[data-stilus] .nevjegy { position:static; } }
+  @media (max-width:460px) { :root[data-stilus] dl > div { grid-template-columns:minmax(0,1fr); gap:0; } :root[data-stilus] .eszk { grid-template-columns:minmax(0,1fr); } :root[data-stilus] #tema { gap:0 18px; } }
+</style>
+</head>
+<body>
+<nav class="topnav" aria-label="Főmenü"><div class="in"><a class="brand" href="index.html">Csikós BL csapat</a><ul><li><a href="index.html">Kezdőlap</a></li></ul></div></nav>
+<main>
+  <h1>Profilom</h1>
+  <div id="be" hidden><p>Lépj be a Google-fiókoddal, és itt állíthatod be a telefonszámodat, a képedet és az értesítéseidet.</p><button type="button" class="pri" id="belep">Belépés Google-fiókkal</button><p class="allas err" id="bst" role="alert"></p></div>
+  <div class="ket" id="app" hidden>
+    <div>
+      <div class="nevjegy" aria-label="A névjegyed" role="group">
+        <label class="kep" id="kep"><input type="file" id="fajl" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" aria-label="Kép kiválasztása"></label>
+        <div class="kepg"><button type="button" id="kcsere">Kép feltöltése</button><button type="button" id="ktorol" disabled>Kép törlése</button></div>
+        <p class="kepst" id="kst" role="status"></p>
+        <div class="nj"><h2 id="nnev"></h2><p id="ntel"></p><p id="nmail"></p><div id="ngomb"></div></div>
+      </div>
+      <p class="kinek">Így lát a csapat. A telefonszámodat, a képedet, a névjegykártyádat és a születésnapodat minden belépett csapattag látja, más nem.</p>
+    </div>
+    <div>
+      <section aria-labelledby="h1a"><h2 id="h1a">Elérhetőség</h2>
+        <form id="ur" novalidate>
+          <div class="fld"><label for="tel">Telefonszám</label><input id="tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="06 20 123 4567" aria-describedby="telh"><div class="hint" id="telh"></div></div>
+          <div class="fld"><label for="kartya">Digitális névjegykártya linkje</label><div class="mellette"><input id="kartya" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="600" placeholder="https://" aria-describedby="kartyah"><button type="button" id="knyit" disabled>Megnyitom</button></div><div class="hint" id="kartyah"></div></div>
+          <fieldset class="fld"><legend>Születésnap</legend><div class="szn"><select id="szho" aria-label="Hónap" aria-describedby="szh"></select><select id="sznap" aria-label="Nap" aria-describedby="szh"></select></div><div class="hint" id="szh"></div></fieldset>
+          <div class="ment"><button type="submit" class="pri" id="ok" disabled>Mentés</button><p class="allas" id="ust" role="status"></p></div>
+        </form>
+      </section>
+      <section aria-labelledby="h2a"><h2 id="h2a">Megjelenés</h2>
+        <div class="seg" id="tema" role="group" aria-labelledby="h2a"><button type="button" data-t="">A rendszer szerint</button><button type="button" data-t="light">Világos</button><button type="button" data-t="dark">Sötét</button></div>
+        <p id="tst" role="status">Itt azonnal átáll, a többi eszközödön a következő megnyitáskor.</p>
+      </section>
+      <section aria-labelledby="h3a" id="ert"><h2 id="h3a">Értesítések</h2><div id="ertb"></div></section>
+      <section aria-labelledby="h4a"><h2 id="h4a">Adataid a csapatban</h2><dl id="adat"></dl><p>Ha valamelyik nem jó, szólj a vezetődnek: ő tudja átírni.</p></section>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="est" role="status" hidden></div>
+<dialog id="vago" aria-labelledby="vh"><div class="dlg"><h2 id="vh">Kép igazítása</h2><p class="sub" id="vs">Húzd a helyére. A listákban a kör látszik belőle.</p>
+  <div class="keret" id="keret"><canvas id="vaszon" width="720" height="720" tabindex="0" role="img" aria-label="A kép helye. A nyilakkal mozgathatod, a plusz és mínusz gombbal nagyíthatod."></canvas></div>
+  <label class="nagyit"><span>Nagyítás</span><input type="range" id="nagy" min="0" max="100" value="0" step="1"></label>
+  <div class="dact"><button type="button" id="vforg">Elforgatom</button><button type="button" id="vmeg">Mégse</button><button type="button" class="pri" id="vok">Kép mentése</button></div></div></dialog>
+
+<script src="struktura.js?v=5"></script><script src="nevsor.js?v=1"></script><script src="feltoltes.js?v=1"></script><script src="profil.js?v=1"></script>
+<script>
+(async function () {
+  const $ = id => document.getElementById(id), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  const kesz = () => { window.CSK_HOLD = false; };
+  const denied = e => e && (e.code === "permission-denied" || /permission|insufficient/i.test(e.message || ""));
+  /* A Firestore térerő nélkül nem ad hibát, csak vár: 12 mp után őszintén kiírjuk, és ha később mégis átmegy, azt is */
+  function varj(p, keson) { let lejart = false; p.then(() => { if (lejart && keson) keson(); }, () => {}); return Promise.race([p, new Promise((r, j) => setTimeout(() => { lejart = true; j(Object.assign(new Error("ido"), { ido: 1 })); }, navigator.onLine === false ? 1500 : 12000))]); }
+  const baj = e => e && e.ido ? "Nincs kapcsolat. Hagyd nyitva az oldalt: ha visszajön a net, magától elmentjük." : denied(e) ? "Nincs jogosultságod a mentéshez. Lépj ki, majd be, és próbáld újra." : "Nem sikerült menteni. Ellenőrizd a netet, és próbáld újra.";
+
+  await new Promise(r => { (function w(n) { if ((window.CSK && window.CSK.ready) || n > 200) r(); else setTimeout(w, 60, n + 1); })(0); });
+  await (window.CSK && window.CSK.ready);
+  const C = window.CSK, P = window.CSKP;
+  if (!C || !C.user) {
+    $("be").hidden = false; kesz();
+    if (!C || !C.signIn) { $("bst").textContent = "Most nem érjük el a belépést. Ellenőrizd a netet, és töltsd újra az oldalt."; $("belep").disabled = true; return; }
+    $("belep").onclick = () => C.signIn().then(() => location.reload()).catch(e => { const c = e && e.code || ""; $("bst").textContent = /closed-by-user|cancelled/.test(c) ? "" : c === "auth/popup-blocked" ? "A böngésző letiltotta a felugró ablakot. Engedélyezd, és próbáld újra." : "A belépés nem sikerült. Próbáld újra."; });
+    return;
+  }
+
+  /* ---- a névjegy (így látja a csapat) ---- */
+  const kepAv = P.av(null, C.name); $("kep").prepend(kepAv);
+  const en = () => P.en() || { e: C.user, nev: C.name, tel: "", kartya: "", szul: "", kis: "", kv: 0, tema: "" };
+  let kepKv = -1;
+  function nevjegy() {
+    const p = Object.assign({}, en(), { nev: C.name, e: C.user });
+    $("nnev").textContent = C.name; $("ntel").textContent = p.tel ? P.telSzep(p.tel) : "Telefonszám még nincs"; $("nmail").textContent = C.user;
+    $("ngomb").replaceChildren(P.gombok(p, true));
+    $("kcsere").textContent = p.kis ? "Másik kép" : "Kép feltöltése"; $("ktorol").disabled = !p.kis;
+    if (p.kv !== kepKv) { kepKv = p.kv; P.avKep(kepAv, p.kis); if (p.kv) P.nagy(C.user).then(k => { if (kepKv === p.kv && k) P.avKep(kepAv, k); }); }
+  }
+
+  /* ---- űrlap ---- */
+  const HINT = { tel: "Külföldi szám is jó, ha + jellel kezded.", kartya: "Másold ide a kártyád címét. QR-kódot is készítünk belőle, amit megmutathatsz az ügyfélnek.", sz: "Az évet nem kérjük. Aznap a Főoldalon látja a csapat." };
+  const ho = $("szho"), nap = $("sznap"), opt = (s, v, t) => { const o = el("option", "", t); o.value = v; s.appendChild(o); }, kk = n => String(n).padStart(2, "0");
+  opt(ho, "", "Hónap"); P.HO.forEach((h, i) => opt(ho, kk(i + 1), h));
+  function napok() { const v = nap.value, n = ho.value ? P.NAPOK[ho.value - 1] : 31; nap.textContent = ""; opt(nap, "", "Nap"); for (let i = 1; i <= n; i++) opt(nap, kk(i), i + "."); nap.value = +v <= n ? v : ""; }
+  napok();
+  let MENTETT = {};
+  const most = () => ({ tel: $("tel").value.trim(), kartya: $("kartya").value.trim(), szul: ho.value || nap.value ? ho.value + "-" + nap.value : "" });
+  const uzen = (id, t, err) => { const h = $(id); h.textContent = t; h.classList.toggle("err", !!err); };
+  function tolt() { const p = en(); $("tel").value = p.tel ? P.telSzep(p.tel) : ""; $("kartya").value = p.kartya; ho.value = p.szul.slice(0, 2); napok(); nap.value = p.szul.slice(3); MENTETT = most(); uzen("telh", HINT.tel); uzen("kartyah", HINT.kartya); uzen("szh", HINT.sz); valt(); }
+  function ell(mezo) {   // → { tel?, kartya?, szul? } csak a megváltozott mezők, vagy null, ha valamelyik hibás; mezo: csak ezt jelezze
+    const v = most(), o = {}; let rossz = null;
+    const jel = (id, h, alap, hiba, k) => { if (mezo && mezo !== k) return; uzen(h, hiba || alap, hiba); [].concat(id).forEach(x => $(x).setAttribute("aria-invalid", String(!!hiba))); };
+    const t = P.tel(v.tel), l = P.link(v.kartya), sj = !v.szul || !!P.szul(v.szul);
+    jel("tel", "telh", HINT.tel, t.hiba, "tel"); jel("kartya", "kartyah", HINT.kartya, l.hiba, "kartya"); jel(["szho", "sznap"], "szh", HINT.sz, sj ? "" : "Válaszd ki a hónapot és a napot is.", "szul");
+    if (!t.ok) rossz = "tel"; else if (!l.ok) rossz = "kartya"; else if (!sj) rossz = ho.value ? "sznap" : "szho";
+    if (v.tel !== MENTETT.tel) o.tel = t.v; if (v.kartya !== MENTETT.kartya) o.kartya = l.v; if (v.szul !== MENTETT.szul) o.szul = v.szul;
+    return { rossz, o };
+  }
+  const piszkos = () => JSON.stringify(most()) !== JSON.stringify(MENTETT);
+  let fut = false;
+  function valt() { $("ok").disabled = fut || !piszkos(); const l = P.link($("kartya").value); $("knyit").disabled = !l.ok || !l.v; }
+  [["tel", "tel", "telh", "tel"], ["kartya", "kartya", "kartyah", "kartya"]].forEach(([id, k, h, a]) => {
+    $(id).addEventListener("input", () => { if ($(id).getAttribute("aria-invalid") === "true") ell(k); valt(); uzen2("", ""); });
+    $(id).addEventListener("change", () => { ell(k); });
+  });
+  ho.addEventListener("change", () => { napok(); if (ho.getAttribute("aria-invalid") === "true") ell("szul"); valt(); uzen2("", ""); }); nap.addEventListener("change", () => { if (nap.getAttribute("aria-invalid") === "true") ell("szul"); valt(); uzen2("", ""); });
+  function uzen2(t, c) { $("ust").textContent = t; $("ust").className = "allas" + (c ? " " + c : ""); }
+  $("knyit").onclick = () => { const l = P.link($("kartya").value); if (l.ok && l.v) window.open(l.v, "_blank", "noopener,noreferrer"); };
+  $("ur").onsubmit = async ev => {
+    ev.preventDefault(); if (fut) return; const r = ell(); if (r.rossz) { $(r.rossz).focus(); uzen2("Javítsd a pirossal jelölt mezőt.", "err"); return; }
+    if (!piszkos()) return; fut = true; valt(); uzen2("Mentjük…", ""); const kuldott = most();
+    const jo = () => { const v = most(); MENTETT = kuldott; if (v.tel === kuldott.tel && en().tel) { $("tel").value = P.telSzep(en().tel); } if (v.kartya === kuldott.kartya) $("kartya").value = en().kartya; ["tel", "kartya"].forEach(k => { MENTETT[k] = k === "tel" ? (en().tel ? P.telSzep(en().tel) : "") : en().kartya; }); nevjegy(); valt(); uzen2("Elmentettük.", "ok"); };
+    try { await varj(P.ment(r.o), jo); jo(); } catch (e) { uzen2(baj(e), "err"); }
+    fut = false; valt();
+  };
+  addEventListener("beforeunload", e => { if (piszkos()) e.preventDefault(); });
+
+  /* ---- világos / sötét ---- */
+  function temaJel() { document.querySelectorAll("#tema button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === cskTema.get()))); }
+  document.querySelectorAll("#tema button").forEach(b => b.onclick = async () => {
+    if (b.dataset.t === cskTema.get()) return; const at = Date.now(); cskTema.set(b.dataset.t, at); temaJel();
+    try { await varj(P.ment({ tema: b.dataset.t, temaAt: at })); $("tst").textContent = "Itt azonnal átáll, a többi eszközödön a következő megnyitáskor."; }
+    catch (e) { $("tst").textContent = "Ezen az eszközön átállt, de a profilodba nem sikerült elmenteni, ezért a többi eszközödön nem változik."; }
+  });
+  addEventListener("csk-tema", temaJel);
+
+  /* ---- értesítések: ugyanaz a tár és ugyanazok a témák, mint a csengőnél (ertesites.js) ---- */
+  let savT = 0;   // a hosszú listánál a visszajelzés a képernyő alján jelenik meg, bárhol jár az ember
+  function ertUzen(t, c) { const s = $("est"); clearTimeout(savT); s.hidden = !t; s.textContent = t; if (t) savT = setTimeout(() => { s.hidden = true; }, c === "err" ? 9000 : 3500); }
+  async function ertesites() {
+    const b = $("ertb");
+    for (let i = 0; i < 80 && !window.cskErt; i++) await new Promise(r => setTimeout(r, 60));
+    const E = window.cskErt, sor = t => { const p = el("p", "", t); p.style.cssText = "margin:14px 0 0;color:var(--muted);line-height:1.55"; b.appendChild(p); };
+    if (!E) return sor("Az értesítések beállításai most nem töltődtek be. Töltsd újra az oldalt.");
+    let d, jog;
+    try { jog = await E.engedett(); if (!jog) return sor("Az értesítések jelenleg csak a Csikós csapat tagjainak érhetők el."); d = await E.adat(); }
+    catch (e) { return sor("Az értesítések beállításai most nem töltődtek be. Töltsd újra az oldalt."); }
+    /* ez az eszköz */
+    const doboz = el("div", "eszk"), sz = el("p"), fo = el("b"), al = el("small"), g = el("button", "", "Bekapcsolom"); g.type = "button"; sz.append(fo, al); doboz.append(sz, g); b.appendChild(doboz);
+    const SZ = { be: ["Ezen az eszközön be vannak kapcsolva", "A fontos hírek a telefon vagy a böngésző értesítései közé is megérkeznek.", "Kikapcsolom"], ki: ["Ezen az eszközön ki vannak kapcsolva", "A csengőnél ettől még minden hírt megtalálsz.", "Bekapcsolom"],
+      tiltva: ["Ezen az eszközön le vannak tiltva", "A böngésző vagy a telefon beállításaiban engedélyezheted ennek az oldalnak.", ""], ios: ["iPhone-on csak az appban jönnek értesítések", "Tedd ki az oldalt a kezdőképernyőre (Megosztás, majd Főképernyőhöz adás), és onnan nyisd meg.", ""], nincs: ["Ez a böngésző nem tud értesítést fogadni", "Próbáld Chrome-ban, vagy telepítsd az appot a kezdőképernyőre.", ""] };
+    let all = await E.allapot();
+    const rajz = () => { const s = SZ[all]; fo.textContent = s[0]; al.textContent = s[1]; g.textContent = s[2]; g.hidden = !s[2]; g.className = all === "ki" ? "pri" : ""; }; rajz();
+    g.onclick = async () => {
+      g.disabled = true; ertUzen("", "");
+      try { if (all === "ki") { await E.be(d); d = await E.adat().catch(() => d); } else await E.ki(); } catch (e) { ertUzen(e && e.message && !e.code ? e.message : "Most nem sikerült átállítani. Próbáld újra.", "err"); }
+      all = await E.allapot(); rajz(); g.disabled = false;
+    };
+    /* témák: alapból mind be van kapcsolva, itt csak kikapcsolni (és visszakapcsolni) lehet */
+    const pr = d.prefs || {};
+    E.CSOP.forEach(cs => {
+      b.appendChild(el("h3", "csop", cs[0]));
+      cs[1].forEach(t => {
+        const l = el("label", "kapcs"), sz = el("span"), i = el("input"), sm = el("small", "", t[3] + (E.HAMAROS[t[0]] ? ". Ezt még nem küldjük, de már beállíthatod" : "") + "."); i.type = "checkbox"; i.setAttribute("role", "switch"); i.checked = pr[t[0]] !== false; i.dataset.k = t[0];
+        sz.append(el("b", "", t[2]), sm); l.append(sz, i); b.appendChild(l);
+        let sorsz = 0;
+        i.onchange = async () => { const be = i.checked, n = ++sorsz; ertUzen("", ""); try { await varj(E.tema(t[0], be), () => { if (n === sorsz) ertUzen(t[2] + ": " + (be ? "bekapcsolva." : "kikapcsolva."), "ok"); }); if (n === sorsz) ertUzen(t[2] + ": " + (be ? "bekapcsolva." : "kikapcsolva."), "ok"); } catch (e) { if (n !== sorsz) return; if (!e.ido) i.checked = !be; ertUzen(baj(e), "err"); } };
+      });
+    });
+    sor("Amit itt kikapcsolsz, arról egyik eszközödre sem küldünk értesítést, és a csengőnél sem jelenik meg.");
+  }
+
+  /* ---- saját adatok, csak olvasásra ---- */
+  async function adatok() {
+    const dl = $("adat"), sor = (k, v) => { const d = el("div"), dd = el("dd"); if (v instanceof Node) dd.appendChild(v); else dd.textContent = v; d.append(el("dt", "", k), dd); dl.appendChild(d); };
+    let d = null; try { const s = await C.Fs.getDoc(C.Fs.doc(C.db, "users", C.user)); d = s.exists() ? s.data() : {}; } catch (e) {}
+    sor("Név", C.name);
+    if (!d) { sor("Pozíció", C.ROLES[C.role]); sor("E-mail", C.user); return; }
+    const pz = CSKS.poz(d, C.user), cimke = CSKS.tagsOf(d, C.user).map(t => CSKS.TAGS[t]);
+    sor("Pozíció", pz.k ? pz.nev : C.ROLES[C.role] + (C.modul ? ", " + C.MODULES[C.modul] : "")); if (cimke.length) sor("Címkék", cimke.join(", "));
+    const f = String(d.felettes || "").toLowerCase().trim();
+    if (f) {
+      const p = P.egy(f); let n = p && p.nev;
+      if (!n) { const T = {}; await cskNevsor(C.Fs, C.db, "ca70b166b499782d23c9473fc913ab64d308ef617587ed029162825992ebf8d8", { team: T }); n = T[f] || (f === C.ADMIN ? "Csikós Máté" : f); }
+      if (p) { const g = el("button"); g.type = "button"; g.append(P.av(p, n), el("span", "", n)); g.setAttribute("aria-label", n + " elérhetősége"); g.onclick = () => P.nevjegy(f); sor("Felettes", g); } else sor("Felettes", n);
+    } else sor("Felettes", "Nincs megadva");
+    sor("E-mail", C.user);
+  }
+
+  /* ---- kép: kiválasztás, igazítás, mentés ---- */
+  const fta = (f, o) => { try { if (window.Feltoltes) return Feltoltes.indit(f, o); } catch (e) {} const h = {}; "szoveg fajl kep pdf db arany kesz hiba vege".split(" ").forEach(k => { h[k] = () => h; }); return h; };
+  const kst = (t, err) => { $("kst").textContent = t; $("kst").className = "kepst" + (err ? " err" : ""); };
+  const heic = f => /hei[cf]/i.test(f.type) || /\.(heic|heif)$/i.test(f.name);
+  const kepBe = f => new Promise((r, j) => { const u = URL.createObjectURL(f), i = new Image(); i.onload = () => { r(i); setTimeout(() => URL.revokeObjectURL(u), 2000); }; i.onerror = () => { URL.revokeObjectURL(u); j(new Error("kep")); }; i.src = u; });
+  let konv = null;   // HEIC → JPEG: ugyanaz az átalakító, mint a kepek-szerk.html-ben; a kép a gépen marad
+  const heicTo = () => konv || (konv = new Promise((r, j) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/iife/heic-to.js"; s.onload = () => r(window.HeicTo); s.onerror = () => { konv = null; j(new Error("konv")); }; document.head.append(s); }));
+  async function megnyit(f) {
+    if (!f) return;
+    if (!/^image\/(jpeg|png|webp|hei[cf])$/i.test(f.type) && !/\.(jpe?g|png|webp|hei[cf])$/i.test(f.name)) return kst("Ez nem kép. JPG, PNG, WebP vagy HEIC fájlt válassz.", 1);
+    if (f.size > 60e6) return kst("Ez a kép túl nagy (legfeljebb 60 MB). Válassz egy kisebbet.", 1);
+    kst("Előkészítjük a képet…"); $("kcsere").disabled = true;
+    try {
+      let i;
+      try { i = await kepBe(f); } catch (e) { if (!heic(f)) throw e; const k = await heicTo(); i = await kepBe(await k({ blob: f, type: "image/jpeg", quality: .92 })); }
+      if (Math.min(i.naturalWidth, i.naturalHeight) < 160) return kst("Ez a kép túl kicsi. Legalább 160 képpont széles és magas legyen.", 1);
+      vag(i); kst("");
+    } catch (e) { kst(e && e.message === "konv" ? "A HEIC-képet most nem tudjuk átalakítani. Próbáld újra, vagy válassz JPG-t." : "Ezt a képet nem sikerült megnyitni. Válassz másikat, vagy mentsd el JPG-ként.", 1); }
+    finally { $("kcsere").disabled = false; }
+  }
+  /* A vágó: forrás = legfeljebb 2000 képpontos munkapéldány (a böngésző az EXIF-elforgatást már alkalmazta rajta) */
+  let F = null, x0 = 0, y0 = 0, z = 1;   // a kivágott négyzet közepe és nagyítása (1 = éppen kitölti)
+  const cv = $("vaszon"), MAXZ = 4;
+  const vas = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+  function vag(i) {
+    const m = Math.min(1, 2000 / Math.max(i.naturalWidth, i.naturalHeight)); F = vas(i.naturalWidth * m, i.naturalHeight * m);
+    const c = F.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, F.width, F.height); c.imageSmoothingQuality = "high"; c.drawImage(i, 0, 0, F.width, F.height);
+    kozep(); $("vago").showModal(); rajzol();
+  }
+  function kozep() { z = 1; x0 = F.width / 2; y0 = F.height > F.width ? Math.max(F.width / 2, F.height * .42) : F.height / 2; $("nagy").value = 0; }
+  const ol = () => Math.min(F.width, F.height) / z;
+  function rajzol(cel, S) { const o = ol(), h = o / 2; x0 = Math.min(F.width - h, Math.max(h, x0)); y0 = Math.min(F.height - h, Math.max(h, y0)); const c = (cel || cv).getContext("2d"); S = S || cv.width; c.imageSmoothingQuality = "high"; c.drawImage(F, x0 - h, y0 - h, o, o, 0, 0, S, S); }
+  function zoom(u, px, py) { u = Math.min(MAXZ, Math.max(1, u)); const a = ol(); z = u; const b = ol(); if (px != null) { x0 += (px - .5) * (a - b); y0 += (py - .5) * (a - b); } $("nagy").value = Math.round((z - 1) / (MAXZ - 1) * 100); rajzol(); }
+  const uj = new Map(), kr = $("keret"); let tav = 0;
+  const hely = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; };
+  kr.addEventListener("pointerdown", e => { if (e.button) return; e.preventDefault(); cv.focus({ preventScroll: true }); kr.setPointerCapture(e.pointerId); uj.set(e.pointerId, hely(e)); tav = 0; kr.classList.add("fog"); });
+  kr.addEventListener("pointermove", e => {
+    const v = uj.get(e.pointerId); if (!v || !F) return; const n = hely(e); uj.set(e.pointerId, n); const o = ol() / uj.size; x0 -= (n.x - v.x) * o; y0 -= (n.y - v.y) * o;
+    if (uj.size === 2) { const [a, b] = [...uj.values()], t = Math.hypot(a.x - b.x, a.y - b.y); if (tav > .02) zoom(z * t / tav, (a.x + b.x) / 2, (a.y + b.y) / 2); tav = t; } rajzol();
+  });
+  ["pointerup", "pointercancel"].forEach(t => kr.addEventListener(t, e => { uj.delete(e.pointerId); tav = 0; if (!uj.size) kr.classList.remove("fog"); }));
+  kr.addEventListener("wheel", e => { e.preventDefault(); const h = hely(e); zoom(z * Math.exp(-e.deltaY * .0016), h.x, h.y); }, { passive: false });
+  $("nagy").oninput = () => { z = 1 + $("nagy").value / 100 * (MAXZ - 1); rajzol(); };
+  cv.addEventListener("keydown", e => { const l = ol() * .04, m = { ArrowLeft: [-l, 0], ArrowRight: [l, 0], ArrowUp: [0, -l], ArrowDown: [0, l] }[e.key]; if (m) { x0 -= m[0]; y0 -= m[1]; rajzol(); } else if (e.key === "+" || e.key === "-") zoom(z * (e.key === "+" ? 1.12 : 1 / 1.12)); else return; e.preventDefault(); });
+  $("vforg").onclick = () => { const n = vas(F.height, F.width), c = n.getContext("2d"), a = x0, b = y0, H = F.height; c.translate(H, 0); c.rotate(Math.PI / 2); c.drawImage(F, 0, 0); F = n; x0 = H - b; y0 = a; rajzol(); };
+  $("vmeg").onclick = () => $("vago").close(); $("vago").addEventListener("close", () => { uj.clear(); F = null; });
+  function ki(S, max) {   // új JPEG a kivágott részből: a fájl adatai (hely, készülék, időpont) nem kerülnek bele
+    const a = vas(S, S); let m = vas(Math.max(S, Math.min(1600, ol())), 0), q = .86; m = vas(m.width, m.width); rajzol(m, m.width);
+    while (m.width > S * 2) { const f = vas(m.width / 2, m.width / 2); f.getContext("2d").drawImage(m, 0, 0, f.width, f.height); m = f; }   // felezve kicsinyítünk, így éles marad
+    const c = a.getContext("2d"); c.imageSmoothingQuality = "high"; c.drawImage(m, 0, 0, S, S);
+    let u = a.toDataURL("image/jpeg", q); while (u.length > max && q > .4) { q -= .1; u = a.toDataURL("image/jpeg", q); } return u;
+  }
+  $("vok").onclick = async () => {
+    const nagyK = ki(640, 400000), kisK = ki(112, 20000); $("vago").close(); kst("Mentjük a képet…"); $("kcsere").disabled = $("ktorol").disabled = true;
+    const B = Uint8Array.from(atob(nagyK.split(",")[1]), c => c.charCodeAt(0)), an = fta([new File([B], "profilkep.jpg", { type: "image/jpeg" })], { horgony: $("kep"), egyseg: "kép", gyors: true, szoveg: "Kép mentése" });
+    const jo = () => { nevjegy(); kst("Elmentettük a képedet."); };
+    try { await varj(P.kepMent(nagyK, kisK), jo); jo(); an.kesz("Kép elmentve"); } catch (e) { an.hiba("Nem sikerült menteni"); kst(baj(e), 1); }
+    $("kcsere").disabled = false; $("ktorol").disabled = !en().kis;
+  };
+  $("fajl").onchange = () => { const f = $("fajl").files[0]; megnyit(f).finally(() => { $("fajl").value = ""; }); };
+  $("kcsere").onclick = () => $("fajl").click(); if (window.Feltoltes) Feltoltes.zona($("kep"), { input: $("fajl") });
+  $("ktorol").onclick = async () => { if (!confirm("Törlöd a profilképedet? A csapat a kezdőbetűidet látja majd.")) return; $("ktorol").disabled = true; kst("Töröljük a képet…"); const jo = () => { nevjegy(); kst("Töröltük a képedet."); }; try { await varj(P.kepTorol(), jo); jo(); } catch (e) { kst(baj(e), 1); $("ktorol").disabled = false; } };
+
+  await Promise.all([P.ready, adatok0()]); async function adatok0() { await P.ready; await adatok(); }
+  tolt(); nevjegy(); temaJel(); await ertesites().catch(() => {});
+  if (P.hiba()) { kst(""); uzen2(P.en() ? "Most a legutóbb látott adataidat mutatjuk, mert nem értük el a szervert." : "Nem értük el a mentett adataidat. Töltsd újra az oldalt, mielőtt módosítasz.", "err"); }
+  addEventListener("csk-profil", () => { if (!piszkos() && !fut) tolt(); nevjegy(); });
+  $("app").hidden = false; kesz();
+})().catch(e => { console.error(e); window.CSK_HOLD = false; });
+</script>
+<script src="anim.js?v=95" defer></script>
+</body>
+</html>
