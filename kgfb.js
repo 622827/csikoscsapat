@@ -254,7 +254,7 @@
     var t = !r.jel ? "" : r.jel === "azonos" ? "Ugyanannyi, mint tavaly" : (r.kul > 0 ? "+ " : "− ") + ezres(Math.abs(r.kul)) + " km a tavalyihoz képest"; if (r.savon) t += ". Ez nem illik a megadott évi futáshoz, nézd meg, melyik a pontos."; if ($("km-kul").textContent !== t) $("km-kul").textContent = t;
     $("km-oksor").style.visibility = kell ? "" : "hidden"; $("km-ok").disabled = !kell; $("km-ok").checked = kell && !kerd; $("km-okt").textContent = r.jel === "kisebb" ? "Ez a jó állás (műszercsere, vagy a tavalyi volt elírva)" : "Az autó azóta nem ment";
     $("km-tavt").hidden = !biztos; $("km-tavbe").hidden = biztos; $("km-tavt").textContent = biztos ? "Tavalyi állás: " + ezres(TAV) + " km" : "";
-    if ($("km-tav").getAttribute("aria-invalid") !== "true") $("km-tav-h").textContent = ""; $("km-tav-h").className = "hint" + ($("km-tav").getAttribute("aria-invalid") === "true" ? " err" : ""); if (TAVB === "nezd") $("km-tav-h").textContent = "Bizonytalanul olvastam ki, nézd meg a papíron.";
+    if ($("km-tav").getAttribute("aria-invalid") !== "true") $("km-tav-h").textContent = ""; $("km-tav-h").className = "hint" + ($("km-tav").getAttribute("aria-invalid") === "true" ? " err" : ""); if (TAVB === "nezd") $("km-tav-h").textContent = "Bizonytalanul olvastam ki, nézd meg a papíron."; else if (kiolvasva && !TAV && !$("km-tav").value) $("km-tav-h").textContent = "A feltöltött papíron nem találtam. Írd be, vagy tölts fel olyat, amin rajta van.";
     $("km-be").disabled = !TAV; $("km-fel").style.visibility = MOD === "link" && !TAV && KGFB_HATTER_URL ? "" : "hidden";
   }
   function mezoRajz(id) {
