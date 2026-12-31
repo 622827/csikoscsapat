@@ -2,8 +2,8 @@
 <html lang="hu" data-stilus="uj">
 <head>
 <meta charset="utf-8">
-<script src="stilus.js?v=5"></script>
-<script src="toltes.js?v=21"></script>
+<script src="stilus.js?v=6"></script>
+<script src="toltes.js?v=22"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Munkatársak és csapatstruktúra</title>
@@ -185,6 +185,8 @@
   :root[data-stilus] .tag.off { background:none; color:var(--muted); box-shadow:inset 0 0 0 1px var(--bd); } :root[data-stilus] .tag.nr { background:var(--hotb); color:var(--hot); box-shadow:inset 0 0 0 1px var(--hot); } :root[data-stilus] .tag.nr::before { content:""; flex:none; width:6px; height:6px; border-radius:50%; border:1.5px solid var(--hot); }
   :root[data-stilus] .vaz { --vz:repeating-linear-gradient(135deg, color-mix(in srgb, var(--hot) 11%, transparent) 0 7px, transparent 7px 14px); } :root[data-stilus] .vaz:not(.lpage *) { height:auto; background:none; background-size:auto; animation:none; }   /* a .vaz itt „nem regisztrált”, nem betöltési váz */
   :root[data-stilus] .box.vaz:not(.lpage *) { height:68px; }
+  /* profilkép és elérhetőség (profil.js) */
+  :root[data-stilus] .row .csk-av { width:30px; height:30px; font-size:.84rem; } :root[data-stilus] :is(.ph, .box) .csk-av.av { background:var(--wash); border:0; } :root[data-stilus] .eler { padding:16px 0 20px; border-bottom:1px solid var(--line); } :root[data-stilus] .eler p { margin:0; color:var(--muted); font-size:.92rem; line-height:1.5; } :root[data-stilus] .eler b { font-size:1.05rem; color:var(--ink); } :root[data-stilus] .eler .csk-pg { margin-top:14px; } :root[data-stilus] #hia td.h { color:var(--hot); font-weight:600; } :root[data-stilus] #hia button { padding:0; border:0; background:none; text-align:left; font-family:var(--serif); font-weight:700; font-size:1.14rem; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:4px; min-height:44px; } :root[data-stilus] #hia .h1 { margin:12px 0; }
   /* adatlap */
   :root[data-stilus] #panel { position:sticky; top:12px; padding:22px 24px 24px; background:var(--sheet); border:1px solid var(--line); border-top:3px solid var(--gold); } :root[data-stilus] #panel > .empty { margin:0; padding:20px 0; border:0; }
   :root[data-stilus] .ph { display:flex; gap:14px; align-items:center; padding-bottom:16px; border-bottom:1px solid var(--line); } :root[data-stilus] .ph > div:nth-child(2) { min-width:0; } :root[data-stilus] .ph h2 { margin:0 0 4px; font-size:1.7rem; overflow-wrap:anywhere; }
@@ -259,13 +261,14 @@
       <details class="tool nyilo"><summary>Tömeges felvétel (több sor egyszerre)</summary>
         <p class="h">Soronként: <b>e-mail; név; pozíció</b> (Gyakornok, R0–R5, VR4, VR5, GST, BL, BD, RD, LD, Reprezentáns, Vezetőjelölt, Asszisztens; opcionálisan 4. mező: modul 1–3). A már listán lévő címet kihagyja.</p>
         <textarea id="bulk" rows="6"></textarea><button type="button" id="bulkgo" style="margin-top:8px">Mind felvétele</button></details>
+      <details class="tool nyilo" id="hiad"><summary>Hiányzó profiladatok<small id="hian"></small></summary><div class="tbl" id="hia"></div></details>
       <details class="tool nyilo" id="chkd"><summary>Jogosultság-ellenőrzés (régi → új pozíciók)</summary><div class="tbl" id="chk"></div></details>
       <p class="h" style="margin-top:12px">Az oldalak hozzáférését az admin <b>Oldaltérkép</b> csempéjén állíthatod.</p>
     </div>
   </div>
 </main>
 <dialog id="dNew" aria-labelledby="nh"><form id="fNew" novalidate></form></dialog>
-<script src="struktura.js?v=5"></script>
+<script src="struktura.js?v=5"></script><script src="profil.js?v=1"></script>
 <script type="module">
   await new Promise(r => { (function w() { if (window.CSK && window.CSK.ready) r(); else setTimeout(w, 100); })(); });
   const C = await window.CSK.ready;
@@ -299,6 +302,25 @@
     const initials = e => nameOf(e).split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
     const nameOf = e => (U[e] && U[e].name) || e;
     const off = e => U[e].inaktiv === true;
+    /* Profilkép (vagy kezdőbetűk) és elérhetőség a munkatárs saját profiljából (profil.js) */
+    const PR = window.CSKP, avEl = (e, cls) => { const a = PR.av(PR.egy(e), nameOf(e), cls); a.dataset.av = e; return a; };
+    function elerheto(e) {
+      const p = PR.egy(e), d = el("div", "eler"), q = Object.assign({}, p || { e: e, tel: "", kartya: "" }, { nev: nameOf(e) });
+      if (!q.tel && !q.kartya) { d.appendChild(el("p", "", "Még nem adta meg a telefonszámát és a névjegykártyáját.")); return d; }
+      const s = el("p"); s.append(q.tel ? el("b", "", PR.telSzep(q.tel)) : "Telefonszámot még nem adott meg."); d.appendChild(s); if (q.szul) d.appendChild(el("p", "", "Születésnap: " + PR.szulSzep(q.szul))); d.appendChild(PR.gombok(q)); return d;
+    }
+    function renderHiany() {   // admin: kinek mi hiányzik a profiljából
+      const L = Object.keys(U).filter(e => !vaz(e) && !off(e)).sort((a, b) => nameOf(a).localeCompare(nameOf(b), "hu")).filter(e => PR.hianyzik(PR.egy(e)).length), box = $("hia"); box.textContent = "";
+      $("hian").textContent = PR.kesz() && !PR.hiba() ? L.length ? L.length + " fő" : "senki" : "";
+      if (PR.hiba() && !Object.keys(PR.mind()).length) { box.appendChild(el("p", "h1", "A profilokat most nem értük el. Töltsd újra az oldalt.")); return; }
+      if (!L.length) { box.appendChild(el("p", "h1", "Mindenki megadott mindent.")); return; }
+      const t = el("table"), h = el("tr"), M = [["tel", "Telefon"], ["kis", "Kép"], ["kartya", "Névjegykártya"], ["szul", "Születésnap"]]; h.appendChild(el("th", "", "Név")); M.forEach(m => h.appendChild(el("th", "", m[1]))); t.appendChild(h);
+      L.forEach(e => { const p = PR.egy(e) || {}, tr = el("tr"), td = el("td"); td.appendChild(btn(nameOf(e), "", () => { select(e); $("panel").scrollIntoView({ block: "nearest" }); })); tr.appendChild(td); M.forEach(m => tr.appendChild(el("td", p[m[0]] ? "" : "h", p[m[0]] ? "megvan" : "hiányzik"))); t.appendChild(tr); }); box.appendChild(t);
+    }
+    function profilJott() {   // a képek a helyükön cserélődnek; a nyitott, nem módosított adatlap frissül
+      document.querySelectorAll("[data-av]").forEach(a => { const p = PR.egy(a.dataset.av); PR.avKep(a, p && p.kis); });
+      if (ADMIN_MODE) renderHiany(); const r = document.querySelector("#panel .eler"); if (r && SEL && U[SEL]) r.replaceWith(elerheto(SEL));
+    }
     const can = e => ADMIN_MODE ? { alap: true, minden: true } : RULES_OK ? K.leaderCan(U, ME, e) : null;
 
     /* Nem regisztráltak ("váz"): a fában szerepelnek névvel és pozícióval, de nincs e-mail-címük, ezért belépni sem tudnak.
@@ -363,7 +385,7 @@
         if (kids.length) { const b = btn(open ? "▾" : "▸", "tg", () => { OPEN[e] = !open; renderTree(); }); b.setAttribute("aria-expanded", open ? "true" : "false"); b.setAttribute("aria-label", (open ? "Becsuk: " : "Kinyit: ") + nameOf(e)); nd.appendChild(b); }
         else nd.appendChild(el("span", "tgs"));
         const row = btn("", "row" + (vaz(e) ? " vaz" : "") + (off(e) ? " off" : "") + (f && !match(e) ? " dim" : ""), () => select(e)); row.setAttribute("aria-current", SEL === e ? "true" : "false"); row.title = vaz(e) ? "Nincs regisztrálva" : e;
-        row.append(badge(e), el("b", "", nameOf(e)));
+        row.append(badge(e), avEl(e, ""), el("b", "", nameOf(e)));
         K.tagsOf(U[e], e).forEach(t => row.appendChild(tagEl(t, K.TAGS[t])));
         if (vaz(e)) row.appendChild(el("span", "tag nr", "Nincs regisztrálva"));
         if (off(e)) row.appendChild(el("span", "tag off", "inaktív"));
@@ -465,7 +487,7 @@
       b.setAttribute("aria-current", SEL === e ? "true" : "false");
       b.title = [nameOf(e), K.poz(d, e).nev].concat(tags.map(t => K.TAGS[t]), ADMIN_MODE && noMgr(e) ? ["nincs felettese"] : []).join(" · ");
       bs.appendChild(badge(e)); tags.forEach(t => bs.appendChild(tagEl(t, SHORT[t]))); if (vaz(e)) bs.appendChild(el("span", "tag nr", "Nincs regisztrálva")); if (off(e)) bs.appendChild(el("span", "tag off", "inaktív"));
-      tx.append(el("b", "", nameOf(e)), bs); b.append(el("span", "av", initials(e)), tx); w.appendChild(b);
+      tx.append(el("b", "", nameOf(e)), bs); b.append(avEl(e, "av"), tx); w.appendChild(b);
       b.ondragover = ev => { if (DRAG && !off(e) && !vaz(e) && K.canManage(U, DRAG, e)) { ev.preventDefault(); b.classList.add("drop"); } };
       b.ondragleave = () => b.classList.remove("drop");
       b.ondrop = ev => {
@@ -553,7 +575,7 @@
       renderStats(); renderTree(); renderPanel();
       const note = $("rulesnote"); note.hidden = RULES_OK;
       note.textContent = "A vezetői kezelés még nincs bekapcsolva: az adatbázis-szabályt Máténak kell élesítenie. Addig itt nem látod a csapatodat, és nem tudsz felvenni vagy módosítani.";
-      $("new").disabled = !RULES_OK;
+      $("new").disabled = !RULES_OK; if (ADMIN_MODE) renderHiany();
       if ($("chkd").open) renderCheck();
     }
     function select(e) {
@@ -595,8 +617,8 @@
       const e = SEL, d = U[e], rights = can(e), pz = K.poz(d, e), tags = K.tagsOf(d, e);
       const head = el("div", "ph"), who = el("div"), h = el("h2", "", nameOf(e)); h.id = "pname";
       who.append(h, el("div", "em", e), el("div", "em", pz.nev + (off(e) ? " · inaktív" : "")));
-      head.append(el("div", "av", initials(e)), who);
-      const x = btn("Bezárás", "", closePanel); x.id = "px"; head.appendChild(x); p.appendChild(head);
+      const kep = avEl(e, "av"); head.append(kep, who);
+      const x = btn("Bezárás", "", closePanel); x.id = "px"; head.appendChild(x); p.appendChild(head); p.appendChild(elerheto(e));
       if (!rights) p.appendChild(el("div", "ro", e === ME ? "A saját adatlapodat csak az admin módosíthatja." : "Ezt az adatlapot csak az admin módosíthatja."));
       else if (!rights.minden) p.appendChild(el("div", "ro", "Második (régi) pozíciója is van: a pozícióját, az állapotát és a Vezetőjelölt címkét csak az admin módosíthatja."));
       const full = !!(rights && rights.minden);
@@ -665,7 +687,7 @@
           const del = btn("Végleges törlés", "warn", async () => {
             const n = (K.childMap(U)[e] || []).length;
             if (!confirm(e + " VÉGLEGES törlése a listáról? (Általában elég az Inaktiválás.)" + (n ? "\n\n" + n + " embernek ő a felettese: ők a fa tetejére kerülnek, amíg új felettest nem adsz nekik." : ""))) return;
-            try { await Fs.deleteDoc(Fs.doc(db, "users", e)); NL("Felhasználó törölve: " + e, null); SEL = null; DIRTY = false; await reload(); say("Törölve."); } catch (x) { say("Hiba: " + x.message, 1); }
+            try { await Fs.deleteDoc(Fs.doc(db, "users", e)); NL("Felhasználó törölve: " + e, null); PR.torolProfil(e).catch(() => {}); SEL = null; DIRTY = false; await reload(); say("Törölve."); } catch (x) { say("Hiba: " + x.message, 1); }
           }); del.id = "pdel"; f.appendChild(del);
         }
         p.appendChild(f);
@@ -734,6 +756,7 @@
         if (d._virtual) { const full = Object.assign({}, d, patch); delete full._virtual; await Fs.setDoc(ref, full); U[e] = full; }
         else if (Object.keys(patch).length) { await Fs.updateDoc(ref, patch); Object.assign(d, patch); }
         NL(label + ": " + e, patch);
+        if ("inaktiv" in patch && PR.egy(e)) PR.ment({ inaktiv: patch.inaktiv }, e).catch(() => {});   // inaktív ember nem kerül a születésnaposok közé
         if (moved) await fixChains(K.descendants(U, e));
         DIRTY = false; renderAll(); say("Mentve."); syncPilot();
       } catch (x) { say(denied(x) ? "Nincs jogosultságod ehhez a módosításhoz." : "Hiba: " + x.message, 1); }
@@ -844,6 +867,7 @@
       say(n + " felhasználó felvéve." + (had.length ? " Már a listán: " + had.join(", ") + "." : "") + (bad.length ? " Hibás sor: " + bad.join(", ") : ""), bad.length > 0);
     };
 
+    addEventListener("csk-profil", profilJott); await Promise.race([PR.ready, new Promise(r => setTimeout(r, 1500))]);
     try { await reload(); } catch (e) { say("Hiba: " + e.message, 1); }
     // Regisztrációs igény (e-mailben kapott link: admin.html#felhasznalok&uj=<email>&nev=<név>&poz=<pozíció>): előtöltött felvétel
     if (ADMIN_MODE) try {
@@ -857,6 +881,6 @@
   }
   if (self !== top) { document.documentElement.classList.add("emb"); const s = () => { try { parent.postMessage({ embh: Math.ceil(document.body.getBoundingClientRect().height) }, location.origin); } catch (e) {} }; new ResizeObserver(s).observe(document.body); setInterval(s, 1200); }
 </script>
-<script src="anim.js?v=94" defer></script>
+<script src="anim.js?v=95" defer></script>
 </body>
 </html>

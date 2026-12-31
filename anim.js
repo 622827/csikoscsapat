@@ -337,7 +337,7 @@ window.__cskLocked = function (title, why, ev) {
       var st=document.createElement("style");st.textContent="html.csk-prelock body > *:not(#csk-lock){visibility:hidden!important}";document.head.appendChild(st);document.documentElement.classList.add("csk-prelock");
     }
   }catch(e){}
-  var s=document.createElement("script");s.type="module";s.src="auth.js?v=18";document.head.appendChild(s);
+  var s=document.createElement("script");s.type="module";s.src="auth.js?v=19";document.head.appendChild(s);
 })();
 
 /* Revamp: anime.js (helyi anime.min.js) – lépcsőzetes beúszás, számlálók, haladássávok + finom vizuális frissítés.
@@ -714,7 +714,13 @@ window.__cskLocked = function (title, why, ev) {
 /* Telefonos értesítések (csengő gomb a menüsorban, csak belépett csapattagoknak) – lásd ertesites.js */
 (function () {
   if (self !== top || document.querySelector('script[src^="ertesites.js"]')) return;
-  var s = document.createElement("script"); s.src = "ertesites.js?v=11"; s.defer = true; document.head.appendChild(s);
+  var s = document.createElement("script"); s.src = "ertesites.js?v=12"; s.defer = true; document.head.appendChild(s);
+})();
+
+/* Munkatársi profil (fejléc képe, világos / sötét mód más eszközről, elérhetőségek) – lásd profil.js. Beágyazott oldal maga tölti be, ha kell neki. */
+(function () {
+  if (self !== top || document.querySelector('script[src^="profil.js"]')) return;
+  var s = document.createElement("script"); s.src = "profil.js?v=1"; s.defer = true; document.head.appendChild(s);
 })();
 
 /* Csontváz (skeleton) a „Betöltés…” feliratok helyén: a felirat láthatatlan, helyette csillogó sávok látszanak, amíg az oldal le nem cseréli a szöveget */

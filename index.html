@@ -2,8 +2,8 @@
 <html lang="hu" data-stilus="uj">
 <head>
 <meta charset="utf-8">
-<script src="stilus.js?v=5"></script>
-<script src="toltes.js?v=21"></script>
+<script src="stilus.js?v=6"></script>
+<script src="toltes.js?v=22"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- BELÉPÉS: jelszó a Google Apps Scriptben (nem az oldalon) -->
 <style>
@@ -384,7 +384,10 @@
     :root[data-stilus] .side.shut #cal-h .chev { transform:rotate(45deg); } :root[data-stilus] .side.shut #closes { display:none; } :root[data-stilus] .side:not(.shut) .cal-sum { display:none; } :root[data-stilus] .cal-sum { padding:14px 0; border-bottom:1px solid var(--line); }
   }
   @media (max-width:640px) { :root[data-stilus] .qc .qnum { margin-top:26px; } :root[data-stilus] .hero { margin-top:40px; } }
-  @media print { :root[data-stilus] .layout { grid-template-columns:minmax(0,1fr) 260px; gap:32px; } :root[data-stilus] .side { position:static; } :root[data-stilus] .side-in { max-height:none; overflow:visible; } :root[data-stilus] .side.shut #closes { display:block; } :root[data-stilus] .cal-sum, :root[data-stilus] #cal-h .chev { display:none; } }
+  /* születésnap (profil.js): a fejléc alatti üres sávba kerül, ezért semmit nem tol el, akkor sem, ha később érkezik meg */
+  :root[data-stilus] main { position:relative; } :root[data-stilus] #szulinap { position:absolute; left:0; right:0; top:-46px; height:44px; margin:0; max-width:none; display:flex; align-items:center; gap:4px 12px; font-size:.92rem; color:var(--muted); white-space:nowrap; } :root[data-stilus] #szulinap > button { display:inline-flex; align-items:center; gap:8px; min-width:44px; min-height:44px; padding:0; border:0; background:none; font-family:var(--serif); font-weight:700; font-size:1.2rem; letter-spacing:0; flex:0 1 auto; overflow:hidden; } :root[data-stilus] #szulinap .n { overflow:hidden; text-overflow:ellipsis; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:4px; } :root[data-stilus] #szulinap .csk-av { width:30px; height:30px; font-size:.86rem; }
+  @media (hover:hover) { :root[data-stilus] #szulinap > button:not(:disabled):hover { background:none; color:var(--goldt); } } @media (max-width:899px) { :root[data-stilus] #szulinap { top:-33px; height:34px; } :root[data-stilus] #szulinap .csk-av { width:28px; height:28px; } }
+  @media print { :root[data-stilus] #szulinap { display:none; } :root[data-stilus] .layout { grid-template-columns:minmax(0,1fr) 260px; gap:32px; } :root[data-stilus] .side { position:static; } :root[data-stilus] .side-in { max-height:none; overflow:visible; } :root[data-stilus] .side.shut #closes { display:block; } :root[data-stilus] .cal-sum, :root[data-stilus] #cal-h .chev { display:none; } }
 </style>
 </head>
 <body class="home">
@@ -392,6 +395,7 @@
 
 <nav class="topnav" aria-label="Főmenü"><div class="in"><a class="brand" href="index.html">Csikós BL csapat</a><ul><li><a href="index.html" aria-current="page">Kezdőlap</a></li><li><a href="negyedev.html">Negyedéves cél</a></li><li><a href="verseny.html">Versenyek és utazások</a></li><li><a href="elemzo.html">Elemző füzet</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Teljesítmény 🔒</a></li><li><a href="vizsga.html">Vizsga gyakorló</a></li><li><a href="kampanynaptar.html">Kampánynaptár</a></li><li><a href="ppt.html">Tanácsadó PPT</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Vezetőjelölti 🔒</a></li></ul></div></nav>
 <main>
+  <p id="szulinap" hidden></p>
   <div class="layout">
     <div class="col">
       <div class="news hirek" id="news"></div>
@@ -457,6 +461,13 @@
 
 
   function $(id) { return document.getElementById(id); }
+  /* Aki ma ünnepel (csak belépett csapattagnak: az adat a védett profilokból jön) */
+  window.addEventListener("csk-profil", function () {
+    var P = window.CSKP, L = P.szulinaposok(), p = $("szulinap"); p.textContent = ""; p.hidden = !L.length; if (!L.length) return;
+    p.appendChild(el("span", "", window.innerWidth < 641 ? "Születésnap:" : "Ma van a születésnapja:"));
+    L.slice(0, 3).forEach(function (x) { var b = el("button"); b.type = "button"; b.setAttribute("aria-label", x.nev + " elérhetősége"); b.appendChild(P.av(x, x.nev)); b.appendChild(el("span", "n", x.nev)); b.onclick = function () { P.nevjegy(x.e); }; p.appendChild(b); });
+    if (L.length > 3) p.appendChild(el("span", "", "és még " + (L.length - 3) + " fő"));
+  });
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
 
   // A termelési hónap zárása a következő hónap első keddje.
@@ -794,6 +805,6 @@
     init();
   })();
 </script>
-<script src="anim.js?v=94" defer></script>
+<script src="anim.js?v=95" defer></script>
 </body>
 </html>

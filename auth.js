@@ -90,6 +90,9 @@ function css() {
   @media (max-width: 640px) { .csk-u small { display: none; } }
   .csk-u button, #csk-lock button { font: inherit; font-weight: 700; cursor: pointer; border-radius: 999px; padding: 7px 14px; border: 1px solid currentColor; background: transparent; color: inherit; }
   .csk-u small { opacity: .75; font-weight: 600; }
+  .csk-u .csk-me { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; color: inherit; text-decoration: none; }
+  .csk-av { position: relative; flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; box-sizing: border-box; overflow: hidden; border-radius: 50%; border: 1px solid currentColor; font-weight: 700; font-size: 13px; line-height: 1; }
+  .csk-av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .csk-u .csk-vault { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1px solid currentColor; color: inherit; text-decoration: none; transition: background .2s, color .2s, transform .15s; }
   .csk-u .csk-vault:hover { background: #ff99cc; border-color: #ff99cc; color: #001f3d; transform: translateY(-1px); }
   .csk-u .csk-b { background: #003b95; border-color: #003b95; color: #fff; }
@@ -116,7 +119,11 @@ function render() {
     if (CSK.role) {
       const sp = document.createElement("span"); sp.innerHTML = ""; const n = document.createElement("small"); n.textContent = (CSK.name.split(" ")[0] || CSK.user) + " · " + ROLES[CSK.role] + (CSK.modul ? " (" + MODULES[CSK.modul] + ")" : "") + (CSK.asszisztens && CSK.role !== "asszisztens" && CSK.role !== "bl" && CSK.role !== "gts" ? " + Asszisztens" : "") + (CSK.isAdmin ? " + Admin" : "");
       const b = document.createElement("button"); b.type = "button"; b.className = "csk-out"; b.setAttribute("aria-label", "Kilépés"); b.title = "Kilépés"; b.textContent = "Kilépés"; b.onclick = () => CSK.signOut().then(() => location.reload());
-      li.appendChild(n);
+      const me = document.createElement("a"), av = document.createElement("span"), kb = document.createElement("span");   // név és kis kép: a Profilom oldalra visz (telefonon csak a kép látszik)
+      me.href = "profilom.html"; me.className = "csk-me"; me.title = "Profilom"; me.setAttribute("aria-label", "Profilom: " + CSK.name); if (page === "profilom.html") me.setAttribute("aria-current", "page");
+      av.className = "csk-av"; av.setAttribute("aria-hidden", "true"); kb.textContent = CSK.name.split(/[\s-]+/).filter(Boolean).slice(0, 2).map(w => Array.from(w)[0]).join("").toUpperCase(); av.appendChild(kb);
+      try { const t = JSON.parse(ls.get("csk_prof_en") || "null"); if (t && t.e === CSK.user && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(t.kis)) { const i = new Image(); i.alt = ""; i.src = t.kis; av.appendChild(i); } } catch (e) {}   // a gépen tárolt kép (profil.js frissíti): nincs külön kérés
+      me.append(av, n); li.appendChild(me);
       if (CSK.vault) {   /* Vault: csak a tulajdonos és a második Vault-felhasználó látja */
         const v = document.createElement("a"); v.href = "vault.html"; v.className = "csk-vault"; v.title = "Vault"; v.setAttribute("aria-label", "Vault");
         v.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="16" rx="2.5"/><circle cx="12" cy="11" r="4"/><path d="M12 7v1.2M12 13.8V15M8 11h1.2M14.8 11H16"/><path d="M6 19v2M18 19v2"/></svg>';
