@@ -24,7 +24,7 @@
   window.addEventListener("afterprint", function () { if (papir) { papir = false; rak(); } });
 })();
 (function () {
-  var VER = "6", de = document.documentElement, K = "csk_stilus", be = false;
+  var VER = "7", de = document.documentElement, K = "csk_stilus", be = false;
   var eles = de.hasAttribute("data-stilus");
   if (!eles) try {
     var m = /[?&]stilus=(uj|regi)(?=&|$)/.exec(location.search);
