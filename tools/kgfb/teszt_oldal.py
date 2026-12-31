@@ -172,7 +172,7 @@ with sync_playwright() as pw:
     b.close()
 
     print("== Az oldal és a valódi bővítmény együtt"); d = tempfile.TemporaryDirectory(); ctx = pw.chromium.launch_persistent_context(d.name, headless=True, channel="chromium", viewport={"width": 1280, "height": 900}, args=[f"--disable-extensions-except={BOVITMENY}", f"--load-extension={BOVITMENY}", "--host-resolver-rules=MAP * ~NOTFOUND"]); p = lap(None, ctx=ctx, seed={PR(ADM): dict(kartya("proba.tanacsado"), nev="Teszt Admin")})
-    tolt(p); p.click("#ful4"); p.wait_for_function("document.getElementById('lista4').textContent.includes('A bővítmény működik (1.1.1)')"); E.ok(p.is_enabled("#indit"), "minden kész, indítható"); kep(p, "oldal-4-kesz")
+    tolt(p); p.click("#ful4"); p.wait_for_function("document.getElementById('lista4').textContent.includes('A bővítmény működik (1.1.2)')"); E.ok(p.is_enabled("#indit"), "minden kész, indítható"); kep(p, "oldal-4-kesz")
     with ctx.expect_page() as u: p.click("#indit")
     s = u.value; s.wait_for_url("https://biztositasbazis.net/**"); s.wait_for_function("document.querySelector('kgfb-panel') && document.querySelector('kgfb-panel').shadowRoot.querySelector('h2').textContent.includes('nyilatkozat')"); E.ok("name=proba.tanacsado" in s.url, "a bővítmény átvette, a számoló megnyílt"); p.bring_to_front(); p.wait_for_function("document.getElementById('inditallas').textContent.includes('Megnyílt')"); E.ok(True, "az oldal visszajelzi az indítást"); 
     p.click("#ful1"); p.locator("[name=ut][value=link]").check(); p.fill("#evlink", EVLINK); p.fill("#evkod", KOD); p.click("#ful4"); E.ok(p.is_enabled("#indit"), "évfordulós link: indítható"); kep(p, "link-4-kesz")

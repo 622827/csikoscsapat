@@ -15,15 +15,19 @@
     if (!m || !KGFB.evLink(m.cim)) return;
     el = true; lejar = m.lejar; P.nyit({ szunet: function () { szunet = true; mutat(); }, folytat: function () { szunet = false; mutat("Beírom az azonosító kódot…"); }, leallit: function () { vege("Leállítva", "Az adatokat töröltem a bővítményből."); }, bezar: P.zar });
     ora = setInterval(function () { if (Date.now() > lejar) vege("Lejárt az idő", "30 perc után törlöm az adatokat. Indítsd újra a kitöltést a csikoscsapat.hu-ról."); }, 500);
-    if (location.href !== m.cim) return vege("Nem a megadott link", "Ez a cím eltér attól, amit beillesztettél, ezért semmihez nem nyúlok.");
     if (!m.vankod) return kezi("Írd be kézzel a kódot", "A kódot egyszer már beírtam, újra nem próbálom. Ha továbbjutsz, a számolóban folytatom.");
     fo(m.cim).catch(function () { if (el) vege("Megálltam", "Ezt a lapot nem ismerem. Innen kézzel folytasd."); });
   });
   async function fo(cim) {
     var t = Date.now() + 60000, l; mutat("Várok, hogy betöltsön a lap…");
-    do { await alszik(250); if (!el) return; l = V.azonositoLap(); if (l.mezok > 1 || l.gombok > 1) break; } while (szunet || (!l.jo && Date.now() < t));
-    if (!l.jo) return vege("Nem ismerem fel a lapot", "Nem az az egy „Azonosító kód” mező és Tovább gomb van itt, amit vártam. Innen kézzel folytasd.");
-    if (location.href !== cim) return vege("Nem a megadott link", "Közben megváltozott a cím, ezért semmihez nem nyúlok.");
+    /* betöltés, átirányítás közben a cím és a mezők átmenetileg mások lehetnek: várunk, de más címen, más lapon semmihez nem nyúlunk */
+    var tobb = 0, mas = 0;
+    for (;;) {
+      await alszik(250); if (!el) return; l = V.azonositoLap(); mas = location.href === cim ? 0 : mas + 1; tobb = l.mezok > 1 || l.gombok > 1 ? tobb + 1 : 0;
+      if (szunet) continue; if (l.jo && !mas) break; if (mas > 60 || tobb > 20 || Date.now() > t) { await kuld("kod"); break; }   // a kódot eldobjuk, a munka marad
+    }
+    if (mas) return kezi("Nem a megadott link", "Ez a cím eltér attól, amit beillesztettél, ezért semmihez nem nyúlok. Ha továbbjutsz, a számolóban folytatom.");
+    if (!l.jo) return kezi("Nem ismerem fel a lapot", "Nem az az egy „Azonosító kód” mező és Tovább gomb van itt, amit vártam. Ha kézzel továbbjutsz, a számolóban folytatom.");
     if (l.mezo.value) return kezi("Már van kód a mezőben", "Nem írom felül. Nyomd meg te a Továbbot, a számolóban folytatom.");
     mutat("Beírom az azonosító kódot…"); var r = await kuld("kod"), kod = r && /^\d{8}$/.test(r.kod) ? r.kod : ""; r = null; if (!el) return; if (!kod) return kezi("Írd be kézzel a kódot", "A kód már nincs meg a bővítményben. Ha továbbjutsz, a számolóban folytatom.");
     l.mezo.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(l.mezo, kod); kod = "";

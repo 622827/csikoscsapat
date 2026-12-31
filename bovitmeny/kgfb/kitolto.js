@@ -2,15 +2,17 @@
    Hálózatot, tárat, konzolt nem használ. Az adat ennek a lapnak a memóriájában él, megálláskor és a Nyilatkozatok lapon azonnal törlődik. */
 (function () {
   "use strict";
+  if (globalThis.KGFB_FUT) return; globalThis.KGFB_FUT = true;   // egy lapon csak egyszer
   if (window !== window.top || (location.origin !== KGFB.CEL_HOST && location.origin !== KGFB.LINK_HOST)) return;
   var V = KGFB_VED, P = KGFB_PANEL, norm = V.norm;
-  var VEGE_UT = { Nyilatkozatok: 1, Ajanlat: 1 }, ISMERT_UT = { "": 1, Alapadatok: 1, Dijak: 1, AjanlatAdatok: 1, Nyilatkozatok: 1, Ajanlat: 1 };
-  var IDO = { lap: 60000, tovabb: 45000, menu: 5000, opcio: 10000, dijak: 60000, lepes: 300000 };
+  var VEGE_UT = { Nyilatkozatok: 1, Ajanlat: 1 }, ISMERT_UT = { Alapadatok: 1, Dijak: 1, AjanlatAdatok: 1, Nyilatkozatok: 1, Ajanlat: 1 };
+  var IDO = { lap: 60000, ut: 30000, tovabb: 45000, menu: 5000, opcio: 10000, dijak: 60000, lepes: 300000 };
   var el = false, szunet = false, adat = null, terv = [], assz = "", lejar = 0, folytat = null, allapotKep = null, ora = 0;
   var allapot = {};   // "lépés|felirat" → { proba, kesz, sajat (amit mi írtunk), elfogadva }
   var embere = new WeakSet(), dolgozom = null, csempeKesz = false, igennemKesz = false, asszKesz = false, link = false;   // link: évfordulós link, előre kitöltött lap: ami nem üres, ahhoz SOHA nem nyúlunk
 
-  chrome.runtime.sendMessage({ t: "munka" }).then(function (m) {
+  /* átirányítás közben a háttér még a régi címet láthatja, vagy épp ébred: párszor újrakérdezzük */
+  (function ker(n) { return chrome.runtime.sendMessage({ t: "munka" }).catch(function () { return null; }).then(function (m) { return m || n < 1 ? m : new Promise(function (r) { setTimeout(r, 700); }).then(function () { return ker(n - 1); }); }); })(4).then(function (m) {
     var cs = m && KGFB.csomagEllenoriz(m.csomag, true); if (!cs || (cs.mod === "link") !== (location.origin === KGFB.LINK_HOST)) return;
     link = cs.mod === "link"; if (link) csempeKesz = igennemKesz = true;   // előre kitöltött lap: csempét, évforduló-kérdést nem kattintunk
     adat = cs.adat; assz = cs.asszisztencia; terv = KGFB.terv(adat); lejar = m.lejar; el = true;
@@ -30,8 +32,18 @@
   function figyel() {
     if (!el) return; var u = V.utvonal();
     if (VEGE_UT[u]) return vege("Innen te és az ügyfél folytatjátok", "A nyilatkozatokat az ügyfél fogadja el, az ajánlatot ti teszitek meg. A bővítmény kikapcsolt, az adatokat törölte.", false, true);
-    if (!ISMERT_UT[u]) return vege("Ismeretlen oldal", "Ezt a lapot nem ismerem, ezért megálltam. Innen kézzel folytasd.", true);
     if (Date.now() > lejar) vege("Lejárt az idő", "30 perc után törlöm az adatokat. Indítsd újra a kitöltést a csikoscsapat.hu-ról.", true);
+  }
+  /* Üres vagy ismeretlen útvonal (átirányítás, induló oldal): semmihez nem nyúlunk, csak várunk. 30 mp után szünet, az adat megmarad; ha közben ismert lap jön, magától folytatjuk. */
+  function ismert(u) { return Object.prototype.hasOwnProperty.call(ISMERT_UT, u); }
+  async function utraVar() {
+    var t = Date.now();
+    while (!ismert(V.utvonal())) {
+      var n = V.utNev(), h = n ? " (A lap neve: " + n + ")" : "", u = V.utvonal();
+      if (Date.now() - t > IDO.ut) { await megall("Ismeretlen oldal", "Nem jött be a várt lap" + h + ". Menj tovább kézzel, a következő ismert lapnál folytatom, vagy várj még a Folytatással.", [], u); t = Date.now(); }
+      else mutat({ mod: "var", cim: "Várom, hogy betöltsön a számoló", szoveg: "Addig semmihez nem nyúlok." + h });
+      await pihen(150);
+    }
   }
   function Megszakadt() {}
   function ellenor(ut) { figyel(); if (!el) throw new Megszakadt(); if (ut != null && V.utvonal() !== ut) throw { ujut: true }; }
@@ -70,7 +82,7 @@
     if (e.tipus === "tel") return szamok(v).slice(-9) === e.ertek;
     return norm(v) === norm(e.ertek);
   }
-  function letiltott(m) { var b = bemenet(m); return m.el.classList.contains("v-input--is-disabled") || !!(b && b.disabled); }
+  function letiltott(m) { var b = bemenet(m); return m.el.classList.contains("v-input--is-disabled") || !!(b && (b.matches(":disabled") || b.getAttribute("aria-disabled") === "true")); }
   var beallit = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set, beallitT = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set;
   function ird(b, v) { (b.tagName === "TEXTAREA" ? beallitT : beallit).call(b, v); b.dispatchEvent(new Event("input", { bubbles: true })); }
   async function szovegbe(e, m, ut) {
@@ -174,7 +186,7 @@
       g.forEach(function (x) { (x.e ? all_(x.e) : allapot[x.k]).elfogadva = true; });   // amit az ember átnézett, ahhoz többet nem nyúlunk
     }
   }
-  function lapHibak() { return mezok().filter(function (m) { return m.el.classList.contains("error--text") || m.el.querySelector(".v-messages__message") && m.el.querySelector(".error--text"); }).map(function (m) { var u = V.txt(m.el.querySelector(".v-messages__message")); return (V.txt(m.el.querySelector("label")) || m.fejlec || "Mező") + (u ? ": " + u : ""); }); }
+  function lapHibak() { return mezok().filter(function (m) { return !letiltott(m) && (m.el.classList.contains("error--text") || m.el.querySelector(".v-messages__message") && m.el.querySelector(".error--text")); }).map(function (m) { var u = V.txt(m.el.querySelector(".v-messages__message")); return (V.txt(m.el.querySelector("label")) || m.fejlec || "Mező") + (u ? ": " + u : ""); }); }
   async function tovabb(ut, mas, atnezve) {
     for (;;) {
       var g = [].slice.call(document.querySelectorAll("button")).filter(function (b) { return V.lathato(b) && norm(V.txt(b)) === "tovább"; }), idegen = V.idegenPipak().length;
@@ -230,8 +242,9 @@
 
   async function fo() {
     for (;;) {
+      var u = "";
       try {
-        ellenor(); var u = V.utvonal();
+        ellenor(); await utraVar(); u = V.utvonal();
         if (u === "Dijak") await dijak(u);
         else if (u === "AjanlatAdatok") {
           mutat({ mod: "fut", cim: "Ajánlati adatok", szoveg: "Várok, hogy betöltsön a lap…" });
@@ -245,7 +258,6 @@
             else if (Date.now() - t > 700) mutat({ mod: "var", cim: "Várok a számolóra", szoveg: "Betölt az oldal…" });
             await pihen(250, u); l = lepes();
           }
-          if (u === "") { if (!(await varj(function () { return V.utvonal() !== u; }, 5000, u))) await megall("Nem ismerem fel a lapot", "Menj tovább kézzel, a következő ismert lapnál folytatom.", [], u); continue; }
           if (link) { mutat({ mod: "fut", cim: "Előre kitöltött adatok", szoveg: "Megvárom, amíg a számoló betölti őket…" }); await nyugodt(u); }
           var lepesek = l === "B" ? ["B"] : link ? ["B", "C"] : ["B", "C"].filter(function (x) { return x === "C" || kerdesFej(); }), atnezve = false;
           await hibatlanig(lepesek, l === "B" ? "Átkötés és elérhetőség" : "Autó és ügyfél", u);
@@ -257,7 +269,7 @@
           }
           await tovabb(u, function () { return V.utvonal() !== u || (lepes() && lepes() !== most); }, atnezve);
         }
-      } catch (e) { if (e instanceof Megszakadt) return; if (!(e && e.ujut)) throw e; }
+      } catch (e) { if (e instanceof Megszakadt) return; if (!(e && (e.ujut || (e.tiltott && V.utvonal() !== u)))) throw e; }   // lapváltás közben megtagadott kattintás: nem hiba, az új lapnál folytatjuk
     }
   }
 })();

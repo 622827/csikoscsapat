@@ -10,6 +10,8 @@ var KGFB_VED = (function () {
   function norm(s) { return KGFB.szoveg(s).replace(/[\s*:?]+$/, "").toLowerCase(); }
   KGFB.MEZOK.forEach(function (m) { m.cel.forEach(function (c) { (m.tipus === "pipa" ? PIPAK : FELIRATOK)[norm(c.c)] = c.l; }); });
 
+  /* Ismeretlen útvonal neve a panelre: csak egy legfeljebb 20 betűs szó, és csak ha önmagában áll. Szám, lekérdezés, tokenszerű darab soha nem jelenik meg. */
+  function utNev() { var m = /^#\/?([A-Za-z]{1,20})(?=[\/?=&]|$)/.exec(location.hash || ""); return m ? m[1] : ""; }
   function utvonal() { var m = /^#\/?([A-Za-z]*)/.exec(location.hash || ""); return m ? m[1] : ""; }
   function lathato(el) { if (!el || !el.isConnected) return false; var r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none"; }
   function txt(el) { return KGFB.szoveg(el ? (el.innerText != null ? el.innerText : el.textContent) : ""); }
@@ -56,5 +58,5 @@ var KGFB_VED = (function () {
     if (cel === "mezo") ["mousedown", "mouseup", "click"].forEach(function (n) { el.dispatchEvent(new MouseEvent(n, { bubbles: true, cancelable: true, view: window, button: 0 })); });
     else el.click();
   }
-  return { kattint: kattint, engedett: engedett, utvonal: utvonal, lathato: lathato, txt: txt, norm: norm, felirat: felirat, azonositoLap: azonositoLap, idegenPipak: idegenPipak, TILTOTT: TILTOTT };
+  return { kattint: kattint, engedett: engedett, utvonal: utvonal, utNev: utNev, lathato: lathato, txt: txt, norm: norm, felirat: felirat, azonositoLap: azonositoLap, idegenPipak: idegenPipak, TILTOTT: TILTOTT };
 })();

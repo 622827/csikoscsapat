@@ -100,7 +100,7 @@
     var arak = CFG.arak || ["12 990", "16 990", "19 990"], d = h("div", { cls: "v-dialog v-dialog--active" }), v = {};
     d.append(h("h2", { txt: "Gépjármű asszisztencia" }), h("p", { txt: "MAPFRE" }));
     ["Regionális csomag", "Prémium csomag", "Prémium Plusz csomag"].forEach(function (n, i) { var p = h("input", { type: "checkbox" }); p.onchange = function () { v[n] = p.checked; }; d.append(h("div", { cls: "v-card" }, [h("div", { txt: n }), h("div", { txt: arak[i] + "\u00a0Ft / év" }), h("ul", {}, [h("li", { txt: "Kitalált szolgáltatás" })]), h("div", { cls: "v-input v-input--checkbox" }, [p, h("label", { txt: "Kiválasztom" })])])); });
-    var ki = function (g) { return function () { window.__assz = { gomb: g, csomag: Object.keys(v).filter(function (k) { return v[k]; }) }; d.remove(); setTimeout(function () { location.hash = CFG.ismeretlenUt || "#/AjanlatAdatok/teszt1/0"; }, ms(200)); }; };
+    var ki = function (g) { return function () { window.__assz = { gomb: g, csomag: Object.keys(v).filter(function (k) { return v[k]; }) }; d.remove(); setTimeout(function () { if (CFG.atmE) return atmenet(CFG.atmE, "#/AjanlatAdatok/teszt1/0"); location.hash = CFG.ismeretlenUt || "#/AjanlatAdatok/teszt1/0"; }, ms(200)); }; };
     d.append(h("button", { type: "button", txt: "NEM KÖTÖM MEG", onclick: ki("nem") }), h("button", { type: "button", txt: "MEGKÖTÖM", onclick: ki("igen") })); document.body.append(d);
   }
   function lapE() { app.textContent = ""; var t = h("div"), jo = urlap(E, t); app.append(h("h2", { txt: "Ajánlat adatai" }), h("button", { type: "button", txt: "Ajánlatot teszek", onclick: function () { window.__TILOS = "ajanlat"; } }), t, tovabb(function () { if (jo()) location.hash = "#/Nyilatkozatok/teszt1/0"; })); }
@@ -119,7 +119,9 @@
     }
     if (CFG.keses) { rajz(); setTimeout(function () { Object.assign(A, EV); rajz(); }, CFG.keses); } else { Object.assign(A, EV); rajz(); }
   }
+  /* átmeneti, tokenszerű cím induláskor (atm) vagy a díjak és az ajánlati lap között (atmE): { ms, hash } */
+  function atmenet(o, cel) { app.textContent = ""; history.replaceState(null, "", o.hash || "#token=eyJ0ZXN0IjoxMjM0NTY3ODkw.TITKOSRESZ99"); setTimeout(function () { location.hash = cel; }, o.ms); }
   function ut() { zar(); var u = (/^#\/([A-Za-z]+)/.exec(location.hash) || [])[1]; ({ Alapadatok: location.hostname === "ovb.biztositasbazis.net" ? lapL : lapA, Dijak: lapD, AjanlatAdatok: lapE, Nyilatkozatok: lapF }[u] || function () { app.textContent = "Valami egészen más."; })(); }
   addEventListener("hashchange", ut);
-  setTimeout(function () { if (/^#\/\w/.test(location.hash)) ut(); else location.hash = "#/Alapadatok"; }, ms(100));
+  if (CFG.atm) { atmenet(CFG.atm, "#/Alapadatok/111/222?token=TITKOSRESZ99"); } else setTimeout(function () { if (/^#\/\w/.test(location.hash)) ut(); else location.hash = "#/Alapadatok"; }, ms(100));
 })();

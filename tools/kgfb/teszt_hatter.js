@@ -114,7 +114,7 @@ test("személyi szám kiszűrése", () => {
   let d = [1, 8, 0, 0, 5, 0, 6, 1, 2, 3], e = d.reduce((s, x, i) => s + x * (i + 1), 0) % 11; if (e < 10) { assert.equal(g.kgSzemSzam_(d.join("") + e, true), true); assert.deepEqual(jszt(g.kgTisztit_({ kotvenyszam: { ertek: d.join("") + e, biztonsag: "magas" } })), {}); }
 });
 test("a háttér mezői és listái egyeznek a katalóguséval", () => {
-  const M = jszt(hatter({}).g.KG_MEZOK), seged = Object.keys(M).filter(k => !K.TERKEP[k]); assert.deepEqual(seged.sort(), ["km_tavaly", "nev_forgalmi", "nev_jogositvany", "nev_szemelyi", "nev_szerzodo", "rendszam_forgalmi", "rendszam_kotveny"]);
+  const M = jszt(hatter({}).g.KG_MEZOK), seged = Object.keys(M).filter(k => !K.TERKEP[k]); assert.deepEqual(seged.sort(), ["forgalmi_kiallitas", "km_tavaly", "nev_forgalmi", "nev_jogositvany", "nev_portal", "nev_szemelyi", "nev_szerzodo", "rendszam_forgalmi", "rendszam_kotveny"]);
   assert.deepEqual(K.MEZOK.filter(m => m.forras === "dok").map(m => m.id).sort(), Object.keys(M).filter(k => K.TERKEP[k]).sort()); for (const k in M) if (M[k][2]) assert.deepEqual(M[k][2], K.TERKEP[k].opciok.map(o => o.ertek), k);
   assert.deepEqual(jszt(hatter({}).g.KG_SZEREP).sort(), Object.keys(Function("return " + /const ROLES = (\{.*?\});/.exec(fs.readFileSync(f("auth.js"), "utf8"))[1])()).sort(), "szerepek = auth.js ROLES");
 });
