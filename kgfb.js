@@ -14,6 +14,14 @@
   function lapja(m) { return MOD === "uj" ? (m.forras === "dok" ? 2 : 3) : K.LINK_KELL[m.id] ? 3 : 2; }
   function adatMost() { if (MOD === "uj") return A; var r = {}; Object.keys(K.LINK_KELL).forEach(function (id) { if (A[id]) r[id] = A[id]; }); return r; }
   function kodBaj() { return K.kodHiba(KOD, KODFAJTA); }
+  /* Ponttal, szóközzel, kötőjellel írt dátumból csak a 8 számjegy marad (ÉÉÉÉ.HH.NN → ÉÉÉÉHHNN), teljes adószámból az első 8; a mezőben is a tiszta alak látszik. veg: a mező elhagyásakor (gépelés közben az egyjegyű hónapot, napot nem egészítjük ki). */
+  function kodTiszta(v, fajta, veg) {
+    var t = String(v || "").trim(), m;
+    if (fajta === "ceg") return (m = /^(\d{8})\D?\d\D?\d{2}$/.exec(t)) ? m[1] : t.replace(/\D/g, "");
+    m = (veg ? /^(\d{4})\D+(\d{1,2})\D+(\d{1,2})\D*$/ : /^(\d{4})\D+(\d{2})\D+(\d{2})\D*$/).exec(t);
+    return m ? m[1] + ("0" + m[2]).slice(-2) + ("0" + m[3]).slice(-2) : t.replace(/\D/g, "");
+  }
+  function kodBe(veg) { var e = $("evkod"); KOD = kodTiszta(e.value, KODFAJTA, veg); if (e.value !== KOD && (veg || KOD.length === 8)) e.value = KOD; kodRajz(veg); }
   var LEPESEK = ["Indulás", "Adatok", "Kérdések", "Kitöltés"];
   var HELYEK = [["kotveny", "Díjértesítő vagy kötvény", "A mostani KGFB papírja.", 4], ["forgalmi", "Forgalmi engedély", "Mindkét oldal.", 2], ["jogositvany", "Jogosítvány", "Mindkét oldal.", 2], ["szemelyi", "Személyi igazolvány", "Mindkét oldal.", 2], ["lakcim", "Lakcímkártya", "Csak a címes oldalt töltsd fel! A személyi számos oldalt ne.", 2]];
   var UZENET = { auth: "Lejárt a belépésed. Frissítsd az oldalt.", nemtag: "Ezzel a fiókkal nincs hozzáférésed.", inaktiv: "Ez a fiók inaktív.", nincs_kulcs: "A kiolvasás még nincs bekapcsolva. Töltsd ki az adatokat kézzel.", keret: "Elérted a mai keretet. Holnap újra megy, addig töltsd ki kézzel.", meret: "Túl nagy a fájl.", tipus: "Csak képet vagy PDF-et tudok fogadni.", sok: "Túl sok vagy túl nagy a fájl ebben az ügyben.", ai: "A kiolvasás most nem sikerült. Próbáld újra, vagy töltsd ki kézzel.", nincs_ugy: "Ez az ügy már nem létezik.", nincs_fajl: "Előbb tölts fel okmányt.", hozzajarulas: "Előbb jelöld be, hogy az ügyfél tud róla.", nincs_beallitva: "A háttér beállítása még nem teljes. Szólj Máténak.", foglalt: "Most sokan használják. Próbáld újra.", torles: "A törlés nem sikerült. Szólj Máténak.", halozat: "Nem érem el a hátteret. Nézd meg az internetet, és próbáld újra." };
@@ -110,11 +118,11 @@
       var d = e.clipboardData; if (!d || K.evLink(d.getData("text/plain"))) return; var a = [].slice.call(new DOMParser().parseFromString(d.getData("text/html") || "", "text/html").querySelectorAll("a[href]")).map(function (x) { return K.evLink(x.getAttribute("href")); }).filter(Boolean);
       if (a.length === 1) { e.preventDefault(); be.value = a[0].cim; evRajz(true); }
     });
-    var kod = uj("input", { type: "password", id: "evkod", inputmode: "numeric", autocomplete: "off", maxlength: 14, "data-1p-ignore": "", "data-lpignore": "true", "aria-describedby": "evkod-h", oninput: function () { KOD = kod.value.replace(/\D/g, ""); kodRajz(false); }, onchange: function () { kodRajz(true); } });
+    var kod = uj("input", { type: "password", id: "evkod", inputmode: "numeric", autocomplete: "off", maxlength: 20, "data-1p-ignore": "", "data-lpignore": "true", "aria-describedby": "evkod-h", oninput: function () { kodBe(false); }, onchange: function () { kodBe(true); } });
     var mut = uj("button", { type: "button", id: "evkod-m", "data-nz": "-", "aria-pressed": "false", txt: "Mutat", onclick: function () { var ny = kod.type === "password"; kod.type = ny ? "text" : "password"; mut.setAttribute("aria-pressed", String(ny)); mut.textContent = ny ? "Elrejt" : "Mutat"; } });
     $("ut-link").append(uj("p", { txt: "Az évforduló előtt kapott levélben lévő link. A számoló előre ki van töltve, a bővítmény csak az üres mezőket tölti ki." }),
       uj("div", { cls: "fld" }, [uj("label", { "for": "evlink", txt: "Az évfordulós link" }), be, uj("span", { cls: "hint", id: "evlink-h", role: "status" })]),
-      uj("div", { cls: "fld" }, [uj("span", { cls: "kg-kis", id: "evf-c", txt: "Kinek a szerződése?" }), uj("div", { cls: "kg-val", role: "radiogroup", "aria-labelledby": "evf-c" }, [["szemely", "Magánszemély, egyéni vállalkozó"], ["ceg", "Cég"]].map(function (x) { return uj("label", {}, [uj("input", { type: "radio", name: "evf", value: x[0], "data-nz": "-", checked: x[0] === KODFAJTA, onchange: function () { KODFAJTA = x[0]; kodRajz(!!KOD); } }), uj("span", { txt: x[1] })]); }))]),
+      uj("div", { cls: "fld" }, [uj("span", { cls: "kg-kis", id: "evf-c", txt: "Kinek a szerződése?" }), uj("div", { cls: "kg-val", role: "radiogroup", "aria-labelledby": "evf-c" }, [["szemely", "Magánszemély, egyéni vállalkozó"], ["ceg", "Cég"]].map(function (x) { return uj("label", {}, [uj("input", { type: "radio", name: "evf", value: x[0], "data-nz": "-", checked: x[0] === KODFAJTA, onchange: function () { KODFAJTA = x[0]; kodBe(!!KOD); } }), uj("span", { txt: x[1] })]); }))]),
       uj("div", { cls: "fld" }, [uj("label", { "for": "evkod", txt: "Azonosító kód" }), uj("div", { cls: "kg-kod" }, [kod, mut]), uj("span", { cls: "hint", id: "evkod-h", role: "status" })]),
       uj("p", { cls: "meta", txt: "A linket és a kódot nem tároljuk, és nem küldjük el a hátterünknek. A kódot a bővítmény egyszer írja be, utána törli." }),
       uj("details", { cls: "nyilo", id: "okm-ny", hidden: !KGFB_HATTER_URL }, [uj("summary", {}, ["Okmányok ", uj("small", { txt: "nem kötelező, az ajánlati lap adataihoz" })])]));
@@ -128,7 +136,7 @@
     linkRajz();
   }
   function kodRajz(veg) {
-    var b = veg && KOD ? kodBaj() : "", h = $("evkod-h"); h.className = "hint" + (b ? " err" : ""); h.textContent = b || (KODFAJTA === "ceg" ? "Az adószám első 8 számjegye." : "A születési dátum 8 számjeggyel: ÉÉÉÉHHNN."); if (b) $("evkod").setAttribute("aria-invalid", "true"); else $("evkod").removeAttribute("aria-invalid"); osszeg();
+    var b = veg && KOD ? kodBaj() : "", h = $("evkod-h"); h.className = "hint" + (b ? " err" : ""); h.textContent = b || (KODFAJTA === "ceg" ? "Az adószám első 8 számjegye." : "A születési dátum, pontokkal is beírhatod."); if (b) $("evkod").setAttribute("aria-invalid", "true"); else $("evkod").removeAttribute("aria-invalid"); osszeg();
   }
   function modValt(v) { MOD = v; [].forEach.call(document.querySelectorAll("[name=ut]"), function (x) { x.checked = x.value === v; }); $("ut-uj").hidden = v !== "uj"; $("ut-link").hidden = v !== "link"; (v === "uj" ? $("ut-uj") : $("okm-ny")).append($("okm")); if ($("kezzel")) $("kezzel").hidden = v === "link"; helyez(); mindRajz(); linkRajz(); }
   function helyek() {
