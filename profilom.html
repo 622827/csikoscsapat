@@ -61,7 +61,7 @@
         <p class="kepst" id="kst" role="status"></p>
         <div class="nj"><h2 id="nnev"></h2><p id="ntel"></p><p id="nmail"></p><div id="ngomb"></div></div>
       </div>
-      <p class="kinek">A telefonszámodat, a képedet, a névjegykártyádat és a születésnapodat csak te, a feletteseid és az adminok látják.</p>
+      <p class="kinek">A telefonszámodat, a képedet, a névjegykártyádat és a születésnapodat csak te, a feletteseid és az adminok látják. Kivétel a KGFB-kalkulátorod linkje: ezt a neveddel együtt a csapat is elérheti, mert akinek nincs sajátja, az a vezetőjéét használja.</p>
     </div>
     <div>
       <section aria-labelledby="h1a"><h2 id="h1a">Elérhetőség</h2>
@@ -88,7 +88,7 @@
   <label class="nagyit"><span>Nagyítás</span><input type="range" id="nagy" min="0" max="100" value="0" step="1"></label>
   <div class="dact"><button type="button" id="vforg">Elforgatom</button><button type="button" id="vmeg">Mégse</button><button type="button" class="pri" id="vok">Kép mentése</button></div></div></dialog>
 
-<script src="struktura.js?v=5"></script><script src="nevsor.js?v=1"></script><script src="feltoltes.js?v=1"></script><script src="profil.js?v=3"></script>
+<script src="struktura.js?v=5"></script><script src="nevsor.js?v=1"></script><script src="feltoltes.js?v=1"></script><script src="profil.js?v=4"></script>
 <script>
 (async function () {
   const $ = id => document.getElementById(id), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -288,8 +288,12 @@
   if (P.hiba()) { kst(""); uzen2(P.en() ? "Most a legutóbb látott adataidat mutatjuk, mert nem értük el a szervert." : "Nem értük el a mentett adataidat. Töltsd újra az oldalt, mielőtt módosítasz.", "err"); }
   addEventListener("csk-profil", () => { if (!piszkos() && !fut) tolt(); nevjegy(); });
   $("app").hidden = false; kesz();
+  if (location.hash === "#kartya") {   // a KGFB asszisztensből: a betöltési váz eltűnése után, animáció nélkül
+    for (let i = 0; i < 100 && document.documentElement.classList.contains("csk-tolt"); i++) await new Promise(r => setTimeout(r, 60));
+    $("kartya").scrollIntoView({ block: "center", behavior: "instant" }); $("kartya").focus({ preventScroll: true });
+  }
 })().catch(e => { console.error(e); window.CSK_HOLD = false; });
 </script>
-<script src="anim.js?v=97" defer></script>
+<script src="anim.js?v=98" defer></script>
 </body>
 </html>

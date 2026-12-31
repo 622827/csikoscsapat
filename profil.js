@@ -3,6 +3,7 @@
    Tár: perf/<PERF_ID>/profil/<e-mail> { nev, tel, kartya, szul "HH-NN", kis (112 px-es kép), kv (a nagy kép változata), tema, temaAt, szolt, inaktiv, at }
         perf/<PERF_ID>/profil_kep/<e-mail> { k (640 px-es kép), at } – csak megnyitáskor töltődik.
         perf/<PERF_ID>/profil_ag/<e-mail> { osok, at } – mutató, személyes adat nélkül: ebből tudja meg egy vezető, kiknek a profilját kérheti le (a users listát nem olvashatja).
+        perf/<PERF_ID>/kgfb_link/<e-mail> { slug, nev, at } – az EGYETLEN, amit minden csapattag lekérhet: a KGFB-kalkulátor linkneve, a saját névjegykártyából (docs/claude/kgfb.md).
    Olvasás: saját profil + a saját ág mutatói, félóránként legfeljebb egyszer; az ágból csak a változott profil jön le, a többi a gép tárából (IndexedDB) van.
    Ha az ág nem deríthető ki, csak a saját profil látszik; egy hétnél régebbi tárból más profilja nem jelenik meg.
    A tár tartalma csapattagoktól jön, ezért minden mezőt olvasáskor is ellenőrzünk (tiszta), és szövegként írunk ki.
@@ -45,6 +46,13 @@
     return t.length > 500 ? { ok: false, hiba: "Ez a cím túl hosszú (legfeljebb 500 karakter)." } : { ok: true, v: t };
   }
   var NAPOK = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], HO = ["január", "február", "március", "április", "május", "június", "július", "augusztus", "szeptember", "október", "november", "december"];
+  /* A névjegykártya vagy a számoló címéből a KGFB-linknév, különben üres. A kgfb-mezok.js slugBelole tükre (az nincs betöltve minden oldalon); a tools/kgfb/teszt_hatter.js veti össze. */
+  function linknev(v) {
+    var s = String(v == null ? "" : v).trim().toLowerCase(), m; if (s.length > 300) return "";
+    if ((m = /^(?:https?:\/\/)?me\.ovb\.hu\/([^\/?#]+)\/?(?:[?#].*)?$/.exec(s))) s = m[1];
+    else if ((m = /^(?:https?:\/\/)?biztositasbazis\.net\/ovb-kgfb-casco\/start\/?\?(?:[^#]*&)?name=([^&#]+)(?:[&#].*)?$/.exec(s))) s = m[1];
+    return /^[a-z0-9][a-z0-9.-]{1,60}$/.test(s) ? s : "";
+  }
   function szul(s) { var m = /^(\d\d)-(\d\d)$/.exec(s || ""); return m && +m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1 && +m[2] <= NAPOK[m[1] - 1] ? s : ""; }
   function szulSzep(s) { return szul(s) ? HO[+s.slice(0, 2) - 1] + " " + (+s.slice(3)) + "." : ""; }
   function kepOk(k, max) { return typeof k === "string" && k.length < max && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(k) ? k : ""; }
@@ -106,8 +114,21 @@
       if (!m || JSON.stringify(m.osok || []) !== JSON.stringify(o) || ido(m.at) < profilAt) return mutato(u, o);
     });
   }
+  /* KGFB-link: a felettes profilját a beosztott nem láthatja, csak ezt a külön doksit. Egyenként kérhető (get), lista csak az adminnak. */
+  function kgKell(p, nev) { var s = p && !p.inaktiv ? linknev(p.kartya) : ""; return s ? { slug: s, nev: String(p.nev || nev || "").slice(0, 80) } : null; }
+  function kgIr(e, k) { var c = C(), d = ut("kgfb_link", e); return k ? c.Fs.setDoc(d, { slug: k.slug, nev: k.nev, at: c.Fs.serverTimestamp() }) : c.Fs.deleteDoc(d); }
+  function kgMas(k, d) { return k ? !d || d.slug !== k.slug || d.nev !== k.nev : !!d; }
+  function sajatLink(u) { var k = kgKell(P[u], C().name); return C().Fs.getDoc(ut("kgfb_link", u)).then(function (s) { if (kgMas(k, s.exists() ? s.data() || {} : null)) return kgIr(u, k); }).catch(function () {}); }   // minden szinkronnál helyreteszi
+  function kgfbLink(e) { return C().Fs.getDoc(ut("kgfb_link", e)).then(function (s) { var d = s.exists() ? s.data() || {} : {}, l = typeof d.slug === "string" ? linknev(d.slug) : ""; return l && l === d.slug ? { slug: l, nev: typeof d.nev === "string" ? d.nev.slice(0, 80) : "" } : null; }); }
+  function kgPotol(L, ki) {   // admin, Munkatársak oldal: { e-mail: … } mindenkihez, ki = inaktívak
+    return C().Fs.getDocs(C().Fs.collection(C().db, "perf", PID, "kgfb_link")).then(function (s) {
+      var van = {}; s.docs.forEach(function (d) { van[d.id] = d.data() || {}; });
+      return csop(4, Object.keys(L).filter(function (e) { return P[e] && kgMas(ki[e] ? null : kgKell(P[e]), van[e]); }), function (e) { return kgIr(e, ki[e] ? null : kgKell(P[e])).catch(function () {}); });
+    }).catch(function () {});
+  }
   function jelzes(e) { var c = C(); return c.Fs.getDoc(c.Fs.doc(c.db, "users", e)).then(function (s) { return mutato(e, s.exists() && s.data().osok || []); }).catch(function () {}); }
-  function mutatok(lancok) {   // Munkatársak oldal: { e-mail: osok }; csak az eltérők íródnak
+  function mutatok(lancok, inaktivak) {   // Munkatársak oldal: { e-mail: osok }; csak az eltérők íródnak
+    if (C().isAdmin && !HIBA) kgPotol(lancok, inaktivak || {});
     var c = C(), hol = c.Fs.collection(c.db, "perf", PID, "profil_ag"), van = {};
     return c.Fs.getDocs(c.isAdmin ? hol : c.Fs.query(hol, c.Fs.where("osok", "array-contains", c.user))).then(function (s) {
       s.docs.forEach(function (d) { van[d.id] = JSON.stringify(d.data().osok || []); });
@@ -121,7 +142,7 @@
       else if (g) { var en = ls.g(EN); return torolGep().then(function () { if (g.u === u) ls.s(EN, en); }); }   // másik fiók vagy régi, mindenkit tartalmazó tár (a saját fejlécképe maradhat)
     }).then(function () {
       if (volt && !most && Date.now() - volt.at < FEL_ORA) return;
-      return lekeres(u).then(function (r) { if (C().user !== u) return; P = r.p; IA = r.ia; HIBA = ""; elment(u); kepSzur(); sajat(); });
+      return lekeres(u).then(function (r) { if (C().user !== u) return; P = r.p; IA = r.ia; HIBA = ""; elment(u); kepSzur(); sajat(); sajatLink(u); });
     }).then(function () { KESZ = true; hiv(); }, function (e) { HIBA = e && e.message || String(e); KESZ = true; hiv(); });
   }
 
@@ -130,7 +151,7 @@
     var c = C(), e = em || c.user, o = { at: c.Fs.serverTimestamp() };
     if (!em) o.nev = String(c.name || "").slice(0, 80);
     Object.keys(m).forEach(function (k) { o[k] = m[k] === "" || m[k] == null ? c.Fs.deleteField() : m[k]; });
-    return c.Fs.setDoc(ut("profil", e), o, { merge: true }).then(function () { helyben(e, m); jelzes(e); });
+    return c.Fs.setDoc(ut("profil", e), o, { merge: true }).then(function () { helyben(e, m); jelzes(e); if ("kartya" in m || "inaktiv" in m) kgIr(e, kgKell(P[e])).catch(function () {}); });   // amit a szabály nem enged (felettes újraaktivál), azt az illető következő szinkronja pótolja
   }
   function helyben(e, m) { var c = C(), r = P[e] || { nev: e === c.user ? c.name : "" }; P[e] = tiszta(e, Object.assign({}, r, e === c.user ? { nev: c.name } : {}, m)); elment(c.user); if (e === c.user) sajat(); hiv(); }
   function kepMent(nagy, kis) {
@@ -291,7 +312,7 @@
     ready: null, kesz: function () { return KESZ; }, hiba: function () { return HIBA; }, mind: function () { return P; }, egy: function (e) { return P[String(e || "").toLowerCase()] || null; }, en: function () { var c = C(); return c && c.user ? P[c.user] || null : null; },
     nevre: function (n) { var k = sima(n), t = Object.keys(P).filter(function (e) { return !P[e].inaktiv && sima(P[e].nev) === k; }); return t.length === 1 ? P[t[0]] : null; },   // két azonos név: inkább senki
     frissit: function () { return szinkron(true); }, ment: ment, kepMent: kepMent, kepTorol: kepTorol, nagy: nagy, torolGep: torolGep,
-    torolProfil: function (e) { var c = C(), b = c.Fs.writeBatch(c.db); b.delete(ut("profil", e)); b.delete(ut("profil_kep", e)); b.delete(ut("profil_ag", e)); return b.commit().then(function () { delete P[e]; elment(c.user); kepSzur(); }); }, mutatok: mutatok,
+    torolProfil: function (e) { var c = C(), b = c.Fs.writeBatch(c.db); b.delete(ut("profil", e)); b.delete(ut("profil_kep", e)); b.delete(ut("profil_ag", e)); b.delete(ut("kgfb_link", e)); return b.commit().then(function () { delete P[e]; elment(c.user); kepSzur(); }); }, mutatok: mutatok, linknev: linknev, kgfbLink: kgfbLink,
     tel: tel, telSzep: telSzep, link: link, szul: szul, szulSzep: szulSzep, NAPOK: NAPOK, HO: HO, av: av, avKep: avKep, vcard: vcard, vcardLe: vcardLe, qr: qr, qrKep: qrKep, qrRacs: qrRacs, gombok: gombok, nevjegy: nevjegy, szulinaposok: szulinaposok, hianyzik: hianyzik
   };
   API.ready = new Promise(function (kesz) {

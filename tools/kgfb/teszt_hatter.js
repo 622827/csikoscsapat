@@ -60,9 +60,10 @@ test("évforduló: 45 nap alatt figyelmeztet, 30 alatt megállít", () => {
 test("keresztellenőrzés", () => {
   const r = (a, k) => K.ellenoriz(a, k, "2027-01-01").map(x => x.szoveg).join("|"); assert.match(r({}, { rendszam_forgalmi: "AAAA001", rendszam_kotveny: "AAAA002" }), /rendszám/); assert.equal(r({}, { rendszam_forgalmi: "AAAA-001", rendszam_kotveny: "aaaa001" }), ""); assert.match(r({ nev: "Próba Péter" }, { nev_szerzodo: "Minta Mária" }), /szerződője/); assert.equal(r({ nev: "Próba Péter" }, { nev_szerzodo: "DR. PRÓBA PÉTER" }), ""); assert.match(r({ alvazszam: "W0L123" }), /6 karakter/); assert.match(r({ szul_datum: "1990-01-01", elso_jogsi: "2000-01-01" }), /születési/);
 });
-test("linknév: jó és rossz bemenetek, csak a névjegy és a számoló címe jó", () => {
+test("linknév: jó és rossz bemenetek, a katalógus és a profil.js egyformán dönt", () => {
   const jo = [["https://me.ovb.hu/Proba.Anna/", "proba.anna"], ["me.ovb.hu/proba-anna", "proba-anna"], ["https://biztositasbazis.net/ovb-kgfb-casco/start?name=proba.anna#/Alapadatok", "proba.anna"], ["https://biztositasbazis.net/ovb-kgfb-casco/start?x=1&name=proba", "proba"], [" proba.anna ", "proba.anna"]], rossz = ["", "a", "https://gonosz.test/proba", "https://me.ovb.hu.gonosz.test/proba/", "https://gonosz.test/?u=me.ovb.hu/proba", "https://me.ovb.hu/a%2f..%2fb/", "../../x", "proba?x=1", "javascript:alert(1)", "próba", "https://me.ovb.hu/proba/tovabb", "-proba", "x".repeat(62), "https://biztositasbazis.net/mas/start?name=proba", null];
-  for (const [b, k] of jo) { assert.equal(K.slugBelole(b), k); } for (const b of rossz) { assert.equal(K.slugBelole(b), "", b); }
+  const w = { location: { pathname: "/kgfb.html" }, addEventListener() {}, setTimeout() {} }; w.window = w.self = w.top = w; vm.runInNewContext(fs.readFileSync(f("profil.js"), "utf8"), w); const P = w.CSKP.linknev;   // a profil.js mása ugyanúgy döntsön
+  for (const [b, k] of jo) { assert.equal(K.slugBelole(b), k); assert.equal(P(b), k); } for (const b of rossz) { assert.equal(K.slugBelole(b), "", b); assert.equal(P(b), "", b); }
   assert.equal(K.celCim("proba.anna"), "https://biztositasbazis.net/ovb-kgfb-casco/start?name=proba.anna"); assert.equal(K.celCim("a&b=c"), "");
 });
 test("belépés: csak aktív, regisztrált tag", () => {

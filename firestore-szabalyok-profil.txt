@@ -7,7 +7,7 @@
 //   1) Az élő szabályban keresd meg a  match /perf/{id}/{coll}/{doc} {  blokkot. Ebben van EGY ilyen sor:
 //          allow read, write: if csk_member();
 //      Ezt az egy sort cseréld erre:
-//          allow read, write: if csk_member() && !(coll in ['profil', 'profil_kep', 'profil_ag']);
+//          allow read, write: if csk_member() && !(coll in ['profil', 'profil_kep', 'profil_ag', 'kgfb_link']);
 //      A blokk többi sora marad: az "allow get: if coll == 'pub' …" és az Ónodi-kivétel is.
 //      (A szabályok összeadódnak: ha ez a sor marad a régi, a lenti blokk semmit nem véd.)
 //
@@ -21,6 +21,8 @@
 //   - írás: a gazdája és az admin; a felettes csak az "inaktiv" jelölést teheti rá; törlés: a gazdája és az admin;
 //   - inaktív munkatárs és kívülálló semmit;
 //   - a teljes lista csak az adminnak megy, a vezető a profil_ag (csak a lánc, személyes adat nélkül) alapján tudja meg, kiket kérhet le.
+//   - kgfb_link (csak a KGFB-kalkulátor linkneve és a név; tulajdonos, 2026-12-31): minden aktív csapattag lekérheti egyenként, listázni csak az admin tudja;
+//     írja a gazdája és az admin, törli a gazdája, a felettesei és az admin.
 // Kipróbálva a Firestore emulátorral: tools/profil-szabaly/teszt.mjs.
 //
 // ------------------------------------------------------------------ innen
@@ -66,5 +68,14 @@
       allow create, update: if pr_lat(e) && request.resource.data.keys().hasOnly(['osok', 'at']) && request.resource.data.at == request.time
         && request.resource.data.osok == pr_osok(e);
       allow delete: if pr_gazda(e);
+    }
+    // KGFB-link: a felettesek profiljából ez az egyetlen adat, amit a beosztott elérhet.
+    match /perf/{id}/kgfb_link/{e} {
+      allow get: if pr_be();
+      allow list: if pr_be() && csk_admin();
+      allow create, update: if pr_gazda(e) && request.resource.data.keys().hasOnly(['slug', 'nev', 'at']) && request.resource.data.at == request.time
+        && request.resource.data.slug is string && request.resource.data.slug.matches('^[a-z0-9][a-z0-9.-]{1,60}$')
+        && request.resource.data.nev is string && request.resource.data.nev.size() <= 80;
+      allow delete: if pr_lat(e);
     }
 // ------------------------------------------------------------------ eddig

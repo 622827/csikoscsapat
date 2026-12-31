@@ -17,5 +17,6 @@ Tulajdonos, 2026-12-31. A fejlécben a névre (telefonon a kis képre) kattintva
 - **Értesítés-kapcsolók:** ugyanaz a `push/<e-mail>.prefs`, mint a csengőben (`window.cskErt`, `ertesites.js`); a háttér `pushKuld_`-ja régóta tiszteli (téma `false` = nem megy, hiányzó = megy). `HAMAROS` = amit az élő háttér még nem küld (`csapat_gond`): ha kikerül élesbe, vedd ki onnan (`ertesites.js?v=` nő).
 - **QR-kód** (`qrRacs`) és **vCard** (3.0) helyben készül. HEIC: ahol a böngésző nem nyitja meg, a `heic-to` a CDN-ről (mint a `kepek-szerk.html`), a kép nem hagyja el a gépet.
 - Meglévő telefonszámot (flotta, webshop-rendelés) szándékosan nem veszünk át.
-- **A `kartya` a KGFB asszisztens kalkulátor-linkjének is az egyetlen forrása** (`docs/claude/kgfb.md`): a felettes kártyáját a beosztott már nem láthatja, ott csak a saját link működik.
+- **KGFB-link** (tulajdonos, 2026-12-31: a felettestől csak ez jöjjön át): `perf/<PERF_ID>/kgfb_link/<e-mail>` = `slug, nev, at`, a saját `kartya`-ból; minden aktív csapattag lekérheti egyenként. Írás, törlés, pótlás: `kgKell`, `kgIr`, `sajatLink`, `kgPotol`; olvasás `CSKP.kgfbLink(e-mail)`. Más profiladat ide nem kerülhet. Részletek: `docs/claude/kgfb.md`.
+- `profilom.html#kartya`: a névjegykártya mezőjére ugrik és fókuszál (a KGFB asszisztens nyitja).
 - Teszt: `/home/claude/profil-teszt` (`lathato.py` = ki kit lát, hálózat, gépi tár, DOM; `mukod.py`, `oldal.py`, `tema.py` = kézi mód képre azonos-e a rendszermóddal, `kepek.py`, `push.js`).
