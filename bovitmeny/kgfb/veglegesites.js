@@ -1,8 +1,9 @@
-/* 3. fokozat, a Nyilatkozatok lap. A nyilatkozatokat az EMBER pipálja; itt csak nézzük, készen vannak-e, kiolvassuk az összesítőt, és jóváhagyást kérünk a csikoscsapat.hu lapján.
+/* 3. fokozat, a Nyilatkozatok lap. A nyilatkozatokat az EMBER pipálja; itt csak nézzük, készen vannak-e, és jóváhagyást kérünk a csikoscsapat.hu lapján.
+   A Nyilatkozatok lap a nevet, rendszámot, biztosítót, díjat nem írja ki: az összesítő útközben gyűlik (kitolto.js gyujto(), hatter.js osszeallit()), és a tarifa azonosítójához van kötve. Itt azt nézzük, hogy a cím ÉS a kiírt „Tarifa azonosító” ugyanaz-e.
    „Ajánlatot teszek” csak ott adott, egyszeri jóváhagyás után, egyszer. A sorrend: újraolvasás → a háttér elhasználja a jóváhagyást (lenyomat egyezik) → szinkron utolsó ellenőrzés → KGFB_VED.veglegesit. Hibánál nincs újrapróbálás. */
 var KGFB_VEG = (function () {
   "use strict";
-  var V = KGFB_VED, P = KGFB_PANEL, norm = V.norm, el = false, lejar = 0, vart = null, kert = "", kertUt = "", tilt = "", dolgozik = false, nyomtuk = false, ora = 0, stabil = "", ota = 0;
+  var V = KGFB_VED, P = KGFB_PANEL, norm = V.norm, el = false, lejar = 0, kert = "", kertUt = "", tilt = "", dolgozik = false, nyomtuk = false, ora = 0, stabil = "", ota = 0;
   var CIMKEK = {
     nev: ["neve", "név", "szerződő", "szerződő neve", "ügyfél neve"], rendszam: ["rendszám", "forgalmi rendszám"], cim: ["lakcím", "cím", "állandó lakcím", "szerződő címe"],
     biztosito: ["biztosító", "biztosító neve", "választott biztosító", "kiválasztott biztosító"], dij: ["éves díj", "éves biztosítási díj", "éves kgfb díj", "kgfb éves díj", "éves díj összesen", "fizetendő éves díj"],
@@ -31,23 +32,50 @@ var KGFB_VEG = (function () {
     Object.keys(lat).forEach(function (k) { var l = Object.keys(lat[k]); if (l.length === 1 && l[0] !== "?") ki[k] = l[0]; });
     return ki;
   }
-  function kulcs(o) { return JSON.stringify([o.nev, o.rendszam, o.cim, o.biztosito, o.dij, o.kezdet]); }
-  function baj(o) {   // miért nem ajánlható fel a jóváhagyás; "" = minden rendben
-    var h = [["biztosito", "biztosító"], ["dij", "éves díj"], ["nev", "név"], ["rendszam", "rendszám"]].filter(function (x) { return !o[x[0]]; }).map(function (x) { return x[1]; });
-    if (h.length) return "Nem tudtam egyértelműen kiolvasni: " + h.join(", ") + ".";
-    if (vart && vart.nev && !KGFB.azonos(vart.nev, o.nev)) return "A számolóban más név áll, mint amit megadtál.";
-    if (vart && vart.rendszam && !KGFB.azonos(vart.rendszam, o.rendszam)) return "A számolóban más rendszám áll, mint amit megadtál.";
+  /* ---------- a kiválasztott biztosító és éves díj a Dijak lapról (a doboz „Megkötöm” gombjának megnyomásakor) ----------
+     Két hely: a „Választott biztosítások” doboz és a „Kiválasztva” feliratú csempe. Ami mindkettőben olvasható, annak egyeznie kell. Bármi kétes → null, és akkor nincs jóváhagyás. */
+  var BIZTOSITOK = [["Alfa", /\balfa\b/], ["Allianz", /\ballianz/], ["CIG", /\bcig\b/], ["Generali", /\bgenerali/], ["Genertel", /\bgenertel/], ["Gránit", /\bgr[áa]nit/], ["Groupama", /\bgroupama/], ["K&H", /\bk ?& ?h\b|\bkh\b/], ["Közép-európai", /\bk[öo]be\b|k[öo]z[ée]p ?eur[óo]pai/], ["Magyar Posta", /\bposta/], ["Signal", /\bsignal/], ["UNION", /\bunion\b/], ["UNIQA", /\buniqa/]];
+  function teljesNev(rov) { var j = KGFB.TERKEP.biztosito.opciok.map(function (o) { return o.ertek; }).filter(function (x) { return x.toLowerCase().indexOf(rov.toLowerCase()) === 0; }); return j.length === 1 ? j[0] : rov; }
+  /* HONNAN derül ki a biztosító neve: látható szöveg, kép alt / title / aria-label, svg title, a logó fájlneve. Új helyet ide vegyél fel. */
+  function nevForrasok(x) {
+    var r = [V.txt(x)]; [x].concat([].slice.call(x.querySelectorAll("*"))).forEach(function (y) { ["alt", "title", "aria-label"].forEach(function (a) { r.push(y.getAttribute(a) || ""); }); if (y.tagName.toLowerCase() === "title") r.push(y.textContent); if (y.tagName === "IMG" && !/^data:/.test(y.src)) r.push(y.src.split(/[?#]/)[0].split("/").pop()); });
+    return r.map(function (s) { return String(s).toLowerCase().replace(/[_\-.\/]+/g, " "); });
+  }
+  function biztositok(x) { var f = nevForrasok(x); return BIZTOSITOK.filter(function (b) { return f.some(function (s) { return b[1].test(s); }); }).map(function (b) { return b[0]; }); }
+  /* csak az évesnek jelölt összeg számít: „45 000 Ft / év” vagy „éves díj: 45 000 Ft” (a negyedéves, féléves nem) */
+  function evesDijak(x) { var t = V.txt(x), r = {}, m, re1 = /(\d{1,3}(?:[ .]\d{3})+|\d{4,7})\s*(?:Ft|HUF)\s*\/\s*év/gi, re2 = /(?:^|[\s(:])éves[^\d]{0,30}?(\d{1,3}(?:[ .]\d{3})+|\d{4,7})\s*(?:Ft|HUF)/gi; while ((m = re1.exec(t))) r[m[1].replace(/\D/g, "")] = 1; while ((m = re2.exec(t))) r[m[1].replace(/\D/g, "")] = 1; return Object.keys(r); }
+  function feliratos(szoveg) { return [].slice.call(document.body.querySelectorAll("*")).filter(function (x) { return !x.closest(".v-dialog, [role=dialog]") && norm(V.txt(x)) === szoveg && V.lathato(x) && ![].some.call(x.children, function (y) { return norm(V.txt(y)) === szoveg; }); }); }
+  function valasztas(gomb) {
+    var fej = feliratos("választott biztosítások")[0] || feliratos("választott biztosítás")[0], doboz = fej, kiv = feliratos("kiválasztva"), helyek = [];
+    for (var i = 0; doboz && i < 8 && !doboz.contains(gomb); i++) doboz = doboz.parentElement; if (!doboz || !doboz.contains(gomb) || doboz === document.body) return null; helyek.push(doboz);
+    if (kiv.length > 1) return null;
+    if (kiv.length) { var osszes = kiv.concat(feliratos("kiválasztom")), cs = kiv[0]; while (cs.parentElement && cs.parentElement !== document.body && osszes.filter(function (x) { return cs.parentElement.contains(x); }).length === 1 && !cs.parentElement.contains(doboz)) cs = cs.parentElement; helyek.push(cs); }
+    var b = {}, d = {}, rossz = false; helyek.forEach(function (h) { var x = biztositok(h), y = evesDijak(h); if (x.length > 1 || y.length > 1) rossz = true; x.forEach(function (n) { b[n] = 1; }); y.forEach(function (n) { d[n] = 1; }); });
+    b = Object.keys(b); d = Object.keys(d); return !rossz && b.length === 1 && d.length === 1 ? { biztosito: teljesNev(b[0]), dij: d[0] } : null;
+  }
+
+  /* a lapon kiírt „Tarifa azonosító: <azonosító> / <tarifa>” második fele; ha nincs vagy többféle, üres */
+  function kiirtTid() { var r = {}; [].forEach.call(document.body.querySelectorAll("*"), function (x) { if (x.closest("kgfb-panel, script, style") || x.children.length > 3) return; var t = V.txt(x), m = t.length < 300 && /tarifa azonos[íi]t[óo]\s*:?\s*[^\s\/]+\s*\/\s*([^\s\/]+)/i.exec(t); if (m && V.lathato(x)) r[m[1]] = 1; }); r = Object.keys(r); return r.length === 1 ? r[0] : ""; }
+  var osszeg = null, tid = "", miert = "", MIERT = {
+    valasztas: "Nem láttam biztosan, melyik biztosítót és milyen éves díjjal választottátok.", adat: "Nem tudtam minden adatot kiolvasni az ajánlati lapról.", tarifa: "Nem ugyanaz a tarifa van nyitva, mint amelyiket kiválasztottátok.", elter: "A számolóban más név vagy rendszám áll, mint amit megadtál."
+  };
+  function kulcs() { var o = olvas(); return JSON.stringify([V.tid(), kiirtTid(), o.nev, o.rendszam, o.biztosito, o.dij]); }
+  function baj() {   // miért nem ajánlható fel a jóváhagyás; "" = minden rendben
+    if (!osszeg) return MIERT[miert] || MIERT.adat; if (!tid || V.tid() !== tid) return MIERT.tarifa;
+    var k = kiirtTid(), o = olvas(); if (!k) return "Nem találom a lapon a tarifa azonosítóját."; if (k !== tid) return MIERT.tarifa;
+    /* ha a lap mégis kiír valamit, az nem mondhat mást */
+    if ((o.nev && !KGFB.azonos(o.nev, osszeg.nev)) || (o.rendszam && !KGFB.azonos(o.rendszam, osszeg.rendszam)) || (o.dij && o.dij !== osszeg.dij) || (o.biztosito && biztositok({ innerText: o.biztosito, querySelectorAll: function () { return []; }, getAttribute: function () { return ""; }, tagName: "I" }).map(teljesNev).join() !== osszeg.biztosito)) return "A lapon más adat áll, mint amit útközben olvastam.";
     return "";
   }
 
   function indul(m) {
-    if (el) return; el = true; lejar = m.lejar; vart = m.vart || null; V.fokozat(3);
+    if (el) return; el = true; lejar = m.lejar; osszeg = m.osszeg || null; tid = m.tid || ""; miert = m.miert || ""; V.fokozat(3);
     P.nyit({ folytat: function () { tilt = ""; kert = ""; }, leallit: function () { vege("Leállítva", "Innen kézzel folytassátok.", "torol"); }, bezar: P.zar });
     chrome.runtime.onMessage.addListener(uzenet); document.addEventListener("click", emberi, true);
     if (m.elhasznalva) { nyomtuk = true; P.mutat({ mod: "kezi", cim: "Megnézem, elment-e", szoveg: "Az ajánlat gombját már megnyomtam, újra nem nyomom meg." }); return figyeld(null, V.utvonal() === "Nyilatkozatok" ? 0 : 20000); }   // újratöltés a gombnyomás után
     ora = setInterval(kor, 400); kor();
   }
-  function lezar() { el = false; clearInterval(ora); document.removeEventListener("click", emberi, true); vart = null; kert = kertUt = stabil = ""; }
+  function lezar() { el = false; clearInterval(ora); document.removeEventListener("click", emberi, true); osszeg = null; kert = kertUt = stabil = ""; }
   function vege(cim, sz, uz, jo) { if (!el) return; lezar(); if (uz) kuld(uz); P.mutat({ mod: "vege", cim: cim, szoveg: sz, jo: jo, baj: !jo }); }
   /* ha az ember maga nyomja meg az „Ajánlatot teszek” gombot, a bővítmény többé nem nyomhatja meg */
   function emberi(e) { if (!e.isTrusted || nyomtuk || !e.target || !e.target.closest) return; var b = e.target.closest("button, [role=button]"); if (b && norm(V.txt(b)) === "ajánlatot teszek") vege("Te nyomtad meg", "Az ajánlat gombját kézzel nyomtad meg, ezért kikapcsoltam. Az eredményt itt, a számolóban látod.", "kezzel", true); }
@@ -63,7 +91,7 @@ var KGFB_VEG = (function () {
     if (Date.now() > lejar) return vege("Lejárt az idő", "Innen kézzel fejezzétek be.", "torol");
     if (["Alapadatok", "Dijak", "AjanlatAdatok", "Ajanlat"].indexOf(u) < 0 && u !== "Nyilatkozatok") { visszavon(); return P.mutat({ mod: "var", cim: "Várom, hogy betöltsön a számoló", szoveg: "Addig semmihez nem nyúlok." }); }   // átmeneti cím: csak várunk
     if (u !== "Nyilatkozatok") return vege("Elhagytátok a nyilatkozatokat", "Ezért kikapcsoltam. Innen kézzel folytassátok.", "torol");
-    var n = V.nyilatkozatok(), o = olvas(), k = kulcs(o) + location.hash, b = baj(o);
+    var n = V.nyilatkozatok(), k = kulcs() + location.hash, b = baj();
     if (k !== stabil) { stabil = k; ota = Date.now(); }
     if (kert && (kert !== k || !n.kesz || !V.veglegesGomb())) visszavon();
     if (!n.kesz || !V.veglegesGomb()) return P.mutat({ mod: "kezi", cim: "Az ügyfél fogadja el a nyilatkozatokat", szoveg: "Ezekhez nem nyúlok. Ha a kötelezők megvannak, a csikoscsapat.hu-n mutatom az összesítőt jóváhagyásra." });
@@ -71,16 +99,16 @@ var KGFB_VEG = (function () {
     if (tilt) return P.mutat({ mod: "allj", cim: "Nincs jóváhagyás", szoveg: tilt, gomb: "Kérem újra" });
     if (kert) return P.mutat({ mod: "kezi", cim: "Hagyd jóvá a csikoscsapat.hu-n", szoveg: "Átváltottam a KGFB oldalra, ott látod az összesítőt. 5 percig érvényes." });
     if (Date.now() - ota < 1200) return;   // csak nyugvó lapról kérünk jóváhagyást
-    kert = k; kertUt = location.hash; kuld("jv_ker", { osszeg: o, ut: kertUt }).then(function (r) { if (r && r.ok) return; kert = ""; tilt = r && r.hiba === "nincs_oldal" ? "Nem találom a csikoscsapat.hu KGFB oldalát, ahonnan indítottad. Innen kézzel fejezzétek be." : "Nem sikerült jóváhagyást kérni."; });
+    kert = k; kertUt = location.hash; kuld("jv_ker", { ut: kertUt, tid: kiirtTid() }).then(function (r) { if (r && r.ok) return; kert = ""; tilt = r && r.hiba === "nincs_oldal" ? "Nem találom a csikoscsapat.hu KGFB oldalát, ahonnan indítottad. Innen kézzel fejezzétek be." : "Nem sikerült jóváhagyást kérni."; });
   }
 
   async function veglegesits(engedely) {
     if (dolgozik || nyomtuk || !kert) return; dolgozik = true;
-    var o = olvas(), ut = location.hash, k = kulcs(o), r = null;
-    if (k + ut === kert && !baj(o)) r = await kuld("felhasznal", { engedely: engedely, osszeg: o, ut: ut }); else await kuld("jv_vissza");
+    var ut = location.hash, k = kulcs(), r = null;
+    if (k + ut === kert && !baj()) r = await kuld("felhasznal", { engedely: engedely, ut: ut, tid: kiirtTid() }); else await kuld("jv_vissza");
     if (!r || !r.ok) { dolgozik = false; kert = ""; tilt = "Közben megváltozott valami a számolóban. Új jóváhagyás kell."; return; }
     /* Innentől a jóváhagyás el van használva. A következő sorok egy lélegzetben (await nélkül) futnak: a lap a kattintásig nem változhat. */
-    var gomb = V.veglegesGomb(), ok = !el ? "leállítva" : kulcs(olvas()) !== k ? "változott az összesítő" : "", elotte = szovegek();
+    var gomb = V.veglegesGomb(), ok = !el ? "leállítva" : kulcs() !== k || baj() ? "változott a lap" : "", elotte = szovegek();
     if (!ok) { nyomtuk = true; ok = V.veglegesit(gomb, { ut: ut, elhasznalt: true }); }
     if (ok === "már megnyomta") return;
     if (ok) { nyomtuk = false; dolgozik = false; kert = ""; tilt = "Az utolsó ellenőrzésnél eltérést láttam (" + ok + "), ezért nem nyomtam meg. Új jóváhagyás kell."; await kuld("nem_nyomtam"); return; }
@@ -106,5 +134,5 @@ var KGFB_VEG = (function () {
     }
     if (!el) return; kuld("eredmeny", { mi: "bizonytalan" }); vege("Nem tudom biztosan", "Nézd meg itt a számolóban, elment-e az ajánlat. Ne indítsd újra, amíg nem biztos.", "");
   }
-  return { indul: indul, olvas: olvas, jel: jel };
+  return { indul: indul, olvas: olvas, jel: jel, valasztas: valasztas };
 })();

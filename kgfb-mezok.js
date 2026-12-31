@@ -6,7 +6,7 @@
   if (typeof module === "object" && module.exports) module.exports = K; else gyoker.KGFB = K;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
-  var KATALOGUS = 4;
+  var KATALOGUS = 5;
   var CEL_HOST = "https://biztositasbazis.net", CEL_UT = "/ovb-kgfb-casco/";
   /* Évfordulós link (már nálunk lévő szerződés): a portál azonosító lapja, utána ugyanaz a számoló az ovb. aldomainen */
   var LINK_HOST = "https://ovb.biztositasbazis.net", PORTAL_UT = "/app-external/portal";
@@ -29,7 +29,7 @@
 
   /* Mező: id, cs (csoport), cimke, forras (dok = okmányból, kerdes = a tanácsadó válaszol), tipus (szoveg|szam|ev|datum|valaszto|pipa|tel|email),
      kell: "kalk" (már a díjszámításhoz) | "ajanlat" (csak az ajánlathoz) | "" (nem kötelező); alap = látható alapérték; ha(adat) = csak ekkor kell;
-     cel: [{ l: lépés B|C|E, c: pontos felirat, mint?: "ev", fejlec?: true (a felirat a mező fölötti cím) }]; auto = a számoló is kitöltheti magától. */
+     cel: [{ l: lépés B|C|E, c: pontos felirat, mint?: "ev", fejlec?: true (a felirat a mező fölötti vagy melletti cím), alt?: [másik pontos felirat] }]; auto = a számoló is kitöltheti magától. */
   function c(l, felirat, x) { var r = { l: l, c: felirat }; for (var k in (x || {})) r[k] = x[k]; return r; }
   function vanBonusz(b) { return function (a) { return a.bonusz === b; }; }
   function vanJogsi(a) { return a.jogositvany !== "Nem"; }
@@ -71,9 +71,9 @@
 
     { id: "irsz", cs: "cim", cimke: "Irányítószám", forras: "dok", tipus: "szoveg", minta: /^[1-9]\d{3}$/, szamos: true, kell: "kalk", cel: [c("C", "Irányítószám")] },
     { id: "telepules", cs: "cim", cimke: "Település", forras: "dok", tipus: "szoveg", listas: true, auto: true, kell: "kalk", cel: [c("C", "Település")] },
-    { id: "kozterulet", cs: "cim", cimke: "Közterület neve és jellege", forras: "dok", tipus: "szoveg", listas: true, kell: "ajanlat", sugo: "Pl. Minta utca", cel: [c("E", "Közterület neve")] },
-    { id: "hazszam_tol", cs: "cim", cimke: "Házszám", forras: "dok", tipus: "szoveg", minta: /^[0-9A-Za-z\/.-]{1,10}$/, gepelt: true, kell: "ajanlat", cel: [c("E", "Házszám -tól")] },
-    { id: "hazszam_ig", cs: "cim", cimke: "Házszám vége (pl. 10–12-nél 12)", forras: "dok", tipus: "szoveg", minta: /^[0-9A-Za-z\/.-]{1,10}$/, gepelt: true, kell: "", cel: [c("E", "Házszám -ig")] },
+    { id: "kozterulet", cs: "cim", cimke: "Közterület neve és jellege", forras: "dok", tipus: "szoveg", listas: true, utca: true, kell: "ajanlat", sugo: "Pl. Minta utca", cel: [c("E", "Közterület neve")] },
+    { id: "hazszam_tol", cs: "cim", cimke: "Házszám", forras: "dok", tipus: "szoveg", minta: /^[0-9A-Za-z\/.-]{1,10}$/, gepelt: true, csakszam: "Házszám", kell: "ajanlat", cel: [c("E", "Házszám -tól")] },
+    { id: "hazszam_ig", cs: "cim", cimke: "Házszám vége (pl. 10–12-nél 12)", forras: "dok", tipus: "szoveg", minta: /^[0-9A-Za-z\/.-]{1,10}$/, gepelt: true, csakszam: "Házszám vége", kell: "", cel: [c("E", "Házszám -ig")] },
     { id: "epulet", cs: "cim", cimke: "Épület", forras: "dok", tipus: "szoveg", kell: "", cel: [c("E", "Épület")] },
     { id: "lepcsohaz", cs: "cim", cimke: "Lépcsőház", forras: "dok", tipus: "szoveg", kell: "", cel: [c("E", "Lépcsőház")] },
     { id: "emelet", cs: "cim", cimke: "Emelet", forras: "dok", tipus: "szoveg", listas: true, kell: "", cel: [c("E", "Emelet")] },
@@ -121,7 +121,7 @@
     { id: "tovabbi_autok", cs: "k_ugyfel", cimke: "Hány másik gépjárművet tart üzemben?", forras: "kerdes", tipus: "szam", min: 0, max: 99, gyors: ["0", "1", "2"], kell: "kalk", minta_cel: function (v) { return new RegExp("^" + (+v) + " db"); }, cel: [c("C", "Fentin kívül üzemeltetett gépjárművek száma")] },
     { id: "fuvarozas", cs: "k_ugyfel", cimke: "Van nemzetközi fuvarozási engedélye?", forras: "kerdes", tipus: "valaszto", opciok: [o("Igen", "Igen", /^Igen\b/), o("Nem")], kell: "kalk", cel: [c("C", "A szerződőnek van nemzetközi fuvarozási engedélye?")] },
 
-    { id: "kar", cs: "k_elozmeny", cimke: "Okozott kárt?", forras: "kerdes", tipus: "valaszto", opciok: [o("nem", "Nem okozott", "Nem okoztam"), o("regen", "Igen, régebben", /^\d{4} előtt okoztam$/), o("friss", "Igen, az utóbbi években", /^\d{4} vagy utána okoztam$/)], kell: "kalk", utolso: true, sugo: "Ha okozott, a kár részleteit a számolóban kézzel kell megadni.", cel: [c("C", "Okozott-e kárt?")] },
+    { id: "kar", cs: "k_elozmeny", cimke: "Okozott kárt?", forras: "kerdes", tipus: "valaszto", opciok: [o("nem", "Nem okozott", "Nem okoztam"), o("regen", "Igen, régebben", /^\d{4} előtt okoztam$/), o("friss", "Igen, az utóbbi években", /^\d{4} vagy utána okoztam$/)], kell: "kalk", utolso: true, sugo: "Ha okozott, a kár részleteit a számolóban kézzel kell megadni.", cel: [c("C", "Okozott-e kárt?", { fejlec: true })] },
     { id: "b10_ev", cs: "k_elozmeny", cimke: "Melyik évben érte el a B10-et?", forras: "kerdes", tipus: "ev", kell: "kalk", ha: vanBonusz("B10"), nincs: "Csak B10-nél kell.", cel: [c("C", "Melyik évben érte el a B10 besorolását?")] },
     { id: "uzembentarto_ota", cs: "k_elozmeny", cimke: "Mióta üzembentartója az autónak? (év)", forras: "kerdes", tipus: "ev", kell: "kalk", cel: [c("C", "Mióta üzembentartója a gépjárműnek")] },
     { id: "folyamatos", cs: "k_elozmeny", cimke: "Mióta van folyamatosan KGFB-je?", forras: "kerdes", tipus: "datum", kell: "kalk", sugo: "Legfeljebb 180 nap megszakítással. Ha nincs ilyen, a mai dátumot add meg.", idosav: true, cel: [c("C", "Folyamatos, max 180 nap megszakítású KGFB szerződés kezdete")] },
@@ -133,7 +133,7 @@
     { id: "km_ora", cs: "k_ajanlat", cimke: "Kilométeróra állása", forras: "kerdes", tipus: "szam", min: 0, max: 1999999, kell: "ajanlat", cel: [c("E", "Km óra állása")] },
     { id: "fogyaszto", cs: "k_ajanlat", cimke: "Fogyasztóként köti?", forras: "kerdes", tipus: "valaszto", opciok: IGEN_NEM, alap: "Igen", kell: "ajanlat", sugo: "Magánszemély, nem a szakmája vagy vállalkozása körében.", cel: [c("E", "Fogyasztó?")] },
     { id: "lev_cim", cs: "k_ajanlat", cimke: "A levelezési cím ugyanaz?", forras: "kerdes", tipus: "pipa", opciok: IGEN_NEM, alap: "Igen", kell: "ajanlat", cel: [c("E", "A levelezési cím megegyezik a fenti címmel")] },
-    { id: "ajanlat_helye", cs: "k_ajanlat", cimke: "Hol készül az ajánlat? (település)", forras: "kerdes", tipus: "szoveg", listas: true, kell: "ajanlat", cel: [c("E", "Ajánlattétel helye")] }
+    { id: "ajanlat_helye", cs: "k_ajanlat", cimke: "Hol készül az ajánlat? (település)", forras: "kerdes", tipus: "szoveg", listas: true, kell: "ajanlat", cel: [c("E", "Ajánlattétel helye", { alt: ["Ajánlattétel helye (település)"] })] }
   ];
   var TERKEP = {}; MEZOK.forEach(function (m) { TERKEP[m.id] = m; });
 
@@ -219,7 +219,9 @@
   }
 
   function azonos(a, b) { function n(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\b(dr|ifj|id|ozv|prof)\b\.?/g, "").replace(/[^a-z0-9]/g, ""); } return n(a) === n(b); }
-  /* Figyelmeztetések. k = az okmányokról külön kiolvasott, csak összevetésre használt értékek. szint: "stop" (külön jóvá kell hagyni) | "figyelem" */
+  /* Figyelmeztetések. k = az okmányokról külön kiolvasott, csak összevetésre használt értékek. szint: "tilt" (nem indítható) | "stop" (külön jóvá kell hagyni) | "figyelem" */
+  var ELORE = 55;   // a számoló ennyi nappal az évforduló előtt enged először átkötni (élőben megfigyelt, 2026-12-31)
+  function korai(evf, ma) { return evf && napok(ma || mai(), evf) > ELORE ? napPlusz(evf, -ELORE) : ""; }   // az első lehetséges nap, vagy "" ha már lehet
   function ellenoriz(a, k, ma) {
     var r = []; k = k || {}; ma = ma || mai();
     function add(szint, szov, ids) { r.push({ szint: szint, szoveg: szov, mezok: ids || [] }); }
@@ -227,9 +229,9 @@
     if (jo("evfordulo")) {
       var n = napok(ma, a.evfordulo);
       if (n < 0) add("stop", "Az évforduló már elmúlt. Nézd meg, jó-e az év.", ["evfordulo"]);
-      else if (n < 30) add("stop", "Az évfordulóig csak " + n + " nap van. A felmondásnak legalább 30 nappal előtte a biztosítóhoz kell érnie, ez már nem fér bele.", ["evfordulo"]);
+      else if (n < 30) add("figyelem", "Az évfordulóig csak " + n + " nap van. A számoló szerint a felmondásnak legalább 30 nappal előtte be kell érnie a biztosítóhoz.", ["evfordulo"]);
+      else if (n > ELORE) add("tilt", "Az évfordulóig " + n + " nap van. A számoló csak az utolsó " + ELORE + " napban enged átkötni, legkorábban: " + pontos(korai(a.evfordulo, ma)) + (n > 366 ? " Nézd meg, jó-e az év." : ""), ["evfordulo"]);
       else if (n < 45) add("figyelem", "Az évfordulóig " + n + " nap van. A felmondásnak " + pontos(napPlusz(a.evfordulo, -30)) + " napjáig be kell érnie a mostani biztosítóhoz.", ["evfordulo"]);
-      else if (n > 366) add("figyelem", "Az évforduló több mint egy év múlva van. Nézd meg, jó-e az év.", ["evfordulo"]);
     }
     if (k.rendszam_forgalmi && k.rendszam_kotveny && !azonos(k.rendszam_forgalmi, k.rendszam_kotveny)) add("figyelem", "A rendszám más a forgalmin és a kötvényen.", ["rendszam"]);
     [["nev_szemelyi", "a személyin"], ["nev_forgalmi", "a forgalmin"], ["nev_jogositvany", "a jogosítványon"]].forEach(function (x) { if (k[x[0]] && a.nev && !azonos(k[x[0]], a.nev)) add("figyelem", "A név más " + x[1] + ", mint itt.", ["nev"]); });
@@ -250,19 +252,21 @@
   }
 
   /* Kitöltési terv: a lapon keresett feliratok és a beírandó értékek. illik(szöveg) dönti el, hogy egy listaelem a keresett-e. */
+  function utcanev(s) { return kisbetu(s).replace(/(\s)u\.?$/, "$1utca").replace(/(\s)krt\.?$/, "$1körút").replace(/(\s)út\.$/, "$1út"); }   // Minta u. = Minta utca
   function kisbetu(s) { return szoveg(s).toLowerCase(); }
   function terv(adat) {
     var t = [];
     MEZOK.forEach(function (m) {
       var v = adat[m.id]; if (!kell(m, adat)) return;
       m.cel.forEach(function (x) {
-        var e = { id: m.id, lepes: x.l, cel: x.c, fejlec: !!x.fejlec, tipus: m.tipus, kotelezo: !!m.kell, ures: !v, auto: !!m.auto, gepelt: !!m.gepelt, utolso: !!m.utolso, ertek: "", mutat: "" };
+        var e = { id: m.id, lepes: x.l, cel: x.c, fejlec: !!x.fejlec, tipus: m.tipus, kotelezo: !!m.kell, ures: !v, alt: x.alt || [], utca: !!m.utca, nev: m.csakszam || "", maradek: "", auto: !!m.auto, gepelt: !!m.gepelt, utolso: !!m.utolso, ertek: "", mutat: "" };
         if (v) {
           if (m.tipus === "valaszto") { var op = m.opciok.filter(function (q) { return q.ertek === v; })[0]; if (!op) return; e.opcio = op.cel; e.ertek = typeof op.cel === "string" ? op.cel : ""; e.mutat = e.ertek || op.cimke; }
           else if (m.tipus === "pipa") { e.pipa = v === "Igen"; e.mutat = v; }
           else if (m.idosav) { e.sav = v.slice(5) === "01-01" ? +v.slice(0, 4) - 1 : +v.slice(0, 4); e.ertek = pontos(v); e.mutat = pontos(v) + " (a(z) " + e.sav + ".01.02. kezdetű sáv)"; }
           else if (x.mint === "ev") { e.ertek = v.slice(0, 4); e.mutat = e.ertek; }
           else if (m.tipus === "datum") { e.ertek = pontos(v); e.mutat = e.ertek; }
+          else if (m.csakszam) { var hz = /^(\d*)(.*)$/.exec(v); e.ertek = hz[1]; e.maradek = hz[2]; e.mutat = v; if (!hz[1]) e.ures = true; }   // a számoló csak számjegyet fogad, a többit szó nélkül kihagyja: 14/3-ból 143 lenne
           else { e.ertek = v; e.mutat = v; if (m.minta_cel) e.opcio = m.minta_cel(v); }
         }
         t.push(e);
@@ -282,7 +286,8 @@
     var c1 = e.opcio || e.ertek, r = idx(function (x) { return x === c1; });
     if (r !== -1 || e.opcio) return r;
     r = idx(function (x) { return kisbetu(x) === kisbetu(c1); }); if (r !== -1) return r;
-    return idx(function (x) { return kisbetu(x.replace(/\s*\([^()]*\)$/, "")) === kisbetu(c1); });   // "Opel" → "Opel (D)"
+    r = idx(function (x) { return kisbetu(x.replace(/\s*\([^()]*\)$/, "")) === kisbetu(c1); });   // "Opel" → "Opel (D)"
+    return r === -1 && e.utca ? idx(function (x) { return utcanev(x) === utcanev(c1); }) : r;
   }
 
   /* A névjegy vagy a számoló címéből (vagy magából a névből) a linknév; hibásnál üres */
@@ -334,7 +339,7 @@
     return r;
   }
 
-  return { KATALOGUS: KATALOGUS, CEL_HOST: CEL_HOST, CEL_UT: CEL_UT, LINK_HOST: LINK_HOST, PORTAL_UT: PORTAL_UT, LINK_KELL: LINK_KELL, ATNEZES: ATNEZES, szint: szint_, evLink: evLink, FOKOZATOK: FOKOZATOK, fokozatKell: fokozatKell, kmJo: kmJo, kmAllapot: kmAllapot, kodHiba: kodHiba, SLUG: SLUG, CSOPORTOK: CSOPORTOK, MEZOK: MEZOK, TERKEP: TERKEP, ASSZISZTENCIA: ASSZISZTENCIA,
+  return { KATALOGUS: KATALOGUS, CEL_HOST: CEL_HOST, CEL_UT: CEL_UT, LINK_HOST: LINK_HOST, PORTAL_UT: PORTAL_UT, LINK_KELL: LINK_KELL, ATNEZES: ATNEZES, szint: szint_, evLink: evLink, FOKOZATOK: FOKOZATOK, fokozatKell: fokozatKell, ELORE: ELORE, korai: korai, kmJo: kmJo, kmAllapot: kmAllapot, kodHiba: kodHiba, SLUG: SLUG, CSOPORTOK: CSOPORTOK, MEZOK: MEZOK, TERKEP: TERKEP, ASSZISZTENCIA: ASSZISZTENCIA,
     szoveg: szoveg, isoDatum: isoDatum, pontos: pontos, napok: napok, napPlusz: napPlusz, mai: mai, normal: normal, hiba: hiba, kell: kell, hianyzo: hianyzo, nemTamogatott: nemTamogatott, ellenoriz: ellenoriz, azonos: azonos,
     terv: terv, valaszt: valaszt, slugBelole: slugBelole, celCim: celCim, csomagEllenoriz: csomagEllenoriz };
 });

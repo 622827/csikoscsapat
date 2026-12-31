@@ -5,7 +5,7 @@ ITT = os.path.dirname(os.path.abspath(__file__)); GYOKER = os.path.abspath(os.pa
 BOVITMENY = os.path.join(GYOKER, "bovitmeny", "kgfb"); UTANZAT = os.path.join(ITT, "utanzat")
 KEPEK = os.environ.get("KGFB_KEPEK") or os.path.join(tempfile.gettempdir(), "kgfb-kepek"); os.makedirs(KEPEK, exist_ok=True)
 FB = open(os.path.join(GYOKER, "tools", "mobil-ellenorzes", "fbmock.js"), encoding="utf-8").read()
-MA = datetime.date.today(); EVF = MA + datetime.timedelta(days=80)
+MA = datetime.date.today(); EVF = MA + datetime.timedelta(days=50)
 TIPUS = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".woff2": "font/woff2", ".svg": "image/svg+xml"}
 # Kitalált ügyfél, minden mezőhöz
 ADAT = {"evfordulo": EVF.isoformat(), "biztosito": "Groupama Biztosító Zrt.", "kotvenyszam": "TESZT-000123", "szerzodes_kezdete": "2021-03-05", "bonusz": "B10", "rendszam": "AAAA001", "gyartmany": "Opel", "tipus": "Astra", "hengerurtartalom": "1598", "teljesitmeny": "85", "sajat_tomeg": "1300", "ossztomeg": "1850", "szemelyek": "5", "gyartasi_ev": "2015", "uzemanyag": "Benzin", "mo_elso": "Igen", "mo_datum": "2015-06-10", "tulajdonszerzes": "2018-04-02", "alvazszam": "W0LTESZT000000001", "forgalmi_szam": "AB12345",
@@ -14,12 +14,12 @@ ADAT = {"evfordulo": EVF.isoformat(), "biztosito": "Groupama Biztosító Zrt.", 
         "foglalkozas": "Egyéb", "nyugdijas": "Nem", "hazastars": "Nem", "gyerek24": "Igen", "gyerek_szul": "2010-03-04", "polgaror": "Nem", "kedvezmeny_egyesulet": "Nem", "lakasbizt": "nincs", "casco": "nincs", "tovabbi_autok": "1", "fuvarozas": "Nem", "kar": "nem", "b10_ev": "2012", "uzembentarto_ota": "2018", "folyamatos": "2005-03-01", "kilenc_honap": "Igen", "dijnemfizetes": "Nem", "megszunes_oka": "Szerződő általi felmondás", "megszunes": EVF.isoformat(), "km_ora": "123456", "fogyaszto": "Igen", "lev_cim": "Igen", "ajanlat_helye": "Mintaváros"}
 SLUG = "proba.tanacsado"
 def csomag(**m):
-    a = dict(ADAT); a.update(m.pop("adat", {})); return dict({"katalogus": 4, "fokozat": 3, "mod": "uj", "slug": SLUG, "asszisztencia": "premium", "adat": a}, **m)
+    a = dict(ADAT); a.update(m.pop("adat", {})); return dict({"katalogus": 5, "fokozat": 3, "mod": "uj", "slug": SLUG, "asszisztencia": "premium", "adat": a}, **m)
 HEX = "0123456789abcdef0123456789abcdef01234567"
 EVLINK = f"https://ovb.biztositasbazis.net/app-external/portal#/Azonositas/10000001/{HEX}/OVB_TARIFA_INDITAS/2/000001/80000000001/{EVF.isoformat()}"
 KOD = "19800506"
 def linkcsomag(**m):
-    a = {"belfoldi_km": "7.501-10.000 km", "kulfoldi_km": "0-2.500 km", "megszunes_oka": "Szerződő általi felmondás", "muszaki_180": "Nem", "km_ora": "123456", "megszunes": EVF.isoformat(), "fogyaszto": "Igen"}; a.update(m.pop("adat", {})); return dict({"katalogus": 4, "fokozat": 3, "mod": "link", "link": EVLINK, "kod": KOD, "asszisztencia": "premium", "adat": a}, **m)
+    a = {"belfoldi_km": "7.501-10.000 km", "kulfoldi_km": "0-2.500 km", "megszunes_oka": "Szerződő általi felmondás", "muszaki_180": "Nem", "km_ora": "123456", "megszunes": EVF.isoformat(), "fogyaszto": "Igen"}; a.update(m.pop("adat", {})); return dict({"katalogus": 5, "fokozat": 3, "mod": "link", "link": EVLINK, "kod": KOD, "asszisztencia": "premium", "adat": a}, **m)
 class Eredmeny:
     def __init__(s): s.jo = 0; s.rossz = []
     def ok(s, felt, nev, reszlet=""):

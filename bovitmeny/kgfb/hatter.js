@@ -31,12 +31,24 @@ async function indit(csomag, oldal) {
 
 /* ---------- végső jóváhagyás (3. fokozat) ---------- */
 const veletlen = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("");
-const MEZOI = ["nev", "rendszam", "cim", "biztosito", "dij", "kezdet"], UT = /^#\/Nyilatkozatok\/[^/?#]{1,80}(\/[^?#]{0,80})?$/i;   // a számoló a lap nevében nem különböztet kis- és nagybetűt
+const MEZOI = ["nev", "rendszam", "cim", "biztosito", "dij", "kezdet"], UT = /^#\/Nyilatkozatok\/([^/?#]{1,80})(\/[^?#]{0,80})?$/i;   // a számoló a lap nevében nem különböztet kis- és nagybetűt
 function osszegTiszta(o) {   // csak a hat ismert szöveg; a négy fontos kötelező
   if (!o || typeof o !== "object") return null; const ki = {};
   for (const k of MEZOI) { const v = o[k]; if (typeof v !== "string" || v.length > 160 || /[<>\u0000-\u001f]/.test(v)) return null; ki[k] = v; }
   return ki.nev && ki.rendszam && ki.biztosito && /^\d{4,7}$/.test(ki.dij) ? ki : null;
 }
+/* Az összesítő darabjai útközben, a számoló lapjairól (veg előtt): c = alapadatok, v = választott biztosító és díj, e = ajánlati adatok. A v és az e a tarifa azonosítójához kötve. */
+const szo = (v, n = 160) => typeof v === "string" && v.length <= n && !/[<>\u0000-\u001f]/.test(v) ? v.trim() : "";
+const tidJo = t => typeof t === "string" && /^[^/?#<>\s]{1,80}$/.test(t);
+function osszeallit(g, vart, tid) {   // { osszeg, miert }: bármi kétséges, nincs összesítő
+  const baj = miert => ({ osszeg: null, miert }), { c, v, e } = g || {}; if (!v) return baj("valasztas"); if (!e) return baj("adat"); if (!tidJo(tid) || v.tid !== tid || e.tid !== tid) return baj("tarifa");
+  const irsz = e.irsz || (c && c.irsz) || "", tel = e.telepules || (c && c.telepules) || "", teljes = irsz && tel && e.utca && e.hazszam;
+  if ((c && c.nev && !KGFB.azonos(c.nev, e.nev)) || (c && c.rendszam && !KGFB.azonos(c.rendszam, e.rendszam)) || (vart.nev && !KGFB.azonos(vart.nev, e.nev)) || (vart.rendszam && !KGFB.azonos(vart.rendszam, e.rendszam))) return baj("elter");
+  const o = osszegTiszta({ nev: e.nev, rendszam: e.rendszam, cim: teljes ? (irsz + " " + tel + ", " + e.utca + " " + e.hazszam + (e.tobbi ? ", " + e.tobbi : "")).slice(0, 160) : "", biztosito: v.biztosito, dij: v.dij, kezdet: (c && c.kezdet) || "" });
+  return o ? { osszeg: o, miert: "" } : baj("adat");
+}
+const vegAdat = m => ({ vart: m.veg.vart, osszeg: m.veg.osszeg, miert: m.veg.miert, tid: m.veg.tid, lejar: m.lejar });
+const tarifaJo = (m, u) => typeof u.ut === "string" && UT.test(u.ut) && UT.exec(u.ut)[1] === m.veg.tid && u.tid === m.veg.tid;   // a cím és a lapon kiírt azonosító is a kiválasztotté
 async function lenyomat(o, ut, lap) { const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([MEZOI.map(k => o[k]), ut, lap]))); return Array.from(new Uint8Array(h), b => b.toString(16).padStart(2, "0")).join(""); }
 /* üzenet a csikoscsapat.hu lapjának / a számoló lapjának; igaz, ha megkapta */
 const hird = (m, u) => chrome.tabs.sendMessage(m.oldal, Object.assign({ t: "jv" }, u), { frameId: 0 }).then(() => true, () => false);
@@ -48,17 +60,24 @@ async function eredmeny(m, mi) { await torol(); await hird(m, { mi }); }
 const SZAMOLO = {
   torol: async m => { if (m.veg && m.veg.elhasznalva) await eredmeny(m, "bizonytalan"); else { if (m.veg && m.veg.jv) await jvVissza(m, "vissza"); await torol(); } return { ok: true }; },
   munka: async m => {
-    if (m.veg) { if (m.veg.jv) await jvVissza(m, "valtozott"); return { veg: true, elhasznalva: m.veg.elhasznalva, vart: m.veg.vart, lejar: m.lejar }; }   // újratöltött lap: a folyamatban lévő jóváhagyás érvényét veszti
+    if (m.veg) { if (m.veg.jv) await jvVissza(m, "valtozott"); return { veg: true, elhasznalva: m.veg.elhasznalva, ...vegAdat(m) }; }   // újratöltött lap: a folyamatban lévő jóváhagyás érvényét veszti
     const { link, kod, ...cs } = m.csomag; return { csomag: cs, lejar: m.lejar };   // a számoló lapja sem a linket, sem a kódot nem kapja meg
   },
   egyszer: async (m, u) => { if (!["mentes", "rendben"].includes(u.mi) || m.fokozat === 3 || m.egyszer[u.mi]) return { ok: false }; m.egyszer[u.mi] = true; await ment(m); return { ok: true }; },
-  /* a Nyilatkozatok lapra ért: az ügyféladatot eldobjuk, csak a név és a rendszám marad az összevetéshez */
-  nyilatkozat: async m => {
-    if (m.fokozat !== 3) return null; if (m.veg) return { ok: true, vart: m.veg.vart, lejar: m.lejar };
-    const a = m.csomag.adat; m.veg = { vart: { nev: a.nev || "", rendszam: a.rendszam || "" }, jv: null, elhasznalva: false }; m.csomag = null; m.lejar = Date.now() + TTL; await ment(m); await chrome.alarms.create("lejar", { when: m.lejar }); return { ok: true, vart: m.veg.vart, lejar: m.lejar };
+  gyujt: async (m, u) => {
+    if (m.fokozat !== 3 || !m.csomag || !["c", "v", "e"].includes(u.mi)) return null; const g = m.gyujt || (m.gyujt = {}), a = u.a && typeof u.a === "object" ? u.a : null; g[u.mi] = null;
+    if (a && u.mi === "c") g.c = { nev: szo(a.nev), rendszam: szo(a.rendszam, 20), irsz: szo(a.irsz, 10), telepules: szo(a.telepules, 60), kezdet: szo(a.kezdet, 20) };
+    if (a && u.mi === "v" && tidJo(a.tid) && szo(a.biztosito, 80) && /^\d{4,7}$/.test(a.dij)) g.v = { tid: a.tid, biztosito: szo(a.biztosito, 80), dij: a.dij };
+    if (a && u.mi === "e" && tidJo(a.tid)) g.e = { tid: a.tid, nev: szo(a.nev), rendszam: szo(a.rendszam, 20), irsz: szo(a.irsz, 10), telepules: szo(a.telepules, 60), utca: szo(a.utca, 80), hazszam: szo(a.hazszam, 50), tobbi: szo(a.tobbi, 80) };
+    await ment(m); return { ok: true };
+  },
+  /* a Nyilatkozatok lapra ért: az ügyféladatot eldobjuk, csak az összesítő és az összevetéshez a név, rendszám marad */
+  nyilatkozat: async (m, u) => {
+    if (m.fokozat !== 3) return null; if (m.veg) return { ok: true, ...vegAdat(m) };
+    const a = m.csomag.adat, vart = { nev: a.nev || "", rendszam: a.rendszam || "" }, tid = tidJo(u.tid) ? u.tid : ""; m.veg = { vart, tid, ...osszeallit(m.gyujt, vart, tid), jv: null, elhasznalva: false }; m.csomag = m.gyujt = null; m.lejar = Date.now() + TTL; await ment(m); await chrome.alarms.create("lejar", { when: m.lejar }); return { ok: true, ...vegAdat(m) };
   },
   jv_ker: async (m, u) => {
-    const o = osszegTiszta(u.osszeg); if (!m.veg || m.fokozat !== 3 || m.veg.elhasznalva || !o || typeof u.ut !== "string" || !UT.test(u.ut)) return { ok: false, hiba: "adat" };
+    const o = m.veg && osszegTiszta(m.veg.osszeg); if (!o || m.fokozat !== 3 || m.veg.elhasznalva || !tarifaJo(m, u)) return { ok: false, hiba: "adat" };
     const lejar = Date.now() + JV_TTL, jv = { azon: veletlen(), engedely: "", allapot: "var", osszeg: o, ut: u.ut, hash: await lenyomat(o, u.ut, m.lap), lejar };
     m.veg.jv = jv; await ment(m); await chrome.alarms.create("jv", { when: lejar });
     if (!(await hird(m, { mi: "kell", azon: jv.azon, osszeg: o, lejar }))) { m.veg.jv = null; await ment(m); return { ok: false, hiba: "nincs_oldal" }; }
@@ -68,14 +87,14 @@ const SZAMOLO = {
   jv_vissza: async m => { await jvVissza(m, "valtozott"); return { ok: true }; },
   /* A jóváhagyás elhasználása: ez dönti el, hogy szabad-e EGYSZER nyomni. Előbb írjuk a tárba, csak utána válaszolunk. */
   felhasznal: async (m, u) => {
-    const j = jvEl(m), o = osszegTiszta(u.osszeg);
-    if (!j || m.veg.elhasznalva || j.allapot !== "jovahagyva" || !j.engedely || u.engedely !== j.engedely || !o || u.ut !== j.ut || (await lenyomat(o, u.ut, m.lap)) !== j.hash) { await jvVissza(m, "valtozott"); return { ok: false }; }
+    const j = jvEl(m), o = m.veg && osszegTiszta(m.veg.osszeg);
+    if (!j || !tarifaJo(m, u) || m.veg.elhasznalva || j.allapot !== "jovahagyva" || !j.engedely || u.engedely !== j.engedely || !o || u.ut !== j.ut || (await lenyomat(o, u.ut, m.lap)) !== j.hash) { await jvVissza(m, "valtozott"); return { ok: false }; }
     m.veg.elhasznalva = true; m.veg.jv = null; await ment(m); await chrome.alarms.clear("jv"); return { ok: true };
   },
   nem_nyomtam: async m => { if (m.veg && m.veg.elhasznalva) { m.veg.elhasznalva = false; await ment(m); await hird(m, { mi: "valtozott" }); } return { ok: true }; },
   eredmeny: async (m, u) => {
     if (!m.veg || !m.veg.elhasznalva || !["elkuldve", "hiba", "kod", "bizonytalan"].includes(u.mi)) return null;
-    if (u.mi === "kod") { m.veg.vart = null; await ment(m); await hird(m, { mi: "kod" }); } else await eredmeny(m, u.mi); return { ok: true };
+    if (u.mi === "kod") { m.veg.vart = m.veg.osszeg = null; await ment(m); await hird(m, { mi: "kod" }); } else await eredmeny(m, u.mi); return { ok: true };
   },
   kezzel: async m => { if (!m.veg) return null; await eredmeny(m, "kezzel"); return { ok: true }; }
 };

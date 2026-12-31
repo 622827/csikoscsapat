@@ -54,8 +54,8 @@ test("listaelem-választás", () => {
   const S = ["2026.01.02. utáni a szerződés kezdete, vagy nincs ilyen", "2025.01.02. és 2026.01.01. közötti", "2024.01.02 és 2025.01.01. közötti"]; assert.equal(K.valaszt(t("folyamatos", "2024-06-01"), S), 2); assert.equal(K.valaszt(t("folyamatos", "2025-01-01"), S), 2); assert.equal(K.valaszt(t("folyamatos", "2026-05-01"), S), 0); assert.equal(K.valaszt(t("folyamatos", "2027-05-01"), S), 0); assert.equal(K.valaszt(t("folyamatos", "1990-05-01"), S), -1);
   assert.equal(K.valaszt(t("tovabbi_autok", "1"), ["0 db", "1 db", "10 db vagy több"]), 1);
 });
-test("évforduló: 45 nap alatt figyelmeztet, 30 alatt megállít", () => {
-  const sz = n => K.ellenoriz({ evfordulo: K.napPlusz("2027-01-01", n) }, {}, "2027-01-01").map(x => x.szint).join(); assert.equal(sz(45), ""); assert.equal(sz(44), "figyelem"); assert.equal(sz(30), "figyelem"); assert.equal(sz(29), "stop"); assert.equal(sz(-1), "stop");
+test("évforduló: 55 napon túl nem indítható, 45 és 30 nap alatt figyelmeztet", () => {
+  const sz = n => K.ellenoriz({ evfordulo: K.napPlusz("2027-01-01", n) }, {}, "2027-01-01").map(x => x.szint).join(); assert.equal(sz(45), ""); assert.equal(sz(44), "figyelem"); assert.equal(sz(30), "figyelem"); assert.equal(sz(29), "figyelem"); assert.equal(sz(0), "figyelem"); assert.equal(sz(55), ""); assert.equal(sz(56), "tilt"); assert.equal(sz(400), "tilt"); assert.equal(K.korai("2027-03-01", "2027-01-05"), ""); assert.equal(K.korai("2027-03-01", "2027-01-04"), "2027-01-05"); assert.equal(sz(-1), "stop");
 });
 test("keresztellenőrzés", () => {
   const r = (a, k) => K.ellenoriz(a, k, "2027-01-01").map(x => x.szoveg).join("|"); assert.match(r({}, { rendszam_forgalmi: "AAAA001", rendszam_kotveny: "AAAA002" }), /rendszám/); assert.equal(r({}, { rendszam_forgalmi: "AAAA-001", rendszam_kotveny: "aaaa001" }), ""); assert.match(r({ nev: "Próba Péter" }, { nev_szerzodo: "Minta Mária" }), /szerződője/); assert.equal(r({ nev: "Próba Péter" }, { nev_szerzodo: "DR. PRÓBA PÉTER" }), ""); assert.match(r({ alvazszam: "W0L123" }), /6 karakter/); assert.match(r({ szul_datum: "1990-01-01", elso_jogsi: "2000-01-01" }), /születési/);
@@ -145,4 +145,12 @@ test("korábbi ügyek listája: név és rendszám, csak a sajátja, pótlás eg
 test("tippel: a típusból mindig dönt", () => {
   const j = fs.readFileSync(f("kgfb.js"), "utf8"), forr = /  var TIPP = \[[\s\S]*?\n  \];/.exec(j)[0] + /  function tippel\(\) \{.*\}/.exec(j)[0], T = (gyartmany, tipus) => Function("A", forr + "return tippel();")({ gyartmany, tipus });
   for (const [g, t, v] of [["Dacia", "Logan MCV", "Kombi"], ["Dacia", "Logan", "Szedán"], ["Dodge", "Challenger", "Szedán"], ["Dodge", "Charger", "Szedán"], ["Opel", "Astra", "Ferdehátú"], ["Opel", "Astra Caravan", "Kombi"], ["Volkswagen", "Passat", "Kombi"], ["Ford", "Ranger", "Pickup"], ["Land Rover", "Range Rover", "SUV"], ["Dacia", "Duster", "SUV"], ["Volkswagen", "Touran", "Egyterű"], ["BMW", "320d", "Szedán"], ["BMW", "X5", "SUV"], ["Škoda", "Octavia", "Kombi"], ["Kitalált", "Ismeretlen 9", "Ferdehátú"], ["Suzuki", "", "Ferdehátú"], ["", "", ""], [undefined, undefined, ""]]) assert.equal(T(g, t), v, g + " " + t);
+});
+test("házszám: csak a szám megy a számolóba, a többi jelezve; az adatlapon a teljes", () => {
+  const T = v => { const e = K.terv({ hazszam_tol: v }).find(x => x.id === "hazszam_tol"); return [e.ertek, e.maradek, e.mutat, e.ures]; }; assert.deepEqual(T("14/3"), ["14", "/3", "14/3", false]); assert.deepEqual(T("12"), ["12", "", "12", false]); assert.deepEqual(T("14/B"), ["14", "/B", "14/B", false]); assert.deepEqual(T("B"), ["", "B", "B", true]); assert.deepEqual(T("")[3], true);
+});
+test("utca: kis- és nagybetű, u. / krt. / út. rövidítés, csak egyértelmű találatnál", () => {
+  const v = (be, l) => K.valaszt(K.terv({ kozterulet: be }).find(x => x.id === "kozterulet"), l); const L = ["Hrsz", "Egyéb", "Minta utca", "Minta út", "Kossuth Lajos utca", "Teréz körút", "Kettős utca", "Kettős u."];
+  assert.equal(v("Minta utca", L), 2); assert.equal(v("minta UTCA", L), 2); assert.equal(v("Minta u.", L), 2); assert.equal(v("Minta u", L), 2); assert.equal(v("Minta út.", L), 3); assert.equal(v("Teréz krt.", L), 5); assert.equal(v("Kettős U", L), -2, "két találat: nem választ"); assert.equal(v("Minta", L), -1); assert.equal(v("Teréz", L), -1);
+  assert.equal(K.valaszt(K.terv({ gyartmany: "Alfa u." }).find(x => x.id === "gyartmany"), ["Alfa utca"]), -1, "csak az utcánál");
 });
