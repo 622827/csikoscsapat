@@ -103,7 +103,7 @@
     l.append(uj("h2", { txt: "Az ügyfél okmányai" }), uj("p", { txt: "Fotó vagy PDF. Amit feltöltesz, abból kiolvasom az adatokat, te pedig átnézed. Nem kell mindegyik, a hiányzót kézzel is beírhatod." }),
       uj("label", { cls: "kg-hozz" }, [hozz, uj("span", { txt: "Az ügyfél tud róla és beleegyezett, hogy az okmányait ehhez feltöltsem. Zárt mappában tároljuk, a kiolvasást mesterséges intelligencia (Anthropic Claude) végzi, és 30 nap után minden végleg törlődik." })]),
       uj("div", { id: "helyek" }), uj("div", { cls: "kg-gombok" }, [uj("button", { type: "button", cls: "pri", id: "kiolvas", txt: "Feltöltés és kiolvasás", onclick: kiolvas }), uj("button", { type: "button", id: "kezzel", txt: "Kitöltöm kézzel", onclick: function () { lep(2); } }), uj("button", { type: "button", id: "torolgomb", txt: "Ügy törlése most", onclick: function () { torolKer(UGY); } })]),
-      uj("p", { cls: "meta", id: "feltallas", role: "status" }));
+      uj("div", { cls: "kg-csik", id: "feltcsik", role: "progressbar", "aria-label": "Feltöltés és kiolvasás", "aria-valuemin": "0", "aria-valuemax": "100" }, [uj("i", {})]), uj("p", { cls: "meta", id: "feltallas", role: "status" }));
     $("ugyresz").append(uj("h3", { txt: "Korábbi ügyeid" }), uj("ul", { cls: "kg-lista kg-ugyek", id: "ugyek" }));
     HELYEK.forEach(function (h) {
       var be = uj("input", { type: "file", id: "be-" + h[0], multiple: true, accept: "image/*,.heic,.heif,application/pdf", "aria-label": h[1] + ": fájl kiválasztása" }), sor = uj("div", { cls: "kg-hely", id: "hely-" + h[0] }, [uj("div", {}, [uj("b", { txt: h[1] }), uj("p", { cls: "meta" + (h[0] === "lakcim" ? " baj" : ""), txt: h[2] })]), uj("span", { cls: "btn" }, [uj("span", { txt: "Kiválasztom", "aria-hidden": "true" }), be]), uj("ul", { cls: "kg-fajlok" })]);
@@ -160,11 +160,17 @@
   }
   function elvesz(x) { function ki() { FAJLOK = FAJLOK.filter(function (y) { return y !== x; }); helyek(); } if (!x.id) return ki(); hiv("fajl_torles", { ugy: UGY, fajl: x.id }).then(ki, function (e) { allas1(uz(e), true); }); }
   function b64(b) { return new Promise(function (ok, nem) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(",")[1] || ""); }; r.onerror = function () { nem(hibakod("tipus")); }; r.readAsDataURL(b); }); }
+  /* Betöltéscsík: a feltöltés fájlonként, valós arányban halad (0–35%); a kiolvasásról a háttér nem ad közbenső jelzést, ezért ott az eltelt idő szerinti becslés (95% alatt marad, amíg nincs kész). A helye mindig megvan, semmi nem ugrik. */
+  var CSIK_T = 0;
+  function csik(a) { var c = $("feltcsik"); if (!c) return; c.classList.toggle("fut", a != null); c.firstChild.style.transform = "scaleX(" + (a || 0) + ")"; if (a == null) c.removeAttribute("aria-valuenow"); else c.setAttribute("aria-valuenow", String(Math.round(a * 100))); }
+  function csikAll() { clearInterval(CSIK_T); CSIK_T = 0; csik(null); }
+  function csikBecsul() { var t0 = Date.now(); clearInterval(CSIK_T); CSIK_T = setInterval(function () { csik(0.35 + 0.6 * (1 - Math.exp(-(Date.now() - t0) / 18000))); }, 400); }
   function kiolvas() {
-    if (fut || !$("hozz").checked) return; fut = true; helyek(); var kuldendo = FAJLOK.filter(function (x) { return !x.id; }), kesz = 0;
+    if (fut || !$("hozz").checked) return; fut = true; csik(0.02); helyek(); var kuldendo = FAJLOK.filter(function (x) { return !x.id; }), kesz = 0;
     (UGY ? Promise.resolve() : hiv("uj_ugy", { hozzajarulas: true }).then(function (d) { UGY = String(d.id); })).then(function () {
-      return kuldendo.reduce(function (p, x) { return p.then(function () { allas1("Feltöltés: " + kesz + " / " + kuldendo.length + " fájl kész"); return b64(x.blob); }).then(function (a) { return hiv("feltolt", { ugy: UGY, hely: x.hely, adat: a }, 90000); }).then(function (d) { x.id = String(d.fajl); x.blob = null; kesz++; }); }, Promise.resolve());
-    }).then(function () { allas1("Kiolvasom az adatokat. Ez fél–egy perc, közben ne zárd be a lapot."); return hiv("kinyeres", { ugy: UGY }, 180000); })
+      return kuldendo.reduce(function (p, x) { return p.then(function () { allas1("Feltöltés: " + kesz + " / " + kuldendo.length + " fájl kész"); return b64(x.blob); }).then(function (a) { return hiv("feltolt", { ugy: UGY, hely: x.hely, adat: a }, 90000); }).then(function (d) { x.id = String(d.fajl); x.blob = null; kesz++; csik(0.02 + 0.33 * kesz / kuldendo.length); }); }, Promise.resolve());
+    }).then(function () { csikBecsul(); allas1("Kiolvasom az adatokat. Ez fél–egy perc, közben ne zárd be a lapot."); return hiv("kinyeres", { ugy: UGY }, 180000); })
+      .then(function (d) { csikAll(); return d; }, function (e) { csikAll(); throw e; })
       .then(function (d) { fut = false; betolt(d.kinyert); allas1("Kiolvasva. Nézd át az Adatok lapon."); helyek(); ugyek(); lep(2); }, function (e) { fut = false; allas1(uz(e), true); helyek(); ugyek(); });
   }
   function betolt(k) {   // a háttér válasza is ellenőrzött bemenet: csak ismert mező, érvényes érték
