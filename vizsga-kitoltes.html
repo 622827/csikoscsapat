@@ -368,7 +368,7 @@
     if (!meta) return msg("📭", "Ez a vizsga még nincs előkészítve", "Nézz vissza később a vizsga oldalán.");
     var p = lobbyLoaded ? Promise.resolve(sub) : Fs.getDoc(subRef).then(function (s) { lobbyLoaded = true; sub = s.exists() ? s.data() : null; return sub; });
     p.then(function () {
-      if (sub && sub.submitted) { done = true; return msg("✅", "Beadtad a vizsgát", "Köszönjük! Az eredményt a vizsga oldalán hirdetjük ki, amint a javítás elkészült."); }
+      if (sub && sub.submitted) { done = true; if (meta.published) { var er = document.createElement("a"); er.className = "btn"; er.href = "szakmai-szombat-vizsga.html#eredmenyek"; er.textContent = "Eredményem megnyitása"; return msg("✅", "Elkészült az eredményed", "A vizsga oldalán látod a pontszámodat és a részletes pontozást.", er); } return msg("✅", "Beadtad a vizsgát", "Köszönjük! Az eredményt a vizsga oldalán hirdetjük ki, amint a javítás elkészült."); }
       $("l-title").textContent = meta.title || "Szakmai szombat vizsga";
       $("l-dur").textContent = durMin() + " perc";
       if (meta.maxPoints) { $("l-max").textContent = meta.maxPoints + " pont"; $("l-pass").textContent = VZ.passPoints(meta, meta.maxPoints) + " ponttól"; }
@@ -388,7 +388,7 @@
         ready();
       } else if (meta.status === "closed") {
         return msg("🔒", "A vizsga lezárult", sub ? "A megkezdett vizsgádat beadtuk. Az eredményt a vizsga oldalán hirdetjük ki." : "Erre a vizsgára már nem lehet beadni. Ha szerinted hiba történt, szólj Máténak.");
-      } else { st.className = "state wait"; st.textContent = "A vizsga még nem indítható. December 18-án 14:30-kor nyílik meg – addig hagyd nyitva ezt az oldalt, és magától frissül, amint Máté elindítja."; go.disabled = true; }
+      } else { st.className = "state wait"; st.textContent = "A vizsga még nem indítható. A pótvizsga időpontját a vizsga oldalán hirdetjük ki. Aznap hagyd nyitva ezt az oldalt: magától frissül, amint Máté elindítja."; go.disabled = true; }
       ack.onchange = ready; if (meta.status !== "open") go.disabled = true;
       go.onclick = start;
       show("s-lobby");

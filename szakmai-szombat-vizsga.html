@@ -32,7 +32,7 @@
   .sub { margin: 0 0 20px; color: var(--muted); font-weight: 600; }
   .card { background: var(--card); border-radius: 18px; padding: 20px; margin: 0 0 18px; }
   .card h2 { margin: 0 0 12px; font-size: 1.15rem; }
-  .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 0 0 18px; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 0 0 18px; }
   .fact { background: var(--card); border-radius: 16px; padding: 16px 18px; }
   .fact span { display: block; font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
   .fact b { display: block; font-size: 1.35rem; line-height: 1.2; }
@@ -69,10 +69,10 @@
 <style>
   /* Új kinézet (stilus.css): csak ennek az oldalnak az elrendezése */
   :root[data-stilus] main { max-width:980px; }
-  :root[data-stilus] .facts { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); margin:26px 0 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  :root[data-stilus] .facts { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); margin:26px 0 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
   :root[data-stilus] .fact { padding:18px 12px 16px 20px; border-left:1px solid var(--line); } :root[data-stilus] .fact:first-child { padding-left:0; border-left:0; }
   :root[data-stilus] .fact span { display:block; margin-bottom:8px; color:var(--muted); font-size:.82rem; } :root[data-stilus] .fact b { display:block; font-family:var(--serif); font-weight:700; font-size:1.8rem; line-height:1; font-variant-numeric:lining-nums; } :root[data-stilus] .fact small { display:block; margin-top:7px; color:var(--muted); font-size:.84rem; line-height:1.4; }
-  @media (max-width:760px) { :root[data-stilus] .facts { grid-template-columns:repeat(2, minmax(0,1fr)); } :root[data-stilus] .fact { padding:16px 8px 14px 16px; } :root[data-stilus] .fact:nth-child(odd) { padding-left:0; border-left:0; } :root[data-stilus] .fact:nth-child(n+3) { border-top:1px solid var(--line); } :root[data-stilus] .fact b { font-size:1.6rem; } }
+  @media (max-width:760px) { :root[data-stilus] .facts { grid-template-columns:repeat(2, minmax(0,1fr)); } :root[data-stilus] .fact:nth-child(3) { grid-column:1 / -1; } :root[data-stilus] .fact { padding:16px 8px 14px 16px; } :root[data-stilus] .fact:nth-child(odd) { padding-left:0; border-left:0; } :root[data-stilus] .fact:nth-child(n+3) { border-top:1px solid var(--line); } :root[data-stilus] .fact b { font-size:1.6rem; } }
   :root[data-stilus]:not(.pl) .card { padding:0; border:0; } :root[data-stilus] .card h2 { margin:0 0 6px; font-size:1.7rem; }
   /* az online vizsga: az oldal egyetlen kiemelt lapja */
   :root[data-stilus]:not(.pl) .card.vz { margin:34px 0 0; padding:24px 26px 26px; background:var(--sheet); border:1px solid var(--line); border-top:3px solid var(--gold); }
@@ -103,13 +103,19 @@
 <nav class="topnav" aria-label="Főmenü"><div class="in"><a class="brand" href="index.html">Csikós BL csapat</a><ul><li><a href="index.html">Kezdőlap</a></li><li><a href="negyedev.html">Negyedéves cél</a></li><li><a href="verseny.html">Versenyek és utazások</a></li><li><a href="elemzo.html">Elemző füzet</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Teljesítmény 🔒</a></li><li><a href="vizsga.html">Vizsga gyakorló</a></li><li><a href="kampanynaptar.html">Kampánynaptár</a></li><li><a href="ppt.html">Tanácsadó PPT</a></li><li><a aria-disabled="true" tabindex="-1" title="Hamarosan" style="pointer-events:none;cursor:default;opacity:.55">Vezetőjelölti 🔒</a></li></ul></div></nav>
 <main>
   <h1>Szakmai szombat vizsga</h1>
-  <p class="sub lead">Tanácsadói vizsga az őszi szakmai szombatok anyagából. A vizsgaeredményeket is itt hirdetjük ki.</p>
+  <p class="sub lead">Tanácsadói vizsga az őszi szakmai szombatok anyagából. Itt látod az eredményedet, és itt hirdetjük ki a pótvizsga időpontját is.</p>
 
   <div class="facts">
-    <div class="fact"><span>Dátum</span><b>December 18.</b><small>péntek</small></div>
-    <div class="fact"><span>Kezdés</span><b>14:30</b><small>pontos kezdés</small></div>
-    <div class="fact"><span>Helyszín</span><b>Iroda</b><small>a GST gyárral egy időben</small></div>
-    <div class="fact"><span>Időtartam</span><b>90 perc</b><small>105 pont + 8 bónusz</small></div>
+    <div class="fact"><span>Vizsga</span><b>December 18.</b><small>lezárult</small></div>
+    <div class="fact"><span>Pótvizsga időpontja</span><b>Hamarosan</b><small>itt hirdetjük ki</small></div>
+    <div class="fact"><span>Sikeres</span><b>79 ponttól</b><small>a 105 pont 75%-a</small></div>
+  </div>
+
+  <div class="card res" id="eredmenyek">
+    <h2>Vizsgaeredmények</h2>
+    <div id="er-me" hidden></div>
+    <div id="er-list" hidden></div>
+    <p id="er-p">Betöltés…</p>
   </div>
 
   <div class="card vz" id="vizsga">
@@ -119,13 +125,6 @@
   </div>
 
   <div class="vid"><video controls playsinline preload="metadata" poster="video/szakmai-szombat-vizsga.jpg"><source src="video/szakmai-szombat-vizsga.mp4" type="video/mp4">A böngésződ nem tudja lejátszani a videót.</video></div>
-
-  <div class="card res" id="eredmenyek">
-    <h2>Vizsgaeredmények</h2>
-    <div id="er-me" hidden></div>
-    <div id="er-list" hidden></div>
-    <p id="er-p">Az eredményeket a vizsga után itt hirdetjük ki.</p>
-  </div>
 
   <div class="grid2">
     <div class="card">
@@ -180,41 +179,42 @@
 <script src="vizsga-modul.js?v=4"></script>
 <script>
 (function () {
-  var UJ = document.documentElement.hasAttribute("data-stilus"), $ = function (id) { return document.getElementById(id); }, VID = VZ.id();
+  var UJ = document.documentElement.hasAttribute("data-stilus"), $ = function (id) { return document.getElementById(id); }, VID = VZ.id(), POT = "A pótvizsga időpontja: hamarosan.";   // ha megvan az időpont, itt és a fenti adatsorban írd át
   function btn(t, href, ghost) { var a = document.createElement("a"); a.className = "vbtn" + (ghost ? " ghost" : ""); a.textContent = t; a.href = href; return a; }
   VZ.waitCSK().then(function (C) {
     var Fs = C.Fs, db = C.db, A = $("vz-a"), P = $("vz-p"), S = $("vz-st");
     if (!C.user) {
-      P.textContent = "A vizsgát itt, az oldalon töltöd ki. A vizsga még nem indítható: lépj be a csapat Google-fiókjával, és december 18-án 14:30-kor indítsd el.";
-      var b = document.createElement("button"); b.className = "vbtn"; b.textContent = "Belépés"; b.onclick = function () { C.signIn().then(function () { location.reload(); }); }; A.appendChild(b); A.appendChild(btn("Vizsga indítása", "vizsga-kitoltes.html", true)); A.appendChild(btn("Próbavizsga (10 perc)", "vizsga-kitoltes.html?proba=1", true)); return;
+      P.textContent = "A december 18-i vizsga lezárult. " + POT; $("er-p").textContent = "Lépj be a csapat Google-fiókjával, és itt látod az eredményedet.";
+      var b = document.createElement("button"); b.className = "vbtn"; b.textContent = "Belépés"; b.onclick = function () { C.signIn().then(function () { location.reload(); }); }; A.appendChild(b); A.appendChild(btn("Próbavizsga (10 perc)", "vizsga-kitoltes.html?proba=1", true)); return;
     }
     var meta = null, sub = null, r = null;
     function draw() {
       A.textContent = ""; var st = meta ? meta.status : "none";
       S.textContent = { open: "Nyitva", closed: "Lezárva", draft: "Hamarosan", none: "Hamarosan" }[st] || ""; S.className = "vz-st " + st;
       if (C.isAdmin || (meta && (meta.javitok || []).indexOf(C.user) >= 0)) A.appendChild(btn(C.isAdmin ? "Vizsga kezelése" : "Javítás", "vizsga-kezelo.html", true));
-      if (sub && sub.submitted) P.textContent = "Beadtad a vizsgát. Az eredményt itt hirdetjük ki, amint a javítás elkészült.";
+      if (sub && sub.submitted) P.textContent = meta && meta.published ? "Beadtad a vizsgát, az eredményed fent látod. " + POT : "Beadtad a vizsgát. Az eredményt itt hirdetjük ki, amint a javítás elkészült.";
       else if (st === "open") {
         if (sub) { P.textContent = "Elkezdted a vizsgát – folytasd, az óra közben is jár."; A.insertBefore(btn("Vizsga folytatása", "vizsga-kitoltes.html"), A.firstChild); }
         else { P.textContent = "A vizsga elkezdődött! Indítsd el: " + ((meta && meta.durationMin) || 90) + " perced lesz a kitöltésre."; A.insertBefore(btn("Vizsga indítása", "vizsga-kitoltes.html"), A.firstChild); }
-      } else if (st === "closed") P.textContent = sub ? "A vizsga lezárult." : "A vizsga lezárult.";
-      else { P.textContent = "A vizsga még nem indítható. December 18-án 14:30-kor nyílik meg: akkor a lenti gombbal tudod elindítani, a megnyíló oldal magától frissül."; A.insertBefore(btn("Vizsga indítása", "vizsga-kitoltes.html"), A.firstChild); }
+      } else if (st === "closed") P.textContent = "A december 18-i vizsga lezárult. " + POT;
+      else { P.textContent = "A vizsga most nem indítható. " + POT; }
       if (!(sub && sub.submitted) && st !== "closed") A.appendChild(btn("Próbavizsga (10 perc)", "vizsga-kitoltes.html?proba=1", true));
       drawRes();
     }
     function drawRes() {
       var pub = meta && meta.published, me = $("er-me"), li = $("er-list"), p = $("er-p");
       $("eredmenyek").classList.toggle("pub", !!pub);
-      if (!pub) { me.hidden = li.hidden = true; p.hidden = false; return; }
-      p.hidden = true; li.hidden = false;
+      if (!pub) { me.hidden = li.hidden = true; p.hidden = false; p.textContent = "Az eredményeket itt hirdetjük ki, amint a javítás elkészült."; return; }
+      var S0 = meta.sikeresek || [];   // ha nincs sikeres, nem írunk ki üres névsort
+      p.hidden = !!r; p.textContent = "Az eredmények elkészültek. Mindenki a sajátját látja itt; ezzel a fiókkal nincs beadott vizsga."; li.hidden = !S0.length;
       li.innerHTML = "<b>Sikeres vizsgát tettek:</b>";
       var n = document.createElement("div"); n.className = "names";
       (meta.sikeresek || []).forEach(function (x) { var s = document.createElement("span"); if (UJ) { var em = document.createElement("span"); em.className = "em"; em.setAttribute("aria-hidden", "true"); em.textContent = "🎓 "; s.appendChild(em); s.appendChild(document.createTextNode(x)); } else s.textContent = "🎓 " + x; n.appendChild(s); });
-      if (!(meta.sikeresek || []).length) n.textContent = "–"; li.appendChild(n);
+      li.appendChild(n);
       if (r) {
         me.hidden = false; me.innerHTML = "";
         var h = document.createElement("div"); h.className = "me";
-        h.innerHTML = "<span class='big'>" + VZ.fmtPts(r.total) + " / " + r.max + " pont</span><span>" + VZ.fmtPts(r.pct) + "%</span>" + (r.passed ? "<span class='ok'>✓ Sikeres vizsga, gratulálunk!</span>" : "<span class='no'>" + ((r.attempt || 1) >= 2 ? "Most sem sikerült – újra kell járnod az oktatásokat." : "Most nem sikerült – még egy próbálkozásod van.") + "</span>");
+        h.innerHTML = "<span class='big'>" + VZ.fmtPts(r.total) + " / " + r.max + " pont</span><span>" + VZ.fmtPts(r.pct) + "%</span>" + (r.passed ? "<span class='ok'>✓ Sikeres vizsga, gratulálunk!</span>" : "<span class='no'>" + ((r.attempt || 1) >= 2 ? "Most sem sikerült – újra kell járnod az oktatásokat." : "Most nem sikerült – még egy próbálkozásod van. " + POT) + "</span>");
         me.appendChild(h);
         var d = document.createElement("details"); if (UJ) d.className = "nyilo"; d.innerHTML = "<summary style='cursor:pointer;font-weight:700'>Részletes pontozás</summary>";
         var t = document.createElement("table"); t.className = "det";
