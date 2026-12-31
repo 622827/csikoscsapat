@@ -14,12 +14,12 @@ ADAT = {"evfordulo": EVF.isoformat(), "biztosito": "Groupama Biztosító Zrt.", 
         "foglalkozas": "Egyéb", "nyugdijas": "Nem", "hazastars": "Nem", "gyerek24": "Igen", "gyerek_szul": "2010-03-04", "polgaror": "Nem", "kedvezmeny_egyesulet": "Nem", "lakasbizt": "nincs", "casco": "nincs", "tovabbi_autok": "1", "fuvarozas": "Nem", "kar": "nem", "b10_ev": "2012", "uzembentarto_ota": "2018", "folyamatos": "2005-03-01", "kilenc_honap": "Igen", "dijnemfizetes": "Nem", "megszunes_oka": "Szerződő általi felmondás", "megszunes": EVF.isoformat(), "km_ora": "123456", "fogyaszto": "Igen", "lev_cim": "Igen", "ajanlat_helye": "Mintaváros"}
 SLUG = "proba.tanacsado"
 def csomag(**m):
-    a = dict(ADAT); a.update(m.pop("adat", {})); return dict({"katalogus": 5, "fokozat": 3, "mod": "uj", "slug": SLUG, "asszisztencia": "premium", "adat": a}, **m)
+    a = dict(ADAT); a.update(m.pop("adat", {})); return dict({"katalogus": 6, "fokozat": 3, "mod": "uj", "slug": SLUG, "asszisztencia": "premium", "adat": a}, **m)
 HEX = "0123456789abcdef0123456789abcdef01234567"
 EVLINK = f"https://ovb.biztositasbazis.net/app-external/portal#/Azonositas/10000001/{HEX}/OVB_TARIFA_INDITAS/2/000001/80000000001/{EVF.isoformat()}"
 KOD = "19800506"
 def linkcsomag(**m):
-    a = {"belfoldi_km": "7.501-10.000 km", "kulfoldi_km": "0-2.500 km", "megszunes_oka": "Szerződő általi felmondás", "muszaki_180": "Nem", "km_ora": "123456", "megszunes": EVF.isoformat(), "fogyaszto": "Igen"}; a.update(m.pop("adat", {})); return dict({"katalogus": 5, "fokozat": 3, "mod": "link", "link": EVLINK, "kod": KOD, "asszisztencia": "premium", "adat": a}, **m)
+    a = {"belfoldi_km": "7.501-10.000 km", "kulfoldi_km": "0-2.500 km", "megszunes_oka": "Szerződő általi felmondás", "muszaki_180": "Nem", "kar": "nem", "bonusz": "B10", "b10_ev": "2012", "km_ora": "123456", "megszunes": EVF.isoformat(), "fogyaszto": "Igen"}; a.update(m.pop("adat", {})); return dict({"katalogus": 6, "fokozat": 3, "mod": "link", "link": EVLINK, "kod": KOD, "asszisztencia": "premium", "adat": a}, **m)
 class Eredmeny:
     def __init__(s): s.jo = 0; s.rossz = []
     def ok(s, felt, nev, reszlet=""):

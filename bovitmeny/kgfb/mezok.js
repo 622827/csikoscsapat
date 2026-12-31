@@ -225,7 +225,7 @@
      21/2011. NGM rendelet 4. § (3): kármentes, legalább 270 napig fedezett időszak után egy osztály emelkedés, B10 a teteje. Kárnál nem számolunk (azt az oldal kérdezi). Vissza: { evek, fok, kezdet } vagy null, ha nem dönthető el. */
   function aktBonusz(fok, tol, evf, ma) {
     var sor = BONUSZ.map(function (o) { return o.ertek; }).reverse(), i = sor.indexOf(fok); if (i < 0 || !isoDatum(tol) || !isoDatum(evf)) return null; var hatra = napok(ma || mai(), evf); if (hatra < -1 || hatra > 366) return null;
-    var kov = napPlusz(evf, 1), k = (+kov.slice(0, 4) - 1) + kov.slice(4), ev = napok(tol, k === isoDatum(k) ? k : napPlusz(kov, -365)) / 365.25, n = Math.round(ev); if (n < 0 || n > 30 || Math.abs(ev - n) > 0.06) return null;
+    var kov = napPlusz(evf, 1), k = isoDatum((+kov.slice(0, 4) - 1) + kov.slice(4)) || napPlusz(kov, -365), ev = napok(tol, k) / 365.25, n = Math.round(ev); if (n < 0 || n > 30 || Math.abs(ev - n) > 0.06) return null;
     return { evek: n, fok: sor[Math.min(sor.length - 1, i + n)], kezdet: k };
   }
   function korai(evf, ma) { return evf && napok(ma || mai(), evf) > ELORE ? napPlusz(evf, -ELORE) : ""; }   // az első lehetséges nap, vagy "" ha már lehet

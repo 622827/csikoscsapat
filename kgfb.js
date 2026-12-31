@@ -222,7 +222,7 @@
   var torlendo = null;
   function torolKer(id, mi) { torlendo = id; $("torol-mi").textContent = mi || ""; $("d-torol").showModal(); }
   function torol() { var id = torlendo, g = $("torol-igen"); if (!id) return; g.disabled = true; hiv("ugy_torles", { ugy: id }).then(function () { if (id === UGY) { ujra(); $("hozz").checked = false; helyek(); lep(1); } toast("Az ügy végleg törölve."); ugyek(); }, function (e) { allas1(uz(e), true); toast(uz(e)); }).then(function () { g.disabled = false; $("d-torol").close(); }); }
-  function ujra() { A = {}; KERESZT = {}; BIZT = {}; KEZI = {}; FAJLOK = []; UGY = null; ASSZ = ""; fokAll(1); STOPOK = ""; KOD = ""; EV = null; TAV = TAVB = KMOK = ""; KMVISSZA = false; $("km-tav").value = ""; $("evlink").value = $("evkod").value = ""; evRajz(false); kodRajz(false); kiolvasva = false; KAROSSZ = ""; BON = null; BONSZ = BONK = ""; probalt = { 2: false, 3: false }; alapok(); mindRajz(); [].forEach.call(document.querySelectorAll("[name=assz]"), function (x) { x.checked = false; }); allas1(""); }
+  function ujra() { BON = null; BONSZ = BONK = ""; A = {}; KERESZT = {}; BIZT = {}; KEZI = {}; FAJLOK = []; UGY = null; ASSZ = ""; fokAll(1); STOPOK = ""; KOD = ""; EV = null; TAV = TAVB = KMOK = ""; KMVISSZA = false; $("km-tav").value = ""; $("evlink").value = $("evkod").value = ""; evRajz(false); kodRajz(false); kiolvasva = false; KAROSSZ = ""; probalt = { 2: false, 3: false }; alapok(); mindRajz(); [].forEach.call(document.querySelectorAll("[name=assz]"), function (x) { x.checked = false; }); allas1(""); }
 
   /* ---------- 2–3. mezők ---------- */
   var MEZ = {};
@@ -309,6 +309,7 @@
   function helyez() {
     var link = MOD === "link"; [2, 3].forEach(function (i) { $("l" + i + "-uj").hidden = link; $("l" + i + "-link").hidden = !link; });
     K.MEZOK.forEach(function (m) { var hova = !link || !latszik(m) ? OTTHON[m.id] : $(K.LINK_KELL[m.id] ? "lk-k" : /^(tulajdonszerzes|gyerek)/.test(m.id) ? "lk-c" : "lk-e"); hova.append(MEZ[m.id].doboz); });
+    if (link) ["b10_ev", "bonusz", "kar"].forEach(function (id) { $("lk-k").prepend(MEZ[id].doboz); });   // elöl a kár, mert abból számoljuk a bónuszt
     $("adatlap").hidden = link; $("inditallas").textContent = inditSzoveg(); $("inditallas").className = "meta";
   }
   function mindRajz() { bonuszol(); K.MEZOK.forEach(function (m) { mezoRajz(m.id); }); osszeg(); }
