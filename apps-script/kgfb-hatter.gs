@@ -150,12 +150,12 @@ function kgSema_() {
   var p = {}; Object.keys(KG_MEZOK).forEach(function (k) { var m = KG_MEZOK[k], e = { type: ["string", "null"] }; if (m[2]) e = { anyOf: [{ type: "string", "enum": m[2] }, { type: "null" }] }; p[k] = { type: "object", description: m[1], properties: { ertek: e, biztonsag: { type: "string", "enum": ["magas", "kozepes", "alacsony"] } }, required: ["ertek", "biztonsag"], additionalProperties: false }; });
   return { type: "object", properties: p, required: Object.keys(p), additionalProperties: false };
 }
-/* Tiszta: a kérés törzse */
+/* Tiszta: a kérés törzse. A Sonnet 5.6 a kényszerített eszközhívást (tool_choice tool/any) 400-zal elutasítja, és mindig gondolkodik (ez is a max_tokens-be számít). */
 function kgKeres_(modell, fajlok) {
   var t = [];
   fajlok.forEach(function (f, i) { t.push({ type: "text", text: (i + 1) + ". fájl: " + KG_HELY[f.hely] }); t.push({ type: f.mime === "application/pdf" ? "document" : "image", source: { type: "base64", media_type: f.mime, data: f.adat } }); });
-  t.push({ type: "text", text: "Olvasd ki a mezőket, és add át a rogzit eszközzel." });
-  return { model: modell, max_tokens: 8000, system: KG_UTASITAS, tools: [{ name: "rogzit", description: "A kiolvasott adatok átadása.", input_schema: kgSema_() }], tool_choice: { type: "tool", name: "rogzit" }, messages: [{ role: "user", content: t }] };
+  t.push({ type: "text", text: "Olvasd ki a mezőket, és add át a rogzit eszközzel. Az eszközt pontosan egyszer, minden mezővel hívd meg; szöveges választ ne írj." });
+  return { model: modell, max_tokens: 16000, system: KG_UTASITAS, tools: [{ name: "rogzit", description: "A kiolvasott adatok átadása.", input_schema: kgSema_() }], tool_choice: { type: "auto" }, messages: [{ role: "user", content: t }] };
 }
 /* Tiszta: érvényes személyi szám-e a szövegben (alak + dátumrész; szigorú: ellenőrző számjegy is) */
 function kgSzemSzam_(s, szigoru) {
