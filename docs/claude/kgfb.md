@@ -8,7 +8,7 @@ Okmány → kiolvasás → ellenőrzés és kérdések (`kgfb.html`) → a bőv�
 - **Kalkulátor-link: az oldal csak olvassa, megadni a Profilomban lehet** (tulajdonos, 2026-12-31). Saját névjegykártya (`CSKP.en().kartya`) → ha nincs vagy nem olvasható ki belőle (`slugBelole`), a felettesek közzétett linkneve sorban (`users/<saját>.osok`, ha a `felettes`-sel kezdődik, különben csak a `felettes`), az első jó. A gomb új lapon a `profilom.html#kartya` címet nyitja; visszatéréskor csendes `CSKP.frissit()` (5 mp-enként legfeljebb), a beírt adat marad, a linksor magassága minden állapotban ugyanaz.
 - **`perf/<PID>/kgfb_link/<e-mail>` = `{ slug, nev, at }`, semmi más:** a felettes profiljából csak ez jön át (tulajdonos döntése, 2026-12-31), a profilját az oldal soha nem kéri le. A `profil.js` írja (kártya mentése, saját szinkron, az admin Munkatársak oldala pótol), és törli (nincs kártya, nem olvasható, inaktív, törölt profil). Egyenként kérhető, listázni csak az admin tudja. **Élesítés után az admin nyissa meg egyszer a Munkatársakat**, különben a link csak akkor jelenik meg, ha a vezető maga is megnyit egy oldalt. A `profil.js` `linknev` = a `slugBelole` mása (teszt veti össze).
 - Amíg a `firestore-szabalyok-profil.txt` nincs élesítve, technikailag bármely csapattag átírhatja más kártyáját vagy linknevét, ezért az oldalon **mindig látszania kell a használt linknévnek**, a fejrészben és az indítás előtt is.
-- `bovitmeny/kgfb` (1.2.2, `KATALOGUS` 5): MV3, engedély csak `storage` + `alarms`. Az adat `chrome.storage.session`-ben, legfeljebb 30 percig, egyetlen laphoz kötve.
+- `bovitmeny/kgfb` (1.2.3, `KATALOGUS` 5): MV3, engedély csak `storage` + `alarms`. Az adat `chrome.storage.session`-ben, legfeljebb 30 percig, egyetlen laphoz kötve.
 - `apps-script/kgfb-hatter.gs` + `kgfb-projekt/appsscript.json`: önálló projekt („KGFB hatter (Claude)”, `1CI6afo…`, web-alkalmazás `AKfycbzqKG2…`), **telepítve: 9. verzió, 2026-12-31** (mintalapokkal élesben kipróbálva); kód módosítása után új verziót kell bevezetni. A `km_tavaly` a 3. verzióval él; addig az oldal kézi tavalyi állást kér.
 
 ## Fokozatok (tulajdonos, 2026-12-31)
@@ -69,7 +69,7 @@ Minden fájlt együtt küldünk, minden mezőt mindegyikben keres; ha az okmány
 - Élő számolót, élő hátteret tesztből soha ne hívj.
 
 ## Nem megfigyelt részek (első élő próbánál nézd)
-A lakás- és cascobiztosítók pontos listája, a kár részletei, mi jön egy asszisztencia-csomag megkötése után. Ezeknél a bővítmény megáll és szól. Nem próbált: az asszisztencia ablaka és az utolsó gomb; van-e a biztosító logójának alt / title szövege vagy a doboznak neve, évesnek van-e jelölve a díj (ha nem, a 3. fokozat kézi befejezéssel zárul: `BIZTOSITOK`, `nevForrasok`, `evesDijak`); a kiírt „Tarifa azonosító” alakja; mi az eredmény szövege (`jel`).
+A lakás- és cascobiztosítók pontos listája, a kár részletei, mi jön egy asszisztencia-csomag megkötése után. Ezeknél a bővítmény megáll és szól. Nem próbált: az utolsó gomb; a Nyilatkozatok lapon is ugyanaz-e a kiírt tarifa azonosító; a nyilatkozatok sorrendje és a „mindet elfogadom” kapcsoló helye; mi az eredmény szövege (`jel`).
 
 ## Élőben megfigyelt (új ügyfél útja, 2026-12-31)
 - Az Alapadatok a KGFB-lépés alatt nyílik meg; a Rendszám, Gyártmány csak a „Jármű fajta” kiválasztása után jelenik meg (`lepes()`).
@@ -77,6 +77,10 @@ A lakás- és cascobiztosítók pontos listája, a kár részletei, mi jön egy 
 - Az évforduló előtt legfeljebb **55 nappal** enged átkötni (`ELORE`, `korai`): az új ügyfél útján az oldal nem indít, a linkesen csak figyelmeztet; a bővítmény a tiltó szövegnél megáll. 30 napon belül csak figyelmeztetés.
 - **„Házszám -tól” csak számjegyet fogad, a többit szó nélkül kihagyja (14/3 → 143).** Csak a vezető szám megy be, és mindig megállunk a maradékkal. Általános szabály: ha a visszaolvasott nem az, amit beírtunk, a mezőt kiürítjük (`uresits`).
 - „Közterület neve”: a település valódi utcáinak listája, a gépelés nem szűri. „u.”, „krt.”, „út.” csak egyetlen találatnál (`utcanev`).
+- **AjanlatAdatok: a mezők megjelennek, 1–2 mp múlva az egész lap eltűnik, és üresen újraépül**, ami addig bekerült, elveszett. Ezért a `hibatlanig` megvárja a nyugvó lapot, a kitöltés végén újra megnézi, megvan-e (`lapMegvan`), és ha kiürült, elölről kezdi. Eltűnt lapon a „nincs hiányzó mező” nem azt jelenti, hogy kész.
+- AjanlatAdatok zárolt, kitöltött mezői: „Név”, „Irányítószám”, „Város”, „Rendszám” (az Alapadatokon „Neve”, „Település”); az „Aktuálisan üzemeltett gépjármű rendszáma” szerkeszthető, kitöltött.
+- Dijak: „KGFB szerződés kezdete” (zárolt, az évforduló utáni nap), innen jön az összesítő `kezdet` adata. A logó `alt` és `title` üres, a név a fájlnévből (`biztosito/aegon.png` = Alfa, `khb.png` = K&H) és a dobozból („KGFB: Alfa 26 880 Ft/év”) derül ki; a díj évesnek van jelölve. A „Tarifa azonosító: <azonosító> / <tarifa>” második száma a címben lévő, és a Dijaktól az AjanlatAdatokig nem változik.
+- A kötelező mezőt semmi nem jelöli, a hiba („A mező kitöltése kötelező!”) csak a Tovább után jelenik meg. Hiba utáni Folytatásnál a bővítmény előbb újra végignézi a lapot (`tovabb()` hamisat ad vissza).
 - Biztosítófüggő mezők: Alfánál Bankszámlaszám, Számlavezető bank neve (kötelező, az ember írja; bankadatot soha nem kérünk, tárolunk, írunk be), kilométeróra nincs. Katalóguson kívüli mezőt csak akkor említünk, ha kötelezőnek jelölt vagy hibás.
 - Jobb lent a „Választott biztosítások” doboz és a csevegő van, ezért a panel bal lent áll, és félreáll, ha a számoló gombját takarná.
 
@@ -84,4 +88,4 @@ A lakás- és cascobiztosítók pontos listája, a kár részletei, mi jön egy 
 1. Új Apps Script-projekt; `kgfb-hatter.gs` és az `appsscript.json` bemásolása. 2. Szkripttulajdonság: `CLAUDE_KULCS` (nem kötelező: `CLAUDE_MODELL`, `NAPI_KERET`). 3. `beallitas()` futtatása egyszer, engedélyek jóváhagyása (mappa + napi törlés). 4. Telepítés webalkalmazásként (futtató: én; hozzáférés: bárki). 5. Az `/exec` cím a `kgfb.js` `KGFB_HATTER_URL` állandójába, `?v=` emelése.
 
 ## Tesztek
-`node tools/kgfb/teszt_hatter.js` · `python3 tools/kgfb/teszt_bovitmeny.py` (valódi Chromium + bővítmény, a számoló utánzatán) · `python3 tools/kgfb/teszt_oldal.py` (a `profil.js` linkírását és a `profilom.html#kartya` fókuszát is nézi) · szabály: `tools/profil-szabaly/teszt.mjs`. Képek: `/tmp/kgfb-kepek` (`KGFB_KEPEK`).
+`node tools/kgfb/teszt_hatter.js` · `python3 tools/kgfb/teszt_bovitmeny.py` (részekre bontva, párhuzamosan; `KGFB_SZAL`, egy rész: `--resz N`; más bővítményváltozat: `KGFB_BOVITMENY`; valódi Chromium + bővítmény, a számoló utánzatán) · `python3 tools/kgfb/teszt_oldal.py` (a `profil.js` linkírását és a `profilom.html#kartya` fókuszát is nézi) · szabály: `tools/profil-szabaly/teszt.mjs`. Képek: `/tmp/kgfb-kepek` (`KGFB_KEPEK`).

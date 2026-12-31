@@ -1,6 +1,6 @@
 /* A célűrlap utánzata teszthez (Vuetify 2-höz hasonló DOM). Feliratai a 2026-12-31-i megfigyelésből, KÉZZEL beírva, nem a katalógusból:
    így a teszt a katalógus elírását is megfogja. Kitalált adatokkal dolgozik. window.__cfg: { lassu, evf: "select"|"gomb", arak, elore, ismeretlen, hibas,
-   mentes: alap = toast ablak nélkül | "ablak" | "nema" | "hiba", dijlap: { a díjcsempék eltérései }, alfa: bankmezők, kilométeróra nélkül, veg: { kiirt: a kiírt tarifa, sorok: [[címke, érték]], eredmeny: "ok"|"kod"|"hiba"|"nema"|"ures" }, link: { mezok felülírása }, keses, nyil }. Az ovb. aldomainen (évfordulós link) a lap egyben, tavalyról előre kitöltve jön; keses = ennyi ms-mal később érkeznek az értékek; nyil = ott is van nyilatkozat. */
+   mentes: alap = toast ablak nélkül | "ablak" | "nema" | "hiba", dijlap: { logo, nev, dij }, alfa: bankmezők, kilométeróra nélkül, veg: { kiirt: a kiírt tarifa, sorok: [[címke, érték]], eredmeny: "ok"|"kod"|"hiba"|"nema"|"ures" }, link: { mezok felülírása }, keses, nyil }. Az ovb. aldomainen (évfordulós link) a lap egyben, tavalyról előre kitöltve jön; keses = ennyi ms-mal később érkeznek az értékek; nyil = ott is van nyilatkozat. */
 (function () {
   "use strict";
   var CFG = Object.assign({ lassu: 0, evf: "gomb" }, window.__cfg || {}), app = document.getElementById("app"), A = window.__A = {}, menu = null;
@@ -30,7 +30,7 @@
     ["Rendelkezik Ön lakásbiztosítási szerződéssel?", "s", ["(Nincs lakásbiztosításom, vagy nem szeretném megadni)"].concat(BIZT, ["-Egyéb, a listában nem szereplő-"])], ["Melyik biztosítónál van casco biztosítása gépjárművére?", "s", ["(Nincs CASCO biztosításom)"].concat(BIZT)], ["Aktuális KGFB bónusz fokozata", "s", "B10|B9|B8|B7|B6|B5|B4|B3|B2|B1|A0|M1|M2|M3|M4".split("|")], ["Melyik évben érte el a B10 besorolását?", "s", EVEK, "Aktuális KGFB bónusz fokozata=B10"], ["Aktuális KGFB szerződésének biztosítója", "s", BIZT], ["Évszaknak megfelelő gumiabroncs használata", "s", IN],
     ["Aktuális KGFB szerződésének kötvényszáma", "x"], ["Aktuális KGFB szerződésének kezdete", "s", EVEK], ["A szerződőnek van nemzetközi fuvarozási engedélye?", "s", ["Nem", "Igen, van"]], ["Fentin kívül üzemeltetett gépjárművek száma", "s", ["0 db", "1 db", "2 db", "3 db", "10 db vagy több"]], ["Folyamatos, max 180 nap megszakítású KGFB szerződés kezdete", "s", SAV], ["Az elmúlt 1 évben rendelkezett legalább 9 hónapig KGFB biztosítással?", "s", ["Rendelkeztem", "Nem rendelkeztem"]], ["Külföldi használat az előző bizt.időszak első 270 napjában", "s", ["0-30 nap", "31-60 nap", "több mint 60 nap"]], ["Adott gpj-re elmúlt 1 évben szűnt meg KGFB szerződése díjnemfizetéssel?", "s", IN], ["Okozott-e kárt?", "oszlop", ["Nem okoztam", "2022 előtt okoztam", "2022 vagy utána okoztam"], null, "Kérem válasszon"]];
   var UTCAK = ["Hrsz", "Egyéb"]; for (i = 1; i <= 40; i++) UTCAK.push("Próba utca " + i); UTCAK.push("Minta utca", "Minta út", "Próba tér", "Kettős utca", "Kettős u.");
-  var E = [["Aktuális KGFB szerződés kötvényszáma", "x"], ["Aktuális KGFB szerződés kezdete", "x"], ["Aktuális KGFB szerződés megszűnése", "x"], ["Alvázszám", "x"], ["Forgalmi engedély száma", "x"], ["Km óra állása", "x"], ["Neve", "d"], ["Születési név", "x"], ["Születési ország", "a", ORSZ], ["Születés helye", "x"], ["Anyja neve", "x"], ["Állampolgársága", "a", ["amerikai", "magyar", "német"]], ["Második állampolgársága", "a", ["amerikai", "magyar", "német"]],
+  var E = [["Aktuális KGFB szerződés kötvényszáma", "x"], ["Aktuális KGFB szerződés kezdete", "x"], ["Aktuális KGFB szerződés megszűnése", "x"], ["Alvázszám", "x"], ["Forgalmi engedély száma", "x"], ["Km óra állása", "x"], ["Név", "d"], ["Irányítószám", "d"], ["Város", "d"], ["Rendszám", "d"], ["Születési név", "x"], ["Születési ország", "a", ORSZ], ["Születés helye", "x"], ["Anyja neve", "x"], ["Állampolgársága", "a", ["amerikai", "magyar", "német"]], ["Második állampolgársága", "a", ["amerikai", "magyar", "német"]],
     ["Azonosító okmány típusa", "s", ["Személyazonosító igazolvány", "Kártya form. vezetői engedély", "Útlevél"]], ["Azonosító okmány száma", "x"], ["Jogosítvány száma", "x"], ["Fogyasztó?", "s", IN], ["Közterület neve", "a", UTCAK, null, null, 700, null, "nemszur"], ["Házszám -tól", "hz"], ["Házszám -ig", "x"], ["Épület", "x"], ["Lépcsőház", "x"], ["Emelet", "s", ["Földszint", "1", "2", "3"]], ["Ajtó", "x"], ["A levelezési cím megegyezik a fenti címmel", "p"], ["Ajánlattétel helye (település)", "x"], ["Aktuálisan üzemeltett gépjármű rendszáma", "x"], ["Nem kötelező megjegyzés", "x"]];
   if (CFG.alfa) E = E.filter(function (x) { return x[0] !== "Km óra állása"; }).concat([["Bankszámlaszám", "x"], ["Számlavezető bank neve", "x"], ["Számlatulajdonos neve", "x"]]);
   var NEM_KELL = ["Számlatulajdonos neve", "Nem kötelező megjegyzés", "Titulus", "Második állampolgársága", "Házszám -ig", "Épület", "Lépcsőház", "Emelet", "Ajtó", "Van 24 évnél fiatalabb gyermeke", "A levelezési cím megegyezik a fenti címmel"];
@@ -70,7 +70,7 @@
       lista.forEach(function (d, i) { var van = tartaly.querySelector('[data-i="' + i + '"]'); if (kelle(d) && !van) { var m = mezo(d, frissit); m.dataset.i = i; var utan = [].filter.call(tartaly.children, function (x) { return +x.dataset.i > i; })[0]; tartaly.insertBefore(m, utan || null); } else if (!kelle(d) && van) van.remove(); });
     };
     frissit("");
-    return function () { var jo = true; [].forEach.call(tartaly.children, function (w) { var d = lista[+w.dataset.i], q = w.querySelector(".v-messages__message"); if (q) q.remove(); var rossz = (d[1] !== "d" && !A[d[0]] && NEM_KELL.indexOf(d[0]) < 0) || (CFG.hibas === d[0] && !w.dataset.volt); w.classList.toggle("error--text", rossz); if (rossz) { w.dataset.volt = 1; jo = false; w.append(h("div", { cls: "v-messages__message", txt: "Kötelező mező" })); } }); return jo; };
+    return function () { var jo = true; [].forEach.call(tartaly.children, function (w) { var d = lista[+w.dataset.i], q = w.querySelector(".v-messages__message"); if (q) q.remove(); var rossz = (d[1] !== "d" && !A[d[0]] && NEM_KELL.indexOf(d[0]) < 0) || (CFG.hibas === d[0] && !w.dataset.volt); w.classList.toggle("error--text", rossz); if (rossz) { w.dataset.volt = 1; jo = false; w.append(h("div", { cls: "v-messages__message", txt: "A mező kitöltése kötelező!" })); } }); return jo; };
   }
   function tovabb(f) { return h("button", { type: "button", txt: "Tovább", style: "text-transform:uppercase", onclick: function () { setTimeout(f, ms(150)); } }); }
 
@@ -110,13 +110,14 @@
     app.textContent = ""; app.append(h("p", { txt: "Díjak számítása…" }));
     setTimeout(function () {
       /* díjcsempék: a biztosító logó; Kiválasztom után a gomb „Kiválasztva”, jobb lent megjelenik a „Választott biztosítások” doboz a Megkötöm gombbal */
-      app.textContent = ""; var DL = Object.assign({ alt: ["Genertel Biztosító", "UNIQA Biztosító"], dij: ["45 000 Ft / év", "52 500 Ft / év"], doboznev: "", dobozdij: "" }, CFG.dijlap || {});
+      app.textContent = ""; var DL = Object.assign({ logo: ["genertel.png", "uniqa.png"], nev: ["Genertel", "UNIQA"], dij: ["45 000", "52 500"] }, CFG.dijlap || {}), evf = /^(\d{4})\.(\d\d)\.(\d\d)/.exec(A["Mikor esedékes az évforduló?"] || "2027.03.01.");
+      A["KGFB szerződés kezdete"] = new Date(Date.UTC(+evf[1], evf[2] - 1, +evf[3] + 1)).toISOString().slice(0, 10).replace(/-/g, ".") + "."; app.append(mezo(["KGFB szerződés kezdete", "d"], function () {}));
       [0, 1].forEach(function (n) {
         var kg = gomb("Kiválasztom", function () {
           [].forEach.call(app.querySelectorAll(".dijcs > button"), function (x) { x.textContent = "Kiválasztom"; }); kg.textContent = "Kiválasztva"; var r = document.querySelector(".doboz"); if (r) r.remove();
-          document.body.append(h("div", { cls: "doboz" }, [h("div", { txt: "Választott biztosítások" }), h("div", {}, [h("span", { txt: "KGFB " + DL.doboznev }), h("b", { txt: DL.dobozdij })]), h("button", { type: "button", cls: "lebeg", txt: "Megkötöm", onclick: ablak })]));
+          document.body.append(h("div", { cls: "doboz" }, [h("div", { txt: "Választott biztosítások" }), h("div", {}, [h("span", { txt: "KGFB: " }), h("span", { txt: DL.nev[n] + " " }), h("span", { txt: DL.dij[n] + " Ft/év" })]), h("button", { type: "button", cls: "lebeg", txt: "MEGKÖTÖM", onclick: ablak })]));
         });
-        app.append(h("div", { cls: "dijcs" }, [h("div", {}, [h("img", { alt: DL.alt[n], src: "data:image/gif;base64,R0lGODlhAQABAAAAACw=", style: "width:80px;height:20px" })]), h("div", {}, [h("b", { txt: DL.dij[n] }), h("small", { txt: "negyedéves: 11 250 Ft" })]), kg]));
+        app.append(h("div", { cls: "dijcs" }, [h("div", {}, [h("img", { alt: "", title: "", src: "/ovb-kgfb-casco/biztosito/" + DL.logo[n], style: "width:80px;height:20px" })]), h("div", {}, [h("div", { txt: DL.dij[n].split(" ")[0] }), h("div", { txt: DL.dij[n].split(" ")[1] + " Ft" }), h("div", { txt: "/ év" })]), kg, h("small", { txt: "(" + DL.dij[n] + " Ft / év )" })]));
       });
       if (CFG.dijkeses) { var pr = h("div", { cls: "v-progress-linear", style: "height:4px;background:#999" }); app.append(pr); setTimeout(function () { pr.remove(); app.append(h("b", { txt: "50 000 Ft / év" }), h("button", { type: "button", txt: "Kiválasztom" })); window.__dijkesz = 1; }, CFG.dijkeses); }
       app.append(mentoGomb("D"));
@@ -129,7 +130,16 @@
     var ki = function (g) { return function () { window.__assz = { gomb: g, csomag: Object.keys(v).filter(function (k) { return v[k]; }) }; d.remove(); var db = document.querySelector(".doboz"); if (db) db.remove(); setTimeout(function () { if (CFG.atmE) return atmenet(CFG.atmE, "#/AjanlatAdatok/teszt1/0"); location.hash = CFG.ismeretlenUt || (/dijak\/([^\/]+)/i.exec(location.hash) ? "#/" + (CFG.kis ? "ajanlatadatok" : "AjanlatAdatok") + "/" + /dijak\/([^\/]+)/i.exec(location.hash)[1] + "/0" : UN("AjanlatAdatok")); }, ms(200)); }; };
     d.append(h("button", { type: "button", txt: "NEM KÖTÖM MEG", onclick: ki("nem") }), h("button", { type: "button", txt: "MEGKÖTÖM", onclick: ki("igen") })); document.body.append(d);
   }
-  function lapE() { app.textContent = ""; A["Neve"] = A["Neve"] || "Próba Péter"; A["Aktuálisan üzemeltett gépjármű rendszáma"] = A["Rendszám"] || "AAAA001"; var t = h("div"), jo = urlap(E, t); app.append(h("h2", { txt: "Ajánlat adatai" }), h("button", { type: "button", txt: "Ajánlatot teszek", onclick: function () { window.__TILOS = "ajanlat"; } }), t, mentoGomb("E"), tovabb(function () { if (jo()) location.hash = UN("Nyilatkozatok"); })); }
+  /* Ajánlati adatok: a mezők megjelennek, kicsit később az egész lap eltűnik (csontváz, gomb sincs), és ÜRESEN újraépül; ami addig bekerült, elveszett. CFG.ujra: [mikor tűnik el, meddig nincs] ms */
+  function lapE() {
+    A["Név"] = A["Neve"] || "Próba Péter"; A["Rendszám"] = A["Rendszám"] || "AAAA001"; A["Irányítószám"] = A["Irányítószám"] || "9999"; A["Város"] = A["Település"] || "Mintaváros"; A["Aktuálisan üzemeltett gépjármű rendszáma"] = A["Rendszám"];
+    var ment = Object.assign({}, A), itt = location.hash, U = CFG.ujra || [700, 400]; window.__ujra = 0;
+    function rajz() { zar(); app.textContent = ""; var t = h("div"), jo = urlap(E, t); app.append(h("h2", { txt: "Ajánlat adatai" }), h("button", { type: "button", txt: "Ajánlatot teszek", onclick: function () { window.__TILOS = "ajanlat"; } }), t, mentoGomb("E"), tovabb(function () { if (jo()) location.hash = UN("Nyilatkozatok"); })); }
+    rajz(); setTimeout(function () {
+      if (location.hash !== itt || window.__ujra) return; zar(); app.textContent = ""; app.append(h("div", { cls: "csontvaz", txt: "" })); E.forEach(function (d) { if (ment[d[0]] === undefined) delete A[d[0]]; else A[d[0]] = ment[d[0]]; });
+      setTimeout(function () { if (location.hash !== itt) return; window.__ujra = 1; rajz(); }, ms(U[1]));
+    }, ms(U[0]));
+  }
   /* Nyilatkozatok: csak a tanácsadó, a tarifa azonosítója és a nyilatkozatok; nevet, rendszámot, biztosítót, díjat nem ír ki. __ajanlat = hányszor nyomták meg, __ajg = valódi kattintás volt-e */
   window.__ajanlat = 0; window.__ajg = [];
   function lapF() {

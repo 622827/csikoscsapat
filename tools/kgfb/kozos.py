@@ -2,7 +2,7 @@
 import json, os, re, subprocess, tempfile, datetime
 from urllib.parse import urlparse, unquote
 ITT = os.path.dirname(os.path.abspath(__file__)); GYOKER = os.path.abspath(os.path.join(ITT, "..", ".."))
-BOVITMENY = os.path.join(GYOKER, "bovitmeny", "kgfb"); UTANZAT = os.path.join(ITT, "utanzat")
+BOVITMENY = os.environ.get("KGFB_BOVITMENY") or os.path.join(GYOKER, "bovitmeny", "kgfb"); UTANZAT = os.path.join(ITT, "utanzat")
 KEPEK = os.environ.get("KGFB_KEPEK") or os.path.join(tempfile.gettempdir(), "kgfb-kepek"); os.makedirs(KEPEK, exist_ok=True)
 FB = open(os.path.join(GYOKER, "tools", "mobil-ellenorzes", "fbmock.js"), encoding="utf-8").read()
 MA = datetime.date.today(); EVF = MA + datetime.timedelta(days=50)
