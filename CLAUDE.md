@@ -12,6 +12,7 @@ Statikus oldal (GitHub Pages, `main` → éles, kb. 1–2 perc), build nincs. Mi
 - Tesztben az `auth.js`-t (és a `fb-auth.js`-t) Playwrightban memóriás Firestore-utánzatra kell cserélni (a gstatic nem érhető el a konténerből).
 - Bejelentkezés: `auth.js` (Google), a `window.CSK` a felhasználót adja. `CSKS.effective` (`struktura.js`) az `auth.js` jogosultság-számításának tükre: együtt módosítsd.
 - Az Apps Scriptek forrása nincs a repóban (csak `apps-script/*.gs` másolatok); módosítás után **új verziót kell telepíteni**.
+- **Minden új oldal és új elem az új arculatban készül** (tulajdonos, 2026-12-31): `stilus.css`, `<html data-stilus="uj">`; recept: `docs/claude/felulet.md` („Új kinézet”). Régi kinézetű elem új helyre nem kerülhet.
 
 ## Tilalmak
 - **A Felber csapat oldalait soha ne szerkeszd a tulajdonos külön engedélye nélkül** (2026-12-30): `felbercsapat.html` itt (átirányít a felbercsapat.hu-ra) és a `622827/felbercsapat.hu` repó is. Az új kinézetből is kimarad.
