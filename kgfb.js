@@ -180,6 +180,7 @@
   }
   function betolt(k) {   // a háttér válasza is ellenőrzött bemenet: csak ismert mező, érvényes érték
     k = k || {}; KERESZT = {}; Object.keys(k).forEach(function (id) { var x = k[id]; if (!x || typeof x.ertek !== "string") return; if (/^(nev|rendszam)_/.test(id)) { KERESZT[id] = K.szoveg(x.ertek).slice(0, 100); return; } if (id === "km_tavaly") { if (TAVB !== "kezi" && K.kmJo(x.ertek)) { TAV = String(+x.ertek); TAVB = x.biztonsag === "magas" ? "magas" : "nezd"; $("km-tav").value = TAV; } return; } var m = K.TERKEP[id]; if (!m || m.forras !== "dok" || KEZI[id]) return; var v = K.normal(id, x.ertek); if (K.hiba(id, v) && (m.opciok || m.tipus === "datum")) return; A[id] = v; BIZT[id] = x.biztonsag === "magas" && !K.hiba(id, v) ? "magas" : "nezd"; });
+    szabalyok(k);
     kiolvasva = true; probalt[2] = true; szamolt(); mindRajz();
   }
   function ugyek() {
@@ -194,7 +195,20 @@
 
   /* ---------- 2–3. mezők ---------- */
   var MEZ = {};
-  function alapok() { K.MEZOK.forEach(function (m) { if (m.alap) { A[m.id] = m.alap; BIZT[m.id] = "alap"; } }); }
+  /* Kiolvasási szabályok (tulajdonos): mit vegyen az oldal, ha az okmányokon nincs meg az adat. fix = állandó érték; mezo = másik kiolvasott adat helyettesíti. Az okmányon talált és a kézzel írt érték mindig erősebb. A teljes „mit hol keres” táblázat: docs/claude/kgfb.md. */
+  var SZABALY = {
+    allampolg: { fix: "magyar", jel: "Alapérték", sugo: "Mindig magyar, hacsak az okmány mást nem mutat." },
+    tulajdonszerzes: { mezo: "forgalmi_kiallitas", jel: "A forgalmiból", sugo: "A forgalmi kiállításának dátuma, mert a tulajdonszerzésé nem volt meg." }
+  };
+  function szabalyok(k) {
+    Object.keys(SZABALY).forEach(function (id) {
+      var s = SZABALY[id], x, v; if (KEZI[id] || (A[id] && BIZT[id] !== "szabaly" && BIZT[id] !== "szabaly?")) return;
+      if (s.fix) { A[id] = s.fix; BIZT[id] = "szabaly"; return; }
+      x = k && k[s.mezo]; if (!x || typeof x.ertek !== "string") return; v = K.normal(id, x.ertek); if (!v || K.hiba(id, v)) return;
+      A[id] = v; BIZT[id] = x.biztonsag === "magas" ? "szabaly" : "szabaly?";
+    });
+  }
+  function alapok() { szabalyok(null); K.MEZOK.forEach(function (m) { if (m.alap) { A[m.id] = m.alap; BIZT[m.id] = "alap"; } }); }
   function szamolt() { K.MEZOK.forEach(function (m) { if (m.szamolt && !KEZI[m.id]) { var v = m.szamolt(A); A[m.id] = K.hiba(m.id, v) ? "" : v; if (A[m.id]) BIZT[m.id] = "alap"; else delete BIZT[m.id]; } }); }
   function mutat(m, v) { return m.tipus === "datum" && K.isoDatum(v) ? K.pontos(v) : v; }
   function mezoEpit(m) {
@@ -211,7 +225,7 @@
     MEZ[m.id] = { m: m, doboz: doboz, be: be, hint: hint, all: all, ertek: ertek }; return doboz;
   }
   function beir(m, v, veg) { if (m.id === "km_ora") KMGEP = !veg; A[m.id] = v; KEZI[m.id] = true; if (v) BIZT[m.id] = "kezi"; else delete BIZT[m.id]; szamolt(); if (veg) { MEZ[m.id].veg = true; mindRajz(); if (MEZ[m.id].be.tagName === "INPUT") MEZ[m.id].be.value = mutat(m, v); } else { mezoRajz(m.id); osszeg(); } }
-  function allapot(m) { if (!latszik(m)) return "jo"; if (!K.kell(m, A)) return "nemkell"; var v = A[m.id]; if (!v) return K.szint(m, MOD) ? "hianyzik" : "ures"; if (K.hiba(m.id, v)) return "rossz"; if (m.id === "km_ora" && kmKerd()) return "nezd"; return BIZT[m.id] === "nezd" ? "nezd" : BIZT[m.id] === "alap" ? "alap" : "jo"; }
+  function allapot(m) { if (!latszik(m)) return "jo"; if (!K.kell(m, A)) return "nemkell"; var v = A[m.id]; if (!v) return K.szint(m, MOD) ? "hianyzik" : "ures"; if (K.hiba(m.id, v)) return "rossz"; if (m.id === "km_ora" && kmKerd()) return "nezd"; return BIZT[m.id] === "nezd" || BIZT[m.id] === "szabaly?" ? "nezd" : BIZT[m.id] === "alap" || BIZT[m.id] === "szabaly" ? "alap" : "jo"; }
   /* A kilométeróra mezője alatti rész: tavalyi állás, különbség, jóváhagyás. Minden sornak fenntartott helye van. */
   function kmEpit() {
     var x = MEZ.km_ora, d = x.doboz; d.classList.add("szeles", "kg-km"); x.be.setAttribute("aria-describedby", "f-km_ora-h km-kul");
@@ -239,10 +253,10 @@
   function mezoRajz(id) {
     var x = MEZ[id], m = x.m, a = allapot(m), lap = lapja(m), piros = (a === "hianyzik" && probalt[lap]) || (a === "rossz" && (x.veg || probalt[lap])), uja;
     x.doboz.className = x.doboz.className.replace(/ (sarga|piros|nemkell)/g, "") + (piros ? " piros" : a === "nezd" ? " sarga" : a === "nemkell" ? " nemkell" : "");
-    var sz = { hianyzik: probalt[lap] ? "Hiányzik" : K.szint(m, MOD) === "ajanlat" ? "Az ajánlathoz" : "", rossz: piros ? "Javítsd" : "", alap: "Alapérték", ures: "", jo: "", nemkell: "Nem kell", nezd: "Nézd át" }[a];
+    var sz = { hianyzik: probalt[lap] ? "Hiányzik" : K.szint(m, MOD) === "ajanlat" ? "Az ajánlathoz" : "", rossz: piros ? "Javítsd" : "", alap: BIZT[id] === "szabaly" ? SZABALY[id].jel : "Alapérték", ures: "", jo: "", nemkell: "Nem kell", nezd: "Nézd át" }[a];
     if (a === "nezd" && id !== "km_ora") { if (x.all.tagName !== "BUTTON") { uja = uj("button", { type: "button", cls: "kg-all", "aria-label": m.cimke + ": átnéztem, jó így", txt: "Átnéztem, jó", onclick: function () { BIZT[id] = "kezi"; var fk = document.activeElement === x.all; mezoRajz(id); osszeg(); if (fk) { var kov = document.querySelector("#l2 button.kg-all"); (kov || x.be).focus({ preventScroll: true }); } } }); x.all.replaceWith(uja); x.all = uja; } }
     else { if (x.all.tagName === "BUTTON") { uja = uj("span", { cls: "kg-all" }); x.all.replaceWith(uja); x.all = uja; } x.all.textContent = sz; }
-    var h = piros && a === "rossz" ? K.hiba(id, A[id]) : ""; x.hint.textContent = h || (a === "nemkell" ? (m.nincs || "Jogosítvány nélkül nem kell.") : m.sugo || ""); x.hint.className = "hint" + (h ? " err" : "");
+    var h = piros && a === "rossz" ? K.hiba(id, A[id]) : ""; x.hint.textContent = h || (a === "nemkell" ? (m.nincs || "Jogosítvány nélkül nem kell.") : /^szabaly/.test(BIZT[id] || "") ? SZABALY[id].sugo : m.sugo || ""); x.hint.className = "hint" + (h ? " err" : "");
     if (x.be.tagName === "DIV") x.be.setAttribute("aria-invalid", piros ? "true" : "false"); else if (piros) x.be.setAttribute("aria-invalid", "true"); else x.be.removeAttribute("aria-invalid");
     x.ertek(A[id], a === "nemkell"); if (id === "km_ora") kmRajz();
   }

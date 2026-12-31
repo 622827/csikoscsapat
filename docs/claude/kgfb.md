@@ -9,7 +9,7 @@ Okmány → kiolvasás → ellenőrzés és kérdések (`kgfb.html`) → a bőv�
 - **`perf/<PID>/kgfb_link/<e-mail>` = `{ slug, nev, at }`, semmi más:** a felettes profiljából csak ez jön át (tulajdonos döntése, 2026-12-31), a profilját az oldal soha nem kéri le. A `profil.js` írja (kártya mentése, saját szinkron, az admin Munkatársak oldala pótol), és törli (nincs kártya, nem olvasható, inaktív, törölt profil). Egyenként kérhető, listázni csak az admin tudja. **Élesítés után az admin nyissa meg egyszer a Munkatársakat**, különben a link csak akkor jelenik meg, ha a vezető maga is megnyit egy oldalt. A `profil.js` `linknev` = a `slugBelole` mása (teszt veti össze).
 - Amíg a `firestore-szabalyok-profil.txt` nincs élesítve, technikailag bármely csapattag átírhatja más kártyáját vagy linknevét, ezért az oldalon **mindig látszania kell a használt linknévnek**, a fejrészben és az indítás előtt is.
 - `bovitmeny/kgfb` (1.1.1): MV3, engedély csak `storage` + `alarms`. Az adat `chrome.storage.session`-ben, legfeljebb 30 percig, egyetlen laphoz kötve.
-- `apps-script/kgfb-hatter.gs` + `kgfb-projekt/appsscript.json`: önálló projekt („KGFB hatter (Claude)”, `1CI6afo…`, web-alkalmazás `AKfycbzqKG2…`), **telepítve: 4. verzió, 2026-12-31** (mintalapokkal élesben kipróbálva); kód módosítása után új verziót kell bevezetni. A `km_tavaly` a 3. verzióval él; addig az oldal kézi tavalyi állást kér.
+- `apps-script/kgfb-hatter.gs` + `kgfb-projekt/appsscript.json`: önálló projekt („KGFB hatter (Claude)”, `1CI6afo…`, web-alkalmazás `AKfycbzqKG2…`), **telepítve: 5. verzió, 2026-12-31** (mintalapokkal élesben kipróbálva); kód módosítása után új verziót kell bevezetni. A `km_tavaly` a 3. verzióval él; addig az oldal kézi tavalyi állást kér.
 
 ## Második út: már nálunk lévő szerződés (évfordulós link; tulajdonos, 2026-12-31)
 - Az évforduló előtt e-mailben jövő link (`ovb.biztositasbazis.net/app-external/portal#/Azonositas/…`) azonosító kódot kér (magánszemély, egyéni vállalkozó: születési dátum ÉÉÉÉHHNN; cég: adószám első 8 jegye), utána ugyanaz a számoló jön az `ovb.` aldomainen, szinte teljesen előre kitöltve. A szerződés a linkben lévő tanácsadónál marad, a saját kalkulátor-link itt nem számít.
@@ -26,10 +26,20 @@ Okmány → kiolvasás → ellenőrzés és kérdések (`kgfb.html`) → a bőv�
 - A linkes úton a „Díjértesítő feltöltése” az első lap okmányrészét nyitja; kiolvasás után a kilométerórához tér vissza.
 - Betöltéscsík (`#feltcsik`): a feltöltés valós arány (35%-ig), a kiolvasás időbecslés 95% alatt. A kódmező (`kodTiszta`) pontot, szóközt, kötőjelet elfogad.
 
+## Mit hol keres (tulajdonos szabályai; új szabálynál ide is írd be)
+Minden fájlt együtt küldünk, minden mezőt mindegyikben keres; ha az okmányon és a kötvényen is ott van, az okmány az irányadó. Leírások: `KG_MEZOK`, helyettesítés: `SZABALY` (kgfb.js). Az okmányon talált és a kézzel írt érték mindig erősebb a szabálynál, és az oldal kiírja, ha szabályból jött.
+
+| Adat | Hol keresi | Ha nincs meg |
+|---|---|---|
+| Állampolgárság | okmányok | mindig „magyar” (2026-12-31) |
+| Tulajdonszerzés dátuma | kötvény, utána a többi okmány | a forgalmi kiállításának dátuma (`forgalmi_kiallitas`, nem űrlapmező; 2026-12-31) |
+| Okmány, jogosítvány, forgalmi száma | az okmány, utána a kötvény (átnézendő) | üres |
+| Tavalyi kilométeróra-állás | díjértesítő / kötvény | kézzel |
+
 ## Szabályok
 - Kattintani csak a `vedelem.js` `kattint()` tud (útvonal + cél + pontos felirat). A `TILTOTT` mintát és az útvonallistát ne lazítsd; új kattintáshoz új cél és új teszt kell.
 - Nyilatkozathoz, biztonsági ellenőrzéshez, ismeretlen jelölőnégyzethez nem nyúl. Asszisztenciánál a név ÉS az ár egyezzen; árváltozáskor az `ASSZISZTENCIA` listát kell átírni.
-- Az ügyfélről szóló kérdésnek nem lehet alapértéke (a teszt a hét megengedettet sorolja fel). A válaszgombokon `data-nz="-"` (a nézettségmérő ne lássa), a hibabejelentő itt kikapcsolva (képernyőképet küldene).
+- Az ügyfélről szóló kérdésnek nem lehet alapértéke (kivétel a tulajdonos kérésére: állampolgárság, `SZABALY`) (a teszt a hét megengedettet sorolja fel). A válaszgombokon `data-nz="-"` (a nézettségmérő ne lássa), a hibabejelentő itt kikapcsolva (képernyőképet küldene).
 - Az új ügyfél útján a számoló címe rögzített, csak a `[a-z0-9.-]` linknév változik.
 - Élő számolót, élő hátteret tesztből soha ne hívj.
 
