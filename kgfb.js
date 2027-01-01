@@ -501,7 +501,7 @@
     var volt = FUT; FUT = a.fut ? a : null;
     if (a.fut) {
       UTO = null; if (a.mashol) { futDoboz("Egy másik lapon fut", "A KGFB oldal egy másik lapon is nyitva van, ott látod a kitöltést.", "", false); kerdesRajz(null); return rajz4(); }
-      var k = a.kerdes, al = a.allas || {}; futDoboz(k ? "Rád várok" : K.szoveg(al.cim) || "Dolgozom a számolóban", k ? "Válaszolj lent a kérdésekre, utána magamtól folytatom." : K.szoveg(al.szoveg) || "Megnyitottam a számolót egy háttérlapon.", k ? "var" : "", !a.elhasznalva);
+      var k = a.kerdes, al = a.allas || {}; if (/^(Hagyd jóvá|Jóváhagyásra)/.test(al.cim || "")) al = { cim: "Jóváhagyásra vár", szoveg: "Nézd át lent az összesítőt és a nyilatkozatokat, és hagyd jóvá." }; futDoboz(k ? "Rád várok" : K.szoveg(al.cim) || "Dolgozom a számolóban", k ? "Válaszolj lent a kérdésekre, utána magamtól folytatom." : K.szoveg(al.szoveg) || "Megnyitottam a számolót egy háttérlapon.", k ? "var" : "", !a.elhasznalva);
       if (!volt && a.ugy && !UGY) nyit(a.ugy, 4).catch(function () { lep(4); }); else if (!volt && LEP !== 4) lep(4); kerdesRajz(k);
     } else if (a.utolso) {
       if (volt && !a.nyil) bovHez("allapot");   // futás közben új nyilatkozatszövegeket láthatott a bővítmény
