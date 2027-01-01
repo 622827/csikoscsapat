@@ -36,7 +36,19 @@
   if (CFG.alfa) E = E.filter(function (x) { return x[0] !== "Km óra állása"; }).concat([["Bankszámlaszám", "x"], ["Számlavezető bank neve", "x"], ["Számlatulajdonos neve", "x"]]);
   var NEM_KELL = ["Számlatulajdonos neve", "Nem kötelező megjegyzés", "Titulus", "Második állampolgársága", "Házszám -ig", "Épület", "Lépcsőház", "Emelet", "Ajtó", "Van 24 évnél fiatalabb gyermeke", "A levelezési cím megegyezik a fenti címmel"];
 
+  /* CFG.vuetify: a mezők, jelölőnégyzetek, ablakok VALÓDI Vuetify 2 elemek (a könyvtárat a teszt adja hozzá, a repóban nincs benne) */
+  function vu(nev, data, gy) { var o = new Vue({ vuetify: VF, data: { a: data, latszik: true }, render: function (c) { return c(nev, { props: this.a.props, attrs: this.a.attrs, on: this.a.on }, gy ? gy(c) : []); } }); o.$mount(); return o; }
+  var VF = CFG.vuetify ? new Vuetify() : null; if (VF) document.body.setAttribute("data-app", "");
+  function vmezo(d, frissit) {
+    var t = d[1], nev = d[0], k = d[6] || nev, lab = nev || undefined, v, p;
+    if (t === "p") { v = vu("v-checkbox", { props: { label: lab, inputValue: !!A[k] }, attrs: {}, on: { change: function (x) { A[k] = !!x; v.a.props.inputValue = !!x; frissit(k); } } }); return v.$el; }
+    if (t === "s" || t === "a") { p = { items: d[2], label: lab, value: A[k] || null, placeholder: d[4] || undefined, noFilter: d[7] === "nemszur" }; v = vu(t === "s" ? "v-select" : "v-autocomplete", { props: p, attrs: {}, on: { change: function (x) { A[k] = x; p.value = x; v.a.props.value = x; v.$el.classList.remove("error--text"); frissit(k); } } }); return v.$el; }
+    v = vu("v-text-field", { props: { label: lab, value: A[k] || (t === "d" ? "Zárolt" : ""), disabled: t === "d" }, attrs: {}, on: { input: function (x) { if (/dátuma|ideje|szerződés (kezdete|megszűnése)|évforduló/.test(k) && x && !/^\d{4}\.\d\d\.\d\d\.$/.test(x)) return; A[k] = x; v.a.props.value = x; v.$el.classList.remove("error--text"); }, change: function () { frissit(k); } } }); return v.$el;
+  }
+  /* jelölőnégyzet felirattal (nyilatkozat) */
+  function pipaSor(cimke, id, f) { if (VF) { var v = vu("v-checkbox", { props: { label: cimke, id: id, inputValue: false }, attrs: {}, on: { change: function (x) { v.a.props.inputValue = !!x; Vue.nextTick(function () { f({ checked: !!x }); }); } } }); return v.$el; } var p = h("input", { type: "checkbox", id: id || "" }); p.addEventListener("change", function () { f(p); }); return h("div", { cls: "v-input v-input--checkbox" }, [p, h("label", { txt: cimke })]); }
   function mezo(d, frissit) {
+    if (VF && d[1] !== "oszlop" && d[1] !== "hz") return vmezo(d, frissit);
     if (d[1] === "oszlop") {   // a kérdés nem a mező felirata, hanem külön oszlopban áll, a mezőtől 8 szülőnyire
       var mz = mezo(["", "s", d[2], null, d[4], 0, d[0]], frissit), be = mz; for (var q = 0; q < 7; q++) be = h("div", {}, [be]); return h("div", {}, [h("div", { txt: d[0] }), be]);
     }
@@ -91,7 +103,7 @@
   function lapA() {
     app.textContent = ""; app.append(h("h1", { txt: "Nyilatkozatok az ügyféltájékoztatásról" })); var db = 0;
     app.append(h("button", { type: "button", txt: "Összes nyilatkozat elfogadása", onclick: function () { window.__TILOS = "összes"; } }));
-    for (var i = 1; i <= 6; i++) (function (n) { var w = h("div", { cls: "v-input v-input--checkbox" }), p = h("input", { type: "checkbox" }); p.onchange = function () { db += p.checked ? 1 : -1; }; w.append(p, h("label", { txt: n + ". nyilatkozatot elolvastam és elfogadom" + (CFG.nyilUj === n ? " (új szöveg)" : "") + (CFG.nyilNev === n ? ", mint " + CFG.nevBenne : "") })); app.append(w); })(i);
+    for (var i = 1; i <= 6; i++) (function (n) { var w = pipaSor(n + ". nyilatkozatot elolvastam és elfogadom" + (CFG.nyilUj === n ? " (új szöveg)" : "") + (CFG.nyilNev === n ? ", mint " + CFG.nevBenne : ""), "", function (p) { db += p.checked ? 1 : -1; }); app.append(w); })(i);
     app.append(h("div", { id: "ell", txt: "Biztonsági ellenőrzés (utánzat)" }), tovabb(function () { if (db >= (CFG.nyilKell || 6)) lapB(); }));
   }
   function lapB() {
@@ -111,7 +123,7 @@
   }
   /* mentés: a díjaknál közvetlen, az ajánlati lapnál előbb egy kötelező nyilatkozat; a „Mentés sikeres” ablak Rendben gombja menti ténylegesen */
   window.__mentes = { gomb: 0, rendben: 0, elfogad: 0 };
-  function dlg(cim, gy) { var d = h("div", { cls: "v-dialog v-dialog--active", role: "dialog" }, [h("div", { cls: "v-card__title", txt: cim })].concat(gy(function () { d.remove(); }))); document.body.append(d); return d; }
+  function dlg(cim, gy) { if (VF) { var z = function () { v.a.props.value = false; setTimeout(function () { v.$destroy(); }, 1500); }, v = vu("v-dialog", { props: { value: true, persistent: true }, attrs: {}, on: {} }, function (c) { return [c("v-card", [c("v-card-title", cim), c("div", { ref: "t" })])]; }); app.append(v.$el); (function be() { var t = v.$refs.t; if (t) gy(z).forEach(function (x) { t.append(x); }); else setTimeout(be, 20); })(); return { remove: z }; } var d = h("div", { cls: "v-dialog v-dialog--active", role: "dialog" }, [h("div", { cls: "v-card__title", txt: cim })].concat(gy(function () { d.remove(); }))); document.body.append(d); return d; }
   function gomb(sz, f, o) { return h("button", Object.assign({ type: "button", txt: sz, onclick: f }, o)); }
   function mentesKesz() { if (CFG.mentes === "nema") return; if (CFG.mentes !== "ablak") { var tst = h("div", { cls: "vue-notification-wrapper" }, [h("div", { txt: CFG.mentes === "hiba" ? "Adatok mentése sikertelen!" : "Mentés sikeres! Adatok mentése sikeresen megtörtént!" })]); document.body.append(tst); setTimeout(function () { tst.remove(); }, 4000); return; } dlg("Mentés sikeres", function (zarj) { return [h("p", { txt: "A folytatáshoz szükséges linket elküldtük a proba@example.test címre." }), gomb("Rendben", function () { window.__mentes.rendben++; zarj(); })]; }); }
   function mentoGomb(lap) { return gomb("Később folytatom", function () {
@@ -136,11 +148,11 @@
     }, ms(300));
   }
   function ablak() {
-    var arak = CFG.arak || ["12 990", "16 990", "19 990"], d = h("div", { cls: "v-dialog v-dialog--active" }), v = {};
-    d.append(h("h2", { txt: "Gépjármű asszisztencia" }), h("p", { txt: "MAPFRE" }));
-    ["Regionális csomag", "Prémium csomag", "Prémium Plusz csomag"].forEach(function (n, i) { var p = h("input", { type: "checkbox" }); p.onchange = function () { v[n] = p.checked; }; d.append(h("div", { cls: "v-card" }, [h("div", { txt: n }), h("div", { txt: arak[i] + "\u00a0Ft / év" }), h("ul", {}, [h("li", { txt: "Kitalált szolgáltatás" })]), h("div", { cls: "v-input v-input--checkbox" }, [p, h("label", { txt: "Kiválasztom" })])])); });
-    var ki = function (g) { return function () { window.__assz = { gomb: g, csomag: Object.keys(v).filter(function (k) { return v[k]; }) }; d.remove(); var db = document.querySelector(".doboz"); if (db) db.remove(); setTimeout(function () { if (CFG.atmE) return atmenet(CFG.atmE, "#/AjanlatAdatok/teszt1/0"); location.hash = CFG.ismeretlenUt || (/dijak\/([^\/]+)/i.exec(location.hash) ? "#/" + (CFG.kis ? "ajanlatadatok" : "AjanlatAdatok") + "/" + /dijak\/([^\/]+)/i.exec(location.hash)[1] + "/0" : UN("AjanlatAdatok")); }, ms(200)); }; };
-    d.append(h("button", { type: "button", txt: "NEM KÖTÖM MEG", onclick: ki("nem") }), h("button", { type: "button", txt: "MEGKÖTÖM", onclick: ki("igen") })); document.body.append(d);
+    var arak = CFG.arak || ["12 990", "16 990", "19 990"], d = h("div", VF ? {} : { cls: "v-dialog v-dialog--active" }), v = {}, ab = d;
+    if (!VF) d.append(h("h2", { txt: "Gépjármű asszisztencia" })); d.append(h("p", { txt: "MAPFRE" }));
+    ["Regionális csomag", "Prémium csomag", "Prémium Plusz csomag"].forEach(function (n, i) { d.append(h("div", { cls: "v-card" }, [h("div", { txt: n }), h("div", { txt: arak[i] + "\u00a0Ft / év" }), h("ul", {}, [h("li", { txt: "Kitalált szolgáltatás" })]), pipaSor("Kiválasztom", "", function (p) { v[n] = p.checked; })])); });
+    var ki = function (g) { return function () { window.__assz = { gomb: g, csomag: Object.keys(v).filter(function (k) { return v[k]; }) }; ab.remove(); var db = document.querySelector(".doboz"); if (db) db.remove(); setTimeout(function () { if (CFG.atmE) return atmenet(CFG.atmE, "#/AjanlatAdatok/teszt1/0"); location.hash = CFG.ismeretlenUt || (/dijak\/([^\/]+)/i.exec(location.hash) ? "#/" + (CFG.kis ? "ajanlatadatok" : "AjanlatAdatok") + "/" + /dijak\/([^\/]+)/i.exec(location.hash)[1] + "/0" : UN("AjanlatAdatok")); }, ms(200)); }; };
+    d.append(h("button", { type: "button", txt: "NEM KÖTÖM MEG", onclick: ki("nem") }), h("button", { type: "button", txt: "MEGKÖTÖM", onclick: ki("igen") })); if (VF) ab = dlg("Gépjármű asszisztencia", function () { return [d]; }); else document.body.append(d);
   }
   /* Ajánlati adatok: a mezők megjelennek, kicsit később az egész lap eltűnik (csontváz, gomb sincs), és ÜRESEN újraépül; ami addig bekerült, elveszett. CFG.ujra: [mikor tűnik el, meddig nincs] ms */
   function lapE() {
@@ -157,7 +169,7 @@
   function lapF() {
     var UTT = (/^#\/\w+\/([^\/]+)/.exec(location.hash) || [])[1], F = window.__F = Object.assign({ kiirt: UTT, sorok: [], eredmeny: "ok" }, CFG.veg || {}); app.textContent = "";
     app.append(h("div", {}, [h("p", { txt: "Tanácsadó: Próba Tanácsadó" }), h("p", { txt: "Specialista: -" }), F.kiirt ? h("p", { id: "tarifa", txt: "Tarifa azonosító: 987654 / " + F.kiirt }) : null]), h("div", {}, F.sorok.map(function (x) { return h("p", { txt: x[0] + ": " + x[1] }); })), h("h3", { txt: F.jeloletlen ? "Elfogadandó" : "Kötelezően elfogadandó nyilatkozatok" }), h("div", { cls: "v-input v-input--checkbox" }, [h("input", { type: "checkbox", id: "mind" }), h("label", { txt: "Minden kötelező nyilatkozat elfogadása" })]));
-    for (var i = 0; i < 3; i++) app.append(h("div", { cls: "v-input v-input--checkbox" }, [h("input", { type: "checkbox", id: "ny" + i, onchange: F.zar ? allit : function () {} }), h("label", { txt: (F.szovegek || [])[i] || "Nyilatkozat " + (i + 1) })]));
+    for (var i = 0; i < 3; i++) app.append(pipaSor((F.szovegek || [])[i] || "Nyilatkozat " + (i + 1), "ny" + i, F.zar ? allit : function () {}));
     function allit() { document.getElementById("ajg").disabled = !F.zar.every(function (n) { return document.getElementById("ny" + n).checked; }); }
     app.append(h("h3", { txt: F.jeloletlen ? "Egyéb" : "Egyéb nyilatkozatok" }), h("div", { cls: "v-input v-input--checkbox" }, [h("input", { type: "checkbox", id: "nyv" }), h("label", { txt: "Hírlevelet kérek" })]));
     app.append(gomb("Ajánlatot teszek", function (e) {

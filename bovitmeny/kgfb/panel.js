@@ -9,8 +9,19 @@ var KGFB_PANEL = (function () {
     "@media (prefers-color-scheme:dark){.p{background:#062a4e;color:#f4eedf;border-color:#5d7ea5;border-top-color:#d6b04c}.f{color:#e3c67c}.r{color:#a3b5cd}.s{background:#1d426b}.s i{background:#d6b04c}button{border-color:#5d7ea5}button.pri{background:#d6b04c;color:#001f3d;border-color:#d6b04c}.p.baj{border-top-color:#f2a79b}.p.baj h2{color:#f2a79b}.p.jo{border-top-color:#93d2b7}}";
   function uj(n, o, sz) { var e = document.createElement(n); for (var k in (o || {})) e.setAttribute(k, o[k]); if (sz) e.textContent = sz; return e; }
   function gomb(nev, sz, pri) { var b = uj("button", { type: "button", "data-g": nev }, sz); if (pri) b.className = "pri"; b.addEventListener("click", function (e) { if (e.isTrusted && fn[nev]) fn[nev](); }); return b; }   // csak valódi kattintásra
+  /* A kepkocka.js üteme: csak amíg itt fut a munkánk, csak rejtett lapon, és soha nem nyitott „Biztonsági ellenőrzés” mellett (ott minden áll, amíg ember nem jön). A percre lassított lapidőzítő helyett a háttérfolyamat mér. */
+  var fut = false, utemez = false, biztNez = 0, bizt = false;
+  function utem() {
+    if (!fut || utemez || !document.hidden) return; utemez = true;
+    KGFB_VED.alszik(bizt ? 500 : 16).then(function () {
+      utemez = false; if (!fut || !document.hidden) return; if (Date.now() - biztNez > 150) { bizt = !!KGFB_VED.biztonsagi(); biztNez = Date.now(); } if (bizt) return utem(); window.dispatchEvent(new Event("kgfb-kep"));
+    });
+  }
+  window.addEventListener("kgfb-kep-ker", utem);
+  function futas(be) { var volt_ = fut; fut = be; if (be && !volt_) { utemez = false; utem(); } }   // az indulás előtt felgyűlt kéréseket is elindítja
+  document.addEventListener("visibilitychange", function () { if (document.hidden) utem(); });
   function nyit(kezelok) {
-    fn = kezelok; if (gazda) return;
+    fn = kezelok; futas(true); if (gazda) return;
     gazda = uj("kgfb-panel"); var s = gazda.attachShadow({ mode: "open" }), st = uj("style"); st.textContent = CSS;
     R.p = uj("section", { "class": "p", role: "region", "aria-label": "KGFB kitöltő" });
     R.h = uj("h2"); R.r = uj("p", { "class": "r" }); R.i = uj("i"); R.l = uj("ul"); var elo = uj("div", { role: "status", "aria-live": "polite" }), sav = uj("div", { "class": "s", "aria-hidden": "true" }), g = uj("div", { "class": "g" });
@@ -27,7 +38,7 @@ var KGFB_PANEL = (function () {
     if (h !== hivas) { if (hivas) kuld("ertesit", { mi: hivas, vege: true }); hivas = h; if (h) kuld("ertesit", { mi: h }); }
   }
   function mutat(o) {
-    if (!gazda) return; hirdet(o);
+    if (!gazda) return; if (o.mod === "vege") futas(false); hirdet(o);
     R.p.className = "p" + (o.mod === "allj" || o.baj ? " baj" : o.jo ? " jo" : "") + (o.oszlop ? " szeles" : ""); if (R.h.textContent !== o.cim) R.h.textContent = o.cim; if (R.r.textContent !== (o.szoveg || "")) R.r.textContent = o.szoveg || "";
     if (o.arany != null) R.i.style.width = Math.round(100 * Math.min(1, o.arany)) + "%";
     R.l.textContent = ""; R.l.className = o.oszlop ? "ket" : ""; (o.lista || []).slice(0, 40).forEach(function (x) { R.l.appendChild(uj("li", null, x)); });
@@ -47,6 +58,6 @@ var KGFB_PANEL = (function () {
     }
     szabad = 0; for (var h = ["bl", "bf", "jf", "kicsi"], i = 0; i < h.length; i++) { R.p.setAttribute("data-h", h[i]); if (!takar()) return; }
   }
-  function zar() { clearInterval(ora); if (gazda) gazda.remove(); gazda = null; }
+  function zar() { futas(false); clearInterval(ora); if (gazda) gazda.remove(); gazda = null; }
   return { nyit: nyit, mutat: mutat, zar: zar };
 })();

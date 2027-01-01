@@ -431,7 +431,34 @@ def resz25():
     k = Kornyezet(p, {"rejtett": True}, bov=bov); lap = k.indit(csomag(nyil=NYT)); halk(k); k.var("Autó és ügyfél|Átkötés|Most|Hozd", 60000); v = k.var("Hozd előre|Nézd meg|Megálltam|Nem ", 90000); E.ok(v["cim"] == "Hozd előre ezt a lapot" and not (k.allapot() or {}).get("kerdes"), "a háttérben ki nem nyíló lista nem hiba és nem kérdés: kéri, hogy hozd előre a lapot", str(v)); lap.wait_for_timeout(800); E.ok("kgfb-eloterbe" in ERTK(k), "értesítést is küld", str(ERTK(k)))
     lap.evaluate("() => { document.documentElement.dataset.latszik = 1; }"); lap.wait_for_function("location.hash.startsWith('#/Dijak')", timeout=90000); E.ok("kgfb-eloterbe" not in ERTK(k) and lap.evaluate("__A['Gyártmány']") == "Opel (D)", "előrehozva magától folytatja, hiba és kérdés nélkül"); k.zar(); shutil.rmtree(d)
 
-RESZEK = [resz1, resz2, resz3, resz4, resz5, resz6, resz7, resz8, resz9, resz10, resz11, resz12, resz13, resz14, resz15, resz16, resz17, resz18, resz19, resz20, resz21, resz22, resz23, resz24, resz25, resz26]
+def vuet():
+    """a valódi Vue 2 + Vuetify 2, a repón kívül, egyszer letöltve (KGFB_VUET = kész node_modules)"""
+    d = os.environ.get("KGFB_VUET") or os.path.join(tempfile.gettempdir(), "kgfb-vuet", "node_modules")
+    if not os.path.exists(os.path.join(d, "vuetify", "dist", "vuetify.js")): os.makedirs(os.path.dirname(d), exist_ok=True); subprocess.run(["npm", "i", "--prefix", os.path.dirname(d), "--no-audit", "--no-fund", "vue@2.7.16", "vuetify@2.7.2"], capture_output=True)
+    return d
+def rejtett(cs, **o):
+    """VALÓBAN rejtett lap: nyers Chromium, a Playwright nélkül (rejtett.mjs)"""
+    r = subprocess.run(["node", os.path.join(ITT, "rejtett.mjs"), json.dumps(dict({"chrome": p.chromium.executable_path, "bov": BOVITMENY, "cs": cs, "cfg": {}, "vuet": vuet()}, **o))], capture_output=True, text=True, timeout=900); e = json.loads(r.stdout.strip().split("\n")[-1]); return e, str({x: e.get(x) for x in e if x != "A"})[:1500]
+def rejt_vege(e, sz, nev):
+    a = e.get("A") or {}; E.ok(e["ok"] and e.get("vege") == "elkuldve" and e["elotte"] == [True, 0] and [e["ajanlat"], e["valodi"], e["nyil"], e["tilos"]] == [1, 0, "11100", None], f"{nev}: a teljes 3. fokozat végigment, egyszer nyomta meg az utolsó gombot", sz); E.ok(e["eloterbe"] == 0 and not e["hibak"], f"{nev}: egyszer sem kérte, hogy hozd előre", sz); return a
+
+def resz27():
+    print("\n== Valóban rejtett lap, valódi Vuetify 2")
+    e, sz = rejtett(csomag()); a = rejt_vege(e, sz, "új ügyfél"); E.ok(e["rejtve"] and e["lathato"] == 0 and e["kocka"] == 0 and e["vue"] == "2.7.16 / 2.7.2", "a számoló lapja végig rejtett volt, a böngésző egyetlen képkockát sem adott", sz)
+    vart = {"Gyártmány": "Opel (D)", "Típus": "Astra", "Település": "Mintaváros", "Közterület neve": "Minta utca", "Házszám -tól": "12", "Születési ország": "Magyarország", "Aktuális KGFB bónusz fokozata": "B10", "Van 24 évnél fiatalabb gyermeke": True, "Anyja neve": "Minta Mária", "Okozott-e kárt?": "Nem okoztam"}; rossz = {x: a.get(x) for x in vart if a.get(x) != vart[x]}; E.ok(not rossz and len(a) >= 80, f"rejtve is {len(a)} mező kitöltve, a mintavételezettek pontosak", str(rossz))
+    u = e["egyseg"]; E.ok(u["k"][0] == ["a", "number"] and u["k"][1:] == ["c", "d"] and u["sorszam"] == "number", "pótolt képkocka: időbélyeggel, sorrendben, a visszavont nem fut, hibás hívás nem akasztja meg a többit", str(u)); E.ok(u["sajat"] == [] and u["keret"] and e["utana"] == 0, "a láthatóság értékéhez és a belső kerethez nem nyúl, a munka végén leáll", str(u) + str(e["utana"]))
+    d = tempfile.mkdtemp(); bov = os.path.join(d, "kgfb"); shutil.copytree(BOVITMENY, bov); m = json.load(open(os.path.join(bov, "manifest.json"))); m["content_scripts"] = [x for x in m["content_scripts"] if x.get("world") != "MAIN"]; json.dump(m, open(os.path.join(bov, "manifest.json"), "w")); e, sz = rejtett(csomag(), bov=bov, kep=False); E.ok(e["eloterbe"] == 1 and e["rejtve"] and not e["ok"], "pótlás nélkül ugyanitt elakad, és a tartalék üzenet jön: hozd előre", sz); shutil.rmtree(d)
+
+def resz28():
+    if "--gyors" in sys.argv: return
+    print("\n== Több mint 5 percig rejtett lap (a böngésző ilyenkor percre lassítja az időzítőket)"); e, sz = rejtett(csomag(), varj=330); rejt_vege(e, sz, "5 perc után"); E.ok(e["rejtveMp"] > 330 and e["lathato"] == 0 and e["kocka"] == 0, f"{e.get('rejtveMp')} mp rejtett várakozás után fejezte be", sz)
+
+def resz29():
+    print("\n== Rejtett lap: évfordulós link, biztonsági ellenőrzés")
+    e, sz = rejtett(linkcsomag(fokozat=1, asszisztencia="", adat={"gyerek24": "Igen", "gyerek_szul": "2010-03-04", "tulajdonszerzes": "2018-04-02"}), cfg={"link": {"Van 24 évnél fiatalabb gyermeke": False, "Tulajdonszerzés dátuma": ""}}); E.ok(e["ok"] and e["vege"] == "mentve" and e["kerdesek"] == ["eltero+atnez"] and e["A"]["Legfiatalabb gyermek születési ideje"] == "2010.03.04." and e["lathato"] == 0 and e["eloterbe"] == 0 and e["A"].get("Van 24 évnél fiatalabb gyermeke") is True, "link: azonosítás, átnézés, átírás, mentés végig rejtve", sz)
+    e, sz = rejtett(csomag(), biztNyit=True); rejt_vege(e, sz, "biztonsági ablakkal"); b_ = e["bizt"]; E.ok(b_["nyitva"] and b_["cim"] == "Biztonsági ellenőrzés" and b_["elotte"] == b_["utana"] and b_["elotte"][2:] == [0, 0] and b_["ember"] == [True], "nyitott biztonsági ablaknál se ütem, se kattintás: emberre vár, a gombját ember nyomja", str(b_)); l = e["lanc"]; E.ok(30 <= l[0] <= 90 and l[2] > l[1] and l[3] is True, "látható lapon a böngésző saját képkockái mennek (nem duplázva), elrejtéskor a várakozó hívás nem vész el", str(l))
+
+RESZEK = [resz1, resz2, resz3, resz4, resz5, resz6, resz7, resz8, resz9, resz10, resz11, resz12, resz13, resz14, resz15, resz16, resz17, resz18, resz19, resz20, resz21, resz22, resz23, resz24, resz25, resz26, resz27, resz28, resz29]
 if __name__ == "__main__":
     if "--resz" in sys.argv:
         with sync_playwright() as p: RESZEK[int(sys.argv[sys.argv.index("--resz") + 1]) - 1]()

@@ -160,20 +160,20 @@
   /* Rossz érték nem maradhat a lapon: ha a visszaolvasott nem az, amit beírtunk, kiürítjük (csak azt, amit mi írtunk) */
   async function uresits(e, m, ut) {
     var b = bemenet(m), regi = dolgozom; if (!b || !b.value || (embere.has(m.el) && !all_(e).felulir)) return; dolgozom = m.el;
-    try { b.focus(); b.select(); if (e.gepelt) document.execCommand("delete"); if (b.value) ird(b, ""); b.dispatchEvent(new Event("change", { bubbles: true })); b.blur(); await pihen(100, ut); } finally { dolgozom = regi; }
+    try { V.fokusz(b, true); b.select(); if (e.gepelt) document.execCommand("delete"); if (b.value) ird(b, ""); b.dispatchEvent(new Event("change", { bubbles: true })); V.fokusz(b, false); await pihen(100, ut); } finally { dolgozom = regi; }
   }
   async function szovegbe(e, m, ut) {
     var b = bemenet(m); var szabad = !link || all_(e).felulir; if (!b || (!szabad && b.value && !ures(e, ertek(m)))) return false;
     if (e.gepelt) {   // a házszámot a lap csak valódi fókusz és gépelés után fogadja el, és az utca betöltődésekor törli
       for (var i = 0; i < 5; i++) {
         if (!szabad && b.value) return false;
-        b.focus(); b.select(); if (!document.execCommand("insertText", false, e.ertek)) ird(b, e.ertek);
-        b.dispatchEvent(new Event("change", { bubbles: true })); await pihen(120, ut); b.blur(); await pihen(500 + 400 * i, ut);
+        V.fokusz(b, true); b.select(); if (!document.execCommand("insertText", false, e.ertek)) ird(b, e.ertek);
+        b.dispatchEvent(new Event("change", { bubbles: true })); await pihen(120, ut); V.fokusz(b, false); await pihen(500 + 400 * i, ut);
         if (egyezik(e, m, ertek(m))) return true; await uresits(e, m, ut);
       }
       return false;
     }
-    b.focus(); ird(b, e.ertek); b.dispatchEvent(new Event("change", { bubbles: true })); b.blur(); await pihen(120, ut);
+    V.fokusz(b, true); ird(b, e.ertek); b.dispatchEvent(new Event("change", { bubbles: true })); V.fokusz(b, false); await pihen(120, ut);
     if (await varj(function () { return egyezik(e, m, ertek(m)); }, 1200, ut)) return true;
     if (!ures(e, ertek(m))) await uresits(e, m, ut); return false;
   }
@@ -183,7 +183,7 @@
     if (link && !all_(e).felulir && !ures(e, ertek(m))) return false;
     if (menu()) { document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", keyCode: 27, bubbles: true })); await varj(function () { return !menu(); }, 1500, ut); }
     V.kattint(slot, "mezo", { fejlec: m.fejlec });
-    if (kereso && e.ertek) { b.focus(); ird(b, e.ertek); }
+    if (kereso && e.ertek) { V.fokusz(b, true); ird(b, e.ertek); }
     k = await varj(menu, kereso ? IDO.opcio : IDO.menu, ut); if (!k) return false;
     var hatar = V.ido() + IDO.opcio, all = 0, regi = "";
     while (V.ido() < hatar) {
@@ -197,7 +197,7 @@
     if (jo) jo = !!(await varj(function () { return egyezik(e, m, ertek(m)); }, 3000, ut));
     if (menu()) { (b || slot).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", keyCode: 27, bubbles: true })); }
     if (!jo && kereso && e.ertek && b.value === e.ertek) ird(b, "");   // a be nem talált keresőszöveg ne maradjon ott
-    if (b) b.blur(); await varj(function () { return !menu(); }, 1000, ut);
+    if (b) V.fokusz(b, false); await varj(function () { return !menu(); }, 1000, ut);
     return jo;
   }
   /* egy lista választéka a számolóból (csak megnézzük, nem választunk) */
@@ -206,7 +206,7 @@
     try {
       V.kattint(slot, "megnez", { fejlec: m.fejlec }); if (!(await varj(menu, IDO.menu, ut))) return [];
       for (var t = V.ido() + IDO.opcio; V.ido() < t && all < 8 && (k = menu());) { var s = [].slice.call(k.querySelectorAll(".v-list-item")).filter(V.lathato).map(V.txt); s.forEach(function (x) { if (x) ki[x] = 1; }); var most = s.length + "|" + s[s.length - 1]; all = most === regi ? all + 1 : 0; regi = most; k.scrollTop = k.scrollHeight; k.dispatchEvent(new Event("scroll")); await pihen(100, ut); }
-      (b || slot).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", keyCode: 27, bubbles: true })); if (b) b.blur(); await varj(function () { return !menu(); }, 1000, ut);
+      (b || slot).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", keyCode: 27, bubbles: true })); if (b) V.fokusz(b, false); await varj(function () { return !menu(); }, 1000, ut);
     } catch (e) { if (!e || !e.tiltott) throw e; } finally { dolgozom = null; }
     return Object.keys(ki).filter(function (x) { return x.length <= 200; }).slice(0, 400);
   }
@@ -268,7 +268,7 @@
   }
   async function bankba(nev, v, ut) {
     var m = mezok().filter(function (x) { return x.felirat === nev; })[0], b = m && bemenet(m); if (!b || b.value) return; dolgozom = m.el;
-    try { b.focus(); ird(b, v); b.dispatchEvent(new Event("change", { bubbles: true })); b.blur(); await pihen(200, ut); if (b.value && norm(b.value) !== norm(v) && szamok(b.value) !== szamok(v)) ird(b, ""); } finally { dolgozom = null; v = ""; }
+    try { V.fokusz(b, true); ird(b, v); b.dispatchEvent(new Event("change", { bubbles: true })); V.fokusz(b, false); await pihen(200, ut); if (b.value && norm(b.value) !== norm(v) && szamok(b.value) !== szamok(v)) ird(b, ""); } finally { dolgozom = null; v = ""; }
   }
   /* Ami miatt ember kell: minden, a lapon látható kérdés egyszerre. Vissza: tételek a kerdez()-hez */
   async function gondok(r, lepesek, ut) {

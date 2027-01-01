@@ -16,6 +16,11 @@ var KGFB_VED = (function () {
   var ENGEDVE = {}; function emberValasz(felirat) { var n = norm(felirat); if (n && !TILTOTT.test(n)) ENGEDVE[n] = 1; }
   /* Várakozás a lap időzítőitől függetlenül: háttérben lévő lapon a böngésző percekre lassítja a setTimeoutot, ezért ilyenkor a háttérfolyamat mér */
   function alszik(ms) { return new Promise(function (r) { setTimeout(r, ms); if (document.hidden) try { chrome.runtime.sendMessage({ t: "alszik", ms: ms }).then(r, function () {}); } catch (e) { /* marad a saját időzítő */ } }); }
+  /* Fókusz és elengedés. Ha a lap nincs elöl, a böngésző átállítja az aktív elemet, de a focus / blur eseményt nem küldi el, pedig a számoló mezői ebből tudják, mikor írtak beléjük (Vuetify: change csak blurre). Ilyenkor az eseményt pótoljuk; ha megjött, nem duplázzuk. */
+  function fokusz(b, be) {
+    var jott = false, n = be ? "focus" : "blur", jel = function () { jott = true; }, volt = document.activeElement === b; b.addEventListener(n, jel, { capture: true, once: true }); b[n](); b.removeEventListener(n, jel, { capture: true });
+    if (!jott && volt !== be) { b.dispatchEvent(new FocusEvent(n)); b.dispatchEvent(new FocusEvent(be ? "focusin" : "focusout", { bubbles: true })); }
+  }
   /* Ismeretlen útvonal neve a panelre: csak egy legfeljebb 20 betűs szó, és csak ha önmagában áll. Szám, lekérdezés, tokenszerű darab soha nem jelenik meg. */
   function utNev() { var m = /^#\/?([A-Za-z]{1,20})(?=[\/?=&]|$)/.exec(location.hash || ""); return m ? m[1] : ""; }
   /* A lap neve a mi írásmódunkkal. A számoló útválasztója a kis- és nagybetűt nem különbözteti meg (az évfordulós úton „#/AlapAdatok” áll), ezért mi sem. Minden útvonal-vizsgálat ezen megy át; az ismeretlen név változatlan. */
@@ -164,5 +169,5 @@ var KGFB_VED = (function () {
     if (cel === "mezo" || cel === "megnez") ["mousedown", "mouseup", "click"].forEach(function (n) { el.dispatchEvent(new MouseEvent(n, { bubbles: true, cancelable: true, view: window, button: 0 })); });
     else el.click();
   }
-  return { biztonsagi: biztonsagi, ido: ido, BIZT: BIZT, fokozat: fokozat, mentesGomb: mentesGomb, mentes: mentes, mentesRendbenGomb: mentesRendbenGomb, mentesRendben: mentesRendben, ablak: ablak, ablakok: ablakok, ablakCim: ablakCim, alszik: alszik, emberValasz: emberValasz, nyilLista: nyilLista, nyilIsmeretlen: nyilIsmeretlen, nyilRendben: nyilRendben, jovahagyott: jovahagyott, nemKert: nemKert, nemetUjra: nemetUjra, pipal: pipal, radioNyitva: radioNyitva, vegsoPipal: vegsoPipal, vegsoKesz: vegsoKesz, veglegesVan: veglegesVan, kivalaszt: kivalaszt, megkot: megkot, veglegesGomb: veglegesGomb, veglegesit: veglegesit, kattint: kattint, engedett: engedett, utvonal: utvonal, utNev: utNev, tid: tid, azonosCim: azonosCim, lathato: lathato, txt: txt, norm: norm, felirat: felirat, azonositoLap: azonositoLap, idegenPipak: idegenPipak, TILTOTT: TILTOTT };
+  return { biztonsagi: biztonsagi, ido: ido, BIZT: BIZT, fokozat: fokozat, mentesGomb: mentesGomb, mentes: mentes, mentesRendbenGomb: mentesRendbenGomb, mentesRendben: mentesRendben, ablak: ablak, ablakok: ablakok, ablakCim: ablakCim, alszik: alszik, fokusz: fokusz, emberValasz: emberValasz, nyilLista: nyilLista, nyilIsmeretlen: nyilIsmeretlen, nyilRendben: nyilRendben, jovahagyott: jovahagyott, nemKert: nemKert, nemetUjra: nemetUjra, pipal: pipal, radioNyitva: radioNyitva, vegsoPipal: vegsoPipal, vegsoKesz: vegsoKesz, veglegesVan: veglegesVan, kivalaszt: kivalaszt, megkot: megkot, veglegesGomb: veglegesGomb, veglegesit: veglegesit, kattint: kattint, engedett: engedett, utvonal: utvonal, utNev: utNev, tid: tid, azonosCim: azonosCim, lathato: lathato, txt: txt, norm: norm, felirat: felirat, azonositoLap: azonositoLap, idegenPipak: idegenPipak, TILTOTT: TILTOTT };
 })();
