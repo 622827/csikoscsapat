@@ -174,7 +174,7 @@
   function kodRajz(veg) {
     var b = veg && KOD ? kodBaj() : "", h = $("evkod-h"); h.className = "hint" + (b ? " err" : ""); h.textContent = b || (KODFAJTA === "ceg" ? "Az adószám első 8 számjegye." : "A születési dátum, pontokkal is beírhatod."); if (b) $("evkod").setAttribute("aria-invalid", "true"); else $("evkod").removeAttribute("aria-invalid"); osszeg(); mentes();
   }
-  function modValt(v) { MOD = v; fokAll(1); [].forEach.call(document.querySelectorAll("[name=ut]"), function (x) { x.checked = x.value === v; }); $("ut-uj").hidden = v !== "uj"; $("ut-link").hidden = v !== "link"; (v === "uj" ? $("ut-uj") : $("okm-ny")).append($("okm")); if ($("kezzel")) $("kezzel").hidden = v === "link"; helyez(); mindRajz(); linkRajz(); mentes(); }
+  function modValt(v) { MOD = v; fokAll(1); [].forEach.call(document.querySelectorAll("[name=ut]"), function (x) { x.checked = x.value === v; }); $("ut-uj").hidden = v !== "uj"; $("ut-link").hidden = v !== "link"; (v === "uj" ? $("ut-uj") : $("okm-ny")).append($("okm")); if ($("kezzel")) $("kezzel").hidden = v === "link"; helyez(); nyilRajz(); mindRajz(); linkRajz(); mentes(); }
   function helyek() {
     if (!$("hozz")) return; var jo = $("hozz").checked && !fut;
     HELYEK.forEach(function (h) {
@@ -419,7 +419,7 @@
   /* ---------- meddig vigye a bővítmény (tulajdonos, 2026-12-31) ---------- */
   var FOKOK = [[1, "Díjszámítás", "Kitölt, megvárja a díjakat, és elmenti a számolóban.", "", true], [2, "Adatkitöltés", "Kiválasztja a biztosítót, beírja az ajánlati adatokat is, és elmenti.", "", true], [3, "Végig, a kötésig", "Eljut az utolsó gombig, és itt megmutatja az összesítőt. Az „Ajánlatot teszek” gombot csak a jóváhagyásod után nyomja meg, egyszer.", "", false]];
   function fokAll(n) { FOK = n; [].forEach.call(document.querySelectorAll("[name=fok]"), function (x) { x.checked = +x.value === n; }); if ($("inditallas")) { $("inditallas").textContent = inditSzoveg(); $("inditallas").className = "meta"; } }
-  function inditSzoveg() { return "A számoló egy háttérlapon nyílik meg, neked itt kell maradnod vagy visszajönnöd. Ha kérdés van, itt teszem fel, és értesítést küldök. Ezt a lapot be is zárhatod." + { 1: " A díjaknál ment és megáll.", 2: " Az ajánlati adatok után ment és megáll.", 3: " A legvégén itt kérem a jóváhagyásodat." }[FOK]; }
+  function inditSzoveg() { return "A számoló egy háttérlapon nyílik meg. Ha kérdés van, itt teszem fel, és értesítést küldök. Ezt a lapot be is zárhatod." + { 1: " A díjaknál ment és megáll.", 2: " Az ajánlati adatok után ment és megáll.", 3: " A legvégén itt kérem a jóváhagyásodat." }[FOK]; }
   function rajz4Epit() {
     $("l4").append(uj("div", { id: "futas", cls: "kg-futas", hidden: true }, [uj("div", { role: "status", "aria-live": "polite" }, [uj("b", { id: "fut-c" }), uj("p", { id: "fut-sz" })]), uj("div", { cls: "kg-gombok" }, [uj("button", { type: "button", id: "fut-lap", txt: "Megnyitom a számolót", onclick: function () { bovHez("szamolohoz"); } }), uj("button", { type: "button", id: "fut-le", txt: "Leállítom", onclick: function () { bovHez("leallit"); } })])]),
       uj("section", { id: "kerdesek", cls: "kg-kerdesek", hidden: true, "aria-labelledby": "ker-c" }, [uj("h2", { id: "ker-c" }), uj("div", { id: "ker-l" }), uj("div", { cls: "kg-gombok" }, uj("button", { type: "button", cls: "pri", id: "ker-kuld", txt: "Rendben, folytasd", onclick: valaszol })), uj("p", { cls: "meta", id: "ker-a", role: "status" })]),
@@ -504,6 +504,7 @@
       var k = a.kerdes, al = a.allas || {}; futDoboz(k ? "Rád várok" : K.szoveg(al.cim) || "Dolgozom a számolóban", k ? "Válaszolj lent a kérdésekre, utána magamtól folytatom." : K.szoveg(al.szoveg) || "Megnyitottam a számolót egy háttérlapon.", k ? "var" : "", !a.elhasznalva);
       if (!volt && a.ugy && !UGY) nyit(a.ugy, 4).catch(function () { lep(4); }); else if (!volt && LEP !== 4) lep(4); kerdesRajz(k);
     } else if (a.utolso) {
+      if (volt && !a.nyil) bovHez("allapot");   // futás közben új nyilatkozatszövegeket láthatott a bővítmény
       var u = a.utolso, v = VEGE[u.mi], lez = ["elkuldve", "bizonytalan", "kezzel"].indexOf(u.mi) >= 0; if (!v) return rajz4(); var ez = !u.ugy || u.ugy === UGY || !UGY; UTO = u; kerdesRajz(null);
       if (lez) { if (u.ugy && !LEZK[u.ugy]) { LEZK[u.ugy] = 1; hiv("ugy_lezar", { ugy: u.ugy }).then(ugyek, function () {}); } if (u.ugy ? u.ugy === UGY : volt) LEZ = true; }
       if (ez && (volt || Date.now() - u.mikor < 864e5)) { var al2 = u.allas || {}; futDoboz(u.mi === "hiba" && al2.cim ? K.szoveg(al2.cim) : v[0], (u.mi === "hiba" || u.mi === "mentve") && al2.szoveg ? K.szoveg(al2.szoveg) : v[1], v[2], false); }
