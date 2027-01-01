@@ -6,7 +6,7 @@
   if (typeof module === "object" && module.exports) module.exports = K; else gyoker.KGFB = K;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
-  var KATALOGUS = 6;
+  var KATALOGUS = 7;
   var CEL_HOST = "https://biztositasbazis.net", CEL_UT = "/ovb-kgfb-casco/";
   /* Évfordulós link (már nálunk lévő szerződés): a portál azonosító lapja, utána ugyanaz a számoló az ovb. aldomainen */
   var LINK_HOST = "https://ovb.biztositasbazis.net", PORTAL_UT = "/app-external/portal";
@@ -144,6 +144,8 @@
   var ATNEZES = ["24 év alatti gyermek", "Okozott kár", "Hányan vezetik", "Legfiatalabb vezető", "Munkába járás", "Éves futás itthon és külföldön", "Lakcím", "Foglalkozás", "Nyugdíjas-e", "Mozgáskorlátozottság", "Polgárőr-e", "Lakásbiztosítás", "Casco", "További gépjárművek"];
 
   /* Gépjármű-asszisztencia (MAPFRE) a számoló felugró ablakában: név és ár betűre egyezzen, különben a bővítmény megáll. */
+  /* Az átnézés sorai: melyik mezőket mutatjuk együtt (a sorrend az ATNEZES-é) */
+  var ATNEZ_ID = [["gyerek24", "gyerek_szul"], ["kar"], ["vezetok"], ["legfiatalabb"], ["munkaba"], ["belfoldi_km", "kulfoldi_km"], ["irsz", "telepules"], ["foglalkozas"], ["nyugdijas"], ["kedvezmeny_egyesulet"], ["polgaror"], ["lakasbizt"], ["casco"], ["tovabbi_autok"]];
   var ASSZISZTENCIA = [
     { id: "nem", nev: "Nem kér asszisztenciát", ar: 0, leiras: "Az ablakban a „Nem kötöm meg” gomb." },
     { id: "regionalis", nev: "Regionális", cel: "Regionális csomag", ar: 12990, leiras: "Csak belföldre." },
@@ -326,6 +328,22 @@
   var FOKOZATOK = [1, 2, 3];
   function fokozatKell(m, fokozat) { return fokozat > 1 || m.cel.some(function (x) { return x.l !== "E"; }); }   // az 1. fokozat az ajánlati lapig el sem jut
 
+  /* Melyik biztosító (tulajdonos, 2027-01-01): legolcsóbb | megnevezett, tartalékkal | mutasd a díjakat, én választok */
+  var BIZT_SZABALY = ["legolcsobb", "nev", "kerdez"];
+  function biztTiszta(b) {
+    if (!b || typeof b !== "object" || BIZT_SZABALY.indexOf(b.szabaly) < 0) return null; if (b.szabaly !== "nev") return { szabaly: b.szabaly };
+    return TERKEP.biztosito.opciok.some(function (o) { return o.ertek === b.nev; }) && (b.potlek === "legolcsobb" || b.potlek === "kerdez") ? { szabaly: "nev", nev: b.nev, potlek: b.potlek } : null;
+  }
+  function szovegJo(s, n) { return typeof s === "string" && s.length > 0 && s.length <= n && !/[\u0000-\u001f]/.test(s); }
+  /* Az oldalon adott válaszok: k = "lépés|felirat", lattuk = mi állt akkor a számolóban, v = a mi értékünk ("" = marad, ami ott van). Más látott értékre a régi válasz nem érvényes. Bankadat soha nem lehet benne. */
+  var BANKOS = /banksz[áa]mla|sz[áa]mlavezet|sz[áa]mlatulajdonos|(^|\D)\d{8}[- ]?\d{8}/i;
+  function valaszokTiszta(l) {
+    if (l == null) return []; if (!Array.isArray(l) || l.length > 120) return null; var jo = true;
+    l = l.map(function (x) { if (!x || !szovegJo(x.k, 200) || typeof x.lattuk !== "string" || typeof x.v !== "string" || x.lattuk.length > 200 || x.v.length > 200 || /[<>\u0000-\u001f]/.test(x.k + x.v) || BANKOS.test(x.k + "|" + x.lattuk + "|" + x.v)) { jo = false; return null; } return { k: x.k, lattuk: x.lattuk, v: x.v }; });
+    return jo ? l : null;
+  }
+  function szovegekTiszta(l) { if (l == null) return []; return Array.isArray(l) && l.length <= 60 && l.every(function (s) { return szovegJo(s, 3000); }) ? l.slice() : null; }
+
   /* A bővítménynek átadott csomag szigorú ellenőrzése: csak ismert mező, csak érvényes érték. Vissza: tiszta másolat vagy null */
   function csomagEllenoriz(cs, belso) {   // belso: a háttér már levette róla a linket és a kódot (a számoló lapja ezeket nem kapja meg)
     if (!cs || typeof cs !== "object" || cs.katalogus !== KATALOGUS || (cs.mod !== "uj" && cs.mod !== "link")) return null;
@@ -335,18 +353,21 @@
     if (!cs.adat || typeof cs.adat !== "object" || Array.isArray(cs.adat)) return null;
     if (FOKOZATOK.indexOf(cs.fokozat) < 0) return null;
     if (!(cs.fokozat === 1 && cs.asszisztencia === "") && !ASSZISZTENCIA.some(function (x) { return x.id === cs.asszisztencia; })) return null;   // a díjakig nem kell asszisztencia
+    if (cs.hozzajarulas !== true) return null;   // az ügyfél kötési hozzájárulása az OVB rendszerében van: ügyenként pipa az oldalon
+    var bizt = cs.fokozat > 1 ? biztTiszta(cs.bizt) : null, nyil = szovegekTiszta(cs.nyil), nyilnem = szovegekTiszta(cs.nyilnem), valaszok = valaszokTiszta(cs.valaszok), elf = cs.elfogadva == null ? [] : cs.elfogadva, ugy = cs.ugy == null ? "" : cs.ugy;
+    if ((cs.fokozat > 1 && !bizt) || !nyil || !nyilnem || !valaszok || !Array.isArray(elf) || !elf.every(function (x) { return x === "hazszam_tol" || x === "hazszam_ig"; }) || !/^$|^[0-9a-f-]{36}$/.test(ugy)) return null;
     var ki = {}, jo = Object.keys(cs.adat).every(function (id) {
       var v = cs.adat[id]; if (!Object.prototype.hasOwnProperty.call(TERKEP, id) || typeof v !== "string") return false;
       if (link && id !== "megszunes" && !Object.prototype.hasOwnProperty.call(LINK_KELL, id)) return false;
       if (v === "") return true; if (hiba(id, v)) return false; ki[id] = v; return true;
     });
     if (!jo || hianyzo(ki, "kalk", cs.mod).length || (cs.fokozat > 1 && hianyzo(ki, "ajanlat", cs.mod).length) || nemTamogatott(ki).length) return null;
-    var r = { katalogus: KATALOGUS, mod: cs.mod, fokozat: cs.fokozat, asszisztencia: cs.asszisztencia, adat: ki };
+    var r = { katalogus: KATALOGUS, mod: cs.mod, fokozat: cs.fokozat, asszisztencia: cs.asszisztencia, adat: ki, hozzajarulas: true, bizt: bizt, nyil: nyil, nyilnem: nyilnem, valaszok: valaszok, elfogadva: elf.slice(), ugy: ugy };
     if (!link) r.slug = cs.slug; else if (!belso) { r.link = l.cim; r.kod = cs.kod; }
     return r;
   }
 
-  return { KATALOGUS: KATALOGUS, aktBonusz: aktBonusz, CEL_HOST: CEL_HOST, CEL_UT: CEL_UT, LINK_HOST: LINK_HOST, PORTAL_UT: PORTAL_UT, LINK_KELL: LINK_KELL, ATNEZES: ATNEZES, szint: szint_, evLink: evLink, FOKOZATOK: FOKOZATOK, fokozatKell: fokozatKell, ELORE: ELORE, korai: korai, kmJo: kmJo, kmAllapot: kmAllapot, kodHiba: kodHiba, SLUG: SLUG, CSOPORTOK: CSOPORTOK, MEZOK: MEZOK, TERKEP: TERKEP, ASSZISZTENCIA: ASSZISZTENCIA,
+  return { KATALOGUS: KATALOGUS, ATNEZ_ID: ATNEZ_ID, BIZT_SZABALY: BIZT_SZABALY, biztTiszta: biztTiszta, valaszokTiszta: valaszokTiszta, szovegekTiszta: szovegekTiszta, BANKOS: BANKOS, aktBonusz: aktBonusz, CEL_HOST: CEL_HOST, CEL_UT: CEL_UT, LINK_HOST: LINK_HOST, PORTAL_UT: PORTAL_UT, LINK_KELL: LINK_KELL, ATNEZES: ATNEZES, szint: szint_, evLink: evLink, FOKOZATOK: FOKOZATOK, fokozatKell: fokozatKell, ELORE: ELORE, korai: korai, kmJo: kmJo, kmAllapot: kmAllapot, kodHiba: kodHiba, SLUG: SLUG, CSOPORTOK: CSOPORTOK, MEZOK: MEZOK, TERKEP: TERKEP, ASSZISZTENCIA: ASSZISZTENCIA,
     szoveg: szoveg, isoDatum: isoDatum, pontos: pontos, napok: napok, napPlusz: napPlusz, mai: mai, normal: normal, hiba: hiba, kell: kell, hianyzo: hianyzo, nemTamogatott: nemTamogatott, ellenoriz: ellenoriz, azonos: azonos,
     terv: terv, valaszt: valaszt, slugBelole: slugBelole, celCim: celCim, csomagEllenoriz: csomagEllenoriz };
 });

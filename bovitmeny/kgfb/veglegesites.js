@@ -32,28 +32,6 @@ var KGFB_VEG = (function () {
     Object.keys(lat).forEach(function (k) { var l = Object.keys(lat[k]); if (l.length === 1 && l[0] !== "?") ki[k] = l[0]; });
     return ki;
   }
-  /* ---------- a kiválasztott biztosító és éves díj a Dijak lapról (a doboz „Megkötöm” gombjának megnyomásakor) ----------
-     Két hely: a „Választott biztosítások” doboz és a „Kiválasztva” feliratú csempe. Ami mindkettőben olvasható, annak egyeznie kell. Bármi kétes → null, és akkor nincs jóváhagyás. */
-  var BIZTOSITOK = [["Alfa", /\balfa\b|\baegon\b/], ["Allianz", /\ballianz/], ["CIG", /\bcig\b/], ["Generali", /\bgenerali/], ["Genertel", /\bgenertel/], ["Gránit", /\bgr[áa]nit/], ["Groupama", /\bgroupama/], ["K&H", /\bk ?& ?h\b|\bkh\b/], ["Közép-európai", /\bk[öo]be\b|k[öo]z[ée]p ?eur[óo]pai/], ["Magyar Posta", /\bposta/], ["Signal", /\bsignal/], ["UNION", /\bunion\b/], ["UNIQA", /\buniqa/]];
-  function teljesNev(rov) { var j = KGFB.TERKEP.biztosito.opciok.map(function (o) { return o.ertek; }).filter(function (x) { return x.toLowerCase().indexOf(rov.toLowerCase()) === 0; }); return j.length === 1 ? j[0] : rov; }
-  /* HONNAN derül ki a biztosító neve: látható szöveg, kép alt / title / aria-label, svg title, a logó fájlneve. Új helyet ide vegyél fel. */
-  function nevForrasok(x) {
-    var r = [V.txt(x)]; [x].concat([].slice.call(x.querySelectorAll("*"))).forEach(function (y) { ["alt", "title", "aria-label"].forEach(function (a) { r.push(y.getAttribute(a) || ""); }); if (y.tagName.toLowerCase() === "title") r.push(y.textContent); if (y.tagName === "IMG" && !/^data:/.test(y.src)) r.push(y.src.split(/[?#]/)[0].split("/").pop()); });
-    return r.map(function (s) { return String(s).toLowerCase().replace(/[_\-.\/]+/g, " "); });
-  }
-  function biztositok(x) { var f = nevForrasok(x); return BIZTOSITOK.filter(function (b) { return f.some(function (s) { return b[1].test(s); }); }).map(function (b) { return b[0]; }); }
-  /* csak az évesnek jelölt összeg számít: „45 000 Ft / év” vagy „éves díj: 45 000 Ft” (a negyedéves, féléves nem) */
-  function evesDijak(x) { var t = V.txt(x), r = {}, m, re1 = /(\d{1,3}(?:[ .]\d{3})+|\d{4,7})\s*(?:Ft|HUF)\s*\/\s*év/gi, re2 = /(?:^|[\s(:])éves[^\d]{0,30}?(\d{1,3}(?:[ .]\d{3})+|\d{4,7})\s*(?:Ft|HUF)/gi; while ((m = re1.exec(t))) r[m[1].replace(/\D/g, "")] = 1; while ((m = re2.exec(t))) r[m[1].replace(/\D/g, "")] = 1; return Object.keys(r); }
-  function feliratos(szoveg) { return [].slice.call(document.body.querySelectorAll("*")).filter(function (x) { return !x.closest(".v-dialog, [role=dialog]") && norm(V.txt(x)) === szoveg && V.lathato(x) && ![].some.call(x.children, function (y) { return norm(V.txt(y)) === szoveg; }); }); }
-  function valasztas(gomb) {
-    var fej = feliratos("választott biztosítások")[0] || feliratos("választott biztosítás")[0], doboz = fej, kiv = feliratos("kiválasztva"), helyek = [];
-    for (var i = 0; doboz && i < 8 && !doboz.contains(gomb); i++) doboz = doboz.parentElement; if (!doboz || !doboz.contains(gomb) || doboz === document.body) return null; helyek.push(doboz);
-    if (kiv.length > 1) return null;
-    if (kiv.length) { var osszes = kiv.concat(feliratos("kiválasztom")), cs = kiv[0]; while (cs.parentElement && cs.parentElement !== document.body && osszes.filter(function (x) { return cs.parentElement.contains(x); }).length === 1 && !cs.parentElement.contains(doboz)) cs = cs.parentElement; helyek.push(cs); }
-    var b = {}, d = {}, rossz = false; helyek.forEach(function (h) { var x = biztositok(h), y = evesDijak(h); if (x.length > 1 || y.length > 1) rossz = true; x.forEach(function (n) { b[n] = 1; }); y.forEach(function (n) { d[n] = 1; }); });
-    b = Object.keys(b); d = Object.keys(d); return !rossz && b.length === 1 && d.length === 1 ? { biztosito: teljesNev(b[0]), dij: d[0] } : null;
-  }
-
   /* a lapon kiírt „Tarifa azonosító: <azonosító> / <tarifa>” második fele; ha nincs vagy többféle, üres */
   function kiirtTid() { var r = {}; [].forEach.call(document.body.querySelectorAll("*"), function (x) { if (x.closest("kgfb-panel, script, style") || x.children.length > 3) return; var t = V.txt(x), m = t.length < 300 && /tarifa azonos[íi]t[óo]\s*:?\s*[^\s\/]+\s*\/\s*([^\s\/]+)/i.exec(t); if (m && V.lathato(x)) r[m[1]] = 1; }); r = Object.keys(r); return r.length === 1 ? r[0] : ""; }
   var osszeg = null, tid = "", miert = "", MIERT = {
@@ -64,7 +42,7 @@ var KGFB_VEG = (function () {
     if (!osszeg) return MIERT[miert] || MIERT.adat; if (!tid || V.tid() !== tid) return MIERT.tarifa;
     var k = kiirtTid(), o = olvas(); if (!k) return "Nem találom a lapon a tarifa azonosítóját."; if (k !== tid) return MIERT.tarifa;
     /* ha a lap mégis kiír valamit, az nem mondhat mást */
-    if ((o.nev && !KGFB.azonos(o.nev, osszeg.nev)) || (o.rendszam && !KGFB.azonos(o.rendszam, osszeg.rendszam)) || (o.dij && o.dij !== osszeg.dij) || (o.biztosito && biztositok({ innerText: o.biztosito, querySelectorAll: function () { return []; }, getAttribute: function () { return ""; }, tagName: "I" }).map(teljesNev).join() !== osszeg.biztosito)) return "A lapon más adat áll, mint amit útközben olvastam.";
+    if ((o.nev && !KGFB.azonos(o.nev, osszeg.nev)) || (o.rendszam && !KGFB.azonos(o.rendszam, osszeg.rendszam)) || (o.dij && o.dij !== osszeg.dij) || (o.biztosito && KGFB_DIJ.biztositok({ innerText: o.biztosito, querySelectorAll: function () { return []; }, getAttribute: function () { return ""; }, tagName: "I" }).map(KGFB_DIJ.teljesNev).join() !== osszeg.biztosito)) return "A lapon más adat áll, mint amit útközben olvastam.";
     return "";
   }
 
@@ -137,5 +115,5 @@ var KGFB_VEG = (function () {
     }
     if (!el) return; kuld("eredmeny", { mi: "bizonytalan" }); vege("Nem tudom biztosan", "Nézd meg itt a számolóban, elment-e az ajánlat. Ne indítsd újra, amíg nem biztos.", "");
   }
-  return { indul: indul, olvas: olvas, jel: jel, valasztas: valasztas };
+  return { indul: indul, olvas: olvas, jel: jel };
 })();

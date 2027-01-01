@@ -27,7 +27,7 @@ function doPost(e) {
     if (!b || typeof b !== "object") return out_(baj_("keres"));
     var em = emailFromToken_(b.idToken); if (!em) return out_(baj_("auth"));
     var tag = kgTag_(em); if (!tag.ok) return out_(baj_(tag.kod));
-    var M = { uj_ugy: kgUjUgy_, feltolt: kgFeltolt_, fajl_torles: kgFajlTorles_, kinyeres: kgKinyeres_, ugyek: kgUgyek_, ugy: kgUgy_, ugy_torles: kgUgyTorles_ };
+    var M = { uj_ugy: kgUjUgy_, feltolt: kgFeltolt_, fajl_torles: kgFajlTorles_, kinyeres: kgKinyeres_, ugyek: kgUgyek_, ugy: kgUgy_, ugy_torles: kgUgyTorles_, ugy_mentes: kgUgyMentes_, ugy_lezar: kgUgyLezar_ };
     if (!Object.prototype.hasOwnProperty.call(M, b.action)) return out_(baj_("keres"));
     return out_(M[b.action](b, em, tag));
   } catch (err) { return out_(baj_(err && err.kod || "hiba")); }   // részletet szándékosan nem adunk ki
@@ -128,12 +128,46 @@ function kgCimkePotlas_(em) {   // a címke előtti, régebbi ügyeké egyszer, 
 }
 function kgUgyek_(b, em) {
   kgCimkePotlas_(em); var p = kgProp_().getProperties(), most = Date.now();
-  return { ok: true, ugyek: Object.keys(p).filter(function (k) { return k.indexOf("ugy_") === 0; }).map(function (k) { var u = JSON.parse(p[k]); return { id: k.slice(4), t: u.t, letrejott: u.l, lejar: u.l + KG_NAP * 864e5, kiolvasva: !!u.k, nev: u.n || "", rendszam: u.r || "" }; }).filter(function (u) { return u.t === em && u.lejar > most; }).sort(function (a, c) { return c.letrejott - a.letrejott; }).slice(0, 50).map(function (u) { delete u.t; return u; }) };
+  return { ok: true, ugyek: Object.keys(p).filter(function (k) { return k.indexOf("ugy_") === 0; }).map(function (k) { var u = JSON.parse(p[k]); return { id: k.slice(4), t: u.t, letrejott: u.l, lejar: u.l + KG_NAP * 864e5, kiolvasva: !!u.k, mentett: !!u.v, lezart: !!u.z, nev: u.n || "", rendszam: u.r || "" }; }).filter(function (u) { return u.t === em && u.lejar > most; }).sort(function (a, c) { return c.letrejott - a.letrejott; }).slice(0, 50).map(function (u) { delete u.t; return u; }) };
 }
 function kgUgy_(b, em, tag) {
   var u = kgUgyOlvas_(b.ugy, em, tag), it = DriveApp.getFolderById(u.m).getFilesByName("kinyert.json"), k = it.hasNext() ? JSON.parse(it.next().getBlob().getDataAsString("UTF-8")) : null;
-  return { ok: true, id: b.ugy, lejar: u.l + KG_NAP * 864e5, fajlok: kgFajlok_(u).map(function (x) { return { id: x.id, hely: x.hely }; }), kinyert: k };
+  return { ok: true, id: b.ugy, lejar: u.l + KG_NAP * 864e5, fajlok: kgFajlok_(u).map(function (x) { return { id: x.id, hely: x.hely }; }), kinyert: k, allapot: u.t === em ? kgAllapotOlvas_(u) : null, rev: u.v || 0, lezart: !!u.z };
 }
+
+/* ---------- az ügy mentett válaszai: allapot.json az ügy saját mappájában, vele együtt törlődik. Csak a feltöltő éri el (az admin sem). ---------- */
+/* A kgfb-mezok.js összes űrlapmezője (teszt veti össze). Ami itt nincs, azt nem tároljuk. Bankadat soha nem kerülhet ide. */
+var KG_URLAP = "evfordulo biztosito kotvenyszam szerzodes_kezdete bonusz rendszam gyartmany tipus hengerurtartalom teljesitmeny sajat_tomeg ossztomeg szemelyek gyartasi_ev uzemanyag mo_elso mo_datum tulajdonszerzes alvazszam forgalmi_szam titulus nev uzembentarto szul_datum szul_nev szul_hely szul_orszag anyja allampolg allampolg2 irsz telepules kozterulet hazszam_tol hazszam_ig epulet lepcsohaz emelet ajto okmany_tipus okmany_szam jogositvany elso_jogsi b_jogsi jogsi_szam telefon email evfordulos jarmu_fajta tulaj_uzemben finanszirozott belfoldi_km kulfoldi_km hasznalat_helye kulfold_270 munkaba hasznalat_modja futar vezetok legfiatalabb gumi jobbkormanyos muszaki_180 km_megadja foglalkozas nyugdijas hazastars gyerek24 gyerek_szul polgaror kedvezmeny_egyesulet lakasbizt casco tovabbi_autok fuvarozas kar b10_ev uzembentarto_ota folyamatos kilenc_honap dijnemfizetes megszunes_oka megszunes km_ora fogyaszto lev_cim ajanlat_helye".split(" ");
+var KG_MAX_ALLAPOT = 60000, KG_BANKOS = /banksz[áa]mla|sz[áa]mlavezet|sz[áa]mlatulajdonos|(^|\D)\d{8}[- ]?\d{8}/i, KG_EVLINK = /^https:\/\/ovb\.biztositasbazis\.net\/app-external\/portal#\/Azonositas\/\d{1,12}\/[0-9a-f]{32,128}\/OVB_TARIFA_INDITAS\/\d\/\d{6}\/\d{1,16}\/\d{4}-\d{2}-\d{2}$/;
+/* Tiszta: csak a felsorolt kulcsok és alakok; bármi más → null (az egész mentést elutasítjuk) */
+function kgAllapotTiszta_(a) {
+  if (!a || typeof a !== "object" || Array.isArray(a) || JSON.stringify(a).length > KG_MAX_ALLAPOT) return null;
+  var KULCS = ["mod", "adat", "kezi", "km_tavaly", "assz", "bizt", "link", "kod", "kodfajta", "valaszok", "elfogadva", "hozz"];
+  if (Object.keys(a).some(function (k) { return KULCS.indexOf(k) < 0; })) return null;
+  function sz(s, n) { return typeof s === "string" && s.length <= n && !/[<>\u0000-\u001f]/.test(s); }
+  function lista(l, n, f) { return Array.isArray(l) && l.length <= n && l.every(f); }
+  function ures(v, f) { return v === undefined || v === "" || f(v); }
+  function mezo(id) { return KG_URLAP.indexOf(id) >= 0; }
+  if (["uj", "link"].indexOf(a.mod) < 0 || !a.adat || typeof a.adat !== "object" || Array.isArray(a.adat) || !Object.keys(a.adat).every(function (id) { return mezo(id) && sz(a.adat[id], 160); })) return null;
+  var jo = (a.kezi === undefined || lista(a.kezi, 120, mezo)) && ures(a.km_tavaly, function (v) { return /^\d{1,7}$/.test(v); }) && ures(a.assz, function (v) { return ["nem", "regionalis", "premium", "premium_plusz"].indexOf(v) >= 0; }) && ures(a.link, function (v) { return KG_EVLINK.test(v); }) && ures(a.kod, function (v) { return /^\d{8}$/.test(v); }) && ures(a.kodfajta, function (v) { return v === "szemely" || v === "ceg"; }) &&
+    (a.hozz === undefined || typeof a.hozz === "boolean") && (a.elfogadva === undefined || lista(a.elfogadva, 2, function (x) { return x === "hazszam_tol" || x === "hazszam_ig"; })) &&
+    (a.bizt === undefined || a.bizt === null || (typeof a.bizt === "object" && Object.keys(a.bizt).every(function (k) { return ["szabaly", "nev", "potlek"].indexOf(k) >= 0 && sz(a.bizt[k], 80); }) && ["legolcsobb", "nev", "kerdez"].indexOf(a.bizt.szabaly) >= 0)) &&
+    (a.valaszok === undefined || lista(a.valaszok, 120, function (x) { return x && typeof x === "object" && Object.keys(x).sort().join() === "k,lattuk,v" && sz(x.k, 200) && sz(x.lattuk, 200) && sz(x.v, 200) && !KG_BANKOS.test(x.k + "|" + x.lattuk + "|" + x.v); }));
+  return jo ? a : null;
+}
+function kgAllapotOlvas_(u) { var it = DriveApp.getFolderById(u.m).getFilesByName("allapot.json"); return it.hasNext() ? JSON.parse(it.next().getBlob().getDataAsString("UTF-8")) : null; }
+/* rev: a kérő utoljára látott változata; ha közben más lap mentett, nem írjuk felül */
+function kgUgyMentes_(b, em, tag) {
+  var a = kgAllapotTiszta_(b.allapot); if (!a || typeof b.rev !== "number") return baj_("keres");
+  return kgZar_(function () {
+    var u = kgUgyOlvas_(b.ugy, em, tag); if (u.t !== em) return baj_("nincs_ugy"); if ((u.v || 0) !== b.rev) return { ok: false, kod: "utkozes", rev: u.v || 0 };
+    var m = DriveApp.getFolderById(u.m), regi = m.getFilesByName("allapot.json"), l = []; while (regi.hasNext()) l.push(regi.next().getId());
+    m.createFile(Utilities.newBlob(JSON.stringify(a), "application/json", "allapot.json")); l.forEach(function (id) { Drive.Files.remove(id); });
+    u.v = (u.v || 0) + 1; if (a.adat.nev) u.n = a.adat.nev.slice(0, 80); if (a.adat.rendszam) u.r = a.adat.rendszam.slice(0, 20); kgProp_().setProperty("ugy_" + b.ugy, JSON.stringify(u)); return { ok: true, rev: u.v };
+  });
+}
+/* Az utolsó gomb megnyomása után az ügy többé nem indítható újra. Visszavonni nem lehet. */
+function kgUgyLezar_(b, em, tag) { return kgZar_(function () { var u = kgUgyOlvas_(b.ugy, em, tag); if (u.t !== em) return baj_("nincs_ugy"); if (!u.z) { u.z = Date.now(); kgProp_().setProperty("ugy_" + b.ugy, JSON.stringify(u)); } return { ok: true }; }); }
 function kgUgyTorles_(b, em, tag) { var u = kgUgyOlvas_(b.ugy, em, tag); kgVegleg_(b.ugy, u); return { ok: true }; }
 /* Végleges törlés (nem a kukába). Előbb ellenőrzi, hogy a mappa tényleg a mi gyűjtőmappánk közvetlen almappája és az ügy nevét viseli. */
 function kgVegleg_(id, u) {
@@ -218,7 +252,8 @@ function kgKinyeres_(b, em, tag) {
   if (r.getResponseCode() !== 200) return { ok: false, kod: "ai", allapot: r.getResponseCode() };   // csak a szám: a választörzs okmányrészletet tartalmazhat
   var v = null; try { v = kgValasz_(JSON.parse(r.getContentText())); } catch (e) {} if (!v) return baj_("ai");
   var t = kgTisztit_(v), m = DriveApp.getFolderById(u.m), regi = m.getFilesByName("kinyert.json"); while (regi.hasNext()) Drive.Files.remove(regi.next().getId());
-  m.createFile(Utilities.newBlob(JSON.stringify(t), "application/json", "kinyert.json")); var c = kgCimke_(t); u.k = 1; u.n = c.n; u.r = c.r; p.setProperty("ugy_" + b.ugy, JSON.stringify(u));
+  m.createFile(Utilities.newBlob(JSON.stringify(t), "application/json", "kinyert.json")); var c = kgCimke_(t);
+  if (!kgZar_(function () { var s = p.getProperty("ugy_" + b.ugy); if (!s) return false; u = JSON.parse(s); u.k = 1; u.n = c.n || u.n || ""; u.r = c.r || u.r || ""; p.setProperty("ugy_" + b.ugy, JSON.stringify(u)); return true; })) return baj_("nincs_ugy");   // közben menthettek bele vagy törölhették
   return { ok: true, kinyert: t };
 }
 
