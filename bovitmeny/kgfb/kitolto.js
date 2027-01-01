@@ -305,9 +305,10 @@
   /* a jóváhagyott nyilatkozatok bejelölése, mielőtt továbblépünk; a szövegüket megjegyezzük az oldalnak (ügyféladat nincs bennük) */
   async function nyilPipal(ut) { var l = V.nyilLista(), lat = mezok().filter(function (m) { return !m.el.classList.contains("v-select") && !m.el.querySelector("input[type=checkbox]"); }).map(ertek).concat(KGFB.jellemzo(adat)); if (!l.length) return; if (V.utvonal() === "Alapadatok") kuldd("nyilak", { lista: l.filter(function (p) { return !KGFB.szemelyes(p.szoveg, lat); }).map(function (p) { return { szoveg: p.szoveg, kell: p.kell }; }) }); for (var i = 0; i < l.length; i++) { V.pipal(l[i].el); await pihen(60, ut); } }
   /* Az évfordulós lap átnézése (tavalyi adatokból készült): a sorok a mostani értékekkel; csak a csikoscsapat.hu-n válaszolható meg */
+  var atnezJel = "";   // az először látott (tavalyi) értékek lenyomata: a mi beírásaink nem változtatják, így újraindításkor ugyanarra nem kérdezünk újra
   function atnezTetel() {
     var ms = mezok(), sorok = KGFB.ATNEZ_ID.map(function (ids, i) { return { cimke: KGFB.ATNEZES[i], mezok: ids.map(function (id) { var c = KGFB.TERKEP[id].cel.filter(function (x) { return x.l === "C"; })[0], m = c && ms.filter(function (y) { return [c.c].concat(c.alt || []).some(function (f) { return y.felirat === norm(f) || (!y.felirat && y.fejlec === norm(f)); }); })[0]; return m ? { id: id, most: mostani(null, m) } : null; }).filter(Boolean) }; });
-    var s = JSON.stringify(sorok), a = 5381, b = 52711; for (var i = 0; i < s.length; i++) { a = (a * 33 ^ s.charCodeAt(i)) >>> 0; b = (b * 31 + s.charCodeAt(i)) >>> 0; } var jel = a.toString(36) + "-" + b.toString(36);
+    var s = JSON.stringify(sorok), a = 5381, b = 52711; for (var i = 0; i < s.length; i++) { a = (a * 33 ^ s.charCodeAt(i)) >>> 0; b = (b * 31 + s.charCodeAt(i)) >>> 0; } var jel = atnezJel || a.toString(36) + "-" + b.toString(36);
     return { q: { tipus: "atnez", k: "atnez", cimke: "Változott valami tavaly óta?", jel: jel, sorok: sorok }, alk: function (v) { Object.keys(v.valt || {}).forEach(function (id) { ujErtek(id, v.valt[id]); }); atnezve = true; } };
   }
   /* Ott van-e még a lap, amelyet töltünk. Az ajánlati adatok lapja betöltés közben egyszer eltűnik és üresen újraépül: ilyenkor nincs hiányzó mező, de kész sincs semmi (élő próba, 2026-12-31). */
@@ -484,7 +485,7 @@
             else if (V.ido() - t > 700) mutat({ mod: "var", cim: "Várok a számolóra", szoveg: "Betölt az oldal…" });
             await pihen(250, u); l = lepes();
           }
-          if (link) { mutat({ mod: "fut", cim: "Előre kitöltött adatok", szoveg: "Megvárom, amíg a számoló betölti őket…" }); await nyugodt(u); }
+          if (link) { mutat({ mod: "fut", cim: "Előre kitöltött adatok", szoveg: "Megvárom, amíg a számoló betölti őket…" }); await nyugodt(u); if (!atnezJel && lepes() === "C") atnezJel = atnezTetel().q.jel; }
           var lepesek = l === "B" ? ["B"] : link ? ["B", "C"] : ["B", "C"].filter(function (x) { return x === "C" || kerdesFej(); });
           minden = !!adat.kar && adat.kar !== "nem" && lepesek.indexOf("C") >= 0; await hibatlanig(lepesek, l === "B" ? "Átkötés és elérhetőség" : "Autó és ügyfél", u);
           var most = l; if (lepes() !== most) continue;

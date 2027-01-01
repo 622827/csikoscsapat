@@ -56,7 +56,7 @@ const allapotKep = m => ({ fut: true, ugy: m.ugy, fokozat: m.fokozat, allas: m.a
 const hirdAllapot = m => chrome.tabs.sendMessage(m.oldal, { t: "allapot", a: allapotKep(m) }, { frameId: 0 }).then(() => true, () => false);
 /* vége: mi = elkuldve | mentve | hiba | bizonytalan | kezzel | lejart | leallitva. Az ügyféladat törlődik, csak az marad meg, hogy melyik ügy hogyan ért véget. */
 async function lezaras(m, mi, allas) {
-  await torol(); await ertTorol("kerdes", "jovahagyas", "biztonsagi", "eloterbe", "kod"); const u = { ugy: m.ugy, mi, allas: allas || m.allas || null, oldal: m.oldal, mikor: Date.now() }; await tar.set({ utolso: u });
+  await torol(); await ertTorol("kerdes", "jovahagyas", "biztonsagi", "eloterbe", "kod"); const u = { ugy: m.ugy, fokozat: m.fokozat, mi, allas: allas || m.allas || null, oldal: m.oldal, mikor: Date.now() }; await tar.set({ utolso: u });
   await chrome.tabs.sendMessage(m.oldal, { t: "allapot", a: { fut: false, utolso: u } }, { frameId: 0 }).catch(() => {});
   const e = { elkuldve: "kesz", mentve: "mentve", hiba: "hiba", bizonytalan: "bizonytalan", lejart: "lejart" }[mi]; if (e) await ertesit(m, e, u.mikor);
 }

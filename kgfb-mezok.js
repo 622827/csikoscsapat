@@ -256,7 +256,7 @@
     if (jo("sajat_tomeg") && jo("ossztomeg") && +a.sajat_tomeg >= +a.ossztomeg) add("figyelem", "A saját tömeg nem lehet nagyobb az össztömegnél.", ["sajat_tomeg", "ossztomeg"]);
     if (jo("szerzodes_kezdete") && jo("evfordulo") && a.szerzodes_kezdete >= a.evfordulo) add("figyelem", "A szerződés kezdete nem előzi meg az évfordulót.", ["szerzodes_kezdete"]);
     if (a.kulfoldi_km && a.kulfoldi_km !== KM[0].ertek && a.hasznalat_helye === "Csak Magyarországon") add("figyelem", "Külföldi kilométert adtál meg, de csak magyarországi használatot.", ["kulfoldi_km", "hasznalat_helye"]);
-    if (a.kar && a.kar !== "nem") add("figyelem", "Okozott kárnál a részleteket a számolóban kézzel kell megadni, a bővítmény ott megáll.", ["kar"]);
+    if (a.kar && a.kar !== "nem") add("figyelem", "Okozott kárnál a számoló részleteket is kérhet. Kitöltés közben itt kérdezem meg.", ["kar"]);
     return r;
   }
 
