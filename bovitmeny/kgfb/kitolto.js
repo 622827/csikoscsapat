@@ -28,7 +28,7 @@
   function kuldG(mi, a) { try { chrome.runtime.sendMessage({ t: "gyujt", mi: mi, a: a }).catch(function () {}); } catch (e) {} }
   function lapErtek() { var c = [].map.call(arguments, norm), j = mezok().filter(function (m) { return c.indexOf(m.felirat) >= 0; }); return j.length === 1 ? ertek(j[0]) : ""; }   // több felirat: a lapok eltérően nevezik ugyanazt
   function gyujto(e) {
-    if (!el || fokozat !== 3 || !e.target || !e.target.closest) return; var b = e.target.closest("button, [role=button], a"), s = b ? norm(V.txt(b)) : "", u = V.utvonal(); if (!b || b.closest("kgfb-panel")) return;
+    if (!el || fokozat !== 3 || !e.target || !e.target.closest) return; var bzt = V.biztonsagi(); if (bzt && bzt.contains(e.target)) return; var b = e.target.closest("button, [role=button], a"), s = b ? norm(V.txt(b)) : "", u = V.utvonal(); if (!b || b.closest("kgfb-panel")) return;
     if (s === "tovább" && u === "Alapadatok" && lepes() === "C") kuldG("c", { nev: lapErtek("Neve", "Név"), rendszam: lapErtek("Rendszám"), irsz: lapErtek("Irányítószám"), telepules: lapErtek("Település", "Város") });
     if (s === "tovább" && u === "AjanlatAdatok") {
       var tol = lapErtek("Házszám -tól"), ig = lapErtek("Házszám -ig"), h = terv.filter(function (x) { return x.id === "hazszam_tol"; })[0];
@@ -49,22 +49,26 @@
     el = false; adat = null; terv = []; assz = ""; allapot = {}; allapotKep = null; clearInterval(ora); window.removeEventListener("hashchange", figyel); window.removeEventListener("popstate", figyel);
     chrome.runtime.sendMessage({ t: "nyilatkozat", tid: V.tid() }).then(function (r) { if (r && r.ok) KGFB_VEG.indul(r); else P.mutat({ mod: "vege", cim: "Innen kézzel fejezzétek be", szoveg: "A bővítmény elvesztette a fonalat, ezért kikapcsolt.", baj: true }); }, function () {});
   }
+  /* A „Biztonsági ellenőrzés” ablaka bármikor megjelenhet: kiírjuk, minden vár, az óra áll (V.ido). Ha eltűnik, visszajön az előző üzenet, és folytatjuk. */
+  var biztNyitva = false;
+  function biztNez() { V.ido(); var b = !!V.biztonsagi(); if (b === biztNyitva) return b; biztNyitva = b; if (allapotKep) mutat(allapotKep); else if (b) P.mutat(V.BIZT); return b; }
+  async function biztVar() { var volt = false; while (el && biztNez()) { volt = true; await alszik(200); figyel(); } return volt; }
   var tavolNez = 0, tavolDb = 0;
   function tavoli() { return /[ée]vfordul[óo]s [áa]tk[öo]t[ée]sre nincs lehet[őo]s[ée]g/i.test(document.body.innerText || ""); }   // „Jelenleg évfordulós átkötésre nincs lehetősége…”: ilyenkor a lapon lévő jelölőnégyzet e-mail-emlékeztetőt kér, nem nyilatkozat
   function figyel() {
-    if (!el) return; var u = V.utvonal();
+    if (!el) return; biztNez(); var u = V.utvonal();
     if (u === "Nyilatkozatok" && fokozat === 3) return atad();
     if (VEGE_UT[u]) return vege("Innen te és az ügyfél folytatjátok", "A nyilatkozatokat az ügyfél fogadja el, az ajánlatot ti teszitek meg. A bővítmény kikapcsolt, az adatokat törölte.", false, true);
-    if (u === "Alapadatok" && Date.now() - tavolNez > 500) { tavolNez = Date.now(); tavolDb = tavoli() ? tavolDb + 1 : 0; if (tavolDb > 1) { var ev = adat.evfordulo || adat.megszunes, elso = KGFB.korai(ev); return vege("Még nem lehet átkötni", "A számoló csak az évforduló előtti " + KGFB.ELORE + " napban enged évfordulós átkötést." + (elso ? " Legkorábban: " + KGFB.pontos(elso) + " Akkor indítsd újra." : " Nézzétek meg az évforduló dátumát."), true); } }
+    if (u === "Alapadatok" && V.ido() - tavolNez > 500) { tavolNez = V.ido(); tavolDb = tavoli() ? tavolDb + 1 : 0; if (tavolDb > 1) { var ev = adat.evfordulo || adat.megszunes, elso = KGFB.korai(ev); return vege("Még nem lehet átkötni", "A számoló csak az évforduló előtti " + KGFB.ELORE + " napban enged évfordulós átkötést." + (elso ? " Legkorábban: " + KGFB.pontos(elso) + " Akkor indítsd újra." : " Nézzétek meg az évforduló dátumát."), true); } }
     if (Date.now() > lejar) vege("Lejárt az idő", "30 perc után törlöm az adatokat. Indítsd újra a kitöltést a csikoscsapat.hu-ról.", true);
   }
   /* Üres vagy ismeretlen útvonal (átirányítás, induló oldal): semmihez nem nyúlunk, csak várunk. 30 mp után szünet, az adat megmarad; ha közben ismert lap jön, magától folytatjuk. */
   function ismert(u) { return Object.prototype.hasOwnProperty.call(ISMERT_UT, u); }
   async function utraVar() {
-    var t = Date.now();
+    var t = V.ido();
     while (!ismert(V.utvonal())) {
       var n = V.utNev(), h = n ? " (A lap neve: " + n + ")" : "", u = V.utvonal();
-      if (Date.now() - t > IDO.ut) { await megall("Ismeretlen oldal", "Nem jött be a várt lap" + h + ". Menj tovább kézzel, a következő ismert lapnál folytatom, vagy várj még a Folytatással.", [], u); t = Date.now(); }
+      if (V.ido() - t > IDO.ut) { await megall("Ismeretlen oldal", "Nem jött be a várt lap" + h + ". Menj tovább kézzel, a következő ismert lapnál folytatom, vagy várj még a Folytatással.", [], u); t = V.ido(); }
       else mutat({ mod: "var", cim: "Várom, hogy betöltsön a számoló", szoveg: "Addig semmihez nem nyúlok." + h });
       await pihen(150);
     }
@@ -72,9 +76,9 @@
   function Megszakadt() {}
   function ellenor(ut) { figyel(); if (!el) throw new Megszakadt(); if (ut != null && V.utvonal() !== ut) throw { ujut: true }; }
   function alszik(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-  async function pihen(ms, ut) { await alszik(ms); ellenor(ut); while (szunet) { await alszik(150); ellenor(ut); } }
-  async function varj(f, ms, ut) { var t = Date.now() + ms, r; while (!(r = f())) { if (Date.now() > t) return null; await pihen(80, ut); } return r; }
-  function mutat(o) { allapotKep = o; if (!el || !o) return; P.mutat(szunet ? { mod: "allj", cim: "Szünet", szoveg: "Semmihez nem nyúlok, amíg nem folytatod.", lista: o.lista } : o); }
+  async function pihen(ms, ut) { await alszik(ms); ellenor(ut); while (szunet || V.biztonsagi()) { await alszik(150); ellenor(ut); } }
+  async function varj(f, ms, ut) { var t = V.ido() + ms, r; while (!(r = f())) { if (V.ido() > t) return null; await pihen(80, ut); } return r; }
+  function mutat(o) { allapotKep = o; if (!el || !o) return; P.mutat(biztNyitva ? V.BIZT : szunet ? { mod: "allj", cim: "Szünet", szoveg: "Semmihez nem nyúlok, amíg nem folytatod.", lista: o.lista } : o); }
   function megall(cim, sz, lista, ut, oszlop) { mutat({ mod: "allj", cim: cim, szoveg: sz, lista: lista, oszlop: oszlop }); return new Promise(function (ok, nem) { folytat = function () { ok(true); }; (function nez() { if (!folytat) return; try { ellenor(ut); setTimeout(nez, 200); } catch (e) { folytat = null; nem(e); } })(); }); }
   function emberi(e) { if (!e.isTrusted || (e.type === "keydown" && /^(Tab|Shift|Control|Alt|Meta|Escape)$/.test(e.key))) return; var v = e.target && e.target.closest && e.target.closest(".v-input"); if (v && v !== dolgozom) embere.add(v); }
 
@@ -138,8 +142,8 @@
     V.kattint(slot, "mezo", { fejlec: m.fejlec });
     if (kereso && e.ertek) { b.focus(); ird(b, e.ertek); }
     k = await varj(menu, kereso ? IDO.opcio : IDO.menu, ut); if (!k) return false;
-    var hatar = Date.now() + IDO.opcio, all = 0, regi = "";
-    while (Date.now() < hatar) {
+    var hatar = V.ido() + IDO.opcio, all = 0, regi = "";
+    while (V.ido() < hatar) {
       k = menu(); if (!k) break;
       var sorok = [].slice.call(k.querySelectorAll(".v-list-item")).filter(V.lathato), sz = sorok.map(V.txt), i = KGFB.valaszt(e, sz), biztos = i >= 0 && (e.opcio || e.sav || sz[i] === e.ertek);
       if (i >= 0 && (biztos || all >= 4)) { V.kattint(sorok[i], "opcio", { terv: e }); jo = true; break; }
@@ -190,9 +194,9 @@
   function hibas(m) { return m.el.classList.contains("error--text") || !!m.el.querySelector(".error--text"); }
   function kotelezo(m) { var b = bemenet(m), l = m.el.querySelector("label"); return !!(b && (b.required || b.getAttribute("aria-required") === "true")) || /\*\s*$/.test(V.txt(l)); }
   async function kitolt(lepesek, cim, ut) {
-    var csend = 0, hatar = Date.now() + IDO.lepes, r, ossz = terv.filter(function (e) { return lepesek.indexOf(e.lepes) >= 0 && !e.ures; }).length || 1;
+    var csend = 0, hatar = V.ido() + IDO.lepes, r, ossz = terv.filter(function (e) { return lepesek.indexOf(e.lepes) >= 0 && !e.ures; }).length || 1;
     while (csend < 3) {
-      ellenor(ut); if (Date.now() > hatar) break; var volt = false;
+      ellenor(ut); if (V.ido() > hatar) break; var volt = false;
       if (lepesek.indexOf("B") >= 0 && !csempeKesz) { var c = csempe(); if (c && !kerdesFej()) { V.kattint(c, "csempe"); volt = true; await pihen(300, ut); } csempeKesz = !!c || kerdesFej(); }
       if (lepesek.indexOf("B") >= 0 && await igennem(ut)) volt = true;
       r = parosit(lepesek);
@@ -240,17 +244,17 @@
   function lapHibak() { return mezok().filter(function (m) { return !letiltott(m) && (m.el.classList.contains("error--text") || m.el.querySelector(".v-messages__message") && m.el.querySelector(".error--text")); }).map(function (m) { var u = V.txt(m.el.querySelector(".v-messages__message")); return (V.txt(m.el.querySelector("label")) || m.fejlec || "Mező") + (BANK[m.felirat] ? ": ezt ti írjátok be" : u ? ": " + u : ""); }); }
   async function tovabb(ut, mas, atnezve) {
     for (;;) {
-      var g = [].slice.call(document.querySelectorAll("button")).filter(function (b) { return V.lathato(b) && norm(V.txt(b)) === "tovább"; }), idegen = V.idegenPipak().length;
+      await pihen(0, ut); var bz = V.biztonsagi(), g = [].slice.call(document.querySelectorAll("button")).filter(function (b) { return V.lathato(b) && norm(V.txt(b)) === "tovább" && !(bz && bz.contains(b)); }), idegen = V.idegenPipak().length;
       if (g.length !== 1 || idegen || g[0].disabled) { await megall(idegen ? "Jelölőnégyzet vár rád" : "Nem tudok továbblépni", idegen ? "Ezt csak te és az ügyfél dönthetitek el. Utána nyomd meg a lapon a Tovább gombot." : "Nem találom egyértelműen a Tovább gombot. Nyomd meg kézzel.", [], ut); return mas(); }
       mutat({ mod: "fut", cim: "Továbblépek", szoveg: "Várok a számolóra…" }); V.kattint(g[0], "tovabb", { atnezve: atnezve === true });
-      var t = Date.now() + IDO.tovabb, h = [];
-      while (Date.now() < t) { await pihen(200, ut); if (mas()) return true; h = lapHibak(); if (h.length && Date.now() > t - IDO.tovabb + 1500) break; }
+      var t = V.ido() + IDO.tovabb, h = [];
+      while (V.ido() < t) { await pihen(200, ut); if (mas()) return true; h = lapHibak(); if (h.length && V.ido() > t - IDO.tovabb + 1500) break; }
       await megall(h.length ? "A számoló hibát jelez" : "Nem lépett tovább", h.length ? "Javítsd a lapon, majd Folytatás." : "A számoló nem válaszolt időben. Nézd meg a lapot, majd Folytatás.", h, ut); return mas();
     }
   }
 
   /* Link módban a lap magától töltődik elő: megvárjuk, amíg az értékek 1,2 mp-ig nem változnak, különben még üresnek látszó mezőbe írnánk */
-  async function nyugodt(ut) { var t = Date.now() + 30000, regi = null, ota = Date.now(); while (Date.now() < t) { var k = mezok().map(function (m) { var b = bemenet(m); return ertek(m) + (b && b.checked ? "x" : ""); }).join("|"); if (k !== regi) { regi = k; ota = Date.now(); } else if (Date.now() - ota > 1200) return; await pihen(200, ut); } }
+  async function nyugodt(ut) { var t = V.ido() + 30000, regi = null, ota = V.ido(); while (V.ido() < t) { var k = mezok().map(function (m) { var b = bemenet(m); return ertek(m) + (b && b.checked ? "x" : ""); }).join("|"); if (k !== regi) { regi = k; ota = V.ido(); } else if (V.ido() - ota > 1200) return; await pihen(200, ut); } }
 
   /* ---------- díjak: az ember választ; csak az asszisztencia ablakát kezeljük, név + ár pontos egyezésnél ---------- */
   function asszAblak() { return [].slice.call(document.querySelectorAll(".v-dialog--active, [role=dialog]")).filter(function (d) { return V.lathato(d) && /g[ée]pj[áa]rm[űu] asszisztencia/i.test(V.txt(d)); }).pop() || null; }
@@ -290,17 +294,17 @@
     function nez(e) { if (!e.isTrusted || !e.target.closest) return; var b = e.target.closest("button"); if (b && b.closest(".v-dialog, [role=dialog]")) { var s = norm(V.txt(b)); if (s === "mégse" || s === "elfogadom") dontes = s; } }
     document.addEventListener("click", nez, true);
     try {
-      var t = Date.now() + 30000, volt = false, nincs = 0, hibas = false;
-      while (Date.now() < t) {
-        await alszik(250); if (!el) return; if (V.utvonal() !== ut && ismert(V.utvonal())) break;
+      var t = V.ido() + 30000, volt = false, nincs = 0, hibas = false;
+      while (V.ido() < t) {
+        await alszik(250); if (!el || (await biztVar() && !el)) return; if (V.utvonal() !== ut && ismert(V.utvonal())) break;
         if (V.mentesRendbenGomb()) {
           if (!(await engedely("rendben"))) return vege("Nyomd meg te a Rendbent", "A „Mentés sikeres” ablakban már nyomtam egyszer, újra nem nyomom.", true);
           var r = V.mentesRendben(V.mentesRendbenGomb()); if (r) return vege("Nyomd meg te a Rendbent", "A mentés a „Mentés sikeres” ablak Rendben gombjával véglegesül.", true);
-          mutat({ mod: "fut", cim: "Mentem", szoveg: "Megnézem, mit válaszol a számoló…" }); var t2 = Date.now() + 6000, e2 = lapszoveg();
-          while (Date.now() < t2) { await alszik(250); if (!el) return; hibas = Object.keys(lapszoveg()).some(function (x) { return !e2[x] && /sikertelen|nem siker[üu]lt|hiba/i.test(x); }); if (hibas) break; }
+          mutat({ mod: "fut", cim: "Mentem", szoveg: "Megnézem, mit válaszol a számoló…" }); var t2 = V.ido() + 6000, e2 = lapszoveg();
+          while (V.ido() < t2) { await alszik(250); await biztVar(); if (!el) return; hibas = Object.keys(lapszoveg()).some(function (x) { return !e2[x] && /sikertelen|nem siker[üu]lt|hiba/i.test(x); }); if (hibas) break; }
           return hibas ? vege("A számoló hibát jelez", "A mentés talán nem sikerült. Nézd meg a képernyőn.", true) : vege("Elmentve", "A számoló ezt írta: „Mentés sikeres”. Lehet, hogy az ügyfél e-mailt kap a folytató linkkel." + hiany, false, true);
         }
-        if (V.ablak("Nyilatkozat")) { volt = true; nincs = 0; t = Math.max(t, Date.now() + 30000); if (Date.now() > lejar) break; mutat({ mod: "var", cim: "Egy nyilatkozat vár rátok", szoveg: "Olvassátok el, és ti döntsetek. Ehhez nem nyúlok. Elfogadás után befejezem a mentést." }); continue; }
+        if (V.ablak("Nyilatkozat")) { volt = true; nincs = 0; t = Math.max(t, V.ido() + 30000); if (Date.now() > lejar) break; mutat({ mod: "var", cim: "Egy nyilatkozat vár rátok", szoveg: "Olvassátok el, és ti döntsetek. Ehhez nem nyúlok. Elfogadás után befejezem a mentést." }); continue; }
         if (volt && dontes !== "elfogadom" && ++nincs > 8) return vege("Nem mentettük el", "A nyilatkozat elfogadása nélkül a számoló nem ment. A lap nyitva maradt, kézzel folytathatjátok.", true);
         if (Object.keys(lapszoveg()).some(function (x) { return !elotte[x] && /sikertelen|nem siker[üu]lt|hiba/i.test(x); })) return vege("A számoló hibát jelez", "A mentés talán nem sikerült. Nézd meg a képernyőn.", true);
         if (Object.keys(lapszoveg()).some(function (x) { return !elotte[x] && /ment[ée]s.{0,20}siker|sikeres.{0,20}ment|elmentett/i.test(x); }) && !V.ablakok().length) return vege("Elmentve", "A számoló sikeres mentést jelzett. Lehet, hogy az ügyfél e-mailt kap a folytató linkkel." + hiany, false, true);
@@ -311,10 +315,10 @@
   /* kész-e a díjszámítás: van választható biztosító, nem forog semmi, él a mentés gomb, és 3 mp-ig nem változik a lista */
   function dijKep() { return levelek("Kiválasztom").length + "|" + [].slice.call(document.querySelectorAll(".v-progress-circular, .v-progress-linear, .v-skeleton-loader")).filter(V.lathato).length + "|" + (V.mentesGomb() ? 1 : 0); }
   async function dijakMentes(ut) {
-    var regi = "", ota = Date.now(), t = Date.now() + 180000;
-    while (Date.now() < t) {
+    var regi = "", ota = V.ido(), t = V.ido() + 180000;
+    while (V.ido() < t) {
       if (asszAblak() && !asszKesz) await asszisztencia(asszAblak(), ut);
-      var k = dijKep(); if (k !== regi) { regi = k; ota = Date.now(); } else if (/^[1-9]\d*\|0\|1$/.test(k) && Date.now() - ota > 3000) return mentsd(ut);
+      var k = dijKep(); if (k !== regi) { regi = k; ota = V.ido(); } else if (/^[1-9]\d*\|0\|1$/.test(k) && V.ido() - ota > 3000) return mentsd(ut);
       mutat({ mod: "fut", cim: "Díjszámítás", szoveg: "Várom, hogy minden díj megjöjjön, utána elmentem…" }); await pihen(300, ut);
     }
     vege("Nem készült el a díjszámítás", "3 percig vártam. Ha megjöttek a díjak, mentsd el te a „Később folytatom” gombbal.", true);
@@ -323,14 +327,14 @@
     if (fokozat === 1) return dijakMentes(ut);
     asszKesz = false;   // visszalépés után az ablak újra megjelenik
     if (fokozat === 3) kuldG("v", null);   // új vagy megismételt választás: a korábbi biztosító és díj nem számít
-    var t0 = Date.now();
+    var t0 = V.ido();
     for (;;) {
       ellenor(ut); var d = asszAblak(), kesz = levelek("Kiválasztom").length > 0;
       if (d && !asszKesz) {
         await asszisztencia(d, ut);
         if (!(await varj(function () { return V.utvonal() !== ut; }, IDO.tovabb, ut))) await megall("Ismeretlen következő lépés", "Az asszisztencia után nem az ajánlati adatok jöttek. Menj tovább kézzel, az adatlapnál folytatom.", [], ut);
       }
-      mutat({ mod: "var", cim: "Válasszatok biztosítót", szoveg: kesz ? "Nyomd meg a Kiválasztom, majd a Megkötöm gombot. Az asszisztenciát és a következő lapot én töltöm." : Date.now() - t0 > IDO.dijak ? "A díjak a szokásosnál lassabban töltenek. Várj, vagy frissítsd a lapot." : "Töltődnek a díjak, ez akár fél perc is lehet." });
+      mutat({ mod: "var", cim: "Válasszatok biztosítót", szoveg: kesz ? "Nyomd meg a Kiválasztom, majd a Megkötöm gombot. Az asszisztenciát és a következő lapot én töltöm." : V.ido() - t0 > IDO.dijak ? "A díjak a szokásosnál lassabban töltenek. Várj, vagy frissítsd a lapot." : "Töltődnek a díjak, ez akár fél perc is lehet." });
       await pihen(300, ut);
     }
   }
@@ -347,12 +351,12 @@
           if (!(await varj(function () { return van("Alvázszám") || van("Anyja neve"); }, IDO.lap, u))) { await megall("Nem ismerem fel a lapot", "Ha betöltött, nyomd meg a Folytatást.", [], u); continue; }
           await pihen(600, u); if (link) await nyugodt(u); do { await hibatlanig(["E"], "Ajánlati adatok", u); if (fokozat === 2) { await mentsd(u); return; } } while (!(await tovabb(u, function () { return V.utvonal() !== u; })));
         } else {
-          var l = lepes(), t = Date.now();
+          var l = lepes(), t = V.ido();
           while (!l || l === "A") {
             if (tavoli()) { await pihen(250, u); l = lepes(); continue; }   // a figyel() mindjárt megáll
-            if (l === "A") { t = Date.now(); mutat({ mod: "var", cim: "Az ügyféllel együtt fogadd el a nyilatkozatokat", szoveg: "Majd nyomd meg a Tovább gombot. Utána innen folytatom." }); }
-            else if (Date.now() - t > IDO.lap) { await megall("Nem ismerem fel a lapot", "Ha betöltött, nyomd meg a Folytatást.", [], u); t = Date.now(); }
-            else if (Date.now() - t > 700) mutat({ mod: "var", cim: "Várok a számolóra", szoveg: "Betölt az oldal…" });
+            if (l === "A") { t = V.ido(); mutat({ mod: "var", cim: "Az ügyféllel együtt fogadd el a nyilatkozatokat", szoveg: "Majd nyomd meg a Tovább gombot. Utána innen folytatom." }); }
+            else if (V.ido() - t > IDO.lap) { await megall("Nem ismerem fel a lapot", "Ha betöltött, nyomd meg a Folytatást.", [], u); t = V.ido(); }
+            else if (V.ido() - t > 700) mutat({ mod: "var", cim: "Várok a számolóra", szoveg: "Betölt az oldal…" });
             await pihen(250, u); l = lepes();
           }
           if (link) { mutat({ mod: "fut", cim: "Előre kitöltött adatok", szoveg: "Megvárom, amíg a számoló betölti őket…" }); await nyugodt(u); }
@@ -366,7 +370,7 @@
           }
           while (!(await tovabb(u, function () { return V.utvonal() !== u || (lepes() && lepes() !== most); }, atnezve))) await hibatlanig(lepesek, l === "B" ? "Átkötés és elérhetőség" : "Autó és ügyfél", u);   // hiba után előbb újra ellenőrzünk
         }
-      } catch (e) { if (e instanceof Megszakadt) return; if (!(e && (e.ujut || (e.tiltott && V.utvonal() !== u)))) throw e; }   // lapváltás közben megtagadott kattintás: nem hiba, az új lapnál folytatjuk
+      } catch (e) { if (e instanceof Megszakadt) return; if (!(e && (e.ujut || (e.tiltott && (V.utvonal() !== u || V.biztonsagi()))))) throw e; }   // lapváltás közben megtagadott kattintás: nem hiba, az új lapnál folytatjuk
     }
   }
 })();

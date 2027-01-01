@@ -91,21 +91,22 @@ var KGFB_VEG = (function () {
     if (Date.now() > lejar) return vege("Lejárt az idő", "Innen kézzel fejezzétek be.", "torol");
     if (["Alapadatok", "Dijak", "AjanlatAdatok", "Ajanlat"].indexOf(u) < 0 && u !== "Nyilatkozatok") { visszavon(); return P.mutat({ mod: "var", cim: "Várom, hogy betöltsön a számoló", szoveg: "Addig semmihez nem nyúlok." }); }   // átmeneti cím: csak várunk
     if (u !== "Nyilatkozatok") return vege("Elhagytátok a nyilatkozatokat", "Ezért kikapcsoltam. Innen kézzel folytassátok.", "torol");
+    V.ido(); if (V.biztonsagi()) { visszavon(); return P.mutat(V.BIZT); }   // amíg az ablak nyitva van, nem kérünk jóváhagyást, és nem nyomunk semmit
     var n = V.nyilatkozatok(), k = kulcs() + location.hash, b = baj();
-    if (k !== stabil) { stabil = k; ota = Date.now(); }
+    if (k !== stabil) { stabil = k; ota = V.ido(); }
     if (kert && (kert !== k || !n.kesz || !V.veglegesGomb())) visszavon();
     if (!n.kesz || !V.veglegesGomb()) return P.mutat({ mod: "kezi", cim: "Az ügyfél fogadja el a nyilatkozatokat", szoveg: "Ezekhez nem nyúlok. Ha a kötelezők megvannak, a csikoscsapat.hu-n mutatom az összesítőt jóváhagyásra." });
     if (b) return P.mutat({ mod: "kezi", baj: true, cim: "Innen kézzel fejezzétek be", szoveg: b + " Ezért nem kérek jóváhagyást, az ajánlatot ti tegyétek meg." });
     if (tilt) return P.mutat({ mod: "allj", cim: "Nincs jóváhagyás", szoveg: tilt, gomb: "Kérem újra" });
     if (kert) return P.mutat({ mod: "kezi", cim: "Hagyd jóvá a csikoscsapat.hu-n", szoveg: "Átváltottam a KGFB oldalra, ott látod az összesítőt. 5 percig érvényes." });
-    if (Date.now() - ota < 1200) return;   // csak nyugvó lapról kérünk jóváhagyást
+    if (V.ido() - ota < 1200) return;   // csak nyugvó lapról kérünk jóváhagyást
     kert = k; kertUt = location.hash; kuld("jv_ker", { ut: kertUt, tid: kiirtTid() }).then(function (r) { if (r && r.ok) return; kert = ""; tilt = r && r.hiba === "nincs_oldal" ? "Nem találom a csikoscsapat.hu KGFB oldalát, ahonnan indítottad. Innen kézzel fejezzétek be." : "Nem sikerült jóváhagyást kérni."; });
   }
 
   async function veglegesits(engedely) {
     if (dolgozik || nyomtuk || !kert) return; dolgozik = true;
     var ut = location.hash, k = kulcs(), r = null;
-    if (k + ut === kert && !baj()) r = await kuld("felhasznal", { engedely: engedely, ut: ut, tid: kiirtTid() }); else await kuld("jv_vissza");
+    if (k + ut === kert && !baj() && !V.biztonsagi()) r = await kuld("felhasznal", { engedely: engedely, ut: ut, tid: kiirtTid() }); else await kuld("jv_vissza");
     if (!r || !r.ok) { dolgozik = false; kert = ""; tilt = "Közben megváltozott valami a számolóban. Új jóváhagyás kell."; return; }
     /* Innentől a jóváhagyás el van használva. A következő sorok egy lélegzetben (await nélkül) futnak: a lap a kattintásig nem változhat. */
     var gomb = V.veglegesGomb(), ok = !el ? "leállítva" : kulcs() !== k || baj() ? "változott a lap" : "", elotte = szovegek();
@@ -126,10 +127,12 @@ var KGFB_VEG = (function () {
     return "";
   }
   async function figyeld(elotte, ido) {
-    var t = Date.now() + ido, volt = "";
-    while (el && Date.now() < t) {
-      await new Promise(function (r) { setTimeout(r, 400); }); if (!el) return; if (!elotte && V.utvonal() === "Nyilatkozatok") break; var j = jel(elotte); if (!j || j === volt) continue;
-      if (j === "kod") { volt = j; t = lejar; elotte = Object.assign(elotte || {}, szovegek()); kuld("eredmeny", { mi: "kod" }); P.mutat({ mod: "kezi", cim: "Megerősítő kód kell", szoveg: "Az ügyfél az e-mailben kapott kódot maga írja be. Ehhez nem nyúlok." }); continue; }
+    var t = V.ido() + ido, volt = "";
+    var kep = { mod: "kezi", cim: "Megnyomtam", szoveg: "Várom, mit válaszol a számoló. Újra nem nyomom meg." }, bz = false;
+    while (el && V.ido() < t) {
+      await new Promise(function (r) { setTimeout(r, 400); }); if (!el) return; if (V.biztonsagi()) { bz = true; V.ido(); P.mutat(V.BIZT); continue; } if (bz) { bz = false; P.mutat(kep); }   // az ellenőrzés nem hiba és nem eredmény
+      if (!elotte && V.utvonal() === "Nyilatkozatok") break; var j = jel(elotte); if (!j || j === volt) continue;
+      if (j === "kod") { volt = j; t = V.ido() + lejar - Date.now(); elotte = Object.assign(elotte || {}, szovegek()); kuld("eredmeny", { mi: "kod" }); P.mutat(kep = { mod: "kezi", cim: "Megerősítő kód kell", szoveg: "Az ügyfél az e-mailben kapott kódot maga írja be. Ehhez nem nyúlok." }); continue; }
       kuld("eredmeny", { mi: j }); return j === "elkuldve" ? vege("Elment az ajánlat", "A számoló ezt jelezte vissza. Nézzétek meg a képernyőn is.", "", true) : vege("A számoló hibát jelez", "Nézd meg a képernyőn. Újra nem nyomom meg.", "");
     }
     if (!el) return; kuld("eredmeny", { mi: "bizonytalan" }); vege("Nem tudom biztosan", "Nézd meg itt a számolóban, elment-e az ajánlat. Ne indítsd újra, amíg nem biztos.", "");

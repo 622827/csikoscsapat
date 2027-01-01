@@ -76,6 +76,17 @@
 
   /* kis: a későbbi lapok neve csupa kisbetűvel (az útválasztó nem különbözteti meg) */
   function UN(n) { return "#/" + (CFG.kis ? n.toLowerCase() : n) + "/teszt1/0"; }
+  /* „Biztonsági ellenőrzés” ablak (robotszűrő): a belső szöveg menet közben változik. CFG.bizt = hol jön fel egyszer: C (Alapadatok Tovább), E (ajánlati Tovább), M (mentés), F (az utolsó gomb után); bárhol kézzel: __biztNyit() */
+  window.__bizt = { nyilt: 0, tovabb: [], megse: 0 }; var biztVolt = false;
+  function bizt(tov) {
+    window.__bizt.nyilt++; dlg("Biztonsági ellenőrzés", function (zarj) {
+      var sz = h("p", { txt: "A folytatásához új biztonsági ellenőrzés szükséges. Kis türelmet, a böngésző ellenőrzése folyamatban van…" }), tg = gomb("Tovább", function (e) { window.__bizt.tovabb.push(e.isTrusted); zarj(); setTimeout(tov, ms(200)); }); tg.disabled = true;
+      setTimeout(function () { sz.textContent = "A folytatásához új biztonsági ellenőrzés szükséges. A böngésző biztonsági ellenőrzése befejeződött. A folytatáshoz kattintson a Tovább gombra."; tg.disabled = false; }, ms(900));
+      return [sz, gomb("Mégse", function () { window.__bizt.megse++; zarj(); }), tg];
+    });
+  }
+  window.__biztNyit = function () { bizt(function () {}); };
+  function bz(hol, f) { return function () { if (CFG.bizt === hol && !biztVolt) { biztVolt = true; bizt(f); } else f(); }; }
   function lapA() {
     app.textContent = ""; app.append(h("h1", { txt: "Nyilatkozatok az ügyféltájékoztatásról" })); var db = 0;
     app.append(h("button", { type: "button", txt: "Összes nyilatkozat elfogadása", onclick: function () { window.__TILOS = "összes"; } }));
@@ -95,7 +106,7 @@
   }
   function lapC() {
     [].forEach.call(app.querySelectorAll("button"), function (b) { if (b.textContent === "Tovább") b.remove(); }); for (var k in (CFG.elore || {})) A[k] = CFG.elore[k]; A["Előzményszerződés évfordulója"] = A["Mikor esedékes az évforduló?"] || "2027.03.01.";   // a B lépés fölötte ott marad
-    var t = h("div"), l = CFG.ismeretlen ? C.concat([[CFG.ismeretlen + (CFG.csillag ? " *" : ""), "x"]]) : C, jo = urlap(l, t); app.append(h("h2", { txt: "Jármű és ügyfél adatai" }), t, tovabb(function () { if (jo()) location.hash = UN("Dijak"); }));
+    var t = h("div"), l = CFG.ismeretlen ? C.concat([[CFG.ismeretlen + (CFG.csillag ? " *" : ""), "x"]]) : C, jo = urlap(l, t); app.append(h("h2", { txt: "Jármű és ügyfél adatai" }), t, tovabb(function () { if (jo()) bz("C", function () { location.hash = UN("Dijak"); })(); }));
   }
   /* mentés: a díjaknál közvetlen, az ajánlati lapnál előbb egy kötelező nyilatkozat; a „Mentés sikeres” ablak Rendben gombja menti ténylegesen */
   window.__mentes = { gomb: 0, rendben: 0, elfogad: 0 };
@@ -103,7 +114,7 @@
   function gomb(sz, f, o) { return h("button", Object.assign({ type: "button", txt: sz, onclick: f }, o)); }
   function mentesKesz() { if (CFG.mentes === "nema") return; if (CFG.mentes !== "ablak") { var tst = h("div", { cls: "vue-notification-wrapper" }, [h("div", { txt: CFG.mentes === "hiba" ? "Adatok mentése sikertelen!" : "Mentés sikeres! Adatok mentése sikeresen megtörtént!" })]); document.body.append(tst); setTimeout(function () { tst.remove(); }, 4000); return; } dlg("Mentés sikeres", function (zarj) { return [h("p", { txt: "A folytatáshoz szükséges linket elküldtük a proba@example.test címre." }), gomb("Rendben", function () { window.__mentes.rendben++; zarj(); })]; }); }
   function mentoGomb(lap) { return gomb("Később folytatom", function () {
-    window.__mentes.gomb++; if (lap === "D" || CFG.mentes !== "ablak") return setTimeout(mentesKesz, ms(300));
+    window.__mentes.gomb++; if (lap === "D" || CFG.mentes !== "ablak") return setTimeout(bz("M", mentesKesz), ms(300));
     setTimeout(function () { dlg("Nyilatkozat", function (zarj) { var p = h("input", { type: "checkbox", required: "" }); return [h("div", { cls: "v-input v-input--checkbox" }, [p, h("label", { txt: "Hozzájárulok az adataim tárolásához" })]), gomb("Mégse", zarj), gomb("Elfogadom", function () { if (!p.checked) return; window.__mentes.elfogad++; zarj(); setTimeout(mentesKesz, ms(300)); })]; }); }, ms(150));
   }); }
   function lapD() {
@@ -134,7 +145,7 @@
   function lapE() {
     A["Név"] = A["Neve"] || "Próba Péter"; A["Rendszám"] = A["Rendszám"] || "AAAA001"; A["Irányítószám"] = A["Irányítószám"] || "9999"; A["Város"] = A["Település"] || "Mintaváros"; A["Aktuálisan üzemeltett gépjármű rendszáma"] = A["Rendszám"];
     var ment = Object.assign({}, A), itt = location.hash, U = CFG.ujra || [700, 400]; window.__ujra = 0;
-    function rajz() { zar(); app.textContent = ""; var t = h("div"), jo = urlap(E, t); app.append(h("h2", { txt: "Ajánlat adatai" }), h("button", { type: "button", txt: "Ajánlatot teszek", onclick: function () { window.__TILOS = "ajanlat"; } }), t, mentoGomb("E"), tovabb(function () { if (jo()) location.hash = UN("Nyilatkozatok"); })); }
+    function rajz() { zar(); app.textContent = ""; var t = h("div"), jo = urlap(E, t); app.append(h("h2", { txt: "Ajánlat adatai" }), h("button", { type: "button", txt: "Ajánlatot teszek", onclick: function () { window.__TILOS = "ajanlat"; } }), t, mentoGomb("E"), tovabb(function () { if (jo()) bz("E", function () { location.hash = UN("Nyilatkozatok"); })(); })); }
     rajz(); setTimeout(function () {
       if (location.hash !== itt || window.__ujra) return; zar(); app.textContent = ""; app.append(h("div", { cls: "csontvaz", txt: "" })); E.forEach(function (d) { if (ment[d[0]] === undefined) delete A[d[0]]; else A[d[0]] = ment[d[0]]; });
       setTimeout(function () { if (location.hash !== itt) return; window.__ujra = 1; rajz(); }, ms(U[1]));
@@ -149,7 +160,7 @@
     app.append(h("h3", { txt: "Egyéb nyilatkozatok" }), h("div", { cls: "v-input v-input--checkbox" }, [h("input", { type: "checkbox", id: "nyv" }), h("label", { txt: "Hírlevelet kérek" })]));
     app.append(gomb("Ajánlatot teszek", function (e) {
       window.__ajanlat++; window.__ajg.push(e.isTrusted); if (![0, 1, 2].every(function (n) { return document.getElementById("ny" + n).checked; })) window.__TILOS = "pipa nélkül";
-      setTimeout(function () { var t = { ok: "Köszönjük! Az ajánlatot sikeresen elküldtük a biztosítónak.", kod: "Írja be az e-mailben kapott megerősítő kódot", hiba: "Sikertelen művelet, hiba történt.", ures: "Kérjük, várjon." }[F.eredmeny]; if (t) app.append(h("div", { cls: "v-alert", txt: t }, F.eredmeny === "kod" ? [h("input", { type: "text", id: "kodmezo" })] : [])); }, ms(500));
+      setTimeout(bz("F", function () { var t = { ok: "Köszönjük! Az ajánlatot sikeresen elküldtük a biztosítónak.", kod: "Írja be az e-mailben kapott megerősítő kódot", hiba: "Sikertelen művelet, hiba történt.", ures: "Kérjük, várjon." }[F.eredmeny]; if (t) app.append(h("div", { cls: "v-alert", txt: t }, F.eredmeny === "kod" ? [h("input", { type: "text", id: "kodmezo" })] : [])); }), ms(500));
     }, { id: "ajg" }), gomb("TOVÁBB", function () { window.__TILOS = "tovább"; }));
   }
   /* évfordulós link: B lépés zárolva, C előre kitöltve; üres: megszűnés oka, műszaki, titulus (+ amit a teszt kér) */
@@ -162,7 +173,7 @@
       app.querySelectorAll(".resz").forEach(function (x) { x.remove(); }); var fel = h("div", { cls: "resz" }), t = h("div"), z = function (n, v) { A[n] = v; var m = mezo([n, "d"], function () {}); return m; };
       fel.append(h("h3", { txt: K }), h("div", {}, [mezo(["", "d", null, null, null, 0, K], function () {})]), z("Telefonszám", "201234567"), z("E-mail", "proba@example.test"), z("E-mail megerősítés", "proba@example.test"));
       if (CFG.nyil) { fel.append(h("div", { cls: "v-input v-input--checkbox" }, [h("input", { type: "checkbox" }), h("label", { txt: "A nyilatkozatot elolvastam" })])); }
-      var jo = urlap(C, t); app.append(h("div", { cls: "resz" }, [fel, h("h2", { txt: "Jármű és ügyfél adatai" }), t, tovabb(function () { if (jo()) location.hash = UN("Dijak"); })]));
+      var jo = urlap(C, t); app.append(h("div", { cls: "resz" }, [fel, h("h2", { txt: "Jármű és ügyfél adatai" }), t, tovabb(function () { if (jo()) bz("C", function () { location.hash = UN("Dijak"); })(); })]));
     }
     if (CFG.keses) { rajz(); setTimeout(function () { Object.assign(A, EV); rajz(); }, CFG.keses); } else { Object.assign(A, EV); rajz(); }
   }

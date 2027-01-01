@@ -49,6 +49,18 @@ var KGFB_VED = (function () {
   }
   function ablak(cim) { var j = ablakok().filter(function (d) { return ablakCim(d) === cim; }); return j.length === 1 ? j[0] : null; }
 
+  /* A számoló „Biztonsági ellenőrzés” ablaka (robotszűrő). Ott SOHA nem kattintunk, amíg nyitva van, máshol sem: a gombja mindig az emberé. A belső szövege változhat, ezért csak a címét keressük. */
+  function biztonsagi() {
+    var re = /biztons[áa]gi ellen[őo]rz[ée]s/i, d = ablakok().filter(function (x) { return re.test(txt(x)); })[0]; if (d) return d;
+    var g = [].slice.call(document.querySelectorAll("button, [role=button]")).filter(function (b) { return !b.closest("kgfb-panel") && norm(txt(b)) === "mégse" && lathato(b); });   // ha más fajta ablak lenne: a Mégse gomb felől
+    for (var i = 0; i < g.length; i++) for (var p = g[i].parentElement, n = 0; p && p !== document.body && n < 7; n++, p = p.parentElement) if (re.test(txt(p))) return p;
+    return null;
+  }
+  /* Óra a várakozásokhoz: amíg a biztonsági ablak nyitva van, áll */
+  var fagyott = 0, fagyKezd = 0;
+  function ido() { var most = Date.now(); if (biztonsagi()) { if (!fagyKezd) fagyKezd = most; return fagyKezd - fagyott; } if (fagyKezd) { fagyott += most - fagyKezd; fagyKezd = 0; } return most - fagyott; }
+  var BIZT = { mod: "var", cim: "Biztonsági ellenőrzés", szoveg: "Nyomd meg a Tovább gombot a középső ablakban. Utána magamtól folytatom." };
+
   /* „Később folytatom”: 1. fokozat a Dijak, 2. fokozat az AjanlatAdatok lapon. Vissza: "" = megnyomta, különben az ok, amiért nem */
   function mentesGomb() { var g = gombok("később folytatom"); return g.length === 1 && el_(g[0]) ? g[0] : null; }
   function mentes(b) {
@@ -56,7 +68,7 @@ var KGFB_VED = (function () {
     if (!ok) { mentve = true; b.click(); } return ok;
   }
   function mentesRendbenGomb() { var d = ablak("Mentés sikeres"), g = d ? [].slice.call(d.querySelectorAll("button")).filter(function (b) { return lathato(b) && norm(txt(b)) === "rendben"; }) : []; return g.length === 1 && el_(g[0]) ? g[0] : null; }
-  function mentesRendben(b) { var ok = !mentve ? "nem mentettünk" : rendben ? "már megnyomta" : !b || mentesRendbenGomb() !== b ? "nem a Mentés sikeres ablak" : ""; if (!ok) { rendben = true; b.click(); } return ok; }
+  function mentesRendben(b) { var ok = biztonsagi() ? "biztonsági ellenőrzés van nyitva" : !mentve ? "nem mentettünk" : rendben ? "már megnyomta" : !b || mentesRendbenGomb() !== b ? "nem a Mentés sikeres ablak" : ""; if (!ok) { rendben = true; b.click(); } return ok; }
 
   /* A nyilatkozatok állapota (csak olvasás). Kötelező: amit a lap annak jelöl (required, *, „Kötelező …” címsor alatt áll). Ha a lap egyiket sem jelöli, mindegyiket kötelezőnek vesszük. */
   function nyilatkozatok() {
@@ -76,13 +88,14 @@ var KGFB_VED = (function () {
   function veglegesGomb() { var g = gombok("ajánlatot teszek"); return utvonal() === "Nyilatkozatok" && g.length === 1 && el_(g[0]) && g[0].getAttribute("aria-label") == null ? g[0] : null; }
   /* A végső gombnyomás. ctx: { ut: a jóváhagyott pontos útvonal, elhasznalt: true, ha a háttér a jóváhagyást MÁR elhasználta }. Vissza: "" = megnyomta (többé nem lehet), különben az ok, és nem nyúlt semmihez */
   function veglegesit(b, ctx) {
-    var ok = FOKOZAT !== 3 ? "nem 3. fokozat" : veglegesitve ? "már megnyomta" : !ctx || ctx.elhasznalt !== true ? "nincs jóváhagyás" : utvonal() !== "Nyilatkozatok" || !ctx.ut || location.hash !== ctx.ut ? "más a lap" : ablakok().length ? "ablak van nyitva" : !nyilatkozatok().kesz ? "hiányzó nyilatkozat" : !b || veglegesGomb() !== b ? "nem egyértelmű a gomb" : "";
+    var ok = FOKOZAT !== 3 ? "nem 3. fokozat" : veglegesitve ? "már megnyomta" : !ctx || ctx.elhasznalt !== true ? "nincs jóváhagyás" : utvonal() !== "Nyilatkozatok" || !ctx.ut || location.hash !== ctx.ut ? "más a lap" : biztonsagi() || ablakok().length ? "ablak van nyitva" : !nyilatkozatok().kesz ? "hiányzó nyilatkozat" : !b || veglegesGomb() !== b ? "nem egyértelmű a gomb" : "";
     if (!ok) { veglegesitve = true; b.click(); } return ok;
   }
   function hiba(ok) { var e = new Error(ok); e.tiltott = true; return e; }
 
   function engedett(el, cel, ctx) {
     ctx = ctx || {};
+    if (biztonsagi()) return "biztonsági ellenőrzés van nyitva";
     var u = utvonal(), g = el && el.closest ? el.closest("button, a, label, [role=button], [role=option], [role=checkbox]") : null, v = el && el.closest ? el.closest(".v-input") : null;
     if (!(el instanceof Element) || el.ownerDocument !== document || /^(IFRAME|A)$/.test(el.tagName)) return "nem kattintható elem";
     if (!Object.prototype.hasOwnProperty.call(ENGEDETT, u) || ENGEDETT[u].indexOf(cel) < 0) return "ezen a lapon nem engedett";
@@ -109,5 +122,5 @@ var KGFB_VED = (function () {
     if (cel === "mezo") ["mousedown", "mouseup", "click"].forEach(function (n) { el.dispatchEvent(new MouseEvent(n, { bubbles: true, cancelable: true, view: window, button: 0 })); });
     else el.click();
   }
-  return { fokozat: fokozat, mentesGomb: mentesGomb, mentes: mentes, mentesRendbenGomb: mentesRendbenGomb, mentesRendben: mentesRendben, ablak: ablak, ablakok: ablakok, ablakCim: ablakCim, nyilatkozatok: nyilatkozatok, veglegesGomb: veglegesGomb, veglegesit: veglegesit, kattint: kattint, engedett: engedett, utvonal: utvonal, utNev: utNev, tid: tid, azonosCim: azonosCim, lathato: lathato, txt: txt, norm: norm, felirat: felirat, azonositoLap: azonositoLap, idegenPipak: idegenPipak, TILTOTT: TILTOTT };
+  return { biztonsagi: biztonsagi, ido: ido, BIZT: BIZT, fokozat: fokozat, mentesGomb: mentesGomb, mentes: mentes, mentesRendbenGomb: mentesRendbenGomb, mentesRendben: mentesRendben, ablak: ablak, ablakok: ablakok, ablakCim: ablakCim, nyilatkozatok: nyilatkozatok, veglegesGomb: veglegesGomb, veglegesit: veglegesit, kattint: kattint, engedett: engedett, utvonal: utvonal, utNev: utNev, tid: tid, azonosCim: azonosCim, lathato: lathato, txt: txt, norm: norm, felirat: felirat, azonositoLap: azonositoLap, idegenPipak: idegenPipak, TILTOTT: TILTOTT };
 })();
