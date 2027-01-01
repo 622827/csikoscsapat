@@ -277,8 +277,9 @@
       var e = x.e, m = x.m, a = all_(e), t = teendo(x), h = hiba[m.felirat || m.fejlec], nev = NEVEK[norm(e.cel)] || e.cel; if (letiltott(m)) return; function kesz() { all_(e).elfogadva = true; }
       if (t === "eltero") return ad({ tipus: "eltero", k: kulcs(e), id: e.id, cimke: nev, felirat: e.cel, most: mostani(e, m), mienk: mienk(e), megj: e.id === "km_ora" ? "a lapon más érték van, lehet, hogy a tavalyi" : "más van a számolóban" }, function (v) { if (v.mienk) felul(e); else kesz(); }, kesz);
       if (t === "tobb" || (e.tipus === "pipa" && t !== "kesz")) return ad({ tipus: "kezzel", k: "", cimke: nev, megj: t === "tobb" ? "több ilyen mező van a lapon, töltsd ki ott" : "nem sikerült beállítani, jelöld be ott" }, kesz, kesz);
+      if (e.id.indexOf("hazszam") === 0 && t === "sikertelen" && r.par.some(function (y) { return y.e.utca && teendo(y) !== "kesz"; })) return;   // utca nélkül a házszám nem írható be: előbb az utca
       if (t === "sikertelen" || t === "adat" || h != null) {
-        var megj = h || (t === "adat" ? "nincs hozzá adat" : "nem sikerült beírni"), op = valasztos(m) && (t === "sikertelen" || h != null) && m.el.isConnected ? await opciokat(m, ut) : [];
+        var megj = h || (t === "adat" ? (e.maradek ? "a számoló csak számot fogad, „" + e.maradek + "” van megadva" : "nincs hozzá adat") : "nem sikerült beírni"), op = valasztos(m) && (t === "sikertelen" || h != null) && m.el.isConnected ? await opciokat(m, ut) : [];
         if (op.length) return ad({ tipus: "ertek", k: "n|" + kulcs(e), cimke: nev, felirat: e.cel, opciok: op, most: mostani(e, m), mienk: mienk(e), megj: e.utca && t === "sikertelen" ? "ez az utca nincs a számoló listájában" : megj }, function (v) { nyers[kulcs(e)] = v.v; ujTerv(); felul(e); }, kesz);
         return ad({ tipus: "ertek", k: "id|" + e.id, id: e.id, cimke: nev, felirat: e.cel, most: mostani(e, m), mienk: mienk(e), megj: megj }, function (v) { ujErtek(e.id, v.v); }, kesz);
       }
@@ -321,6 +322,7 @@
       var hib = Object.keys(szHiba).length, an = null; g = await gondok(r, lepesek, ut); if (link && !atnezve && lepesek.indexOf("C") >= 0) { an = atnezTetel(); if (valaszok.some(function (y) { return y.k === "atnez" && y.lattuk === an.q.jel && y.v === "ok"; })) { atnezve = true; an = null; } else g.push(an); }
       if (!g.length) { if (g.ujra) continue; return; }
       await kerdez(hib ? "A számoló hibát jelez" : g.length === 1 && an ? "Nézd át, változott-e valami" : "Nézd meg ezeket", g, ut, { csakOtt: !!an || g.some(function (x) { return x.q.tipus === "nyil"; }) });
+      terv.forEach(function (e) { if (lepesek.indexOf(e.lepes) >= 0 && !all_(e).elfogadva) all_(e).proba = 0; });
     }
   }
   /* a tervezett, kötelező mezők közül mi nem volt a lapon (a kilométeróra biztosítófüggő, az nem hiány) */
