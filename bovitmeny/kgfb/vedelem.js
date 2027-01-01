@@ -76,7 +76,7 @@ var KGFB_VED = (function () {
   function mentesRendben(b) { var ok = biztonsagi() ? "biztonsági ellenőrzés van nyitva" : !mentve ? "nem mentettünk" : rendben ? "már megnyomta" : !b || mentesRendbenGomb() !== b ? "nem a Mentés sikeres ablak" : ""; if (!ok) { rendben = true; b.click(); } return ok; }
 
   /* ---- nyilatkozatok ----
-     A lista csak olvasás. Kötelező: amit a lap annak jelöl (required, *, „Kötelező …” címsor alatt áll); ha a lap egyiket sem jelöli, mindegyik az. A „mindet elfogadom” kapcsoló nem nyilatkozat, azt soha nem használjuk. */
+     A lista csak olvasás. Kötelező: amit a lap annak jelöl (required, *, „Kötelező …” címsor alatt áll); ha a lap egyiket sem jelöli, kell = null: nem tudjuk, egyenként ember dönt. A „mindet elfogadom” kapcsoló nem nyilatkozat, azt soha nem használjuk. */
   function nyilLista() {
     var fej = "", ki = [], jelolt = false;
     [].forEach.call(document.body.querySelectorAll("*"), function (x) {
@@ -88,25 +88,27 @@ var KGFB_VED = (function () {
       var k = x.required || x.getAttribute("aria-required") === "true" || /\*\s*$/.test(sz) || /^k[öo]telez[őo]/i.test(fej); if (k) jelolt = true;
       ki.push({ szoveg: sz, kell: k, be: x.tagName === "INPUT" ? x.checked : x.getAttribute("aria-checked") === "true", el: x });
     });
-    if (!jelolt) ki.forEach(function (p) { p.kell = true; }); return ki;
+    if (!jelolt) ki.forEach(function (p) { p.kell = null; }); return ki;
   }
   function radioNyitva() { return [].slice.call(document.querySelectorAll("[role=radiogroup]")).filter(lathato).some(function (g) { return !g.querySelector("input:checked, [aria-checked=true]"); }); }
   /* a csikoscsapat.hu-n jóváhagyott, illetve a választhatók közül nem kért szövegek (betűre) */
   var JOVA = new Set(), NEMKELL = new Set();
   function jovahagyott(l) { (l || []).forEach(function (s) { if (s && s.length > 4) { JOVA.add(s); NEMKELL.delete(s); } }); }
   function nemKert(l) { (l || []).forEach(function (s) { if (s && !JOVA.has(s)) NEMKELL.add(s); }); }
+  /* A számoló nem enged tovább, és van „nem”-mel megválaszolt, de nem választhatónak jelölt nyilatkozat: arról újra kérdezni kell. Vissza: volt-e ilyen */
+  function nemetUjra() { var l = nyilLista().filter(function (p) { return p.kell !== false && !p.be && NEMKELL.has(p.szoveg); }); l.forEach(function (p) { NEMKELL.delete(p.szoveg); }); return l.length > 0; }
   /* amiről még nem döntött ember */
-  function nyilIsmeretlen() { return nyilLista().filter(function (p) { return !JOVA.has(p.szoveg) && !(NEMKELL.has(p.szoveg) && !p.kell); }); }
+  function nyilIsmeretlen() { return nyilLista().filter(function (p) { return !JOVA.has(p.szoveg) && !(NEMKELL.has(p.szoveg) && !KGFB.nyilMagatol(p)); }); }
   /* minden jelölőnégyzet rendben van-e a továbblépéshez: a jóváhagyott be, a nem kért ki, és olyan sincs, amelyet ne tudnánk elolvasni */
-  function nyilRendben() { var l = nyilLista(); return idegenPipak().every(function (x) { return l.some(function (p) { return p.el === x || p.el.contains(x) || x.contains(p.el); }) || /^(minden|[öo]sszes)( k[öo]telez[őo])? nyilatkozat/i.test(txt(x.closest(".v-input") || x.closest("label"))); }) && l.every(function (p) { return JOVA.has(p.szoveg) ? p.be : NEMKELL.has(p.szoveg) && !p.kell && !p.be; }); }
+  function nyilRendben() { var l = nyilLista(); return idegenPipak().every(function (x) { return l.some(function (p) { return p.el === x || p.el.contains(x) || x.contains(p.el); }) || /^(minden|[öo]sszes)( k[öo]telez[őo])? nyilatkozat/i.test(txt(x.closest(".v-input") || x.closest("label"))); }) && l.every(function (p) { return JOVA.has(p.szoveg) ? p.be : NEMKELL.has(p.szoveg) && !KGFB.nyilMagatol(p) && !p.be; }); }
   /* Egy jóváhagyott nyilatkozat bejelölése (a nem kért, de előre bejelölt kivétele). Vissza: "" = rendben, különben az ok */
   function pipal(el) {
     var p = nyilLista().filter(function (x) { return x.el === el; })[0], u = utvonal();
-    var ok = u !== "Alapadatok" && u !== "AjanlatAdatok" ? "más a lap" : biztonsagi() || ablakok().length ? "ablak van nyitva" : !p ? "nem nyilatkozat" : JOVA.has(p.szoveg) ? "" : NEMKELL.has(p.szoveg) && !p.kell && p.be ? "" : "nincs jóváhagyva"; if (ok) return ok;
+    var ok = u !== "Alapadatok" && u !== "AjanlatAdatok" ? "más a lap" : biztonsagi() || ablakok().length ? "ablak van nyitva" : !p ? "nem nyilatkozat" : JOVA.has(p.szoveg) ? "" : NEMKELL.has(p.szoveg) && !KGFB.nyilMagatol(p) && p.be ? "" : "nincs jóváhagyva"; if (ok) return ok;
     if (p.be !== JOVA.has(p.szoveg)) p.el.click(); return "";
   }
   /* A végső jóváhagyás nyilatkozatai. ctx.nyil: [{ szoveg, be }] a jóváhagyott sorrendben. Betűre ugyanannak a listának kell a lapon lennie. */
-  function vegsoLista(ctx) { var l = nyilLista(); return l.length && ctx && Array.isArray(ctx.nyil) && ctx.nyil.length === l.length && l.every(function (p, i) { return p.szoveg === ctx.nyil[i].szoveg && (ctx.nyil[i].be || !p.kell); }) ? l : null; }
+  function vegsoLista(ctx) { var l = nyilLista(); return l.length && ctx && Array.isArray(ctx.nyil) && ctx.nyil.length === l.length && l.every(function (p, i) { return p.szoveg === ctx.nyil[i].szoveg && (ctx.nyil[i].be || !KGFB.nyilMagatol(p)); }) ? l : null; }
   function vegsoJo(ctx) { return FOKOZAT !== 3 ? "nem 3. fokozat" : veglegesitve ? "már megnyomta" : !ctx || ctx.elhasznalt !== true ? "nincs jóváhagyás" : utvonal() !== "Nyilatkozatok" || !ctx.ut || location.hash !== ctx.ut ? "más a lap" : biztonsagi() || ablakok().length ? "ablak van nyitva" : ""; }
   function vegsoPipal(ctx) { var ok = vegsoJo(ctx), l = ok ? null : vegsoLista(ctx); if (ok) return ok; if (!l) return "más nyilatkozatok"; l.forEach(function (p, i) { if (p.be !== ctx.nyil[i].be) p.el.click(); }); return ""; }
   function vegsoKesz(ctx) { var l = vegsoLista(ctx); return !!l && l.every(function (p, i) { return p.be === ctx.nyil[i].be; }) && !radioNyitva(); }
@@ -162,5 +164,5 @@ var KGFB_VED = (function () {
     if (cel === "mezo" || cel === "megnez") ["mousedown", "mouseup", "click"].forEach(function (n) { el.dispatchEvent(new MouseEvent(n, { bubbles: true, cancelable: true, view: window, button: 0 })); });
     else el.click();
   }
-  return { biztonsagi: biztonsagi, ido: ido, BIZT: BIZT, fokozat: fokozat, mentesGomb: mentesGomb, mentes: mentes, mentesRendbenGomb: mentesRendbenGomb, mentesRendben: mentesRendben, ablak: ablak, ablakok: ablakok, ablakCim: ablakCim, alszik: alszik, emberValasz: emberValasz, nyilLista: nyilLista, nyilIsmeretlen: nyilIsmeretlen, nyilRendben: nyilRendben, jovahagyott: jovahagyott, nemKert: nemKert, pipal: pipal, radioNyitva: radioNyitva, vegsoPipal: vegsoPipal, vegsoKesz: vegsoKesz, veglegesVan: veglegesVan, kivalaszt: kivalaszt, megkot: megkot, veglegesGomb: veglegesGomb, veglegesit: veglegesit, kattint: kattint, engedett: engedett, utvonal: utvonal, utNev: utNev, tid: tid, azonosCim: azonosCim, lathato: lathato, txt: txt, norm: norm, felirat: felirat, azonositoLap: azonositoLap, idegenPipak: idegenPipak, TILTOTT: TILTOTT };
+  return { biztonsagi: biztonsagi, ido: ido, BIZT: BIZT, fokozat: fokozat, mentesGomb: mentesGomb, mentes: mentes, mentesRendbenGomb: mentesRendbenGomb, mentesRendben: mentesRendben, ablak: ablak, ablakok: ablakok, ablakCim: ablakCim, alszik: alszik, emberValasz: emberValasz, nyilLista: nyilLista, nyilIsmeretlen: nyilIsmeretlen, nyilRendben: nyilRendben, jovahagyott: jovahagyott, nemKert: nemKert, nemetUjra: nemetUjra, pipal: pipal, radioNyitva: radioNyitva, vegsoPipal: vegsoPipal, vegsoKesz: vegsoKesz, veglegesVan: veglegesVan, kivalaszt: kivalaszt, megkot: megkot, veglegesGomb: veglegesGomb, veglegesit: veglegesit, kattint: kattint, engedett: engedett, utvonal: utvonal, utNev: utNev, tid: tid, azonosCim: azonosCim, lathato: lathato, txt: txt, norm: norm, felirat: felirat, azonositoLap: azonositoLap, idegenPipak: idegenPipak, TILTOTT: TILTOTT };
 })();

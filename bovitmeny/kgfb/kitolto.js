@@ -290,6 +290,7 @@
     for (i = 0; i < r.idegen.length; i++) await (async function (m) {
       var n = m.felirat || m.fejlec, k = "?|" + n, a = allapot[k] || (allapot[k] = {}), cimke = V.txt(m.el.querySelector("label")).replace(/\s*\*$/, "") || m.fejlec, h = hiba[n] != null ? hiba[n] : hibas(m) ? "a számoló hibát jelez" : null, ures_ = !ertek(m), id = NEVID[n]; if ((a.elfogadva && h == null) || !m.el.isConnected || !m.el.querySelector("input:not([type=checkbox]):not([type=radio]), textarea")) return; function kesz() { a.elfogadva = true; }
       if (BANK[n]) { if (h != null || (bank && ures_)) ad({ tipus: "bank", k: "", cimke: cimke, kihagyhato: BANK[n] !== "kell", megj: h || "a választott biztosító kéri" }, function (v) { return bankba(n, v.v, ut); }, kesz); return; }
+      var ur = { gyerek_szul: "gyerek24", b10_ev: "bonusz", elso_jogsi: "jogositvany", b_jogsi: "jogositvany" }[id]; if (ur && h == null && ki.some(function (x) { return x.q.tipus === "eltero" && x.q.id === ur; })) return;   // előbb az dőljön el, amitől függ
       if (!(h != null || (ures_ && (kotelezo(m) || NEVKELL[n] || (minden && !id))))) return;
       if (id) return ad({ tipus: "ertek", k: "id|" + id, id: id, cimke: NEVEK[n], felirat: cimke, most: mostani(null, m), mienk: "", megj: h || "nincs hozzá adat" }, function (v) { ujErtek(id, v.v); }, kesz);
       function be(v) { extra[k] = { id: "", lepes: lepesek[lepesek.length - 1], cel: n, fejlec: !m.felirat, tipus: "szoveg", kotelezo: true, ures: false, alt: [], maradek: "", ertek: v, mutat: v }; ujTerv(); felul(extra[k]); }
@@ -299,9 +300,10 @@
     var ny = tavoli() ? [] : V.nyilIsmeretlen(); if (ny.length) ki.push(nyilTetel(ny));
     return ki;
   }
-  function nyilTetel(ny) { var l = ny.map(function (p) { return { szoveg: p.szoveg, kell: p.kell }; }); return { q: { tipus: "nyil", k: "", cimke: "Nyilatkozatok", lista: l }, alk: function (v) { V.jovahagyott(l.filter(function (x, i) { return v.igen.indexOf(i) >= 0; }).map(function (x) { return x.szoveg; })); V.nemKert(l.filter(function (x, i) { return v.igen.indexOf(i) < 0; }).map(function (x) { return x.szoveg; })); } }; }
+  var nemEleg = false;
+  function nyilTetel(ny) { var l = ny.map(function (p) { return { szoveg: p.szoveg, kell: p.kell }; }); return { q: { tipus: "nyil", k: "", cimke: "Nyilatkozatok", megj: nemEleg ? "nélküle a számoló nem engedett tovább" : "", lista: l }, alk: function (v) { V.jovahagyott(l.filter(function (x, i) { return v.igen.indexOf(i) >= 0 || KGFB.nyilMagatol(x); }).map(function (x) { return x.szoveg; })); nemEleg = false; V.nemKert(l.filter(function (x, i) { return v.igen.indexOf(i) < 0 && !KGFB.nyilMagatol(x); }).map(function (x) { return x.szoveg; })); } }; }
   /* a jóváhagyott nyilatkozatok bejelölése, mielőtt továbblépünk; a szövegüket megjegyezzük az oldalnak (ügyféladat nincs bennük) */
-  async function nyilPipal(ut) { var l = V.nyilLista(); if (!l.length) return; if (V.utvonal() === "Alapadatok") kuldd("nyilak", { lista: l.map(function (p) { return { szoveg: p.szoveg, kell: p.kell }; }) }); for (var i = 0; i < l.length; i++) { V.pipal(l[i].el); await pihen(60, ut); } }
+  async function nyilPipal(ut) { var l = V.nyilLista(), lat = mezok().filter(function (m) { return !m.el.classList.contains("v-select") && !m.el.querySelector("input[type=checkbox]"); }).map(ertek).concat(KGFB.jellemzo(adat)); if (!l.length) return; if (V.utvonal() === "Alapadatok") kuldd("nyilak", { lista: l.filter(function (p) { return !KGFB.szemelyes(p.szoveg, lat); }).map(function (p) { return { szoveg: p.szoveg, kell: p.kell }; }) }); for (var i = 0; i < l.length; i++) { V.pipal(l[i].el); await pihen(60, ut); } }
   /* Az évfordulós lap átnézése (tavalyi adatokból készült): a sorok a mostani értékekkel; csak a csikoscsapat.hu-n válaszolható meg */
   function atnezTetel() {
     var ms = mezok(), sorok = KGFB.ATNEZ_ID.map(function (ids, i) { return { cimke: KGFB.ATNEZES[i], mezok: ids.map(function (id) { var c = KGFB.TERKEP[id].cel.filter(function (x) { return x.l === "C"; })[0], m = c && ms.filter(function (y) { return [c.c].concat(c.alt || []).some(function (f) { return y.felirat === norm(f) || (!y.felirat && y.fejlec === norm(f)); }); })[0]; return m ? { id: id, most: mostani(null, m) } : null; }).filter(Boolean) }; });
@@ -333,10 +335,12 @@
     await pihen(0, ut); if (V.nyilIsmeretlen().length) return false; await nyilPipal(ut);
     function gomb() { var bz = V.biztonsagi(), g = [].slice.call(document.querySelectorAll("button")).filter(function (b) { return V.lathato(b) && norm(V.txt(b)) === "tovább" && !(bz && bz.contains(b)); }); return g.length === 1 ? g[0] : null; }
     var g = await varj(function () { var x = gomb(); return mas() ? true : x && !x.disabled ? x : null; }, 20000, ut); if (mas()) return true;
+    if (!g && V.nemetUjra()) { nemEleg = true; return false; }   // valamelyik „nem” miatt nem él a gomb: visszakérdezünk
     if (!g || !V.nyilRendben()) { await kezzel(g ? "Jelölőnégyzet vár rád" : "Nem tudok továbblépni", g ? "Van a lapon egy jelölőnégyzet, amelyet nem tudok elolvasni. Döntsd el a számolóban, és ott nyomd meg a Továbbot." : "Nem találom egyértelműen a Tovább gombot, vagy nem él. Nyomd meg kézzel a számolóban.", ut, mas); return mas(); }
     mutat({ mod: "fut", cim: "Továbblépek", szoveg: "Várok a számolóra…" }); V.kattint(g, "tovabb", { atnezve: atnezve });
     var t = V.ido() + IDO.tovabb, h = [], hivtam = false;
     while (V.ido() < t) { await pihen(200, ut); if (mas()) return true; h = lapHibak(); if (h.length && V.ido() > t - IDO.tovabb + 1500) break; if (!hivtam && document.hidden && V.ido() > t - IDO.tovabb + 15000) { hivtam = true; await elore(ut); t = V.ido() + IDO.tovabb; } }
+    if (!h.length && V.nemetUjra()) { nemEleg = true; return false; }
     if (!h.length) { await kezzel("Nem lépett tovább", "A számoló nem válaszolt időben. Nézd meg a lapját, majd folytatom.", ut, mas); return mas(); }
     h.forEach(function (x) { szHiba[x.n] = x.u; var a = allapot["?|" + x.n]; if (a) a.elfogadva = false; terv.forEach(function (e) { if (norm(e.cel) === x.n || e.alt.some(function (y) { return norm(y) === x.n; })) all_(e).elfogadva = false; }); });
     return false;

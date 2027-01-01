@@ -90,7 +90,7 @@ function osszeallit(g, vart, tid) {   // { osszeg, miert }: bármi kétséges, n
   return o ? { osszeg: o, miert: "" } : baj("adat");
 }
 /* a nyilatkozatok listája: a pontos szöveg és a kötelezőség; a jóváhagyás lenyomatába is ez kerül */
-function nyilTiszta(l) { return Array.isArray(l) && l.length > 0 && l.length <= 60 && l.every(x => x && typeof x.szoveg === "string" && x.szoveg.length > 4 && x.szoveg.length <= 3000 && typeof x.kell === "boolean") ? l.map(x => ({ szoveg: x.szoveg, kell: x.kell })) : null; }
+function nyilTiszta(l) { return Array.isArray(l) && l.length > 0 && l.length <= 60 && l.every(x => x && typeof x.szoveg === "string" && x.szoveg.length > 4 && x.szoveg.length <= 3000 && (x.kell === null || typeof x.kell === "boolean")) ? l.map(x => ({ szoveg: x.szoveg, kell: x.kell })) : null; }
 const vegAdat = m => ({ vart: m.veg.vart, osszeg: m.veg.osszeg, miert: m.veg.miert, tid: m.veg.tid, lejar: m.lejar });
 const tarifaJo = (m, u) => typeof u.ut === "string" && UT.test(u.ut) && UT.exec(u.ut)[1] === m.veg.tid && u.tid === m.veg.tid;   // a cím és a lapon kiírt azonosító is a kiválasztotté
 const lenyomat = (o, ut, lap, nyil) => sha(JSON.stringify([MEZOI.map(k => o[k]), ut, lap, nyil.map(x => [x.szoveg, x.kell])]));
@@ -112,7 +112,7 @@ const SZAMOLO = {
   kerdes_kesz: async m => { if (m.kerdes) { m.kerdes = null; await ment(m); await hirdAllapot(m); await ertTorol("kerdes"); } return { ok: true }; },
   ertesit: async (m, u) => { if (!["biztonsagi", "eloterbe"].includes(u.mi)) return null; if (u.vege) { delete m.ert[u.mi]; await ment(m); await ertTorol(u.mi); } else { await ertesit(m, u.mi, 1); await ment(m); } return { ok: true }; },
   /* a számoló nyilatkozatainak szövege (nem ügyféladat), hogy legközelebb az oldal már indítás előtt megmutathassa */
-  nyilak: async (m, u) => { const l = nyilTiszta(u.lista); if (!l || m.veg) return null; const n = (await chrome.storage.local.get("nyil")).nyil || {}; n[m.mod] = l; await chrome.storage.local.set({ nyil: n }); return { ok: true }; },
+  nyilak: async (m, u) => { let l = nyilTiszta(u.lista); if (!l || m.veg || !m.csomag) return null; const sajat = KGFB.jellemzo(m.csomag.adat); l = l.filter(x => !KGFB.szemelyes(x.szoveg, sajat)); const n = (await chrome.storage.local.get("nyil")).nyil || {}; n[m.mod] = l; await chrome.storage.local.set({ nyil: n }); return { ok: true }; },
   munka: async m => {
     if (m.veg) { if (m.veg.jv) await jvVissza(m, "valtozott"); return { veg: true, elhasznalva: m.veg.elhasznalva, ...vegAdat(m) }; }   // újratöltött lap: a folyamatban lévő jóváhagyás érvényét veszti
     const { link, kod, ...cs } = m.csomag; return { csomag: cs, lejar: m.lejar };   // a számoló lapja sem a linket, sem a kódot nem kapja meg
@@ -143,7 +143,7 @@ const SZAMOLO = {
     if (!j || !tarifaJo(m, u) || m.veg.elhasznalva || j.allapot !== "jovahagyva" || !j.engedely || u.engedely !== j.engedely || !o || !nyil || u.ut !== j.ut || (await lenyomat(o, u.ut, m.lap, nyil)) !== j.hash) { await jvVissza(m, "valtozott"); return { ok: false }; }
     await lezar(m.ugy, true); m.veg.elhasznalva = true; m.veg.jv = null; await ment(m); await chrome.alarms.clear("jv"); return { ok: true };
   },
-  nem_nyomtam: async m => { if (m.veg && m.veg.elhasznalva) { m.veg.elhasznalva = false; await ment(m); await lezar(m.ugy, false); await hird(m, { mi: "valtozott" }); } return { ok: true }; },
+  nem_nyomtam: async (m, u) => { if (m.veg && m.veg.elhasznalva) { m.veg.elhasznalva = false; await ment(m); await lezar(m.ugy, false); await hird(m, { mi: u.hianyzik === true ? "hianyzik" : "valtozott" }); } return { ok: true }; },
   eredmeny: async (m, u) => {
     if (!m.veg || !m.veg.elhasznalva || !["elkuldve", "hiba", "kod", "bizonytalan"].includes(u.mi)) return null;
     if (u.mi === "kod") { m.veg.vart = m.veg.osszeg = null; await ment(m); await hird(m, { mi: "kod" }); await ertesit(m, "kod", 1); } else await eredmeny(m, u.mi); return { ok: true };
@@ -154,9 +154,9 @@ const OLDAL = {
   jv_allas: async m => { const j = jvEl(m); if (j && j.allapot === "var") return { mi: "kell", azon: j.azon, osszeg: j.osszeg, nyil: j.nyil, lejar: j.lejar }; return m.veg && m.veg.elhasznalva ? { mi: "folyamatban" } : null; },
   jovahagy: async (m, u) => {
     const j = jvEl(m); if (!j || j.allapot !== "var" || typeof u.azon !== "string" || u.azon !== j.azon) return { ok: false };
-    const v = Array.isArray(u.valasztott) ? u.valasztott.filter(i => Number.isInteger(i) && j.nyil[i] && !j.nyil[i].kell) : [];   // a választhatók közül csak a kifejezetten kért
+    const igen = Array.isArray(u.igen) ? u.igen : [], nem = Array.isArray(u.nem) ? u.nem : []; if (!nyilDontve(j.nyil, igen, nem)) return { ok: false };   // amit a számoló nem jelöl, ahhoz kifejezett igen vagy nem kell
     j.allapot = "jovahagyva"; j.engedely = veletlen(); await ment(m); await ertTorol("jovahagyas");
-    if (await szamolonak(m, { t: "veglegesits", engedely: j.engedely, nyil: j.nyil.map((x, i) => ({ szoveg: x.szoveg, be: x.kell || v.includes(i) })) })) return { ok: true };
+    if (await szamolonak(m, { t: "veglegesits", engedely: j.engedely, nyil: j.nyil.map((x, i) => ({ szoveg: x.szoveg, be: KGFB.nyilMagatol(x) || igen.includes(i) })) })) return { ok: true };
     await jvVissza(m, "nemert"); return { ok: false };
   },
   jv_nem: async (m, u) => { const j = jvEl(m); if (!j || j.allapot !== "var" || u.azon !== j.azon) return null; m.veg.jv = null; await ment(m); await chrome.alarms.clear("jv"); await szamolonak(m, { t: "jv_nem" }); await ertTorol("jovahagyas"); return { ok: true }; },
@@ -166,18 +166,20 @@ const OLDAL = {
     const k = m.kerdes; if (!k || u.azon !== k.azon || !valaszJo(u.v, k.lista)) return { ok: false, hiba: "kerdes" }; if (!(await szamolonak(m, { t: "valaszok", azon: k.azon, v: u.v }))) return { ok: false, hiba: "nemert" };
     if (m.csomag) {
       const uj = KGFB.valaszokTiszta(u.megjegyez || []); if (uj && m.csomag.valaszok.length + uj.length <= 120) m.csomag.valaszok = m.csomag.valaszok.filter(x => !uj.some(y => y.k === x.k)).concat(uj);
-      k.lista.forEach((q, i) => { if (q.tipus === "nyil" && Array.isArray(u.v[i].igen)) q.lista.forEach((n, x) => { (u.v[i].igen.includes(x) ? m.csomag.nyil : m.csomag.nyilnem).push(n.szoveg); }); });
+      k.lista.forEach((q, i) => { if (q.tipus === "nyil" && Array.isArray(u.v[i].igen)) q.lista.forEach((n, x) => { const be = KGFB.nyilMagatol(n) || u.v[i].igen.includes(x), ki = be ? "nyilnem" : "nyil"; m.csomag[ki] = m.csomag[ki].filter(s => s !== n.szoveg); m.csomag[be ? "nyil" : "nyilnem"].push(n.szoveg); }); });
     }
     m.kerdes = null; await hosszabbit(m); await ment(m); await hirdAllapot(m); await ertTorol("kerdes"); return { ok: true };
   },
   leallit: async m => { if (m.veg && m.veg.elhasznalva) return { ok: false, hiba: "elhasznalva" }; await szamolonak(m, { t: "leallit" }); if (m.veg && m.veg.jv) await jvVissza(m, "vissza"); await lezaras(m, "leallitva", { cim: "Leállítottad", szoveg: "Amit már beírtam, az a számoló lapján maradt.", mod: "vege" }); return { ok: true }; }
 };
+/* igen / nem: sorszámok. A jelölten kötelezőnek igen jár, a bizonytalanra pontosan egy válasz, a választható kimaradhat. */
+function nyilDontve(l, igen, nem) { const jo = x => x.every(n => Number.isInteger(n) && n >= 0 && n < l.length); return jo(igen) && jo(nem) && !igen.some(n => nem.includes(n)) && l.every((x, i) => KGFB.nyilMagatol(x) ? !nem.includes(i) : !KGFB.nyilDont(x) || igen.includes(i) || nem.includes(i)); }
 /* a válaszok alakja: minden kérdéshez pontosan egy, csak ismert kulcsok, rövid, jelölés nélküli szövegek */
 function valaszJo(v, lista) {
   const sz = s => typeof s === "string" && s.length <= 200 && !/[<>\u0000-\u001f]/.test(s);
   return Array.isArray(v) && v.length === lista.length && v.every((x, i) => x && typeof x === "object" && Object.keys(x).every(k => {
     const y = x[k]; if (k === "marad" || k === "mienk" || k === "kesz") return y === true; if (k === "v" || k === "biztosito" || k === "dij" || k === "nev" || k === "ar") return sz(y);
-    if (k === "igen") return lista[i].tipus === "nyil" && Array.isArray(y) && y.every(n => Number.isInteger(n) && n >= 0 && n < lista[i].lista.length) && lista[i].lista.every((n, j) => !n.kell || y.includes(j));
+    if (k === "igen" || k === "nem") return lista[i].tipus === "nyil" && Array.isArray(x.igen) && Array.isArray(x.nem) && nyilDontve(lista[i].lista, x.igen, x.nem);
     if (k === "valt") return lista[i].tipus === "atnez" && y && typeof y === "object" && Object.keys(y).every(id => van(KGFB.TERKEP, id) && sz(y[id]) && KGFB.hiba(id, y[id]) === ""); return false;
   }));
 }

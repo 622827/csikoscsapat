@@ -344,6 +344,21 @@
   }
   function szovegekTiszta(l) { if (l == null) return []; return Array.isArray(l) && l.length <= 60 && l.every(function (s) { return szovegJo(s, 3000); }) ? l.slice() : null; }
 
+  /* Nyilatkozatok. kell: true = a számoló kötelezőnek jelöli | false = mellette mást jelöl annak, tehát választható | null = a lap semmit nem jelöl, nem tudjuk.
+     Magától (egyenkénti döntés nélkül, a közös jóváhagyással) csak a jelölten kötelező mehet, és az sem, ha reklám, profilozás vagy adattovábbítás. */
+  var REKLAM = /h[íi]rlev[ée]l|marketing|rekl[áa]m|k[öo]zvetlen [üu]zletszerz|profiloz|profilalkot|piackutat|promóci|nyerem[ée]nyj[áa]t[ée]k|(aj[áa]nlat|t[áa]j[ée]koztat[óo])\S*.{0,40}(megkeres|k[üu]ldj)|adat\S*.{0,80}(tov[áa]bb[íi]t|[áa]tad|megoszt)|harmadik (f[ée]l|szem[ée]ly)/i;
+  function reklam(s) { return REKLAM.test(szoveg(s)); }
+  function nyilMagatol(x) { return x.kell === true && !reklam(x.szoveg); }
+  function nyilDont(x) { return x.kell !== false && !nyilMagatol(x); }   // itt az embernek igent vagy nemet kell mondania, alapérték nélkül
+  /* A nyilatkozat szövege ügyféladatot is tartalmazhat: ilyet soha nem jegyzünk meg. ertekek: az ügy ismert adatai */
+  function szemelyes(s, ertekek) {
+    function lapos(x) { return szoveg(x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); } function tomor(x) { return lapos(x).replace(/[^a-z0-9]/g, ""); }
+    if (/\S@\S/.test(s) || /\d{6,}/.test(s)) return true; var l = lapos(s), t = tomor(s), szavak = " " + l.replace(/[^a-z0-9]+/g, " ") + " ";
+    return ertekek.some(function (v) { v = szoveg(v); var k = tomor(v); if (k.length < 3) return false; return (k.length > 4 ? t.indexOf(k) >= 0 : szavak.indexOf(" " + k + " ") >= 0) || (!/\d/.test(v) && lapos(v).split(/[^a-z]+/).some(function (w) { return w.length > 2 && szavak.indexOf(" " + w + " ") >= 0; })); });
+  }
+  /* az ügy adatai közül, ami az ügyfélre vagy az autóra jellemző (az igen-nem és a listás válaszok nem azok; a mostani biztosító igen) */
+  function jellemzo(adat) { var r = []; Object.keys(adat || {}).forEach(function (id) { var x = TERKEP[id], v = adat[id]; if (!x || !v || ((x.tipus === "valaszto" || x.tipus === "pipa") && id !== "biztosito")) return; r.push(v); if (x.tipus === "datum") r.push(pontos(v)); }); return r; }
+
   /* A bővítménynek átadott csomag szigorú ellenőrzése: csak ismert mező, csak érvényes érték. Vissza: tiszta másolat vagy null */
   function csomagEllenoriz(cs, belso) {   // belso: a háttér már levette róla a linket és a kódot (a számoló lapja ezeket nem kapja meg)
     if (!cs || typeof cs !== "object" || cs.katalogus !== KATALOGUS || (cs.mod !== "uj" && cs.mod !== "link")) return null;
@@ -367,7 +382,7 @@
     return r;
   }
 
-  return { KATALOGUS: KATALOGUS, ATNEZ_ID: ATNEZ_ID, BIZT_SZABALY: BIZT_SZABALY, biztTiszta: biztTiszta, valaszokTiszta: valaszokTiszta, szovegekTiszta: szovegekTiszta, BANKOS: BANKOS, aktBonusz: aktBonusz, CEL_HOST: CEL_HOST, CEL_UT: CEL_UT, LINK_HOST: LINK_HOST, PORTAL_UT: PORTAL_UT, LINK_KELL: LINK_KELL, ATNEZES: ATNEZES, szint: szint_, evLink: evLink, FOKOZATOK: FOKOZATOK, fokozatKell: fokozatKell, ELORE: ELORE, korai: korai, kmJo: kmJo, kmAllapot: kmAllapot, kodHiba: kodHiba, SLUG: SLUG, CSOPORTOK: CSOPORTOK, MEZOK: MEZOK, TERKEP: TERKEP, ASSZISZTENCIA: ASSZISZTENCIA,
+  return { KATALOGUS: KATALOGUS, ATNEZ_ID: ATNEZ_ID, BIZT_SZABALY: BIZT_SZABALY, biztTiszta: biztTiszta, valaszokTiszta: valaszokTiszta, szovegekTiszta: szovegekTiszta, reklam: reklam, nyilMagatol: nyilMagatol, nyilDont: nyilDont, szemelyes: szemelyes, jellemzo: jellemzo, BANKOS: BANKOS, aktBonusz: aktBonusz, CEL_HOST: CEL_HOST, CEL_UT: CEL_UT, LINK_HOST: LINK_HOST, PORTAL_UT: PORTAL_UT, LINK_KELL: LINK_KELL, ATNEZES: ATNEZES, szint: szint_, evLink: evLink, FOKOZATOK: FOKOZATOK, fokozatKell: fokozatKell, ELORE: ELORE, korai: korai, kmJo: kmJo, kmAllapot: kmAllapot, kodHiba: kodHiba, SLUG: SLUG, CSOPORTOK: CSOPORTOK, MEZOK: MEZOK, TERKEP: TERKEP, ASSZISZTENCIA: ASSZISZTENCIA,
     szoveg: szoveg, isoDatum: isoDatum, pontos: pontos, napok: napok, napPlusz: napPlusz, mai: mai, normal: normal, hiba: hiba, kell: kell, hianyzo: hianyzo, nemTamogatott: nemTamogatott, ellenoriz: ellenoriz, azonos: azonos,
     terv: terv, valaszt: valaszt, slugBelole: slugBelole, celCim: celCim, csomagEllenoriz: csomagEllenoriz };
 });

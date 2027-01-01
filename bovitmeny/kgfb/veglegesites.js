@@ -86,17 +86,17 @@ var KGFB_VEG = (function () {
 
   async function veglegesits(engedely, lista) {
     if (dolgozik || nyomtuk || !kert) return; dolgozik = true;
-    var ut = location.hash, k = kulcs(), r = null, n = nyil(), egy = n.length === lista.length && n.every(function (p, i) { return p.szoveg === lista[i].szoveg && (lista[i].be === true || !p.kell); });
+    var ut = location.hash, k = kulcs(), r = null, n = nyil(), egy = n.length === lista.length && n.every(function (p, i) { return p.szoveg === lista[i].szoveg && (lista[i].be === true || !KGFB.nyilMagatol(p)); });
     if (egy && k + ut === kert && !baj() && !V.biztonsagi()) r = await kuld("felhasznal", { engedely: engedely, ut: ut, tid: kiirtTid(), nyil: n }); else await kuld("jv_vissza");
     if (!r || !r.ok) { dolgozik = false; kert = ""; tilt = "Közben megváltozott valami a számolóban. Új jóváhagyás kell."; return; }
     /* Innentől a jóváhagyás el van használva. Előbb pontosan a jóváhagyott nyilatkozatok jönnek, aztán egy lélegzetben (await nélkül) az utolsó ellenőrzés és a gombnyomás. */
     var ctx = { ut: ut, elhasznalt: true, nyil: lista.map(function (x) { return { szoveg: x.szoveg, be: x.be === true }; }) }, ok = !el ? "leállítva" : V.vegsoPipal(ctx), t = Date.now() + 8000;
     if (!ok) { P.mutat({ mod: "kezi", cim: "Bejelölöm a nyilatkozatokat", szoveg: "Utána egyszer megnyomom az „Ajánlatot teszek” gombot." }); await V.alszik(300); while (el && !V.biztonsagi() && Date.now() < t && !(V.vegsoKesz(ctx) && V.veglegesGomb())) await V.alszik(150); }
     if (!el) return;   // közben kézzel nyomták meg vagy leállították: a háttér már tudja, a zárolás marad
-    var gomb = V.veglegesGomb(), elotte = szovegek(); if (!ok) ok = V.biztonsagi() ? "biztonsági ellenőrzés" : kulcs() !== k || baj() ? "változott a lap" : "";
+    var gomb = V.veglegesGomb(), elotte = szovegek(); if (!ok) ok = V.biztonsagi() ? "biztonsági ellenőrzés" : kulcs() !== k || baj() ? "változott a lap" : !gomb && V.veglegesVan() && ctx.nyil.some(function (x) { return !x.be; }) ? "hiányzik" : "";
     if (!ok) { nyomtuk = true; ok = V.veglegesit(gomb, ctx); }
     if (ok === "már megnyomta") return;
-    if (ok) { nyomtuk = false; dolgozik = false; kert = ""; tilt = "Az utolsó ellenőrzésnél eltérést láttam (" + ok + "), ezért nem nyomtam meg. Új jóváhagyás kell."; await kuld("nem_nyomtam"); return; }
+    if (ok) { nyomtuk = false; dolgozik = false; kert = ""; tilt = ok === "hiányzik" ? "A számoló nem engedi megnyomni a gombot. Lehet, hogy egy olyan nyilatkozat is kell hozzá, amelyre nemet mondtál." : "Az utolsó ellenőrzésnél eltérést láttam (" + ok + "), ezért nem nyomtam meg. Új jóváhagyás kell."; await kuld("nem_nyomtam", { hianyzik: ok === "hiányzik" }); return; }
     P.mutat({ mod: "kezi", cim: "Megnyomtam", szoveg: "Várom, mit válaszol a számoló. Újra nem nyomom meg." }); figyeld(elotte, 90000);
   }
 

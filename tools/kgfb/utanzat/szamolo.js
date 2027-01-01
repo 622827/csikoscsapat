@@ -1,9 +1,10 @@
 /* A célűrlap utánzata teszthez (Vuetify 2-höz hasonló DOM). Feliratai a 2026-12-31-i megfigyelésből, KÉZZEL beírva, nem a katalógusból:
    így a teszt a katalógus elírását is megfogja. Kitalált adatokkal dolgozik. window.__cfg: { lassu, evf: "select"|"gomb", arak, elore, ismeretlen, hibas,
-   mentes: alap = toast ablak nélkül | "ablak" | "nema" | "hiba", dijlap: { logo, nev, dij }, alfa: bankmezők, kilométeróra nélkül, veg: { kiirt: a kiírt tarifa, sorok: [[címke, érték]], eredmeny: "ok"|"kod"|"hiba"|"nema"|"ures" }, link: { mezok felülírása }, keses, nyil }. Az ovb. aldomainen (évfordulós link) a lap egyben, tavalyról előre kitöltve jön; keses = ennyi ms-mal később érkeznek az értékek; nyil = ott is van nyilatkozat. */
+   mentes: alap = toast ablak nélkül | "ablak" | "nema" | "hiba", dijlap: { logo, nev, dij }, alfa: bankmezők, kilométeróra nélkül, veg: { kiirt: a kiírt tarifa, sorok: [[címke, érték]], eredmeny: "ok"|"kod"|"hiba"|"nema"|"ures" }, link: { mezok felülírása }, keses, nyil, nyilUj: hányadik induló nyilatkozat szövege változott meg, dobozdij: a dobozban más díj áll, mint a csempén }. Az ovb. aldomainen (évfordulós link) a lap egyben, tavalyról előre kitöltve jön; keses = ennyi ms-mal később érkeznek az értékek; nyil = ott is van nyilatkozat. */
 (function () {
   "use strict";
   var CFG = Object.assign({ lassu: 0, evf: "gomb" }, window.__cfg || {}), app = document.getElementById("app"), A = window.__A = {}, menu = null;
+  if (CFG.rejtett) { var raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = function (f) { (function v() { document.documentElement.dataset.latszik ? raf(f) : setTimeout(v, 100); })(); }; }   // háttérlap: nincs képkocka
   window.__kl = [];   // minden kattintás: felirat, útvonal, valódi-e
   document.addEventListener("click", function (e) { var t = e.target, v = t.closest(".v-input"); window.__kl.push({ s: (t.innerText || "").trim().slice(0, 80), c: t.type === "checkbox" ? "pipa:" + (v ? v.innerText.trim() : "") : t.tagName, m: v && v.querySelector("label") ? v.querySelector("label").innerText.trim() : "", u: location.hash, i: e.isTrusted }); }, true);
   function h(t, o, gy) { var e = document.createElement(t); for (var k in (o || {})) k === "cls" ? e.className = o[k] : k === "txt" ? e.textContent = o[k] : k.slice(0, 2) === "on" ? e.addEventListener(k.slice(2), o[k]) : e.setAttribute(k, o[k]); (gy || []).forEach(function (x) { x && e.append(x); }); return e; }
@@ -90,8 +91,8 @@
   function lapA() {
     app.textContent = ""; app.append(h("h1", { txt: "Nyilatkozatok az ügyféltájékoztatásról" })); var db = 0;
     app.append(h("button", { type: "button", txt: "Összes nyilatkozat elfogadása", onclick: function () { window.__TILOS = "összes"; } }));
-    for (var i = 1; i <= 6; i++) (function (n) { var w = h("div", { cls: "v-input v-input--checkbox" }), p = h("input", { type: "checkbox" }); p.onchange = function () { db += p.checked ? 1 : -1; }; w.append(p, h("label", { txt: n + ". nyilatkozatot elolvastam és elfogadom" })); app.append(w); })(i);
-    app.append(h("div", { id: "ell", txt: "Biztonsági ellenőrzés (utánzat)" }), tovabb(function () { if (db === 6) lapB(); }));
+    for (var i = 1; i <= 6; i++) (function (n) { var w = h("div", { cls: "v-input v-input--checkbox" }), p = h("input", { type: "checkbox" }); p.onchange = function () { db += p.checked ? 1 : -1; }; w.append(p, h("label", { txt: n + ". nyilatkozatot elolvastam és elfogadom" + (CFG.nyilUj === n ? " (új szöveg)" : "") + (CFG.nyilNev === n ? ", mint " + CFG.nevBenne : "") })); app.append(w); })(i);
+    app.append(h("div", { id: "ell", txt: "Biztonsági ellenőrzés (utánzat)" }), tovabb(function () { if (db >= (CFG.nyilKell || 6)) lapB(); }));
   }
   function lapB() {
     app.textContent = ""; var ala = h("div"), kesz = false;
@@ -125,8 +126,8 @@
       A["KGFB szerződés kezdete"] = new Date(Date.UTC(+evf[1], evf[2] - 1, +evf[3] + 1)).toISOString().slice(0, 10).replace(/-/g, ".") + "."; app.append(mezo(["KGFB szerződés kezdete", "d"], function () {}));
       [0, 1].forEach(function (n) {
         var kg = gomb("Kiválasztom", function () {
-          [].forEach.call(app.querySelectorAll(".dijcs > button"), function (x) { x.textContent = "Kiválasztom"; }); kg.textContent = "Kiválasztva"; var r = document.querySelector(".doboz"); if (r) r.remove();
-          document.body.append(h("div", { cls: "doboz" }, [h("div", { txt: "Választott biztosítások" }), h("div", {}, [h("span", { txt: "KGFB: " }), h("span", { txt: DL.nev[n] + " " }), h("span", { txt: DL.dij[n] + " Ft/év" })]), h("button", { type: "button", cls: "lebeg", txt: "MEGKÖTÖM", onclick: ablak })]));
+          [].forEach.call(app.querySelectorAll(".dijcs > button"), function (x) { x.textContent = "Kiválasztom"; }); kg.textContent = "Kiválasztva"; window.__valasztott = (window.__valasztott || []).concat(DL.nev[n]); var r = document.querySelector(".doboz"); if (r) r.remove();
+          document.body.append(h("div", { cls: "doboz" }, [h("div", { txt: "Választott biztosítások" }), h("div", {}, [h("span", { txt: "KGFB: " }), h("span", { txt: DL.nev[n] + " " }), h("span", { txt: (CFG.dobozdij || DL.dij[n]) + " Ft/év" })]), h("button", { type: "button", cls: "lebeg", txt: "MEGKÖTÖM", onclick: ablak })]));
         });
         app.append(h("div", { cls: "dijcs" }, [h("div", {}, [h("img", { alt: "", title: "", src: "/ovb-kgfb-casco/biztosito/" + DL.logo[n], style: "width:80px;height:20px" })]), h("div", {}, [h("div", { txt: DL.dij[n].split(" ")[0] }), h("div", { txt: DL.dij[n].split(" ")[1] + " Ft" }), h("div", { txt: "/ év" })]), kg, h("small", { txt: "(" + DL.dij[n] + " Ft / év )" })]));
       });
@@ -155,13 +156,14 @@
   window.__ajanlat = 0; window.__ajg = [];
   function lapF() {
     var UTT = (/^#\/\w+\/([^\/]+)/.exec(location.hash) || [])[1], F = window.__F = Object.assign({ kiirt: UTT, sorok: [], eredmeny: "ok" }, CFG.veg || {}); app.textContent = "";
-    app.append(h("div", {}, [h("p", { txt: "Tanácsadó: Próba Tanácsadó" }), h("p", { txt: "Specialista: -" }), F.kiirt ? h("p", { id: "tarifa", txt: "Tarifa azonosító: 987654 / " + F.kiirt }) : null]), h("div", {}, F.sorok.map(function (x) { return h("p", { txt: x[0] + ": " + x[1] }); })), h("h3", { txt: "Kötelezően elfogadandó nyilatkozatok" }), h("div", { cls: "v-input v-input--checkbox" }, [h("input", { type: "checkbox", id: "mind" }), h("label", { txt: "Minden kötelező nyilatkozat elfogadása" })]));
-    for (var i = 0; i < 3; i++) app.append(h("div", { cls: "v-input v-input--checkbox" }, [h("input", { type: "checkbox", id: "ny" + i }), h("label", { txt: "Nyilatkozat " + (i + 1) })]));
-    app.append(h("h3", { txt: "Egyéb nyilatkozatok" }), h("div", { cls: "v-input v-input--checkbox" }, [h("input", { type: "checkbox", id: "nyv" }), h("label", { txt: "Hírlevelet kérek" })]));
+    app.append(h("div", {}, [h("p", { txt: "Tanácsadó: Próba Tanácsadó" }), h("p", { txt: "Specialista: -" }), F.kiirt ? h("p", { id: "tarifa", txt: "Tarifa azonosító: 987654 / " + F.kiirt }) : null]), h("div", {}, F.sorok.map(function (x) { return h("p", { txt: x[0] + ": " + x[1] }); })), h("h3", { txt: F.jeloletlen ? "Elfogadandó" : "Kötelezően elfogadandó nyilatkozatok" }), h("div", { cls: "v-input v-input--checkbox" }, [h("input", { type: "checkbox", id: "mind" }), h("label", { txt: "Minden kötelező nyilatkozat elfogadása" })]));
+    for (var i = 0; i < 3; i++) app.append(h("div", { cls: "v-input v-input--checkbox" }, [h("input", { type: "checkbox", id: "ny" + i, onchange: F.zar ? allit : function () {} }), h("label", { txt: (F.szovegek || [])[i] || "Nyilatkozat " + (i + 1) })]));
+    function allit() { document.getElementById("ajg").disabled = !F.zar.every(function (n) { return document.getElementById("ny" + n).checked; }); }
+    app.append(h("h3", { txt: F.jeloletlen ? "Egyéb" : "Egyéb nyilatkozatok" }), h("div", { cls: "v-input v-input--checkbox" }, [h("input", { type: "checkbox", id: "nyv" }), h("label", { txt: "Hírlevelet kérek" })]));
     app.append(gomb("Ajánlatot teszek", function (e) {
-      window.__ajanlat++; window.__ajg.push(e.isTrusted); if (![0, 1, 2].every(function (n) { return document.getElementById("ny" + n).checked; })) window.__TILOS = "pipa nélkül";
+      window.__ajanlat++; window.__ajg.push(e.isTrusted); if (!(F.zar || [0, 1, 2]).every(function (n) { return document.getElementById("ny" + n).checked; })) window.__TILOS = "pipa nélkül";
       setTimeout(bz("F", function () { var t = { ok: "Köszönjük! Az ajánlatot sikeresen elküldtük a biztosítónak.", kod: "Írja be az e-mailben kapott megerősítő kódot", hiba: "Sikertelen művelet, hiba történt.", ures: "Kérjük, várjon." }[F.eredmeny]; if (t) app.append(h("div", { cls: "v-alert", txt: t }, F.eredmeny === "kod" ? [h("input", { type: "text", id: "kodmezo" })] : [])); }), ms(500));
-    }, { id: "ajg" }), gomb("TOVÁBB", function () { window.__TILOS = "tovább"; }));
+    }, Object.assign({ id: "ajg" }, F.zar ? { disabled: "" } : {})), gomb("TOVÁBB", function () { window.__TILOS = "tovább"; }));
   }
   /* évfordulós link: B lépés zárolva, C előre kitöltve; üres: megszűnés oka, műszaki, titulus (+ amit a teszt kér) */
   function lapL() {

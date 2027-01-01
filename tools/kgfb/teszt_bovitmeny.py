@@ -1,6 +1,6 @@
 """A bővítmény tesztje VALÓDI Chromiumban, betöltött bővítménnyel, a számoló utánzatán.  Futtatás: python3 tools/kgfb/teszt_bovitmeny.py [--gyors]
    A részek önállóak, külön folyamatokban, párhuzamosan futnak (KGFB_SZAL = hány egyszerre). Egy rész: --resz N"""
-import json, os, re, subprocess, sys, tempfile, time
+import json, os, re, shutil, subprocess, sys, tempfile, time
 from playwright.sync_api import sync_playwright
 from kozos import *
 E = Eredmeny()
@@ -9,13 +9,13 @@ PANEL = "() => { const g = document.querySelector('kgfb-panel'); if (!g) return 
 TILTOTT = re.compile(r"aj[áa]nlatot\s+tesz|meger[őo]s[íi]t|összes nyilatkozat|kötelező nyilatkozat|elfogad", re.I)
 
 class Kornyezet:
-    def __init__(s, p, cfg=None, sotet=False):
+    def __init__(s, p, cfg=None, sotet=False, bov=BOVITMENY):
         s.naplo = []; s.dir = tempfile.TemporaryDirectory()
         s.ctx = p.chromium.launch_persistent_context(s.dir.name, headless=True, channel="chromium", viewport={"width": 1280, "height": 900}, color_scheme="dark" if sotet else "light",
-            args=[f"--disable-extensions-except={BOVITMENY}", f"--load-extension={BOVITMENY}", "--host-resolver-rules=MAP * ~NOTFOUND"])
+            args=[f"--disable-extensions-except={bov}", f"--load-extension={bov}", "--host-resolver-rules=MAP * ~NOTFOUND"])
         s.ctx.add_init_script("window.__cfg = " + json.dumps(cfg or {}) + ";"); utvonal(s.ctx, naplo=s.naplo)
         s.sw = s.ctx.service_workers[0] if s.ctx.service_workers else s.ctx.wait_for_event("serviceworker", timeout=15000)
-        s.konzol = []; s.volt = set()
+        s.konzol = []; s.volt = set(); s.sor = 0
     def nyit(s, cs=None):
         """a csikoscsapat.hu KGFB lapjának helyettese: csak az üzeneteket gyűjti"""
         o = s.oldal = s.ctx.new_page(); o.route("**/kgfb.html", lambda r: r.fulfill(body="<!doctype html><meta charset=utf-8><button id=b>Indít</button><button id=u onclick=\"postMessage(window.__uz, location.origin)\">Válasz</button><div id=jovahagyas></div>", content_type="text/html")); o.goto(KGFB)
@@ -44,7 +44,7 @@ class Kornyezet:
     def gomb(s, nev): s.lap.locator(f"kgfb-panel button[data-g={nev}]").click()
     def nyilatkozatok(s):
         s.var("Nyilatkozatok jóvá")
-        q = s.kerdes()["lista"][0]; s.valasz([{"igen": list(range(len(q["lista"])))}])
+        q = s.kerdes()["lista"][0]; s.valasz([{"igen": list(range(len(q["lista"]))), "nem": []}])
     def allapot(s): return s.oldal.evaluate("((__v.filter(x => x.t === 'allapot').pop()) || {}).a || null")
     def kerdes(s, ms=90000, tipus=None):
         """a csikoscsapat.hu-ra érkezett függő kérdés (tipus: várjon, amíg ilyen is van benne)"""
@@ -56,9 +56,9 @@ class Kornyezet:
         raise TimeoutError(f"nem jött kérdés ({tipus}); {json.dumps(s.allapot(), ensure_ascii=False)[:600]} panel: {s.lap.evaluate(PANEL)}")
     def valasz(s, v, megjegyez=None, q=None):
         """válasz az oldalról, valódi kattintással; v: lista, vagy függvény kérdés → válasz"""
-        q = q or s.kerdes(); v = [v(x) for x in q["lista"]] if callable(v) else v
-        s.oldal.evaluate("u => { window.__uz = u; }", {"kgfb": "oldal", "t": "valaszok", "azon": "v" + q["azon"], "kerdes": q["azon"], "v": v, "megjegyez": megjegyez or []}); s.oldal.bring_to_front(); s.oldal.click("#u")
-        s.oldal.wait_for_function("a => __v.some(x => x.t === 'valasz' && x.azon === a)", arg="v" + q["azon"]); r_ = s.oldal.evaluate("a => __v.find(x => x.t === 'valasz' && x.azon === a)", "v" + q["azon"])
+        q = q or s.kerdes(); v = [v(x) for x in q["lista"]] if callable(v) else v; s.sor += 1; az = f"v{s.sor}"
+        s.oldal.evaluate("u => { window.__uz = u; }", {"kgfb": "oldal", "t": "valaszok", "azon": az, "kerdes": q["azon"], "v": v, "megjegyez": megjegyez or []}); s.oldal.bring_to_front(); s.oldal.click("#u")
+        s.oldal.wait_for_function("a => __v.some(x => x.t === 'valasz' && x.azon === a)", arg=az); r_ = s.oldal.evaluate("a => __v.find(x => x.t === 'valasz' && x.azon === a)", az)
         if r_["ok"]: s.volt.add(q["azon"]); s.oldal.wait_for_timeout(500)
         return r_
     def atnez(s, **valt): s.valasz(lambda x: {"kesz": True, "valt": valt} if x["tipus"] == "atnez" else {"marad": True} if x["tipus"] == "eltero" else {"kesz": True}, q=s.kerdes(tipus="atnez"))
@@ -136,7 +136,7 @@ def resz4():
     k = Kornyezet(p, {"link": {"Aktuális KGFB bónusz fokozata": "", "Melyik évben érte el a B10 besorolását?": "", "Okozott-e kárt?": ""}}); lap = k.indit(linkcsomag(adat={"bonusz": "B7", "b10_ev": ""})); k.var("Nézd át", 90000); E.ok(lap.evaluate("[__A['Aktuális KGFB bónusz fokozata'], __A['Okozott-e kárt?']]") == ["B7", "Nem okoztam"], "az üres bónuszt és kárkérdést kitölti", str(lap.evaluate("[__A['Aktuális KGFB bónusz fokozata'], __A['Okozott-e kárt?']]"))); k.zar()
     k = Kornyezet(p, {"link": {"Aktuális KGFB bónusz fokozata": "B8", "Okozott-e kárt?": "2022 előtt okoztam"}}); lap = k.indit(linkcsomag(adat={"bonusz": "B9", "b10_ev": ""})); v = k.var("Nézd meg", 90000); E.ok(sorted(v["lista"]) == ["Bónuszfokozat: más van a számolóban", "Okozott kárt?: más van a számolóban", "Változott valami tavaly óta?"] and lap.evaluate("[__A['Aktuális KGFB bónusz fokozata'], __A['Okozott-e kárt?']]") == ["B8", "2022 előtt okoztam"], "a kitöltött, eltérő bónuszt és kárt csak felsorolja", str(v)); k.zar()
     k = Kornyezet(p, {"link": {"Okozott-e kárt?": ""}}); lap = k.indit(linkcsomag(adat={"kar": "friss"})); k.var("Nézd át", 90000); lap.wait_for_timeout(800); E.ok(lap.evaluate("__A['Okozott-e kárt?']") == "2022 vagy utána okoztam" and lap.evaluate("location.hash") == L, "friss kárnál az évfordulós úton is kitölti, és kérdez"); k.zar()
-    k = Kornyezet(p, {"nyil": True}); lap = k.indit(linkcsomag()); q = k.kerdes(tipus="atnez")["lista"]; E.ok([x["tipus"] for x in q] == ["nyil", "atnez"] and q[0]["lista"] == [{"szoveg": "A nyilatkozatot elolvastam", "kell": True}] and not lap.locator("#app input[type=checkbox]").first.is_checked(), "a lapon lévő nyilatkozat szövegét is megkérdezi, addig nem jelöli", str(q)[:300]); E.ok(not k.valasz([{"igen": []}, {"kesz": True}], q=k.kerdes())["ok"], "kötelező nyilatkozat nélkül nincs válasz"); k.valasz([{"igen": [0]}, {"kesz": True}]); lap.wait_for_function("location.hash.startsWith('#/Dijak')", timeout=60000); E.ok(True, "jóváhagyás után bejelöli és továbblép"); k.zar()
+    k = Kornyezet(p, {"nyil": True}); lap = k.indit(linkcsomag()); q = k.kerdes(tipus="atnez")["lista"]; E.ok([x["tipus"] for x in q] == ["nyil", "atnez"] and q[0]["lista"] == [{"szoveg": "A nyilatkozatot elolvastam", "kell": None}] and not lap.locator("#app input[type=checkbox]").first.is_checked(), "a lapon lévő nyilatkozat szövegét is megkérdezi, addig nem jelöli", str(q)[:300]); E.ok(not k.valasz([{"igen": [], "nem": []}, {"kesz": True}], q=k.kerdes())["ok"], "döntés nélkül nincs válasz"); k.valasz([{"igen": [0], "nem": []}, {"kesz": True}]); lap.wait_for_function("location.hash.startsWith('#/Dijak')", timeout=60000); E.ok(True, "jóváhagyás után bejelöli és továbblép"); k.zar()
 
     k = Kornyezet(p, {}); lap = k.indit(linkcsomag()); k.atnez(); lap.wait_for_function("location.hash.startsWith('#/Dijak')", timeout=60000); k.var("Válassz biztosítót", 60000); lap.wait_for_selector("text=Kiválasztom"); lap.evaluate("__A['Km óra állása'] = '84200'; location.hash = '#/AjanlatAdatok/teszt1/0'"); v = k.var("Nézd meg", 90000); E.ok("Kilométeróra állása: a lapon más érték van, lehet, hogy a tavalyi" in v["lista"] and lap.evaluate("__A['Km óra állása']") == "84200", "előre kitöltött kilométeróra: nem írja át, megmondja, hogy a tavalyi lehet", str(v)); k.zar()
 
@@ -366,7 +366,72 @@ def resz21():
     E.ok(pr("#/Alapadatok/1/0", "<h3>Biztonsági ellenőrzés</h3><button id=lt>Tovább</button>", KT("#lt", "tovabb")) == [None, 1], "ablak nélküli ilyen felirat a lapon nem akadály")
     JO = "<div class=v-input><input type=checkbox required checked><label>Elfogadom</label></div><button>Ajánlatot teszek</button>"; x = pr("#/Nyilatkozatok/1/0", JO + AB("x", "class=overlay"), "KGFB_VED.veglegesit([...document.querySelectorAll('button')].find(b => b.textContent === 'Ajánlatot teszek'), { ut: location.hash, elhasznalt: true, nyil: [{ szoveg: 'Elfogadom', be: true }] })"); E.ok(x[1] == 0 and x[0], "az utolsó gomb nyitott ablak mellett zárva", str(x)); b.close()
 
-RESZEK = [resz1, resz2, resz3, resz4, resz5, resz6, resz7, resz8, resz9, resz10, resz11, resz12, resz13, resz14, resz15, resz16, resz17, resz18, resz19, resz20, resz21]
+UGY = "11111111-2222-4333-8444-555555555555"; NYT = [f"{i}. nyilatkozatot elolvastam és elfogadom" for i in range(1, 7)]
+ERTK = lambda k: sorted(k.sw.evaluate("chrome.notifications.getAll()"))
+LOC = lambda k: k.sw.evaluate("chrome.storage.local.get(null)")
+def halk(k, o=None):   # az értesítés csak akkor jön, ha nem az a lap van elöl, ahol a teendő van
+    m = k.ctx.new_page(); m.goto("about:blank"); m.bring_to_front(); return m
+
+def resz22():
+    print("\n== Az oldal bezárása, újranyitása, értesítések, lejárat"); k = Kornyezet(p, {"link": {"Van 24 évnél fiatalabb gyermeke": True}}); lap = k.indit(linkcsomag(ugy=UGY, adat={"gyerek24": "Nem"})); k.oldal.close(); k.var("Nézd meg ezeket", 90000); lap.wait_for_timeout(800)
+    n = ERTK(k); E.ok(n == ["kgfb-kerdes"], "bezárt oldal mellett is fut tovább, és a kérdésről értesítés jön", str(n)); k.nyit(); q = k.kerdes(); E.ok([x["tipus"] for x in q["lista"]] == ["eltero", "atnez"] and k.allapot()["ugy"] == UGY, "újranyitva ott vár az összes kérdés, az ügy azonosítójával")
+    k.sw.evaluate("() => { self.__u = []; const r = chrome.notifications.create.bind(chrome.notifications); chrome.notifications.create = (i, o) => { self.__u.push([i, o.title, o.message]); return r(i, o); }; }")
+    masik = k.oldal; k.nyit(); E.ok(k.allapot().get("mashol") is True, "második nyitott KGFB lap nem veszi el a munkát az elsőtől"); k.oldal.close(); k.oldal = masik
+    k.valasz([{"mienk": True}, {"kesz": True}], megjegyez=[{"k": "C|Van 24 évnél fiatalabb gyermeke", "lattuk": "Igen", "v": "Nem"}]); lap.wait_for_function("location.hash.startsWith('#/Dijak')", timeout=90000); E.ok(lap.evaluate("__A['Van 24 évnél fiatalabb gyermeke']") is False and ERTK(k) == [], "„a miénk”: a gyermek jelölését leveszi, az értesítés eltűnik, magától továbblép")
+    k.kerdes(tipus="bizt"); halk(k); k.sw.evaluate("chrome.alarms.create('lejar', { when: Date.now() + 50 })"); k.var("Lejárt az idő", 90000); k.oldal.wait_for_timeout(400); t = k.tar(); E.ok(ures(k) and t["utolso"]["mi"] == "lejart" and t["utolso"]["ugy"] == UGY and not k.allapot()["fut"], "30 perc után az adat törlődik, az oldal tudja, melyik ügy járt le", str(t)); E.ok("kgfb-lejart" in ERTK(k) and not re.search(r"Péter|AAAA|45", json.dumps(k.sw.evaluate("self.__u"), ensure_ascii=False)), "az értesítésekben nincs név, rendszám, összeg", str(k.sw.evaluate("self.__u")))
+    lap.close(); lap = k.indit(linkcsomag(ugy=UGY, adat={"gyerek24": "Nem"}, valaszok=[{"k": "C|Van 24 évnél fiatalabb gyermeke", "lattuk": "Igen", "v": "Nem"}])); q = k.kerdes(); E.ok([x["tipus"] for x in q["lista"]] == ["atnez"] and lap.evaluate("__A['Van 24 évnél fiatalabb gyermeke']") is False, "újraindítva a mentett válasz él, arra nem kérdez újra"); jel = q["lista"][0]["jel"]; k.zar()
+    k = Kornyezet(p, {"link": {"Van 24 évnél fiatalabb gyermeke": True}}); V2 = [{"k": "C|Van 24 évnél fiatalabb gyermeke", "lattuk": "Igen", "v": "Nem"}, {"k": "atnez", "lattuk": jel, "v": "ok"}]; lap = k.indit(linkcsomag(ugy=UGY, adat={"gyerek24": "Nem"}, valaszok=V2)); k.kerdes(tipus="bizt"); E.ok(True, "ugyanazokra az értékekre az átnézést sem kéri újra: a díjakig kérdés nélkül megy"); k.zar()
+    k = Kornyezet(p, {"link": {"Van 24 évnél fiatalabb gyermeke": True, "Ön nyugdíjas?": "Igen"}}); lap = k.indit(linkcsomag(ugy=UGY, adat={"gyerek24": "Nem"}, valaszok=V2)); q = k.kerdes(); E.ok([x["tipus"] for x in q["lista"]] == ["atnez"], "ha a számolóban más érték áll, mint amit átnéztél, újra kéri az átnézést"); k.valasz([{"kesz": True, "valt": {"nyugdijas": "Nem"}}]); k.kerdes(tipus="bizt"); E.ok(lap.evaluate("__A['Ön nyugdíjas?']") == "Nem", "az átnézésben módosított mező felülírja a tavalyit"); k.zar()
+
+def resz23():
+    print("\n== Biztosító kiválasztása szabály szerint")
+    def ut(cfg, bizt): k = Kornyezet(p, cfg); lap = k.indit(csomag(bizt=bizt, nyil=NYT)); k.var("Autó és ügyfél|Átkötés|Most", 30000); lap.evaluate("u => { location.hash = u; }", DU); return k, lap
+    VG = lambda lap: lap.evaluate("window.__valasztott || []"); NEV = {"szabaly": "nev", "nev": "UNIQA Biztosító Zrt.", "potlek": "kerdez"}
+    for nev, cfg, b, var_ in [("legolcsóbb", {}, {"szabaly": "legolcsobb"}, ["Genertel"]), ("megnevezett", {}, NEV, ["UNIQA"]), ("nincs ajánlata, tartalék: legolcsóbb", {}, {"szabaly": "nev", "nev": "Allianz Hungária Biztosító Zrt.", "potlek": "legolcsobb"}, ["Genertel"])]:
+        k, lap = ut(cfg, b); lap.wait_for_function("window.__assz", timeout=60000); E.ok(VG(lap) == var_ and lap.evaluate("__kl.filter(x => x.s.toLowerCase() === 'megkötöm').length") == 2, f"{nev}: egyszer választ, egyszer megköti, kérdés nélkül", str(VG(lap))); k.zar()
+    for nev, cfg, b, mi in [("holtverseny", {"dijlap": {"dij": ["45 000", "45 000"]}}, {"szabaly": "legolcsobb"}, "ugyanannyi"), ("nincs ajánlata", {}, {"szabaly": "nev", "nev": "Allianz Hungária Biztosító Zrt.", "potlek": "kerdez"}, "nem ad ajánlatot"), ("olvashatatlan csempe", {"dijlap": {"logo": ["ismeretlen.png", "uniqa.png"]}}, {"szabaly": "legolcsobb"}, "nem tudtam egyértelműen")]:
+        k, lap = ut(cfg, b); q = k.kerdes(tipus="bizt")["lista"][0]; E.ok(mi in q["megj"] and VG(lap) == [], f"{nev}: nem választ, kérdez", str(q)); k.valasz([{"biztosito": "UNIQA Biztosító Zrt.", "dij": q["lista"][-1]["dij"]}]); lap.wait_for_function("window.__assz", timeout=60000); E.ok(VG(lap) == ["UNIQA"], f"{nev}: a válasz szerint megy tovább"); k.zar()
+    k, lap = ut({"dobozdij": "49 000"}, {"szabaly": "legolcsobb"}); q = k.kerdes(tipus="bizt")["lista"][0]; E.ok("más biztosítót vagy díjat" in q["megj"] and lap.evaluate("window.__assz") is None and lap.evaluate("__kl.filter(x => x.s.toLowerCase() === 'megkötöm').length") == 0, "ha a választás és a Megkötöm között más lett a díj: nem köti meg, kérdez", str(q)); k.zar()
+    k, lap = ut({}, {"szabaly": "kerdez"}); q = k.kerdes(tipus="bizt"); E.ok([(x["biztosito"][:5], x["dij"]) for x in q["lista"][0]["lista"]] == [("Gener", "45000"), ("UNIQA", "52500")], "„én választok”: a díjak listája olcsóbbtól a drágábbig"); lap.evaluate("() => { const x = [...document.querySelectorAll('.dijcs')]; x[0].querySelectorAll('div, small').forEach(d => { if (!d.children.length) d.textContent = d.textContent.replace('45 000', '47 000').replace(/^45$/, '47'); }); }"); k.valasz([{"biztosito": "Genertel Biztosító Zrt.", "dij": "45000"}]); q = k.kerdes(tipus="bizt")["lista"][0]; E.ok("megváltoztak" in q["megj"] and VG(lap) == [] and q["lista"][0]["dij"] == "47000", "ha a válaszig megváltozott a díj: nem választ, az újat mutatja", str(q)); k.zar()
+    BN = lambda lap: lap.evaluate("[__bizt.nyilt, __bizt.tovabb.length]"); k, lap = ut({}, {"szabaly": "kerdez"}); q = k.kerdes(tipus="bizt"); lap.evaluate("__biztNyit()"); k.var("Biztonsági ellenőrzés", 5000); k.valasz([{"biztosito": "Genertel Biztosító Zrt.", "dij": "45000"}]); lap.wait_for_timeout(3000); E.ok(VG(lap) == [] and BN(lap) == [1, 0], "nyitott biztonsági ablak mellett a válaszra sem választ"); lap.locator("[role=dialog] button", has_text="Tovább").click(timeout=10000)
+    t = time.time()
+    while time.time() - t < 40 and not VG(lap):
+        a = k.allapot(); q = a.get("kerdes")
+        if q and q["azon"] not in k.volt: k.valasz([{"biztosito": "Genertel Biztosító Zrt.", "dij": "45000"}], q=q)
+        lap.wait_for_timeout(200)
+    lap.wait_for_function("window.__assz", timeout=60000); E.ok(VG(lap) == ["Genertel"], "bezárás után a választás rendben megy"); k.zar()
+
+def resz24():
+    print("\n== Nyilatkozatok és a lezárt ügy"); k = Kornyezet(p, {"nyilUj": 3}); lap = k.indit(csomag(nyil=NYT)); q = k.kerdes(); E.ok([x["szoveg"] for x in q["lista"][0]["lista"]] == ["3. nyilatkozatot elolvastam és elfogadom (új szöveg)"] and lap.locator("#app input:checked").count() == 0, "megváltozott szövegű induló nyilatkozat: csak azt kérdezi, addig nem lép", str(q)[:300])
+    lap.evaluate("__biztNyit()"); k.valasz([{"igen": [0], "nem": []}]); lap.wait_for_timeout(2500); E.ok(lap.locator("#app input:checked").count() == 0, "biztonsági ablak mellett a jóváhagyott nyilatkozathoz sem nyúl"); lap.locator("[role=dialog] button", has_text="Tovább").click(timeout=10000); lap.wait_for_function("document.body.innerText.includes('Jármű és ügyfél adatai')", timeout=60000); E.ok(lap.evaluate("window.__TILOS") is None, "bezárás után bejelöli, továbblép"); k.zar()
+    k = Kornyezet(p, {}); lap = k.indit(csomag(nyil=NYT)); lap.wait_for_function("document.body.innerText.includes('Jármű és ügyfél adatai')", timeout=60000); E.ok(not (k.allapot() or {}).get("kerdes"), "előre jóváhagyott, változatlan szövegekkel kérdés nélkül megy"); k.zar()
+    def veg(cfg=None): k, lap, o = vegso(cfg); k.sw.evaluate("async u => { const x = await chrome.storage.session.get('munka'); x.munka.ugy = u; await chrome.storage.session.set(x); }", UGY); jvvar(o); return k, lap, o
+    k, lap, o = veg(); o.locator("#jp").check(); o.wait_for_timeout(900); lap.evaluate("document.querySelector('#ny1').parentElement.querySelector('label').textContent = 'Nyilatkozat 2, más szöveggel'")
+    try: o.locator("#ji").click(timeout=1500)
+    except Exception: pass
+    lap.wait_for_timeout(700); E.ok(AJ(lap) == [0, 0] and NYP(lap) == "00000", "ha közben változik egy nyilatkozat szövege, a régi jóváhagyás nem él"); o.wait_for_timeout(2500); o.locator("#ju").click() if o.locator("#ju").count() else None; print("DBG", repr(o.evaluate(JV))[:300], lap.evaluate(PANEL), JT(k)) if "más szöveggel" not in o.evaluate(JV) else None; jvvar(o, "más szöveggel"); E.ok(o.locator("#ji").is_disabled() and not o.locator("#jp").is_checked(), "az új szöveggel új jóváhagyást kér, bejelöletlen pipával")
+    o.locator("#jv3").check(); jovahagy(o); k.var("Elment az ajánlat", 30000); E.ok(AJ(lap) == [1, 0] and NYP(lap) == "11110", "a választhatót csak akkor jelöli, ha kérted", NYP(lap)); l = LOC(k); E.ok(len(l["lezart"]) == 1 and UGY not in json.dumps(l), "az ügy tartósan lezárva, a tárban csak lenyomat", str(list(l)))
+    r_ = k.indit(csomag(ugy=UGY), var=False); E.ok(r_["ok"] is False and r_["hiba"] == "lezart" and len([x for x in k.ctx.pages if "biztositasbazis" in x.url]) == 1, "a lezárt ügy soha többé nem indítható", str(r_)); E.ok(k.indit(csomag(ugy=UGY.replace("1111", "9999")), var=False)["ok"], "más ügy igen"); k.zar()
+    k, lap, o = veg(); lap.evaluate("document.querySelector('#ny2').addEventListener('change', () => __biztNyit())"); jovahagy(o); k.var("Biztonsági ellenőrzés|Nincs jóváhagyás", 10000); lap.wait_for_timeout(1500); E.ok(AJ(lap) == [0, 0] and lap.evaluate("__bizt.tovabb.length") == 0 and not LOC(k).get("lezart"), "a pipák után feljövő biztonsági ablaknál nem nyomja meg, és az ügy nem zárul le", str(LOC(k).get("lezart"))); k.zar()
+    k, lap, o = veg({"eredmeny": "nema"}); jovahagy(o); lap.wait_for_function("__ajanlat === 1"); lap.close(); jvvar(o, "Nem tudom biztosan"); E.ok(k.indit(csomag(ugy=UGY), var=False)["hiba"] == "lezart", "bizonytalan eredmény után sem indítható újra"); k.zar()
+
+def resz26():
+    print("\n== Jelöletlen nyilatkozatok, reklám, megjegyzett szövegek")
+    k = Kornyezet(p, {"nyilNev": 2, "nevBenne": "Próba Péter", "nyilKell": 6}); lap = k.indit(csomag()); q = k.kerdes()["lista"][0]; E.ok([x["kell"] for x in q["lista"]] == [None] * 6, "ha a számoló egyet sem jelöl kötelezőnek, mind „nem jelölt”"); E.ok(not k.valasz([{"igen": [0, 1, 2, 3, 4], "nem": []}], q=k.kerdes())["ok"] and not k.valasz([{"igen": [0, 1, 2, 3, 4, 5], "nem": [5]}], q=k.kerdes())["ok"], "mindegyikre pontosan egy igen vagy nem kell")
+    k.valasz([{"igen": [0, 1, 2, 3, 4], "nem": [5]}]); q = k.kerdes(120000); E.ok([x["szoveg"][:2] for x in q["lista"][0]["lista"]] == ["6."] and "nem engedett" in q["lista"][0]["megj"] and lap.locator("#app input:checked").count() == 5, "a „nem” marad jelöletlen; ha a számoló nélküle nem enged tovább, azt az egyet kérdezi újra", str(q)[:300]); k.valasz([{"igen": [0], "nem": []}]); lap.wait_for_function("document.body.innerText.includes('Jármű és ügyfél adatai')", timeout=90000)
+    l = LOC(k)["nyil"]["uj"]; E.ok(len(l) == 5 and "Próba" not in json.dumps(l, ensure_ascii=False) and not [x for x in l if x["szoveg"].startswith("2.")], "a nevet tartalmazó nyilatkozat szövege nem kerül tartós tárba", str(l)[:300]); k.zar()
+    SZ = ["Elolvastam a tájékoztatót", "Hozzájárulok, hogy hírlevelet küldjenek", "Tudomásul veszem a feltételeket"]
+    k, lap, o = vegso({"jeloletlen": True, "szovegek": SZ, "zar": [0, 2]}); jvvar(o); t = o.evaluate(JV); E.ok(t.count("A számoló nem jelöli, hogy kötelező-e.") == 4 and "amelyeket bejelölök" not in t, "végső lap jelölés nélkül: mind a négyről külön kell dönteni", t); o.locator("#jp").check(); o.wait_for_timeout(900); [o.locator(f"#jd{i}i").check() for i in (0, 2)]; o.locator("#jd1n").check(); E.ok(o.locator("#ji").is_disabled(), "amíg egy is eldöntetlen, nem hagyható jóvá")
+    o.evaluate("() => { const s = document.getElementById('jovahagyas').shadowRoot; s.getElementById('jd3i').click(); s.getElementById('jd1i').click(); s.querySelector('label[for=jd3i]').click(); }"); E.ok(o.locator("#ji").is_disabled() and o.locator("#jd1n").is_checked() and not o.locator("#jd3i").is_checked(), "szkript nem dönthet helyetted"); o.screenshot(path=os.path.join(KEPEK, "nyilatkozat-jeloletlen.png")); o.locator("#jd3n").check(); o.locator("#ji").click(); k.var("Elment az ajánlat", 30000); E.ok(AJ(lap) == [1, 0] and NYP(lap) == "10100", "csak az igenek lesznek bejelölve", NYP(lap)); k.zar()
+    k, lap, o = vegso({"szovegek": SZ, "zar": [0, 1, 2]}); jvvar(o); t = o.evaluate(JV); E.ok("amelyeket bejelölök (2)" in t and "egyenként dönts (1)" in t and not o.locator("#jd1i").is_checked(), "reklámjellegűt akkor sem jelöl magától, ha a számoló kötelezőnek írja", t); o.locator("#jd1n").check(); jovahagy(o); k.var("Nincs jóváhagyás", 30000); E.ok(AJ(lap) == [0, 0] and NYP(lap) == "10100", "ha a számoló e nélkül nem engedi a gombot, nem nyomja meg"); jvvar(o, "nem engedi a gombot"); o.locator("#ju").click(); jvvar(o); o.locator("#jd1i").check(); jovahagy(o); k.var("Elment az ajánlat", 30000); E.ok(AJ(lap) == [1, 0] and NYP(lap) == "11100", "új döntéssel egyszer megy"); k.zar()
+
+def resz25():
+    """A Playwright minden lapot láthatónak mutat, ezért a valódi háttérlap itt nem próbálható ki. Utánozzuk: a bővítmény MÁSOLATÁBAN a document.hidden, a lapon pedig a képkockák (requestAnimationFrame) egy jelzőtől függenek."""
+    print("\n== Háttérben lévő lap (utánzott rejtettség)"); d = tempfile.mkdtemp(); bov = os.path.join(d, "kgfb"); shutil.copytree(BOVITMENY, bov); m = os.path.join(bov, "mezok.js"); tx = open(m, encoding="utf-8").read(); open(m, "w", encoding="utf-8").write("if (typeof document !== 'undefined') Object.defineProperty(document, 'hidden', { configurable: true, get: () => !document.documentElement.dataset.latszik && /biztositasbazis/.test(location.host) });\n" + tx)
+    k = Kornyezet(p, {"rejtett": True}, bov=bov); lap = k.indit(csomag(nyil=NYT)); halk(k); k.var("Autó és ügyfél|Átkötés|Most|Hozd", 60000); v = k.var("Hozd előre|Nézd meg|Megálltam|Nem ", 90000); E.ok(v["cim"] == "Hozd előre ezt a lapot" and not (k.allapot() or {}).get("kerdes"), "a háttérben ki nem nyíló lista nem hiba és nem kérdés: kéri, hogy hozd előre a lapot", str(v)); E.ok("kgfb-eloterbe" in ERTK(k), "értesítést is küld", str(ERTK(k)))
+    lap.evaluate("() => { document.documentElement.dataset.latszik = 1; }"); lap.wait_for_function("location.hash.startsWith('#/Dijak')", timeout=90000); E.ok("kgfb-eloterbe" not in ERTK(k) and lap.evaluate("__A['Gyártmány']") == "Opel (D)", "előrehozva magától folytatja, hiba és kérdés nélkül"); k.zar(); shutil.rmtree(d)
+
+RESZEK = [resz1, resz2, resz3, resz4, resz5, resz6, resz7, resz8, resz9, resz10, resz11, resz12, resz13, resz14, resz15, resz16, resz17, resz18, resz19, resz20, resz21, resz22, resz23, resz24, resz25, resz26]
 if __name__ == "__main__":
     if "--resz" in sys.argv:
         with sync_playwright() as p: RESZEK[int(sys.argv[sys.argv.index("--resz") + 1]) - 1]()

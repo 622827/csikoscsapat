@@ -36,7 +36,8 @@ test("a bővítmény katalógusa bájtra azonos, a zip friss, a fájlok tiszták
   const z = execFileSync("python3", ["-c", "import zipfile,sys,json,hashlib;z=zipfile.ZipFile(sys.argv[1]);print(json.dumps({n:hashlib.sha256(z.read(n)).hexdigest() for n in z.namelist()}))", f("bovitmeny/kgfb-kitolto.zip")]).toString(), dir = f("bovitmeny/kgfb");
   assert.deepEqual(JSON.parse(z), Object.fromEntries(fs.readdirSync(dir).sort().map(n => ["kgfb-kitolto/" + n, crypto.createHash("sha256").update(fs.readFileSync(path.join(dir, n))).digest("hex")])));
   const m = JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8")); assert.deepEqual(m.permissions, ["storage", "alarms", "notifications"]); assert.equal(m.host_permissions, undefined); assert.deepEqual(m.content_scripts.map(x => x.matches).flat(), ["https://csikoscsapat.hu/kgfb.html*", "https://biztositasbazis.net/ovb-kgfb-casco/*", "https://ovb.biztositasbazis.net/ovb-kgfb-casco/*", "https://ovb.biztositasbazis.net/app-external/portal*"]);
-  for (const n of fs.readdirSync(dir).filter(x => x.endsWith(".js"))) assert.doesNotMatch(fs.readFileSync(path.join(dir, n), "utf8"), /\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|\beval\s*\(|new Function|innerHTML|insertAdjacentHTML|console\.|storage\.(local|sync)|localStorage|sessionStorage|\bimport\s*\(|createElement\(["']script/, n);
+  for (const n of fs.readdirSync(dir).filter(x => x.endsWith(".js"))) assert.doesNotMatch(fs.readFileSync(path.join(dir, n), "utf8"), /\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|\beval\s*\(|new Function|innerHTML|insertAdjacentHTML|console\.|storage\.sync|localStorage|sessionStorage|\bimport\s*\(|createElement\(["']script/, n);
+  for (const n of fs.readdirSync(dir).filter(x => x.endsWith(".js"))) { const t = fs.readFileSync(path.join(dir, n), "utf8"), l = t.match(/storage\.local\.\w+\([^)]*\)/g) || []; assert.ok(n === "hatter.js" ? l.length && l.every(x => /^storage\.local\.(get\("(lezart|nyil)"\)|set\(\{ (lezart|nyil): \w+ \}\))$/.test(x)) : !l.length, n + ": tartós tárba csak a lezárt ügyek lenyomata és a nyilatkozatok szövege kerülhet " + l); }
   for (const n of ["kitolto.js", "portal.js"]) assert.doesNotMatch(fs.readFileSync(path.join(dir, n), "utf8"), /\.click\s*\(|MouseEvent|requestSubmit|\.submit\(/, "kattintani csak a vedelem.js tud");
 });
 test("katalógus: egyedi azonosítók, minden mező teljes, a kérdésekben nincs csendes alapérték", () => {
@@ -186,4 +187,13 @@ test("az ügy mentett válaszai: szigorú kulcsok, csak a feltöltőé, ütköz�
   assert.equal(S.hiv(B, "ugy_lezar", { ugy: id }).kod, "nincs_ugy"); assert.equal(S.hiv(A, "ugy_lezar", { ugy: id }).ok, true); assert.equal(M(A, a, 3).ok, true); assert.equal(S.hiv(A, "ugy", { ugy: id }).lezart, true, "a mentés a lezárást nem oldja fel");
   S.ai = val; assert.equal(S.hiv(A, "ugy_torles", { ugy: id }).ok, true); assert.ok(!JSON.stringify(S.P).includes(id) && !Object.values(S.D).some(x => x.name === "allapot.json"), "a válaszok is törlődnek"); assert.ok(!/Próba|19800506|AAAA/.test(S.naplo.join()));
   const id2 = S.hiv(A, "uj_ugy", { hozzajarulas: true }).id; S.hiv(A, "feltolt", { ugy: id2, hely: "forgalmi", adat: JPG }); S.ai = () => { delete S.P["ugy_" + id2]; return val(); }; assert.equal(S.hiv(A, "kinyeres", { ugy: id2 }).kod, "nincs_ugy"); assert.equal(S.P["ugy_" + id2], undefined, "kiolvasás közben törölt ügy nem éled fel");
+});
+
+test("nyilatkozatok: három állapot, reklám, ügyféladat a szövegben", () => {
+  const x = (szoveg, kell) => ({ szoveg, kell });
+  assert.deepEqual([x("Elolvastam", true), x("Elolvastam", false), x("Elolvastam", null), x("Hírlevelet kérek", true)].map(y => [K.nyilMagatol(y), K.nyilDont(y)]), [[true, false], [false, false], [false, true], [false, true]]);
+  ["Hozzájárulok a profilozáshoz", "Hozzájárulok adataim harmadik fél részére történő továbbításához", "Marketing célú megkeresést kérek", "Hozzájárulok adataim továbbításához a partnereknek"].forEach(s => assert.ok(K.reklam(s), s)); ["Az ügyféltájékoztatót átvettem", "A feltételeket megismertem és elfogadom"].forEach(s => assert.ok(!K.reklam(s), s));
+  const sajat = K.jellemzo({ nev: "Próba Péter", rendszam: "AAAA001", email: "proba@example.test", szul_datum: "1980-05-06", telefon: "201234567", kozterulet: "Minta utca", jobbkormanyos: "Nem", bonusz: "B10" });
+  ["Alulírott Próba Péter kijelentem", "Alulírott PRÓBA PÉTERNÉ és Péter", "Az AAAA-001 rendszámú autó", "Értesítés: valaki@pelda.test", "Azonosító: 123456", "Született 1980.05.06.", "Telefon: +36 20 123 4567", "Lakcím: Minta utca 12"].forEach(s => assert.ok(K.szemelyes(s, sajat), s));
+  ["A tájékoztatót átvettem, mást nem kérek", "A 2016/679 rendelet szerint", "B10 besorolás"].forEach(s => assert.ok(!K.szemelyes(s, sajat), s));
 });
