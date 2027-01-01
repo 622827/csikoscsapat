@@ -31,7 +31,7 @@ const lezart = async ugy => !!ugy && !!(await lezartak())[await sha("kgfb|" + ug
 /* ---------- értesítések: név, rendszám, összeg soha nincs bennük ---------- */
 const ERT = {
   kerdes: ["Kérdésem van a KGFB-hez", "Válaszolj a csikoscsapat.hu-n, utána magától folytatódik.", "oldal"], jovahagyas: ["Kész az ajánlat, rád vár", "Nézd át az összesítőt, és hagyd jóvá a kötést.", "oldal"], kod: ["Megerősítő kódot kér a számoló", "Ehhez nem nyúlok. Nézd meg a számoló lapját.", "lap"],
-  biztonsagi: ["Biztonsági ellenőrzés", "A számolóban nyomd meg a Tovább gombot a középső ablakban.", "lap"], eloterbe: ["Hozd előre a számoló lapját", "A háttérben nem tudom kitölteni. Kattints ide, utána folytatom.", "lap"],
+  biztonsagi: ["Biztonsági ellenőrzés", "A számolóban nyomd meg a Tovább gombot a középső ablakban.", "lap"], eloterbe: ["Hozd előre a számoló lapját", "Ott kell folytatni. Kattints ide.", "lap"],
   kesz: ["Elment az ajánlat", "A számoló sikeres ajánlattételt jelzett.", "oldal"], mentve: ["Elmentettem a számolóban", "A mentés sikerült.", "oldal"], hiba: ["Megállt a KGFB kitöltés", "Nézd meg a csikoscsapat.hu-n, mi történt.", "oldal"], bizonytalan: ["Nem tudom biztosan, elment-e", "Nézd meg a számolóban. Újra ne indítsd.", "oldal"], lejart: ["Lejárt a KGFB kitöltés", "A válaszaid megvannak, az oldalon a Folytatással újraindul.", "oldal"]
 };
 async function latja(tab) { try { const t = await chrome.tabs.get(tab); return t.active && (await chrome.windows.get(t.windowId)).focused; } catch (e) { return false; } }
@@ -63,7 +63,7 @@ async function lezaras(m, mi, allas) {
 
 async function indit(csomag, oldal) {
   const cs = KGFB.csomagEllenoriz(csomag); if (!cs) return { ok: false, hiba: "adat" }; if (await lezart(cs.ugy)) return { ok: false, hiba: "lezart" };
-  const regi = await munka(); if (regi) { if (regi.veg && regi.veg.elhasznalva) { await hird(regi, { mi: "bizonytalan" }); await lezaras(regi, "bizonytalan"); } await torol(); } await tar.remove("utolso");
+  const regi = await munka(); if (regi) { if (regi.veg && regi.veg.elhasznalva) { await hird(regi, { mi: "bizonytalan" }); await lezaras(regi, "bizonytalan"); } else await szamolonak(regi, { t: "leallit" }); await torol(); } await tar.remove("utolso");
   const lejar = Date.now() + TTL, lap = await chrome.tabs.create({ url: cs.mod === "link" ? cs.link : KGFB.celCim(cs.slug), active: false });   // háttérben: az embernek nem kell a számolóban lennie
   await ment({ lap: lap.id, oldal, lejar, mod: cs.mod, fokozat: cs.fokozat, ugy: cs.ugy, egyszer: {}, ert: {}, csomag: cs, veg: null, kerdes: null, allas: null });
   await chrome.alarms.create("lejar", { when: lejar });

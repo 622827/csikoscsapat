@@ -18,8 +18,16 @@ var KGFB_PANEL = (function () {
     elo.append(R.h, R.r); sav.append(R.i); g.append(R.fo, R.sz, R.le, R.be); R.p.append(uj("p", { "class": "f" }, "KGFB kitöltő"), elo, sav, R.l, g); s.append(st, R.p); document.documentElement.appendChild(gazda); clearInterval(ora); ora = setInterval(helyez, 300);
   }
   /* mod: fut | var (emberre vár) | allj (folytatható megállás) | kezi (innen kézzel, csak Leállítás) | vege */
+  function kuld(t, o) { try { chrome.runtime.sendMessage(Object.assign({ t: t }, o)).catch(function () {}); } catch (e) { /* frissített bővítmény régi lapon */ } }
+  /* Ugyanez az állapot megy a csikoscsapat.hu-ra is (ügyféladat ebben sincs). hiv: itt, a számolóban kell tenni valamit, ezért értesítést kérünk */
+  var volt = "", hivas = "", kuldve = 0;
+  function hirdet(o) {
+    var k = [o.mod, o.cim].join("|"), s = k + "|" + (o.szoveg || ""), h = o === KGFB_VED.BIZT ? "biztonsagi" : o.hiv ? "eloterbe" : "";
+    if (o.mod !== "vege" && s !== volt && (volt.indexOf(k) !== 0 || Date.now() - kuldve > 900)) { volt = s; kuldve = Date.now(); kuld("allas", { cim: o.cim, szoveg: o.szoveg || "", mod: o.mod }); }
+    if (h !== hivas) { if (hivas) kuld("ertesit", { mi: hivas, vege: true }); hivas = h; if (h) kuld("ertesit", { mi: h }); }
+  }
   function mutat(o) {
-    if (!gazda) return;
+    if (!gazda) return; hirdet(o);
     R.p.className = "p" + (o.mod === "allj" || o.baj ? " baj" : o.jo ? " jo" : "") + (o.oszlop ? " szeles" : ""); if (R.h.textContent !== o.cim) R.h.textContent = o.cim; if (R.r.textContent !== (o.szoveg || "")) R.r.textContent = o.szoveg || "";
     if (o.arany != null) R.i.style.width = Math.round(100 * Math.min(1, o.arany)) + "%";
     R.l.textContent = ""; R.l.className = o.oszlop ? "ket" : ""; (o.lista || []).slice(0, 40).forEach(function (x) { R.l.appendChild(uj("li", null, x)); });

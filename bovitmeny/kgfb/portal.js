@@ -4,17 +4,18 @@
   "use strict";
   if (window !== window.top || location.origin !== KGFB.LINK_HOST || location.pathname !== KGFB.PORTAL_UT) return;
   var V = KGFB_VED, P = KGFB_PANEL, el = false, szunet = false, lejar = 0, ora = 0;
-  function alszik(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-  function kuld(t) { try { return chrome.runtime.sendMessage({ t: t }).catch(function () { return null; }); } catch (e) { return Promise.resolve(null); } }
-  function vege(cim, sz) { if (!el) return; el = false; clearInterval(ora); kuld("torol"); P.mutat({ mod: "vege", cim: cim, szoveg: sz, baj: true }); }
-  function kezi(cim, sz) { P.mutat({ mod: "kezi", cim: cim, szoveg: sz, baj: true }); }   // a munka (kód nélkül) megmarad: ha az ember továbbjut, a számolóban folytatódik
+  var alszik = V.alszik;
+  function kuld(t, o) { try { return chrome.runtime.sendMessage(Object.assign({ t: t }, o)).catch(function () { return null; }); } catch (e) { return Promise.resolve(null); } }
+  function vege(cim, sz, mi) { if (!el) return; el = false; clearInterval(ora); if (mi !== "-") kuld("vege", { mi: mi || "hiba", cim: cim, szoveg: sz }); P.mutat({ mod: "vege", cim: cim, szoveg: sz, baj: true }); }
+  function kezi(cim, sz) { P.mutat({ mod: "kezi", cim: cim, szoveg: sz, baj: true, hiv: true }); }   // a munka (kód nélkül) megmarad: ha az ember továbbjut, a számolóban folytatódik
   function mutat(sz) { P.mutat(V.biztonsagi() ? V.BIZT : szunet ? { mod: "allj", cim: "Szünet", szoveg: "Semmihez nem nyúlok, amíg nem folytatod." } : { mod: "fut", cim: "Azonosítás", szoveg: sz }); }
   function hibaSzoveg() { return [].slice.call(document.querySelectorAll(".v-messages__message, .v-alert, [role=alert], .error--text")).some(function (x) { return V.lathato(x) && !x.closest("kgfb-panel") && (V.txt(x) || x.classList.contains("error--text")); }); }
 
+  chrome.runtime.onMessage.addListener(function (u, felado) { if (el && felado && felado.id === chrome.runtime.id && u && u.t === "leallit") vege(u.lejart ? "Lejárt az idő" : "Leállítva", "Az adatokat töröltem a bővítményből.", "-"); });
   kuld("portal").then(function (m) {
     if (!m || !KGFB.evLink(m.cim)) return;
-    el = true; lejar = m.lejar; P.nyit({ szunet: function () { szunet = true; mutat(); }, folytat: function () { szunet = false; mutat("Beírom az azonosító kódot…"); }, leallit: function () { vege("Leállítva", "Az adatokat töröltem a bővítményből."); }, bezar: P.zar });
-    ora = setInterval(function () { if (Date.now() > lejar) vege("Lejárt az idő", "30 perc után törlöm az adatokat. Indítsd újra a kitöltést a csikoscsapat.hu-ról."); }, 500);
+    el = true; lejar = m.lejar; P.nyit({ szunet: function () { szunet = true; mutat(); }, folytat: function () { szunet = false; mutat("Beírom az azonosító kódot…"); }, leallit: function () { vege("Leállítva", "Az adatokat töröltem a bővítményből.", "leallitva"); }, bezar: P.zar });
+    ora = setInterval(function () { if (Date.now() > lejar) vege("Lejárt az idő", "A válaszaid megvannak, a csikoscsapat.hu-n a Folytatással újraindul.", "-"); }, 500);
     if (!m.vankod) return kezi("Írd be kézzel a kódot", "A kódot egyszer már beírtam, újra nem próbálom. Ha továbbjutsz, a számolóban folytatom.");
     fo(m.cim).catch(function () { if (el) vege("Megálltam", "Ezt a lapot nem ismerem. Innen kézzel folytasd."); });
   });
