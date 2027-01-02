@@ -258,19 +258,23 @@
   function bonEvf() { return MOD === "link" ? EV && EV.evfordulo : A.evfordulo; }
   function bonuszol() {
     if (!BON || KEZI.bonusz) return; var evf = bonEvf(), kar = A.kar || "", k = [BON.fok, BON.tol, BONT, evf, kar].join("|"); if (k === BONK) return; BONK = k;
-    var most = BONT === "most", tol = BON.kerd ? (most ? "" : BONT) : BON.tol, r = tol ? K.aktBonusz(BON.fok, tol, evf) : null, v = "", b = "", hon = BON.kerd ? "" : BON.hon, kovetkezo = tol && evf && !r && K.isoDatum(evf) && Math.abs(K.napok(evf, tol) - 1) <= 2;
+    function kov(t) { return !!t && !!K.isoDatum(evf) && Math.abs(K.napok(evf, t) - 1) <= 2; }
+    BON.kell = BON.kerd || !!(K.isoDatum(evf) && !kov(BON.tol) && !K.aktBonusz(BON.fok, BON.tol, evf));   // kell: kérdezni kell az időszakot (nem derül ki, vagy a kiolvasott nem illik az évfordulóhoz)
+    var most = BON.kell && BONT === "most", tol = BON.kell ? (most ? "" : BONT) : BON.tol, r = tol ? K.aktBonusz(BON.fok, tol, evf) : null, v = "", b = "", hon = BON.kell ? "" : BON.hon, kovetkezo = kov(tol);
     if (most) { v = BON.fok; b = "bonusz"; BONSZ = "Azt mondtad, a papíron lévő " + BON.fok + " a most futó időszaké."; }
     else if (kovetkezo) BONSZ = "A papíron lévő " + BON.fok + " a következő időszakra szól (" + K.pontos(tol) + " kezdettel). Írd be a most futót; kármentes év után az eggyel lejjebb van.";
-    else if (!r) { if (!BON.kerd) BON.kerd = true; BONSZ = !tol || tol === BON.tol ? "A papíron " + BON.fok + " áll. Válaszold meg lent, melyik időszakra szól, vagy válaszd ki te a most futót." : "Ez a kezdőnap nem illik az évfordulóhoz. Nézd meg a papíron, vagy válaszd ki te a most futó fokozatot."; }
-    else if (!r.evek) { v = BON.fok; b = BON.kerd ? "bonusz" : BON.biz; BONSZ = hon ? "A papíron lévő " + BON.fok + " időszakát " + hon + " vettem: " + K.pontos(tol) + " kezdet, ez a most futó." : "A papírról, a most futó időszaké."; }
+    else if (tol && !K.isoDatum(evf)) BONSZ = "A papíron " + BON.fok + " áll " + K.pontos(tol) + " kezdettel. Az évforduló is kell, abból számolom ki a most futót.";
+    else if (!r) { BONSZ = !tol ? "A papíron " + BON.fok + " áll. Válaszold meg lent, melyik időszakra szól, vagy válaszd ki te a most futót." : "Ez a kezdőnap nem illik az évfordulóhoz. Nézd meg a papíron, vagy válaszd ki te a most futó fokozatot."; }
+    else if (!r.evek) { v = BON.fok; b = BON.kell ? "bonusz" : BON.biz; BONSZ = hon ? "A papíron lévő " + BON.fok + " időszakát " + hon + " vettem: " + K.pontos(tol) + " kezdet, ez a most futó." : "A papírról, a most futó időszaké."; }
     else if (!kar) BONSZ = "A papíron " + BON.fok + " áll " + K.pontos(tol) + " kezdettel" + (hon ? " (ezt " + hon + " vettem)" : "") + ". Válaszolj a kár kérdésére, abból kiszámolom.";
-    else if (kar === "nem") { v = r.fok; b = BON.kerd || BON.biz === "magas" ? "bonusz" : "nezd"; BONSZ = "A papíron " + BON.fok + " áll " + K.pontos(tol) + " kezdettel" + (hon ? " (ezt " + hon + " vettem)" : "") + ", azóta " + r.evek + " kármentes év telt el."; }
+    else if (kar === "nem") { v = r.fok; b = BON.kell || BON.biz === "magas" ? "bonusz" : "nezd"; BONSZ = "A papíron " + BON.fok + " áll " + K.pontos(tol) + " kezdettel" + (hon ? " (ezt " + hon + " vettem)" : "") + ", azóta " + r.evek + " kármentes év telt el."; }
     else BONSZ = "Kár után nem számolom ki. A mostani díjértesítőről írd be a most futó időszakét.";
-    if (b === "nezd" && BONO && BONO.fok === BON.fok && BONO.v === v) b = "kezi"; A.bonusz = v; if (b) BIZT.bonusz = b; else delete BIZT.bonusz;
+    if (BONO && (BONO.fok !== BON.fok || BONO.v !== v)) BONO = null;   // ha közben más jött ki, újra át kell nézni
+    if (b === "nezd" && BONO) b = "kezi"; A.bonusz = v; if (b) BIZT.bonusz = b; else delete BIZT.bonusz;
   }
   /* „Melyik időszakra szól a papíron lévő B2?”: a bónusz mezője alatt, csak ha a papírból nem derül ki. A válasz után is ott marad, átírható. */
   function bonKerdes() {
-    var d = MEZ.bonusz && MEZ.bonusz.doboz, q = $("bon-k"); if (!d) return; if (!BON || !BON.kerd) { if (q) q.remove(); return; }
+    var d = MEZ.bonusz && MEZ.bonusz.doboz, q = $("bon-k"); if (!d) return; if (!BON || !BON.kell) { if (q) q.remove(); return; }
     var jel = BON.fok + BON.kezd; if (!q || q.dataset.j !== jel) {
       if (q) q.remove(); var l = [["most", "Ez a most futó időszaké"]]; if (BON.kezd) l.push([BON.kezd, "A " + K.pontos(BON.kezd) + " kezdetűé"]); l.push(["mas", "Másiké, a kezdete:"]);
       var dat = uj("input", { type: "text", id: "bon-d", inputmode: "numeric", autocomplete: "off", placeholder: "éééé.hh.nn.", "aria-label": "Annak az időszaknak a kezdete, amelyre a papír fokozata szól", "data-nz": "-", oninput: function () { var x = K.isoDatum(dat.value); q.querySelector("[value=mas]").checked = true; be(x && dat.value.replace(/\D/g, "").length === 8 ? x : ""); } });

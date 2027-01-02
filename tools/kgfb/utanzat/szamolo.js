@@ -145,13 +145,16 @@
       });
       if (CFG.dijkeses) { var pr = h("div", { cls: "v-progress-linear", style: "height:4px;background:#999" }); app.append(pr); setTimeout(function () { pr.remove(); app.append(h("b", { txt: "50 000 Ft / év" }), h("button", { type: "button", txt: "Kiválasztom" })); window.__dijkesz = 1; }, CFG.dijkeses); }
       app.append(mentoGomb("D"));
+      if (CFG.bonuszUtan) app.append(h("div", {}, [h("span", { txt: "Bónusz besorolás" }), h("div", { txt: "évforduló után:" }), h("b", { txt: CFG.bonuszUtan })]));
+      /* késő ablakok: { mikor, mi: "assz" | "tolt" | "ism", meddig } */
+      if (CFG.keso) setTimeout(function () { var K_ = CFG.keso; window.__keso = 1; if (K_.mi === "assz") { CFG.asszMarad = 1; return ablak(); } if (K_.mi === "tolt") { var t = h("div", { cls: "v-dialog v-dialog--active", role: "dialog" }, [h("div", { cls: "v-progress-circular", style: "width:30px;height:30px", txt: "" }), h("p", { txt: "Kis türelmet…" })]); document.body.append(t); return setTimeout(function () { t.remove(); window.__keso = 2; }, K_.meddig); } dlg(K_.cim, function (z) { return [h("p", { txt: "Valami közlendő" }), gomb("Rendben", function () { window.__keso = 2; z(); })]; }); }, CFG.keso.mikor);
     }, ms(300));
   }
   function ablak() {
     var arak = CFG.arak || ["12 990", "16 990", "19 990"], d = h("div", VF ? {} : { cls: "v-dialog v-dialog--active" }), v = {}, ab = d;
     if (!VF) d.append(h("h2", { txt: "Gépjármű asszisztencia" })); d.append(h("p", { txt: "MAPFRE" }));
     ["Regionális csomag", "Prémium csomag", "Prémium Plusz csomag"].forEach(function (n, i) { d.append(h("div", { cls: "v-card" }, [h("div", { txt: n }), h("div", { txt: arak[i] + "\u00a0Ft / év" }), h("ul", {}, [h("li", { txt: "Kitalált szolgáltatás" })]), pipaSor("Kiválasztom", "", function (p) { v[n] = p.checked; })])); });
-    var ki = function (g) { return function () { window.__assz = { gomb: g, csomag: Object.keys(v).filter(function (k) { return v[k]; }) }; ab.remove(); var db = document.querySelector(".doboz"); if (db) db.remove(); setTimeout(function () { if (CFG.atmE) return atmenet(CFG.atmE, "#/AjanlatAdatok/teszt1/0"); location.hash = CFG.ismeretlenUt || (/dijak\/([^\/]+)/i.exec(location.hash) ? "#/" + (CFG.kis ? "ajanlatadatok" : "AjanlatAdatok") + "/" + /dijak\/([^\/]+)/i.exec(location.hash)[1] + "/0" : UN("AjanlatAdatok")); }, ms(200)); }; };
+    var ki = function (g) { return function () { window.__assz = { gomb: g, csomag: Object.keys(v).filter(function (k) { return v[k]; }) }; ab.remove(); var db = document.querySelector(".doboz"); if (db) db.remove(); if (CFG.asszMarad) return; setTimeout(function () { if (CFG.atmE) return atmenet(CFG.atmE, "#/AjanlatAdatok/teszt1/0"); location.hash = CFG.ismeretlenUt || (/dijak\/([^\/]+)/i.exec(location.hash) ? "#/" + (CFG.kis ? "ajanlatadatok" : "AjanlatAdatok") + "/" + /dijak\/([^\/]+)/i.exec(location.hash)[1] + "/0" : UN("AjanlatAdatok")); }, ms(200)); }; };
     d.append(h("button", { type: "button", txt: "NEM KÖTÖM MEG", onclick: ki("nem") }), h("button", { type: "button", txt: "MEGKÖTÖM", onclick: ki("igen") })); if (VF) ab = dlg("Gépjármű asszisztencia", function () { return [d]; }); else document.body.append(d);
   }
   /* Ajánlati adatok: a mezők megjelennek, kicsit később az egész lap eltűnik (csontváz, gomb sincs), és ÜRESEN újraépül; ami addig bekerült, elveszett. CFG.ujra: [mikor tűnik el, meddig nincs] ms */

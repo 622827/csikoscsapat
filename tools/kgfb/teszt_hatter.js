@@ -115,7 +115,7 @@ test("személyi szám kiszűrése", () => {
   let d = [1, 8, 0, 0, 5, 0, 6, 1, 2, 3], e = d.reduce((s, x, i) => s + x * (i + 1), 0) % 11; if (e < 10) { assert.equal(g.kgSzemSzam_(d.join("") + e, true), true); assert.deepEqual(jszt(g.kgTisztit_({ kotvenyszam: { ertek: d.join("") + e, biztonsag: "magas" } })), {}); }
 });
 test("a háttér mezői és listái egyeznek a katalóguséval", () => {
-  const M = jszt(hatter({}).g.KG_MEZOK), seged = Object.keys(M).filter(k => !K.TERKEP[k]); assert.deepEqual(seged.sort(), ["bonusz_tol", "forgalmi_kiallitas", "karosszeria", "km_tavaly", "nev_forgalmi", "nev_jogositvany", "nev_portal", "nev_szemelyi", "nev_szerzodo", "rendszam_forgalmi", "rendszam_kotveny"]);
+  const M = jszt(hatter({}).g.KG_MEZOK), seged = Object.keys(M).filter(k => !K.TERKEP[k]); assert.deepEqual(seged.sort(), ["bonusz_tol", "forgalmi_kiallitas", "karosszeria", "km_tavaly", "nev_forgalmi", "nev_jogositvany", "nev_portal", "nev_szemelyi", "nev_szerzodo", "papir", "rendszam_forgalmi", "rendszam_kotveny"]);
   assert.deepEqual(K.MEZOK.filter(m => m.forras === "dok").map(m => m.id).sort(), Object.keys(M).filter(k => K.TERKEP[k]).sort()); for (const k in M) if (M[k][2] && K.TERKEP[k]) assert.deepEqual(M[k][2], K.TERKEP[k].opciok.map(o => o.ertek), k);
   assert.deepEqual(jszt(hatter({}).g.KG_SZEREP).sort(), Object.keys(Function("return " + /const ROLES = (\{.*?\});/.exec(fs.readFileSync(f("auth.js"), "utf8"))[1])()).sort(), "szerepek = auth.js ROLES");
 });
@@ -196,4 +196,13 @@ test("nyilatkozatok: három állapot, reklám, ügyféladat a szövegben", () =>
   const sajat = K.jellemzo({ nev: "Próba Péter", rendszam: "AAAA001", email: "proba@example.test", szul_datum: "1980-05-06", telefon: "201234567", kozterulet: "Minta utca", jobbkormanyos: "Nem", bonusz: "B10" });
   ["Alulírott Próba Péter kijelentem", "Alulírott PRÓBA PÉTERNÉ és Péter", "Az AAAA-001 rendszámú autó", "Értesítés: valaki@pelda.test", "Azonosító: 123456", "Született 1980.05.06.", "Telefon: +36 20 123 4567", "Lakcím: Minta utca 12"].forEach(s => assert.ok(K.szemelyes(s, sajat), s));
   ["A tájékoztatót átvettem, mást nem kérek", "A 2016/679 rendelet szerint", "B10 besorolás"].forEach(s => assert.ok(!K.szemelyes(s, sajat), s));
+});
+
+test("a papíron lévő bónusz időszaka: következtetés csak egyező adatokból, kötvényből és ajánlatból", () => {
+  const I = x => K.bonuszIdoszak(x), P = { papir: "Kötvény", kezdet: "2025-02-24", evf: "2026-02-23" };
+  assert.deepEqual(I(P), { tol: "2025-02-24", hon: "a szerződés kezdetéből és az évfordulóból" }); assert.equal(I({ ...P, papir: "Ajánlat" }).tol, "2025-02-24"); assert.equal(I({ ...P, evf: "" }).tol, "2025-02-24"); assert.equal(I({ ...P, kezdet: "" }).tol, "2025-02-24"); assert.equal(I({ ...P, evf: "2026-02-24" }).tol, "2025-02-24", "egy nap eltérés");
+  for (const papir of ["Díjértesítő", "Egyéb", "", undefined]) assert.equal(I({ ...P, papir }), null, "nem következtet: " + papir); assert.equal(I({ ...P, kezdet: "2021-02-24" }), null, "ellentmondó adatok"); assert.equal(I({ papir: "Kötvény" }), null); assert.deepEqual(I({ ...P, papir: "Díjértesítő", tol: "2026-02-24" }), { tol: "2026-02-24", hon: "" }, "a kiírt időszak az első");
+  /* az első élő eset: B2, 2025.02.24-i kezdet, a papír évfordulója 2026.02.23. → a most futó B3, évforduló után B4 */
+  assert.equal(K.gordit("2026-02-23", "2027-01-02"), "2027-02-23"); const r = K.aktBonusz("B2", I(P).tol, K.gordit(P.evf, "2027-01-02"), "2027-01-02"); assert.deepEqual([r.evek, r.fok, K.kovBonusz(r.fok)], [1, "B3", "B4"]);
+  assert.equal(K.gordit("2027-02-23", "2027-01-02"), "2027-02-23", "jövőbelit nem mozdít"); assert.equal(K.gordit("2024-02-29", "2027-01-02"), "2027-02-28"); assert.equal(K.gordit("2024-02-29", "2027-10-02"), "2028-02-29"); assert.equal(K.gordit("x"), ""); assert.deepEqual(["B10", "A0", "M1", "M4", "x"].map(K.kovBonusz), ["B10", "B1", "A0", "M3", ""]);
 });
