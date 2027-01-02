@@ -230,6 +230,18 @@
     var kov = napPlusz(evf, 1), k = isoDatum((+kov.slice(0, 4) - 1) + kov.slice(4)) || napPlusz(kov, -365), ev = napok(tol, k) / 365.25, n = Math.round(ev); if (n < 0 || n > 30 || Math.abs(ev - n) > 0.06) return null;
     return { evek: n, fok: sor[Math.min(sor.length - 1, i + n)], kezdet: k };
   }
+  /* Dátum n évvel arrébb (február 29. → 28.) */
+  function evvel(iso, n) { var y = +iso.slice(0, 4) + n; return isoDatum(y + iso.slice(4)) || isoDatum(y + "-02-28"); }
+  /* A papíron álló, már elmúlt évfordulóból a következő jövőbeli. Jövőbelit nem módosít. */
+  function gordit(evf, ma) { ma = ma || mai(); var i = 0; if (!isoDatum(evf)) return ""; while (i < 60 && evvel(evf, i) < ma) i++; return evvel(evf, i); }
+  /* Melyik időszakra szól a papíron lévő fokozat, ha a papír nem írja ki. p: { tol, papir, kezdet, evf } (a kiolvasott, nyers adatok).
+     Kötvénynél, ajánlatnál a kockázatviselés kezdete, illetve a papír évfordulója előtti év első napja; ha mindkettő megvan, egyezniük kell. Díjértesítő a következő időszakét is írhatja: ott és ismeretlen iratnál nem következtetünk. Vissza: { tol, hon } vagy null */
+  function bonuszIdoszak(p) {
+    var t = isoDatum(p.tol), a = isoDatum(p.kezdet), b = isoDatum(p.evf); if (t) return { tol: t, hon: "" }; if (p.papir !== "Kötvény" && p.papir !== "Ajánlat") return null; b = b && napPlusz(evvel(b, -1), 1);
+    if (a && b) return Math.abs(napok(a, b)) <= 1 ? { tol: a, hon: "a szerződés kezdetéből és az évfordulóból" } : null; return a ? { tol: a, hon: "a szerződés kezdetéből" } : b ? { tol: b, hon: "a papíron lévő évfordulóból" } : null;
+  }
+  /* eggyel feljebb: amit kármentes időszak után az évforduló után kell látni */
+  function kovBonusz(fok) { var sor = BONUSZ.map(function (o) { return o.ertek; }).reverse(), i = sor.indexOf(fok); return i < 0 ? "" : sor[Math.min(sor.length - 1, i + 1)]; }
   function korai(evf, ma) { return evf && napok(ma || mai(), evf) > ELORE ? napPlusz(evf, -ELORE) : ""; }   // az első lehetséges nap, vagy "" ha már lehet
   function ellenoriz(a, k, ma) {
     var r = []; k = k || {}; ma = ma || mai();
@@ -382,7 +394,7 @@
     return r;
   }
 
-  return { KATALOGUS: KATALOGUS, ATNEZ_ID: ATNEZ_ID, BIZT_SZABALY: BIZT_SZABALY, biztTiszta: biztTiszta, valaszokTiszta: valaszokTiszta, szovegekTiszta: szovegekTiszta, reklam: reklam, nyilMagatol: nyilMagatol, nyilDont: nyilDont, szemelyes: szemelyes, jellemzo: jellemzo, BANKOS: BANKOS, aktBonusz: aktBonusz, CEL_HOST: CEL_HOST, CEL_UT: CEL_UT, LINK_HOST: LINK_HOST, PORTAL_UT: PORTAL_UT, LINK_KELL: LINK_KELL, ATNEZES: ATNEZES, szint: szint_, evLink: evLink, FOKOZATOK: FOKOZATOK, fokozatKell: fokozatKell, ELORE: ELORE, korai: korai, kmJo: kmJo, kmAllapot: kmAllapot, kodHiba: kodHiba, SLUG: SLUG, CSOPORTOK: CSOPORTOK, MEZOK: MEZOK, TERKEP: TERKEP, ASSZISZTENCIA: ASSZISZTENCIA,
+  return { KATALOGUS: KATALOGUS, ATNEZ_ID: ATNEZ_ID, BIZT_SZABALY: BIZT_SZABALY, biztTiszta: biztTiszta, valaszokTiszta: valaszokTiszta, szovegekTiszta: szovegekTiszta, reklam: reklam, nyilMagatol: nyilMagatol, nyilDont: nyilDont, szemelyes: szemelyes, jellemzo: jellemzo, BANKOS: BANKOS, aktBonusz: aktBonusz, gordit: gordit, bonuszIdoszak: bonuszIdoszak, kovBonusz: kovBonusz, CEL_HOST: CEL_HOST, CEL_UT: CEL_UT, LINK_HOST: LINK_HOST, PORTAL_UT: PORTAL_UT, LINK_KELL: LINK_KELL, ATNEZES: ATNEZES, szint: szint_, evLink: evLink, FOKOZATOK: FOKOZATOK, fokozatKell: fokozatKell, ELORE: ELORE, korai: korai, kmJo: kmJo, kmAllapot: kmAllapot, kodHiba: kodHiba, SLUG: SLUG, CSOPORTOK: CSOPORTOK, MEZOK: MEZOK, TERKEP: TERKEP, ASSZISZTENCIA: ASSZISZTENCIA,
     szoveg: szoveg, isoDatum: isoDatum, pontos: pontos, napok: napok, napPlusz: napPlusz, mai: mai, normal: normal, hiba: hiba, kell: kell, hianyzo: hianyzo, nemTamogatott: nemTamogatott, ellenoriz: ellenoriz, azonos: azonos,
     terv: terv, valaszt: valaszt, slugBelole: slugBelole, celCim: celCim, csomagEllenoriz: csomagEllenoriz };
 });

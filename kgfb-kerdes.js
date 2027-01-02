@@ -51,7 +51,10 @@
       r.megj = function () { var most = {}; q.sorok.forEach(function (s) { s.mezok.forEach(function (x) { most[x.id] = x.most; }); }); return Object.keys(uj_).map(function (id) { return jegy("id|" + id, most[id], uj_[id]); }).concat(jegy("atnez", q.jel, "ok")); };
     } else if (q.tipus === "assz") {
       if (q.mienk) d.append(uj("p", { cls: "meta", txt: "Nálunk beállítva: " + q.mienk })); d.append(valto(q.cimke, [[null, "Nem kérek"]].concat(q.lista.map(function (x) { return [x, x.nev + ", " + ft(x.ar)]; })), function (x) { be(x ? { nev: x.nev, ar: x.ar } : { v: "nem" }); }));
+    } else if (q.tipus === "bonusz") {
+      d.append(uj("p", { cls: "meta", txt: "A számoló szerint az évforduló után: " + q.most + ". Kármentesen ennek " + q.varhato + "-nek kellene lennie, mert a most futó fokozat " + q.futo + "." }), valto(q.cimke, [["jo", "A számolóé jó (" + q.most + "), mehet tovább"], ["allj", "Nem jó, állj meg, javítom"]], function (x) { be({ v: x }); })); r.megj = function () { return v.v === "jo" ? [jegy("bonusz", q.jel, "jo")] : []; };
     } else if (q.tipus === "bizt") {
+      if (q.bonusz) d.append(uj("p", { cls: "meta", txt: "Bónusz az évforduló után: " + q.bonusz }));
       d.append(valto(q.cimke, q.lista.map(function (x) { return [x, x.biztosito + ", " + ft(x.dij)]; }), function (x) { be({ biztosito: x.biztosito, dij: x.dij }); })); d.lastChild.classList.add("oszlop"); if (q.rejtve) d.append(uj("p", { cls: "meta", txt: q.rejtve + " ajánlatot nem tudtam kiolvasni. Azt a számolóban látod." }));
     } else d.append(uj("div", { cls: "kg-gombok" }, uj("button", { type: "button", txt: "Megnyitom a számolót", onclick: szamolohoz })), pipa("Megcsináltam a számolóban", function (x) { be(x ? { kesz: true } : null); }, true));
     return r;

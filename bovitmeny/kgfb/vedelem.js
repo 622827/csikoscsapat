@@ -57,6 +57,8 @@ var KGFB_VED = (function () {
     var c = [].slice.call(d.querySelectorAll(".v-card__title, .v-toolbar__title, .headline, h1, h2, h3")).filter(lathato)[0]; if (c) return txt(c);
     var l = [].slice.call(d.querySelectorAll("*")).filter(function (x) { return !x.children.length && lathato(x) && txt(x); })[0]; return txt(l);
   }
+  /* a legfelső nyitott ablak címe kiírásra: röviden, és csak ha ügyféladat nincs benne */
+  function ablakNev(ertekek) { var a = ablakok().pop(), c = a ? ablakCim(a).slice(0, 80) : ""; return c && !KGFB.szemelyes(c, ertekek || []) ? c : ""; }
   function ablak(cim) { var j = ablakok().filter(function (d) { return ablakCim(d) === cim; }); return j.length === 1 ? j[0] : null; }
 
   /* A számoló „Biztonsági ellenőrzés” ablaka (robotszűrő). Ott SOHA nem kattintunk, amíg nyitva van, máshol sem: a gombja mindig az emberé. A belső szövege változhat, ezért csak a címét keressük. */
@@ -169,5 +171,5 @@ var KGFB_VED = (function () {
     if (cel === "mezo" || cel === "megnez") ["mousedown", "mouseup", "click"].forEach(function (n) { el.dispatchEvent(new MouseEvent(n, { bubbles: true, cancelable: true, view: window, button: 0 })); });
     else el.click();
   }
-  return { biztonsagi: biztonsagi, ido: ido, BIZT: BIZT, fokozat: fokozat, mentesGomb: mentesGomb, mentes: mentes, mentesRendbenGomb: mentesRendbenGomb, mentesRendben: mentesRendben, ablak: ablak, ablakok: ablakok, ablakCim: ablakCim, alszik: alszik, fokusz: fokusz, emberValasz: emberValasz, nyilLista: nyilLista, nyilIsmeretlen: nyilIsmeretlen, nyilRendben: nyilRendben, jovahagyott: jovahagyott, nemKert: nemKert, nemetUjra: nemetUjra, pipal: pipal, radioNyitva: radioNyitva, vegsoPipal: vegsoPipal, vegsoKesz: vegsoKesz, veglegesVan: veglegesVan, kivalaszt: kivalaszt, megkot: megkot, veglegesGomb: veglegesGomb, veglegesit: veglegesit, kattint: kattint, engedett: engedett, utvonal: utvonal, utNev: utNev, tid: tid, azonosCim: azonosCim, lathato: lathato, txt: txt, norm: norm, felirat: felirat, azonositoLap: azonositoLap, idegenPipak: idegenPipak, TILTOTT: TILTOTT };
+  return { biztonsagi: biztonsagi, ido: ido, BIZT: BIZT, fokozat: fokozat, mentesGomb: mentesGomb, mentes: mentes, mentesRendbenGomb: mentesRendbenGomb, mentesRendben: mentesRendben, ablak: ablak, ablakok: ablakok, ablakNev: ablakNev, ablakCim: ablakCim, alszik: alszik, fokusz: fokusz, emberValasz: emberValasz, nyilLista: nyilLista, nyilIsmeretlen: nyilIsmeretlen, nyilRendben: nyilRendben, jovahagyott: jovahagyott, nemKert: nemKert, nemetUjra: nemetUjra, pipal: pipal, radioNyitva: radioNyitva, vegsoPipal: vegsoPipal, vegsoKesz: vegsoKesz, veglegesVan: veglegesVan, kivalaszt: kivalaszt, megkot: megkot, veglegesGomb: veglegesGomb, veglegesit: veglegesit, kattint: kattint, engedett: engedett, utvonal: utvonal, utNev: utNev, tid: tid, azonosCim: azonosCim, lathato: lathato, txt: txt, norm: norm, felirat: felirat, azonositoLap: azonositoLap, idegenPipak: idegenPipak, TILTOTT: TILTOTT };
 })();

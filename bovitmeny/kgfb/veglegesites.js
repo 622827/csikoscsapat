@@ -3,7 +3,7 @@
    „Ajánlatot teszek” csak ott adott, egyszeri jóváhagyás után, egyszer. A sorrend: újraolvasás → a háttér elhasználja a jóváhagyást (lenyomat egyezik, a nyilatkozatok szövegével együtt) → a jóváhagyott nyilatkozatok bejelölése → szinkron utolsó ellenőrzés → KGFB_VED.veglegesit. Hibánál nincs újrapróbálás. */
 var KGFB_VEG = (function () {
   "use strict";
-  var V = KGFB_VED, P = KGFB_PANEL, norm = V.norm, el = false, lejar = 0, kert = "", kertUt = "", tilt = "", dolgozik = false, nyomtuk = false, ora = 0, stabil = "", ota = 0;
+  var V = KGFB_VED, P = KGFB_PANEL, norm = V.norm, el = false, lejar = 0, kert = "", kertUt = "", tilt = "", dolgozik = false, nyomtuk = false, ora = 0, stabil = "", ota = 0, ablakOta = 0;
   var CIMKEK = {
     nev: ["neve", "név", "szerződő", "szerződő neve", "ügyfél neve"], rendszam: ["rendszám", "forgalmi rendszám"], cim: ["lakcím", "cím", "állandó lakcím", "szerződő címe"],
     biztosito: ["biztosító", "biztosító neve", "választott biztosító", "kiválasztott biztosító"], dij: ["éves díj", "éves biztosítási díj", "éves kgfb díj", "kgfb éves díj", "éves díj összesen", "fizetendő éves díj"],
@@ -73,6 +73,7 @@ var KGFB_VEG = (function () {
     if (["Alapadatok", "Dijak", "AjanlatAdatok", "Ajanlat"].indexOf(u) < 0 && u !== "Nyilatkozatok") { visszavon(); return P.mutat({ mod: "var", cim: "Várom, hogy betöltsön a számoló", szoveg: "Addig semmihez nem nyúlok." }); }   // átmeneti cím: csak várunk
     if (u !== "Nyilatkozatok") return vege("Elhagytad a nyilatkozatokat", "Ezért kikapcsoltam. Innen kézzel folytasd.", "hiba");
     V.ido(); if (V.biztonsagi()) { visszavon(); return P.mutat(V.BIZT); }   // amíg az ablak nyitva van, nem kérünk jóváhagyást, és nem nyomunk semmit
+    if (V.ablakok().length) { visszavon(); stabil = ""; if (!ablakOta) ablakOta = V.ido(); var an = V.ablakNev(osszeg ? [osszeg.nev, osszeg.rendszam, osszeg.cim] : []); return P.mutat(V.ido() - ablakOta < 4000 ? { mod: "var", cim: "Várok a számolóra", szoveg: "Egy ablak van nyitva, megvárom, amíg bezáródik." } : { mod: "var", hiv: true, cim: "Ablak van nyitva a számolóban", szoveg: (an ? "A címe: „" + an + "”. " : "") + "Intézd el ott; ha bezáródik, magamtól folytatom." }); } ablakOta = 0;   // bezárás után friss jóváhagyást kérünk
     var n = nyil(), k = kulcs() + location.hash, b = baj(), kesz = V.veglegesVan() && n.length && !V.radioNyitva();
     if (k !== stabil) { stabil = k; ota = V.ido(); }
     if (kert && (kert !== k || !kesz)) visszavon();
@@ -87,7 +88,8 @@ var KGFB_VEG = (function () {
   async function veglegesits(engedely, lista) {
     if (dolgozik || nyomtuk || !kert) return; dolgozik = true;
     var ut = location.hash, k = kulcs(), r = null, n = nyil(), egy = n.length === lista.length && n.every(function (p, i) { return p.szoveg === lista[i].szoveg && (lista[i].be === true || !KGFB.nyilMagatol(p)); });
-    if (egy && k + ut === kert && !baj() && !V.biztonsagi()) r = await kuld("felhasznal", { engedely: engedely, ut: ut, tid: kiirtTid(), nyil: n }); else await kuld("jv_vissza");
+    if (egy && k + ut === kert && !baj() && !V.biztonsagi() && !V.ablakok().length) r = await kuld("felhasznal", { engedely: engedely, ut: ut, tid: kiirtTid(), nyil: n }); else await kuld("jv_vissza");
+    if (!r && V.ablakok().length) { dolgozik = false; kert = tilt = ""; return; }   // ablak jött fel: ha bezáródik, magától jön az új összesítő
     if (!r || !r.ok) { dolgozik = false; kert = ""; tilt = "Közben megváltozott valami a számolóban. Új jóváhagyás kell."; return; }
     /* Innentől a jóváhagyás el van használva. Előbb pontosan a jóváhagyott nyilatkozatok jönnek, aztán egy lélegzetben (await nélkül) az utolsó ellenőrzés és a gombnyomás. */
     var ctx = { ut: ut, elhasznalt: true, nyil: lista.map(function (x) { return { szoveg: x.szoveg, be: x.be === true }; }) }, ok = !el ? "leállítva" : V.vegsoPipal(ctx), t = Date.now() + 8000;
